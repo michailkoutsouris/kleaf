@@ -1,63 +1,76 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { queryClient } from "@/lib/query-client";
+import { businessWrapper } from "@/test/business";
 import CustomerDialog from "./CustomerDialog";
 import type { Customer } from "./customers-storage";
-// The business country the component sees; a test sets it.
-const business = vi.hoisted(() => ({ country: null as string | null }));
-// The dialog reads the price lists to offer; none here.
-vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: undefined, isPending: false }) }));
-vi.mock("@/context/BusinessContext", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/context/BusinessContext")>();
-  return { ...actual, useBusiness: () => actual.businessOf({ country: business.country }) };
-});
 
-const saveCustomerMock = vi.fn();
-const updateCustomerMock = vi.fn();
-const toastMock = vi.fn();
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
-vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastMock(...args) }));
-
-vi.mock("./customers-storage", () => ({
-  saveCustomer: (...args: unknown[]) => saveCustomerMock(...args),
-  updateCustomer: (...args: unknown[]) => updateCustomerMock(...args),
-}));
-
-vi.mock("@/hooks/use-tax-settings", () => {
-  const settings = {
-    taxCodes: [],
-    taxGroups: [
-      { id: "vat-24", label: { en: "VAT 24%" }, codes: [] },
-      { id: "exempt-intra-eu", label: { en: "Intra-Community supply" }, codes: [] },
-    ],
-    defaultTaxGroup: "vat-24",
+/**
+ * The local service: the business's tax groups, one price list, and a save
+ * that answers with `saved` (by default what it was sent). Returns what the
+ * dialog sent to an RPC.
+ */
+function serve(saved?: () => Promise<Response>) {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const name = url.replace("/api/rpc/", "");
+    const args = JSON.parse(String(init?.body ?? "{}"));
+    if (name === "customers.upsertCustomer") return saved ? saved() : Response.json({ ...args, version: 1 });
+    if (name === "settings.getSettings") {
+      return Response.json({
+        currency: "EUR",
+        taxCodes: [],
+        taxGroups: [
+          { id: "vat-24", label: { en: "VAT 24%" }, codes: [] },
+          { id: "exempt-intra-eu", label: { en: "Intra-Community supply" }, codes: [] },
+        ],
+        defaultTaxGroup: "vat-24",
+      });
+    }
+    if (name === "priceLists.listPriceLists") return Response.json([{ id: "PLS-WHOLE001", name: "Wholesale", adjustmentPercent: -10, pricesIncludeTax: false, items: [] }]);
+    return Response.json([]);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return {
+    fetchMock,
+    sent: () => fetchMock.mock.calls.filter(([url]) => url === "/api/rpc/customers.upsertCustomer").map(([, init]) => JSON.parse(String(init?.body))),
   };
-  return { useTaxSettings: () => ({ settings, loaded: true, language: "en", wording: (w: Record<string, string>) => w?.en ?? "" }) };
-});
+}
+
+/** The dialog in a business of `country`, as the app renders it. */
+const inBusiness = (country = "GR") => {
+  const Business = businessWrapper({ country });
+  return ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>
+      <Business>{children}</Business>
+    </QueryClientProvider>
+  );
+};
+
+afterEach(() => queryClient.clear());
 
 describe("CustomerDialog submit", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    business.country = "GR";
-  });
-
   it("starts a new customer in the business country", async () => {
     const user = userEvent.setup();
-    business.country = "DE";
-    saveCustomerMock.mockResolvedValue({ id: "CUS-DE0001" });
+    const { sent } = serve();
 
-    render(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
+    render(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} />, { wrapper: inBusiness("DE") });
     await user.type(screen.getByLabelText(/full name/i), "Jonas Beispiel");
     await user.click(screen.getByRole("button", { name: /add customer/i }));
 
     // The phone field's calling-code prefill alone is not a phone number.
-    await waitFor(() => expect(saveCustomerMock).toHaveBeenCalledWith(expect.objectContaining({ country: "DEU", phone: null })));
+    await waitFor(() => expect(sent()).toEqual([expect.objectContaining({ country: "DEU" })]));
+    expect(sent()[0]).not.toHaveProperty("phone");
   });
 
   it("opens an existing customer with their own phone number and keeps it on save", async () => {
     const user = userEvent.setup();
-    updateCustomerMock.mockResolvedValue(undefined);
+    const { sent } = serve();
     const customer = {
       id: "CUS-PHONE1",
       customerType: "individual" as const,
@@ -77,21 +90,19 @@ describe("CustomerDialog submit", () => {
     } as Customer;
 
     // As on the customers page: the dialog is there closed, then opens on a customer.
-    const { rerender } = render(<CustomerDialog open={false} onClose={vi.fn()} onSaved={vi.fn()} />);
+    const { rerender } = render(<CustomerDialog open={false} onClose={vi.fn()} onSaved={vi.fn()} />, { wrapper: inBusiness() });
     rerender(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} customer={customer} />);
 
     expect(await screen.findByLabelText("Phone")).toHaveValue("+306900005281");
     await user.click(screen.getByRole("button", { name: /update customer/i }));
-    await waitFor(() =>
-      expect(updateCustomerMock).toHaveBeenCalledWith(expect.objectContaining({ id: "CUS-PHONE1" }), expect.objectContaining({ phone: "+306900005281" })),
-    );
+    await waitFor(() => expect(sent()).toEqual([expect.objectContaining({ id: "CUS-PHONE1", phone: "+306900005281" })]));
   });
 
   it("refuses an empty name and a malformed email under their own fields, and saves once they are corrected", async () => {
     const user = userEvent.setup();
-    saveCustomerMock.mockResolvedValue({ id: "CUS-000001" });
+    const { sent } = serve();
 
-    render(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
+    render(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} />, { wrapper: inBusiness() });
     await user.type(screen.getByLabelText("Email"), "not-an-address");
     await user.click(screen.getByRole("button", { name: /add customer/i }));
 
@@ -100,51 +111,34 @@ describe("CustomerDialog submit", () => {
     expect(name).toHaveAccessibleDescription("Customer name is required");
     expect(name).toHaveFocus();
     expect(screen.getByLabelText("Email")).toHaveAccessibleDescription("Invalid email format");
-    expect(saveCustomerMock).not.toHaveBeenCalled();
+    expect(sent()).toEqual([]);
 
     await user.type(name, "Maria Example");
     expect(name).not.toHaveAttribute("aria-invalid");
     await user.clear(screen.getByLabelText("Email"));
     await user.click(screen.getByRole("button", { name: /add customer/i }));
-    await waitFor(() => expect(saveCustomerMock).toHaveBeenCalledWith(expect.objectContaining({ fullName: "Maria Example" })));
+    await waitFor(() => expect(sent()).toEqual([expect.objectContaining({ fullName: "Maria Example" })]));
   });
 
-  it("closes after the local save promise resolves", async () => {
+  it("closes once the service has saved", async () => {
     const user = userEvent.setup();
-    let resolveLocalCommit: (value: unknown) => void = () => {};
-    saveCustomerMock.mockReturnValue(
-      new Promise((resolve) => {
-        resolveLocalCommit = resolve;
-      }),
-    );
+    let answer: (response: Response) => void = () => {};
+    const { sent } = serve(() => new Promise((resolve) => (answer = resolve)));
     const onClose = vi.fn();
 
-    render(
-      <CustomerDialog
-        open
-        onClose={onClose}
-        onSaved={vi.fn()}
-      />,
-    );
+    render(<CustomerDialog open onClose={onClose} onSaved={vi.fn()} />, { wrapper: inBusiness() });
 
     await user.type(screen.getByLabelText(/full name/i), "Instant Customer");
     await user.click(screen.getByRole("button", { name: /add customer/i }));
 
-    expect(saveCustomerMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        fullName: "Instant Customer",
-      }),
-    );
+    await waitFor(() => expect(sent()).toEqual([expect.objectContaining({ fullName: "Instant Customer" })]));
     // While it saves, the button names the pending action and takes no second click.
     const saving = within(screen.getByRole("dialog")).getByRole("button", { name: "Saving…" });
     expect(saving).toBeDisabled();
     expect(saving).toHaveAttribute("aria-busy", "true");
     expect(onClose).not.toHaveBeenCalled();
 
-    resolveLocalCommit({
-      id: "CUS-INSTANT1",
-      fullName: "Instant Customer",
-    });
+    answer(Response.json({ id: "CUS-INSTANT1", fullName: "Instant Customer", version: 1 }));
 
     await waitFor(() => {
       expect(onClose).toHaveBeenCalledTimes(1);
@@ -153,24 +147,35 @@ describe("CustomerDialog submit", () => {
 
   it("marks a customer tax-exempt by giving them an exempt tax group, else leaves each item's group", async () => {
     const user = userEvent.setup();
-    saveCustomerMock.mockResolvedValue({ id: "CUS-EXPORT1", fullName: "Exporter" });
-    render(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
+    const { sent } = serve();
+    render(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} />, { wrapper: inBusiness() });
 
     await user.type(screen.getByLabelText(/full name/i), "Exporter");
-    const taxGroup = screen.getByRole("combobox", { name: "Tax group" });
+    const taxGroup = await screen.findByRole("combobox", { name: "Tax group" });
     expect(taxGroup).toHaveTextContent("Each item's own tax group");
     await user.click(taxGroup);
     await user.click(screen.getByRole("option", { name: "Intra-Community supply" }));
     await user.click(screen.getByRole("button", { name: /add customer/i }));
 
-    await waitFor(() =>
-      expect(saveCustomerMock).toHaveBeenCalledWith(expect.objectContaining({ taxGroupId: "exempt-intra-eu" })),
-    );
+    await waitFor(() => expect(sent()).toEqual([expect.objectContaining({ taxGroupId: "exempt-intra-eu" })]));
+  });
+
+  it("offers the business's price lists and saves the one chosen", async () => {
+    const user = userEvent.setup();
+    const { sent } = serve();
+    render(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} />, { wrapper: inBusiness() });
+
+    await user.type(screen.getByLabelText(/full name/i), "Trade Buyer");
+    await user.click(screen.getByRole("combobox", { name: "Price list" }));
+    await user.click(await screen.findByRole("option", { name: /Wholesale/ }));
+    await user.click(screen.getByRole("button", { name: /add customer/i }));
+
+    await waitFor(() => expect(sent()).toEqual([expect.objectContaining({ priceListId: "PLS-WHOLE001" })]));
   });
 
   it("saves an edit on the version the dialog opened with", async () => {
     const user = userEvent.setup();
-    updateCustomerMock.mockResolvedValue(undefined);
+    const { sent } = serve();
 
     render(
       <CustomerDialog
@@ -194,25 +199,21 @@ describe("CustomerDialog submit", () => {
           version: 2,
         } as Customer}
       />,
+      { wrapper: inBusiness() },
     );
 
     await user.click(screen.getByRole("button", { name: /update customer/i }));
 
     await waitFor(() =>
-      expect(updateCustomerMock).toHaveBeenCalledWith(
-        expect.objectContaining({ id: "CUS-EDIT1", version: 2 }),
-        expect.objectContaining({ fullName: "Opened At Version Two" }),
-      ),
+      expect(sent()).toEqual([expect.objectContaining({ id: "CUS-EDIT1", expectedVersion: 2, fullName: "Opened At Version Two" })]),
     );
   });
 
   it("saves an address typed by hand exactly as typed, with no suggestions", async () => {
     const user = userEvent.setup();
-    const fetchMock = vi.fn().mockResolvedValue(new Response("[]"));
-    vi.stubGlobal("fetch", fetchMock);
-    saveCustomerMock.mockResolvedValue({ id: "CUS-TYPED001" });
+    const { fetchMock, sent } = serve();
 
-    render(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
+    render(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} />, { wrapper: inBusiness() });
 
     await user.type(screen.getByLabelText(/full name/i), "Maria Example");
     await user.type(screen.getByRole("textbox", { name: "Address" }), "Odos Ermou 42, 2nd floor");
@@ -222,15 +223,12 @@ describe("CustomerDialog submit", () => {
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /add customer/i }));
 
-    expect(saveCustomerMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        address: "Odos Ermou 42, 2nd floor",
-        city: "Athens",
-        postalCode: "105 63",
-        country: "GRC",
-      }),
+    await waitFor(() =>
+      expect(sent()).toEqual([
+        expect.objectContaining({ address: "Odos Ermou 42, 2nd floor", city: "Athens", postalCode: "105 63", country: "GRC" }),
+      ]),
     );
-    // Only the app's own RPC calls (the price lists); nothing looks the address up.
+    // Only the app's own RPC calls; nothing looks the address up.
     for (const [url] of fetchMock.mock.calls) expect(String(url)).toMatch(/^\/api\/rpc\//);
   });
 });
