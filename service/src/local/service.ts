@@ -677,10 +677,13 @@ export function createLocalService(
         logged: [],
       };
       let committed = false;
+      let receipted = false;
       const writes = writePool(current.writer);
       const pool: LocalPool = {
         operation: name,
+        // Only runMutation opens it, so an opened transaction means the write kept its receipt.
         transaction: async (work) => {
+          receipted = true;
           const before = session.logged!.length;
           try {
             const result = await writes.transaction(work);
@@ -699,6 +702,14 @@ export function createLocalService(
           session,
           args: validArgs,
         });
+        // A write that never went through runMutation has no idempotency receipt: a retry would repeat it.
+        if (isMutation && !receipted) {
+          throw new RpcError({
+            status: 500,
+            code: "MUTATION_WITHOUT_RECEIPT",
+            message: `${name} changed nothing through the mutation executor.`,
+          });
+        }
         return result ?? null;
       } catch (error) {
         if (isRpcError(error)) throw error;

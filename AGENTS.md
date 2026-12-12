@@ -399,7 +399,7 @@ later browser view are thin adapters over it. Its interface is
   `ErrorBody`): `LOCKED`, `NOT_A_BUSINESS_FILE`,
   `BUSINESS_FILE_DAMAGED`, `BUSINESS_FILE_TOO_NEW`, `BUSINESS_FILE_TOO_OLD`,
   `BUSINESS_FILE_UPGRADE_FAILED`, `WRONG_PASSPHRASE`,
-  `WRONG_RECOVERY_KEY`, `WRONG_KEYRING_SECRET`, `RECOVERY_KEY_NOT_ISSUED`, `AGENT_GRANT_REFUSED`, `AGENT_NOT_ALLOWED` (an agent tool asked for something its grant does not allow), `CONNECTOR_PIPE_REFUSED` (the local connector could not open its private socket, so it stays off), `RPC_NOT_FOUND`, `VALIDATION_ERROR`, `MUTATION_IDENTITY_REQUIRED`,
+  `WRONG_RECOVERY_KEY`, `WRONG_KEYRING_SECRET`, `RECOVERY_KEY_NOT_ISSUED`, `AGENT_GRANT_REFUSED`, `AGENT_NOT_ALLOWED` (an agent tool asked for something its grant does not allow), `CONNECTOR_PIPE_REFUSED` (the local connector could not open its private socket, so it stays off), `RPC_NOT_FOUND`, `VALIDATION_ERROR`, `MUTATION_IDENTITY_REQUIRED`, `MUTATION_WITHOUT_RECEIPT` (a write handler returned without going through `runMutation`, so it kept no receipt),
   `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `DELETE_BLOCKED` (a delete
   refused by dependents; `details` is the `DeleteAnalysis` the delete dialog
   renders), `RECORD_NOT_FOUND` (a record a call changes or deletes never
@@ -1848,6 +1848,8 @@ The client trusts the server. A correct flow:
 
 Every mutation is idempotent via `clientMutationId` receipts
 (`runMutation` in `service/src/local/mutations.ts`) and stable public IDs.
+Dispatch refuses (`MUTATION_WITHOUT_RECEIPT`) a write RPC whose handler returned
+without opening `runMutation`, so a write cannot skip its receipt.
 A new row's timestamps come from `createStamp(now)` (`service/src/local/schema.ts`):
 `createdAt` and `updatedAt` are both set, and `updatedAt` is NOT NULL, so readers
 never fall back to `createdAt`.

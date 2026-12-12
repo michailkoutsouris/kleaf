@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { localRpcHandlers } from "../../src/routes/registry";
 import { freshBusinessFile, inspect } from "./helpers";
 
 describe("dispatch", () => {
@@ -42,5 +43,19 @@ describe("dispatch", () => {
     await expect(service.dispatch("customers.listCustomers", {}, "someone" as never)).rejects.toMatchObject({
       code: "INVALID_CHANGE_SOURCE",
     });
+  });
+
+  it("refuses a write whose handler skipped the mutation executor, so no retry can repeat it", async () => {
+    const { service } = await freshBusinessFile();
+    const handlers = localRpcHandlers as Record<string, unknown>;
+    const real = handlers["notifications.markRead"];
+    handlers["notifications.markRead"] = async () => ({ updated: 0 });
+    try {
+      await expect(
+        service.dispatch("notifications.markRead", { clientMutationId: "c1" }, "desktop"),
+      ).rejects.toMatchObject({ code: "MUTATION_WITHOUT_RECEIPT" });
+    } finally {
+      handlers["notifications.markRead"] = real;
+    }
   });
 });

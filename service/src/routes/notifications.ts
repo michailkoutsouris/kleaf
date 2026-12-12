@@ -140,8 +140,7 @@ const markRead = defineHandler("notifications.markRead", async (ctx) => {
 });
 
 // Dismissed rows stay (hidden), so their dedupe key still holds; an attention row is kept while its item applies.
-// `id` hides that one notification; none hides them all. Each handler calls
-// runMutation itself: check-mutation-executors looks for it in the handler source.
+// `id` hides that one notification; none hides them all.
 const hideTx = (id?: string) => async ({ tx }: LocalMutationExecutionContext) => {
   const hidden = await tx
     .update(notifications)

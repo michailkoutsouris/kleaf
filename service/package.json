@@ -12,7 +12,6 @@
     "sample": "tsx scripts/sample-business.ts",
     "test": "vitest run --config vitest.config.ts",
     "typecheck": "tsc --noEmit",
-    "check:mutation-executors": "bun run scripts/check-mutation-executors.ts",
     "db:generate": "drizzle-kit generate",
     "test:local": "vitest run --config vitest.local.config.ts"
   },
