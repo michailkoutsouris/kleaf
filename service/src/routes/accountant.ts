@@ -343,7 +343,6 @@ async function computeExport(db: Db, from: string, to: string) {
     }))
     .sort((a, b) => a.currency.localeCompare(b.currency));
 
-  // Staff hours: per-person totals + the raw shifts.
   const hoursByPerson = new Map<string, { personName: string; shifts: number; hours: number }>();
   for (const shift of shifts) {
     const cur = hoursByPerson.get(shift.personnelId) ?? { personName: shift.personName ?? shift.personnelId, shifts: 0, hours: 0 };

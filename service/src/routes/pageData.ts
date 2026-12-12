@@ -28,9 +28,8 @@ import { listVehicleSalesListings } from "./vehicleSalesListings";
 /** A module's list read with no arguments (every list read takes its arguments as optional filters). */
 const all = <Args, T>(read: (ctx: LocalRpcCtx<Args>) => Promise<T>, ctx: LocalRpcCtx<object>) => read({ ...ctx, args: {} as Args });
 
-// ── dashboard (spec story 110) ──────────────────────────────────────────────
-// The Expenses tab's expenses, the register closures (as registerClosures.list
-// returns them) as the days' takings, and
+// The dashboard (spec story 110): the Expenses tab's expenses, the register
+// closures (as registerClosures.list returns them) as the days' takings, and
 // today's, this month's and all-time totals. Its Needs attention list is
 // reminders.listReminders.
 
@@ -242,7 +241,6 @@ const getPersonnelPageData = defineHandler("pageData.getPersonnelPageData", asyn
   };
 });
 
-// ── the command palette's record search ────────────────────────────────────
 /** How many matches each kind of record shows, so the palette stays scannable. */
 const SEARCH_RESULT_LIMIT = 5;
 

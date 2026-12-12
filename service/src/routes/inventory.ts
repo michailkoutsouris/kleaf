@@ -47,8 +47,6 @@ type Count = typeof inventoryStockCounts.$inferSelect;
 type CountItem = typeof inventoryStockCountItems.$inferSelect;
 
 
-// ── categories ──────────────────────────────────────────────────────────────
-
 function categoryResponse(c: Category, itemCount: number) {
   return {
     id: c.publicId,
@@ -140,8 +138,6 @@ const deleteInventoryCategory = defineHandler("inventory.deleteInventoryCategory
     await softDelete({ db: tx, session, args }, inventoryCategories, { id: args.id, expectedVersion, what: "Category", entityType: "inventory_category" });
     return { result: { success: true } };
   }));
-
-// ── items + stock ─────────────────────────────────────────────────────────
 
 const finite = (v: unknown, f: number) => {
   const n = Number(v);
@@ -672,8 +668,6 @@ const transferStock = defineHandler("inventory.transferStock", async ({ session,
   );
 });
 
-// ── stock counts ────────────────────────────────────────────────────────────
-
 function mapStockCountItem(ci: CountItem, countPublicId: string) {
   return {
     id: ci.publicId,
@@ -729,13 +723,6 @@ const listStockCounts = defineHandler("inventory.listStockCounts", async ({ db, 
   return Promise.all(recent.map((c) => mapStockCount(db, c)));
 });
 
-/**
- * Reconciles a count of one or more items: each item's stock becomes the
- * counted quantity, with one adjustment movement per item whose stock changed.
- * The count's public id (`id`) is its identity: sending it again returns the
- * stored count and changes nothing. Serial- and lot-tracked items are refused:
- * their registers are the stock truth.
- */
 /** A reconciled count, its items and movements; a first run also returns the items it changed. */
 type ReconcileResult = {
   stockCount: Awaited<ReturnType<typeof mapStockCount>>;
@@ -744,6 +731,13 @@ type ReconcileResult = {
   inventoryItems?: Awaited<ReturnType<typeof mapInventoryItem>>[];
 };
 
+/**
+ * Reconciles a count of one or more items: each item's stock becomes the
+ * counted quantity, with one adjustment movement per item whose stock changed.
+ * The count's public id (`id`) is its identity: sending it again returns the
+ * stored count and changes nothing. Serial- and lot-tracked items are refused:
+ * their registers are the stock truth.
+ */
 const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async ({ session, args, pool }) => {
   const countPublicId = String(args.id ?? "").trim();
   if (!countPublicId) throw new HttpError(400, "Stock count ID is required");
@@ -880,8 +874,6 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
     },
   );
 });
-
-// ── opening stock from a file ──────────────────────────────────────────────
 
 const OPENING_STOCK_FIELDS = ["sku", "name", "quantity", "costPrice", "unit", "location"] as const;
 

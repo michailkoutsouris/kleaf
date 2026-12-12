@@ -65,8 +65,6 @@ function computePaidAmount(
   return Math.max(0, Math.min(money(totalAmount, 0), normalized));
 }
 
-// ── mappers ─────────────────────────────────────────────────────────────────
-
 async function mapOrderItem(db: Db, item: OrderItem) {
   const inv = item.inventoryItemId ? await findLive(db, inventoryItems, item.inventoryItemId) : null;
   return {
@@ -175,8 +173,6 @@ async function mapPurchaseOrder(
   };
 }
 
-// ── line-item replace (returns the net, tax and gross sums) ─────────────────
-
 /**
  * Rewrites the order's lines. Each runs through the tax engine: its group is
  * the line's, else the inventory item's, else the business default; its price
@@ -263,8 +259,6 @@ async function replaceOrderItems(
   return { subtotal: money(subtotal, 0), taxAmount: money(taxAmount, 0), total: money(total, 0) };
 }
 
-// ── queries ─────────────────────────────────────────────────────────────────
-
 export const listPurchaseOrders = defineHandler("purchaseOrders.listPurchaseOrders", async ({ db, args }) => {
   const limit = args.limit ?? 200;
   const q = String(args.q ?? "").trim().toLowerCase();
@@ -342,8 +336,6 @@ export const listExpenses = async ({ db }: { db: Db }) => {
         };
       });
 };
-
-// ── mutations ───────────────────────────────────────────────────────────────
 
 /** A new purchase order (kind `order`, made of its lines) or expense (kind `expense`, made of its amount). */
 export type NewPurchaseOrder = {
@@ -560,9 +552,8 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
   );
 });
 
-// ── approval workflow: orders at/over the business's threshold need an
-//    approval before they can advance or receive stock ─────────────────────
-
+// Orders at or over the business's approval threshold need an approval before
+// they can advance or receive stock.
 function orderNeedsApproval(order: Pick<Order, "totalAmount" | "approvedAt">, threshold: number | null): boolean {
   return threshold != null && Number(order.totalAmount ?? 0) >= threshold && order.approvedAt == null;
 }

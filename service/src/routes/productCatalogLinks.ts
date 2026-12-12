@@ -93,8 +93,6 @@ function assertComponentsEditable(p: Product) {
   if (p.itemType !== "product") throw new HttpError(409, "Only direct product catalog items can define components");
 }
 
-// ── inventory components ────────────────────────────────────────────────────
-
 function mapComponent(c: Component, inv: InvItem) {
   const quantityRequired = Number(c.quantityRequired ?? 0);
   const unitCost = Number(c.unitCost ?? inv.costPrice ?? 0);
@@ -164,8 +162,6 @@ const deleteProductComponent = defineHandler("productComponents.deleteProductCom
   );
 });
 
-// ── bundle components ───────────────────────────────────────────────────────
-
 async function mapBundleLink(db: Db, link: BundleLink) {
   const child = await findLive(db, productsServices, link.childProductServiceId);
   return {
@@ -220,8 +216,6 @@ const deleteBundleComponent = defineHandler("productBundles.deleteBundleComponen
     },
   );
 });
-
-// ── product↔supplier links ──────────────────────────────────────────────────
 
 async function mapSupplierLink(db: Db, link: SupplierLink) {
   const product = await findLive(db, productsServices, link.productServiceId);

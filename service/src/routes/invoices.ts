@@ -169,8 +169,6 @@ export function calculateTotals(lines: LineSnapshot[], a: { totalOverride?: numb
   };
 }
 
-// ── reads on the business file ─────────────────────────────────────────────
-
 /**
  * A document is issued in its source's currency (the business currency the
  * record was made in), else the business currency.
@@ -204,8 +202,6 @@ async function recordedSaleLine(db: Db, salePublicId: string | null, language: L
   const [line] = saleDocumentLines(items, language);
   return { line, amount: Number(sale.amount ?? line.grossAmount) };
 }
-
-// ── issuing a document ─────────────────────────────────────────────────────
 
 interface BuildArgs {
   session: LocalSession;
@@ -328,8 +324,6 @@ async function updateInvoice(db: Db, session: LocalSession, args: Record<string,
   return updated;
 }
 
-// ── handlers ────────────────────────────────────────────────────────────────
-
 const listInvoices = defineHandler("invoices.listInvoices", async ({ db }) => {
   const rows = await db.select().from(invoices);
   return rows
@@ -414,8 +408,6 @@ const createCustomerSaleInvoice = defineHandler("invoices.createCustomerSaleInvo
   });
 });
 
-// ── repair orders ──────────────────────────────────────────────────────────
-
 /** A live repair order with its live lines, vehicle and customer, or 404. */
 async function loadRepairOrderSource(db: Db, publicId: string) {
   const ro = await findLive(db, repairOrders, publicId);
@@ -498,8 +490,6 @@ const createRepairOrderInvoice = defineHandler("invoices.createRepairOrderInvoic
     };
   });
 });
-
-// ── vehicle sales and rentals ──────────────────────────────────────────────
 
 /** A listing's invoice: sells the vehicle first when the listing is not sold yet, then issues its document. */
 const createVehicleSaleInvoice = defineHandler("invoices.createVehicleSaleInvoice", async ({ pool, session, args }) => {

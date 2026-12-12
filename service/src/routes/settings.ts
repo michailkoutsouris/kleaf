@@ -166,8 +166,8 @@ const updateTimeZone = defineHandler("settings.updateTimeZone", async (ctx) =>
 
 /**
  * The internal schedule's rules (slot length, buffer, back-to-back rule,
- * anchoring, duration rounding, opening hours and business closures), merged over the saved ones: a field left out keeps its
- * value.
+ * anchoring, duration rounding, opening hours and business closures), merged
+ * over the saved ones: a field left out keeps its value.
  */
 const updateScheduleSettings = defineHandler("settings.updateScheduleSettings", async (ctx) => {
   const { args } = ctx;

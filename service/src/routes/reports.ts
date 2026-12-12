@@ -31,7 +31,6 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from
 import { REPORT_CHART_TYPES } from "../validation/reports";
 import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
 
-// ── registry types (server-only; hold SQL fragments) ─────────────────────────
 /** "text": a 'YYYY-MM-DD' date or a local date and time; "epoch-ms": a moment, bucketed in the business time zone. */
 type DateFormat = "text" | "epoch-ms";
 type Agg = "sum" | "avg" | "min" | "max" | "count";
@@ -215,8 +214,6 @@ const SOURCE_REGISTRY: Record<string, SourceDef> = {
   },
 };
 
-// Default each metric's SQL expression to its key (the snake_case column) where
-// it wasn't given one explicitly.
 for (const src of Object.values(SOURCE_REGISTRY)) {
   for (const [key, m] of Object.entries(src.metrics)) {
     if (!m.expr) m.expr = key;
@@ -234,7 +231,6 @@ const TIME_FIELDS = new Set(TIME_GRANULARITIES.map((g) => g.field));
 const SORTS = new Set(["value_desc", "value_asc", "label_asc", "label_desc"]);
 const DEFAULT_LIMIT = 100;
 
-// ── SQL fragment builders (registry-driven, never user strings) ──────────────
 /** A registry entry by its key: never an inherited property such as "constructor". */
 const own = <T>(record: Record<string, T>, key: unknown): T | undefined =>
   typeof key === "string" && Object.hasOwn(record, key) ? record[key] : undefined;
@@ -288,7 +284,6 @@ const NOT_DELETED_SQL = "deleted_at IS NULL";
 const dayStartMs = (d: string, timeZone: string) => startOfDayInTimeZone(d, timeZone);
 const dayEndMs = (d: string, timeZone: string) => startOfDayInTimeZone(addDays(d, 1), timeZone) - 1;
 
-// ── FK label resolution ──────────────────────────────────────────────────────
 async function resolveFkLabels(db: Db, kind: DimKind, ids: string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   const unique = [...new Set(ids.filter(Boolean))];
@@ -314,8 +309,6 @@ async function resolveFkLabels(db: Db, kind: DimKind, ids: string[]): Promise<Ma
   }
   return out;
 }
-
-// ── handlers ─────────────────────────────────────────────────────────────────
 
 /** Sanitized catalog for the builder UI (labels + kinds only, no SQL). */
 const getReportSchema = defineHandler("reports.getReportSchema", async () => {
@@ -458,7 +451,6 @@ const getReportData = defineHandler("reports.getReportData", async ({ db, sessio
   };
 });
 
-// ── saved-report CRUD ────────────────────────────────────────────────────────
 function savedReportResponse(row: SavedReport) {
   return {
     publicId: row.publicId,

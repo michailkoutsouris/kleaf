@@ -30,8 +30,6 @@ import { findByPublicId, findLive, requireRecord, softDelete, updateVersioned } 
 
 const money = (v: unknown): number => roundMoney(Number(v));
 
-// ── pure price resolution (exported for tests) ──────────────────────────────
-
 export type PriceSource = "tier" | "adjustment" | "default";
 
 export function resolveUnitPrice(opts: {
@@ -54,8 +52,6 @@ export function resolveUnitPrice(opts: {
   }
   return { unitPrice: money(opts.defaultPrice), source: "default" };
 }
-
-// ── helpers ──────────────────────────────────────────────────────────────────
 
 async function listTiers(db: LocalDb, listPublicIds: string[]) {
   if (listPublicIds.length === 0) return [] as PriceListItem[];
@@ -96,8 +92,6 @@ function listResponse(row: PriceList, tiers: PriceListItem[]) {
   };
 }
 
-// ── handlers ─────────────────────────────────────────────────────────────────
-
 const listPriceLists = defineHandler("priceLists.listPriceLists", async ({ db }) => {
   const rows = await db
     .select()
@@ -113,8 +107,6 @@ const upsertPriceList = defineHandler("priceLists.upsertPriceList", async ({ poo
   const name: string = args.name;
   const adjustmentPercent = money(args.adjustmentPercent ?? 0) || 0;
 
-  // Validate every tier's catalog item is a real PSV- row, and
-  // (item, minQuantity) tiers don't collide.
   const rawItems = Array.isArray(args.items) ? args.items : [];
   const catalogIds = [...new Set(rawItems.map((i: any) => normalizePublicId(String(i.catalogItemId ?? ""))))] as string[];
   const fields = {
@@ -231,7 +223,6 @@ export async function resolveCustomerPrices(
   };
 }
 
-/** Price oracle for the sale/quote dialogs. */
 const resolvePrices = defineHandler("priceLists.getResolvedPrices", async ({ db, args }) =>
   resolveCustomerPrices(db, args.customerId, Array.isArray(args.lines) ? args.lines : []));
 

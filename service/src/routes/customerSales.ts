@@ -469,8 +469,6 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
   return { result: { success: true } };
 }
 
-// ── handlers ────────────────────────────────────────────────────────────────
-
 export const listCustomerSales = defineHandler("customerSales.listCustomerSales", async ({ db }) => {
   const [sales, allItems, allCustomers, allImpacts] = await Promise.all([
     db.select().from(customerSales),

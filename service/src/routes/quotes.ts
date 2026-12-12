@@ -174,8 +174,6 @@ async function replaceItems(db: Db, quotePublicId: string, rawItems: any[], cust
   };
 }
 
-// ── handlers ────────────────────────────────────────────────────────────────
-
 const listQuotes = defineHandler("quotes.listQuotes", async ({ db }) => {
   const rows = await db.select().from(quotes);
   const active = rows

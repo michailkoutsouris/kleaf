@@ -59,8 +59,8 @@ const money = (v: unknown, f = 0) => {
   return Number.isFinite(n) ? roundMoney(n) : f;
 };
 
-// shortcut: every business file offers the Greek starter catalog; once setup
-// asks for the business country, offer it with the Greek preset only.
+// shortcut: every business file offers the Greek starter catalog, whatever its
+// country; offer it with the Greek preset only.
 // Each NACE class has one template, so its id comes from the class code.
 const STARTER_TEMPLATES: Template[] = starterCatalog
   .map((row) => {
@@ -255,8 +255,6 @@ function catalogFields(args: Record<string, any>, template: Template, itemType: 
   };
 }
 
-// ── handlers ────────────────────────────────────────────────────────────────
-
 export const listTemplates = defineHandler("catalog.listTemplates", async ({ db, args }) => {
   const businessRate = defaultTaxRate((await readSettings(db)).tax);
   const q = String(args.query ?? "").trim().toLowerCase();
@@ -420,8 +418,6 @@ const deleteCatalogItem = defineHandler("catalog.deleteCatalogItem", async ({ se
     });
     return { result: { success: true } };
   }));
-
-// ── import from a file ──────────────────────────────────────────────────────
 
 const IMPORT_FIELDS = ["name", "itemType", "categoryCode", "defaultPrice", "vatRate", "unit", "location", "notes"] as const;
 

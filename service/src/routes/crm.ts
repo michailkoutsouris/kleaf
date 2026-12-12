@@ -98,8 +98,6 @@ export async function listDueFollowUps(db: Db, onOrBefore: string) {
     .map(leadResponse);
 }
 
-// ── handlers ─────────────────────────────────────────────────────────────────
-
 const listLeads = defineHandler("crm.listLeads", async ({ db, args }) => {
   const rows = await db
     .select()
@@ -254,7 +252,6 @@ const addActivity = defineHandler("crm.addActivity", async ({ pool, session, arg
   );
 });
 
-/** Convert a lead into a customer atomically with the lead linkage. */
 const convertLead = defineHandler("crm.convertLead", async ({ pool, session, args }) => {
   const id = safeNormalizePublicId(args.id);
   if (!id) throw new HttpError(400, "A lead is required");

@@ -1,8 +1,8 @@
 // The vehicle check-in log on the business file: a vehicle's arrival and
 // departure. With the automatic-entries setting on (settings.data
 // vehicleCheckInLog, seeded by the country preset), creating a repair order or
-// a rental opens an entry and completing it closes it; walk-ins are added by hand. It
-// replaces the web-era digital client registry and never transmits anything.
+// a rental opens an entry and completing it closes it; walk-ins are added by
+// hand. It never transmits anything.
 import { and, desc, eq, isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";

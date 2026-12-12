@@ -242,8 +242,6 @@ export async function insertRepairOrderSale(db: Db, a: {
   });
 }
 
-// ── handlers ────────────────────────────────────────────────────────────────
-
 export const listRepairOrders = defineHandler("repairOrders.listRepairOrders", async ({ db, args }) => {
   const orders = await db.select().from(repairOrders);
   const filtered = orders

@@ -263,8 +263,6 @@ const updateInventorySupplierAvatar = defineHandler("inventory.updateInventorySu
   );
 });
 
-// ── import from a file ───────────────────────────────────────────────────
-
 const IMPORT_FIELDS = [
   "name",
   "legalName",

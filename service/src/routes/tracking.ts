@@ -11,9 +11,9 @@
 //    the units a sale line chose, else auto-picks deterministically — FIFO
 //    for serials (oldest received), FEFO for lots (earliest expiry, then
 //    oldest) — so the counter flow is never blocked while the registers stay
-//    exact. Every movement records
-//    the allocation it carried (inventory_stock_movements.tracking_detail),
-//    and reversals invert exactly that recorded detail.
+//    exact. Every movement records the allocation it carried
+//    (inventory_stock_movements.tracking_detail), and reversals invert
+//    exactly that recorded detail.
 //  - Stock counts cannot adjust tracked items — the register is the truth.
 //
 // The register helpers are synchronous (better-sqlite3), so History undo
@@ -138,8 +138,6 @@ const activeLots = (db: Db, itemPublicId: string) =>
     )
     .all();
 
-// ── stock-increase: register incoming units ──────────────────────────────────
-
 /** Strict intake for a tracked item: the caller must supply detail matching
  *  the quantity exactly. Returns the normalized detail to store on the
  *  movement. `sourceType` labels where the units came from. */
@@ -249,8 +247,6 @@ export function applyTrackedIncrease(
   }
   return { lots };
 }
-
-// ── stock-decrease: consume units ────────────────────────────────────────────
 
 /** Consume units of a tracked item. Explicit detail is validated against the
  *  register; with `autoPick` the server picks FIFO serials / FEFO lots. The
@@ -437,8 +433,6 @@ export function transferTracked(
   });
   return consumed;
 }
-
-// ── RPC handlers ─────────────────────────────────────────────────────────────
 
 function serialResponse(row: InventorySerial, today: string) {
   return {

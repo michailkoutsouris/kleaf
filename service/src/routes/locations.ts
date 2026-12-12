@@ -1,9 +1,6 @@
-// Locations domain: physical business locations (warehouse / store / office /
-// garage / site) on the business file. Canonical CRUD following customers.ts:
-// mutation receipts, stable LOC- public ids, soft-delete + version, History,
-// and the dependent-aware delete guard (references from items/catalog/
-// personnel/vehicles/ROs/appointments/POs/stock counts/register closures are
-// MANUAL blockers: a mandatory field must never be silently unlinked).
+// Locations on the business file: warehouses, stores, offices, garages and
+// sites, with one default. A location is mandatory on its dependents, so every
+// reference to one is a MANUAL delete blocker (ENTITY_REGISTRY, ../lib/activity.ts).
 import { and, asc, desc, eq, isNull, ne } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
@@ -109,8 +106,6 @@ export async function importLocationMatcher(db: Db) {
   };
 }
 
-// ── handlers ─────────────────────────────────────────────────────────────
-
 const listLocations = defineHandler("locations.listLocations", async ({ db }) => {
   const rows = await db.select().from(locations).where(NOT_DELETED()).orderBy(asc(locations.name));
   const defaultId = (await findDefault(db))?.publicId;
@@ -205,8 +200,6 @@ const upsertLocation = defineHandler("locations.upsertLocation", async ({ pool, 
 
 const deleteLocation = defineHandler("locations.deleteLocation", async ({ session, args, pool }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    // Every reference is a MANUAL blocker: locationId is mandatory on its
-    // dependents, so we never auto-unlink; the owner reassigns them first.
     await softDelete({ db: tx, session, args }, locations, { id: args.id, expectedVersion, what: "Location", entityType: "location" });
     return { result: { success: true } };
   }));

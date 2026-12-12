@@ -35,7 +35,7 @@ type SaleLike = {
 /**
  * The reconciled closure views and suggestions from raw rows, for the list
  * handler and pageData.getRegisterClosurePageData alike. Sales carry no
- * location, so expected values are org-wide per day; the warnings are
+ * location, so expected values are business-wide per day; the warnings are
  * computeClosureWarnings (src/shared/register-closure.ts), the same rules the
  * closure dialog predicts with.
  */
@@ -126,9 +126,8 @@ const upsertRegisterClosure = defineHandler("registerClosures.upsertRegisterClos
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = args.id ? await findForUpsert(tx, registerClosures, args.id, expectedVersion) : null;
-      // Resolve the target location BEFORE the conflict check: the rule is
-      // one live closure per LOCATION per day (each register closes its own
-      // Z), so the lock and the duplicate check are both location-scoped.
+      // One live closure per location per day (each register closes its own
+      // Z), so the duplicate check needs the target location first.
       const providedLocationId =
         await optionalLocation(tx, args.locationId);
       const targetLocationId =

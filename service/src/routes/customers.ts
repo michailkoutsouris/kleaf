@@ -22,8 +22,6 @@ import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, upd
 import { saleBalance } from "../local/balances";
 import { toOptionalPhone } from "../lib/normalize";
 
-// ── helpers ──────────────────────────────────────────────────────────────
-
 /** A customer as every read, save and page returns it: the publicId is its id, with the window's defaults. */
 function customerResponse(row: Customer) {
   return {
@@ -41,8 +39,6 @@ function customerResponse(row: Customer) {
     marketingConsent: Boolean(row.marketingConsent),
   };
 }
-
-// Country and phone normalization (src/shared/country.ts and phone.ts).
 
 function toRequiredAlpha3Country(value: string | undefined, label: string) {
   const next = value?.trim() ?? "";
@@ -112,8 +108,6 @@ export async function insertCustomer(ctx: HistoryCtx, fields: CustomerFields, pu
 }
 
 const NOT_DELETED = () => isNull(customers.deletedAt);
-
-// ── handlers ─────────────────────────────────────────────────────────────
 
 export const listCustomers = defineHandler("customers.listCustomers", async ({ db }) => {
   const rows = await db
@@ -249,8 +243,6 @@ const getCreditStatus = defineHandler("customers.getCreditStatus", async ({ db, 
     available: cust.creditLimit == null ? null : roundMoney(Number(cust.creditLimit) - outstanding),
   };
 });
-
-// ── import from a file ───────────────────────────────────────────────────
 
 const IMPORT_FIELDS = [
   "fullName",
