@@ -185,6 +185,12 @@ const RESTRICTED_PATHS = [
   },
   SILEO_IMPORT,
   {
+    name: "@/components/ui/skeleton",
+    importNames: ["Skeleton"],
+    message:
+      "A loading block is a skeleton primitive: LinesSkeleton, TableSkeleton, PageSkeleton, DetailSkeleton (ui/skeleton.tsx) or ChartSkeleton (ui/chart.tsx); add a shape there if one is missing.",
+  },
+  {
     name: "@react-pdf/renderer",
     importNames: ["Font"],
     message: "Fonts for PDFs are registered once in components/documents/pdf-fonts.ts; import DOCUMENT_FONT from there.",

@@ -4,7 +4,7 @@ import { PackageIcon, CoinsIcon, CalendarBlankIcon, ArrowClockwiseIcon, CheckCir
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Count } from "@/components/ui/count";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LinesSkeleton } from "@/components/ui/skeleton";
 import { TONE_TEXT } from "@/components/ui/tone";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
@@ -71,11 +71,7 @@ export function NeedsAttentionCard() {
       </CardHeader>
       <CardContent>
         {isPending && !data ? (
-          <div aria-busy="true" className="grid gap-x-8 gap-y-3 xl:grid-cols-2">
-            {Array.from({ length: 4 }, (_, index) => (
-              <Skeleton key={index} className="h-4" />
-            ))}
-          </div>
+          <LinesSkeleton count={4} columns={2} />
         ) : reminders.length === 0 ? (
           <p className="flex items-center gap-2 text-control text-muted-foreground">
             <CheckCircleIcon className={cn("size-4", TONE_TEXT.success)} aria-hidden />

@@ -16,7 +16,7 @@ import { PurchaseOrderActionsMenu, type PurchaseOrderActionOptions } from "./Pur
 import { PurchaseOrderDetailDialog } from "./PurchaseOrderDetailDialog";
 import { PO_STATUS, PurchaseOrderStatusBadge } from "./purchase-order-ui";
 import { PackageIcon, PencilIcon } from "@/components/ui/phosphor-icons";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LinesSkeleton } from "@/components/ui/skeleton";
 import { formatDate, formatMoney, useDisplayMemo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { recordNote } from "@/lib/record-source";
@@ -72,10 +72,7 @@ const PurchaseOrderItemsTable = ({ order }: { order: PurchaseOrder }) => {
       {isError && items.length === 0 ? (
         <ErrorState onRetry={() => void refetch()} />
       ) : isPending && items.length === 0 ? (
-        <div aria-busy="true" className="space-y-2 px-4 py-4">
-          <Skeleton className="h-3 w-56" />
-          <Skeleton className="h-3 w-40" />
-        </div>
+        <LinesSkeleton count={2} className="p-4" />
       ) : items.length === 0 ? (
         <EmptyState density="compact" title={t("No items on this order.")} />
       ) : (

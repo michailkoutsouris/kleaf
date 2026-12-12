@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { MetricTilesSkeleton, Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
+import { DashboardSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
@@ -98,22 +98,6 @@ const monthlyRevenue = (sales: DailySale[], timeZone: string, months?: number): 
     return { label: formatDate(monthStart(today, monthsBack), CHART_MONTH), value: totals[totals.length - 1 - monthsBack] ?? 0 };
   });
 };
-
-/** The dashboard while its first read runs: the shape of what follows. */
-const DashboardSkeleton = () => (
-  <SkeletonRegion className="flex flex-col gap-4">
-    <div aria-hidden="true" className="flex items-center justify-between gap-4">
-      <Skeleton className="h-5 w-40" />
-      <Skeleton className="h-10 w-80" />
-    </div>
-    <Skeleton aria-hidden="true" className="h-48 rounded-lg" />
-    <MetricTilesSkeleton count={4} />
-    <div aria-hidden="true" className="grid gap-4 xl:grid-cols-3">
-      <Skeleton className="h-80 rounded-lg xl:col-span-2" />
-      <Skeleton className="h-80 rounded-lg" />
-    </div>
-  </SkeletonRegion>
-);
 
 // The first screen after unlock, in the order it is read: what needs attention,
 // the few figures of the day, then where sales are going. The day's frequent

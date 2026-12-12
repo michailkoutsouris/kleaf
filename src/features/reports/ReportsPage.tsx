@@ -27,6 +27,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import {
   CHART_COLOR,
   CHART_HEIGHT,
+  ChartSkeleton,
   ChartContainer,
   compactTick,
   ChartTooltip,
@@ -45,7 +46,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, ErrorState, EmptyLine } from "@/components/ui/state";
 import {
@@ -617,7 +617,7 @@ export default function ReportsPage() {
               />
               <div className={cn("transition-opacity duration-fast", isFetching && result && "opacity-60")}>
                 {resultLoading ? (
-                  <Skeleton role="status" aria-label={t("Loading…")} className={cn("w-full", CHART_HEIGHT.large)} />
+                  <ChartSkeleton size="large" />
                 ) : resultError && !result ? (
                   <ErrorState onRetry={() => void reloadResult()} />
                 ) : hasRows && result ? (

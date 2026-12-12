@@ -4,6 +4,8 @@ import * as RechartsPrimitive from "recharts";
 import { formatNumber, numberFormat } from "@/lib/formats";
 import { cn } from "@/lib/utils";
 
+import { Skeleton, SkeletonRegion } from "./skeleton";
+
 const THEMES = { light: "", dark: ".dark" } as const;
 
 /**
@@ -24,6 +26,15 @@ export const CHART_COLOR = {
 /** `compact` sits beside a record's facts, `default` on the dashboard, `large` is a report's one chart. */
 export const CHART_HEIGHT = { compact: "h-[250px]", default: "h-[280px]", large: "h-[360px]" } as const;
 export type ChartSize = keyof typeof CHART_HEIGHT;
+
+/** A chart that is loading, at its chart's height; it announces itself. */
+export function ChartSkeleton({ size = "default", className }: { size?: ChartSize; className?: string }) {
+  return (
+    <SkeletonRegion>
+      <Skeleton className={cn("w-full rounded-lg", CHART_HEIGHT[size], className)} />
+    </SkeletonRegion>
+  );
+}
 
 /** An axis tick as a short number in the person's locale (1.2K); pass `currency` for money. */
 export const compactTick = (value: number | string, currency?: string | null) =>

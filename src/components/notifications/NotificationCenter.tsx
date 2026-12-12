@@ -5,7 +5,7 @@ import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { WarningCircleIcon, WarningIcon, BellIcon, ChecksIcon, CheckCircleIcon, InfoIcon, ArrowClockwiseIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { TONE_TEXT } from "@/components/ui/tone";
 import { errorToast } from "@/lib/errors";
@@ -146,14 +146,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
               }
             />
           ) : isPending && data === undefined ? (
-            <div aria-busy="true" className="space-y-4 p-4">
-              {Array.from({ length: 4 }, (_, index) => (
-                <div key={index} className="space-y-2">
-                  <Skeleton className="h-4 w-2/3" />
-                  <Skeleton className="h-3 w-full" />
-                </div>
-              ))}
-            </div>
+            <LinesSkeleton count={8} className="p-4" />
           ) : rows.length === 0 ? (
             <EmptyState
               icon={<BellIcon />}

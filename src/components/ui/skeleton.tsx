@@ -29,12 +29,24 @@ const LINE_WIDTHS = ["w-full", "w-2/3", "w-5/6"];
 
 /**
  * A block of a dialog or a panel that is loading: `count` lines of text, or
- * with `controls` rows the height of a field (a list of links, a form part).
+ * with `controls` rows the height of a field (a list of links, a form part);
+ * `columns={2}` lays the lines in two columns on a wide window.
  * It announces itself (it is its own SkeletonRegion).
  */
-function LinesSkeleton({ count = 3, controls = false, className }: { count?: number; controls?: boolean; className?: string }) {
+function LinesSkeleton({
+  count = 3,
+  controls = false,
+  columns = 1,
+  className,
+}: {
+  count?: number;
+  controls?: boolean;
+  columns?: 1 | 2;
+  className?: string;
+}) {
+  const layout = columns === 2 ? "grid gap-x-8 gap-y-3 xl:grid-cols-2" : controls ? "space-y-2" : "space-y-2.5";
   return (
-    <SkeletonRegion className={cn(controls ? "space-y-2" : "space-y-2.5", "py-1", className)}>
+    <SkeletonRegion className={cn(layout, "py-1", className)}>
       {Array.from({ length: count }, (_, index) => (
         <Skeleton
           key={index}
@@ -118,4 +130,22 @@ function DetailSkeleton({ className }: { className?: string }) {
   );
 }
 
-export { DetailSkeleton, LinesSkeleton, MetricTilesSkeleton, PageSkeleton, Skeleton, SkeletonRegion, TableSkeleton };
+/** The dashboard while its first read runs: the heading, the attention card, the tiles, the two charts. */
+function DashboardSkeleton() {
+  return (
+    <SkeletonRegion className="flex flex-col gap-4">
+      <div aria-hidden="true" className="flex items-center justify-between gap-4">
+        <Skeleton className="h-5 w-40" />
+        <Skeleton className="h-10 w-80" />
+      </div>
+      <Skeleton className="h-48 rounded-lg" />
+      <MetricTilesSkeleton count={4} />
+      <div aria-hidden="true" className="grid gap-4 xl:grid-cols-3">
+        <Skeleton className="h-80 rounded-lg xl:col-span-2" />
+        <Skeleton className="h-80 rounded-lg" />
+      </div>
+    </SkeletonRegion>
+  );
+}
+
+export { DashboardSkeleton, DetailSkeleton, LinesSkeleton, MetricTilesSkeleton, PageSkeleton, Skeleton, SkeletonRegion, TableSkeleton };
