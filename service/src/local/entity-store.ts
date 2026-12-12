@@ -27,6 +27,7 @@ import { logEntityActivity } from "./activity";
 import type { LocalDb } from "./database";
 import { guardDelete } from "./deleteGuard";
 import { NEXT_VERSION } from "./mutations";
+import { replaceFile, type FileUpload } from "./files";
 
 /** A table whose rows are records: a public id, a version, an update stamp and soft delete. */
 export type EntityTable = SQLiteTable & {
@@ -70,6 +71,23 @@ export async function requireRecord<T extends EntityTable>(
   if (!row) throw recordNotFound(kind);
   if (row.deletedAt != null || expectedVersion == null) throw versionConflict(row, expectedVersion);
   return row;
+}
+
+/**
+ * A customer's or supplier's new avatar (or none): the new file and the
+ * superseded one's removal commit with the record's row. Returns the row.
+ */
+export async function replaceAvatar<T extends EntityTable & { avatarKey: SQLiteColumn }>(
+  tx: LocalDb,
+  table: T,
+  id: unknown,
+  kind: RecordKind,
+  expectedVersion: number | undefined,
+  file: FileUpload | null,
+): Promise<Row<T>> {
+  const existing = await requireRecord(tx, table, id, kind, expectedVersion);
+  const avatarKey = await replaceFile(tx, (existing as unknown as { avatarKey: string | null }).avatarKey, file);
+  return updateVersioned(tx, table, existing, expectedVersion, { avatarKey } as Partial<T["$inferInsert"]>);
 }
 
 /**

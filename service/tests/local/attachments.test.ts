@@ -120,6 +120,8 @@ describe("supplier avatars", () => {
     const bytes = crypto.getRandomValues(new Uint8Array(2_000));
 
     const first = await setAvatar(upload(bytes, "image/jpeg"));
+    // The supplier as its getter returns it, contacts and counts included.
+    expect(first).toEqual({ ...(await service.dispatch("suppliers.getSupplier", { id: "SUP-AVATAR01" }, "desktop")) });
     expect(first).toMatchObject({ id: "SUP-AVATAR01", name: "Avatar Supplies" });
     const served = await fetchFile(service, first.avatarUrl!);
     expect(served).toMatchObject({ status: 200, contentType: "image/jpeg" });

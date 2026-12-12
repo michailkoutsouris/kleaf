@@ -897,7 +897,8 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     // only the ones the entry changed.
     reversible: true,
     undo: "sections",
-    label: () => "Organization settings",
+    // The one row has no name of its own: History shows the kind's translated label alone.
+    label: () => "",
     blockRefs: [],
     cascadeRefs: [],
     lookup: "singleton",

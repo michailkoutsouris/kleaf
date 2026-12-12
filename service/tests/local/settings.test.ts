@@ -41,10 +41,11 @@ describe("business file settings", () => {
     expect(db.all("SELECT base_register_amount FROM settings")).toEqual([
       { base_register_amount: 150.56 },
     ]);
-    expect(db.all("SELECT action, entity_type, change_source FROM activity_log ORDER BY rowid")).toEqual([
-      { action: "update", entity_type: "settings", change_source: "desktop" },
-      { action: "update", entity_type: "settings", change_source: "mcp:Test agent" },
-      { action: "update", entity_type: "settings", change_source: "desktop" },
+    // No stored label: History names the kind in the window's language.
+    expect(db.all("SELECT action, entity_type, entity_label, change_source FROM activity_log ORDER BY rowid")).toEqual([
+      { action: "update", entity_type: "settings", entity_label: null, change_source: "desktop" },
+      { action: "update", entity_type: "settings", entity_label: null, change_source: "mcp:Test agent" },
+      { action: "update", entity_type: "settings", entity_label: null, change_source: "desktop" },
     ]);
   });
 

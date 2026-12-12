@@ -9,7 +9,7 @@ import { iso, toOptionalPhone, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { descriptorFor, logEntityActivity } from "../local/activity";
 import type { LocalDb } from "../local/database";
-import { fileUrl, replaceFile } from "../local/files";
+import { fileUrl } from "../local/files";
 import { checkImportRows as checkRows, FieldError, runImport, type ImportRequest } from "../local/imports";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { inventorySupplierContacts, inventorySuppliers, type InventorySupplier as Supplier, createStamp } from "../local/schema";
@@ -17,7 +17,7 @@ import { HttpError } from "../lib/rpc-error";
 import { upsertSupplier as upsertSupplierArgs } from "../../../src/shared/rpc-schemas/suppliers";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
-import { findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";
+import { findForUpsert, findLive, replaceAvatar, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";
 import { searchKey } from "../../../src/shared/search";
 
 type Contact = typeof inventorySupplierContacts.$inferSelect;
@@ -257,18 +257,10 @@ const deleteSupplier = defineHandler("suppliers.deleteSupplier", async ({ pool, 
   }));
 
 const updateSupplierAvatar = defineHandler("suppliers.updateSupplierAvatar", async ({ pool, args }) => {
-  const publicId = normalizePublicId(args.id);
-  return await runMutation({ pool, args },
-    async ({ tx, expectedVersion }) => {
-      const supplier = await requireRecord(tx, inventorySuppliers, publicId, "inventory_supplier", expectedVersion);
-      // The new file and the superseded one's removal commit with the supplier row.
-      const nextKey = await replaceFile(tx, supplier.avatarKey, args.file);
-      const updated = await updateVersioned(tx, inventorySuppliers, supplier, expectedVersion, { avatarKey: nextKey });
-      return {
-        result: supplierBase(updated),
-      };
-    },
-  );
+  return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    const updated = await replaceAvatar(tx, inventorySuppliers, normalizePublicId(args.id), "inventory_supplier", expectedVersion, args.file);
+    return { result: await mapSupplier(tx, updated) };
+  });
 });
 
 const IMPORT_FIELDS = [

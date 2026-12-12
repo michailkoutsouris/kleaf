@@ -7,14 +7,14 @@ import {
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { CUSTOMER_DEFAULTS, defaultContactMethod } from "../../../src/shared/vocabularies";
 import { logEntityActivity } from "../local/activity";
-import { fileUrl, replaceFile } from "../local/files";
+import { fileUrl } from "../local/files";
 import { checkImportRows as checkRows, FieldError, runImport, type ImportRequest } from "../local/imports";
 import { runMutation } from "../local/mutations";
 import { customersSchemas } from "../../../src/shared/rpc-schemas/customers";
 import { requireTaxGroup } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/rounding";
-import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx, recordNotFound } from "../local/entity-store";
+import { findByPublicId, findForUpsert, findLive, replaceAvatar, softDelete, updateVersioned, type HistoryCtx, recordNotFound } from "../local/entity-store";
 import { saleBalance } from "../../../src/shared/balances";
 import { toOptionalPhone } from "../lib/normalize";
 
@@ -163,18 +163,9 @@ const deleteCustomer = defineHandler("customers.deleteCustomer", async ({ pool, 
   }));
 
 const updateCustomerAvatar = defineHandler("customers.updateCustomerAvatar", async ({ pool, args }) => {
-  const id = normalizePublicId(args.id);
-  return await runMutation({ pool, args },
-      async ({ tx, expectedVersion }) => {
-        const existing = await requireRecord(tx, customers, id, "customer", expectedVersion);
-        // The new file and the superseded one's removal commit with the customer row.
-        const nextKey = await replaceFile(tx, existing.avatarKey, args.file);
-        const updated = await updateVersioned(tx, customers, existing, expectedVersion, { avatarKey: nextKey });
-        return {
-          result: customerResponse(updated),
-        };
-      },
-    );
+  return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => ({
+    result: customerResponse(await replaceAvatar(tx, customers, normalizePublicId(args.id), "customer", expectedVersion, args.file)),
+  }));
 });
 
 /** Soft credit check for the sale dialog: the customer's limit + current
