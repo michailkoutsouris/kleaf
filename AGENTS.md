@@ -1252,8 +1252,10 @@ of stock once, an `out` movement referencing the order (serials FIFO, lots
 FEFO), and marks the line consumed; an edit keeps a consumed line consumed.
 Invoicing (`invoices.createRepairOrderInvoice`, the one way, which makes the
 document too, from the window's `InvoiceDraftDialog`) records the
-order's sale and takes nothing out again, except the parts of an order invoiced
-before it was completed. A repeated client mutation id, or a second request,
+order's sale and takes nothing out again. The order side is
+`invoiceRepairOrder` in `routes/repairOrders.ts`: an open order is completed on
+the way (its parts leave stock, the vehicle leaves the check-in log), a
+cancelled one is refused until it is reopened. A repeated client mutation id, or a second request,
 issues no second sale, invoice or movement. The vehicle check-in log records a
 vehicle's arrival and departure and never transmits anything (it replaced the
 Greek digital client registry, whose submission is deleted): while the

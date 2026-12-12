@@ -2837,6 +2837,7 @@ export const el: Record<string, string> = {
   "Repair order stock movement ID collision": "Το αναγνωριστικό κίνησης αποθέματος της εντολής επισκευής χρησιμοποιείται ήδη",
   "Invoiced repair orders cannot be deleted": "Οι τιμολογημένες εντολές επισκευής δεν διαγράφονται",
   "Only an open repair order can be completed": "Ολοκληρώνεται μόνο μια ανοιχτή εντολή επισκευής",
+  "Only an open or completed repair order can be invoiced": "Τιμολογείται μόνο μια ανοιχτή ή ολοκληρωμένη εντολή επισκευής",
   "Unknown report source": "Άγνωστη πηγή αναφοράς",
   "Unknown time granularity": "Άγνωστη χρονική κλίμακα",
   "Unknown group-by dimension": "Άγνωστη διάσταση ομαδοποίησης",

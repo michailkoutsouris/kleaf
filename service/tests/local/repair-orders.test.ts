@@ -184,6 +184,31 @@ describe("repair orders on the business file", () => {
     expect(count("customer_sales")).toBe(1);
   });
 
+  it("invoicing an open order completes it on the way: the vehicle leaves the check-in log", async () => {
+    const { service, db, customerId, vehicleId } = await workshop();
+    await changeSettings(service, "settings.updateCountrySettings", { vehicleCheckInLog: { autoEntries: true } });
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: [] });
+    expect(db.all("SELECT checked_out_at IS NULL AS open FROM vehicle_check_ins")).toEqual([{ open: 1 }]);
+    await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
+    expect(db.all("SELECT checked_out_at IS NULL AS open FROM vehicle_check_ins")).toEqual([{ open: 0 }]);
+  });
+
+  it("a cancelled order is not invoiced: no parts leave stock and no sale is recorded", async () => {
+    const { service, stock, count, customerId, vehicleId, partId } = await workshop();
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", {
+      vehicleId,
+      customerId,
+      status: "cancelled",
+      items: [{ lineType: "part", inventoryItemId: partId, quantity: 3, unitPrice: 10 }],
+    });
+    await expect(mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" })).rejects.toMatchObject({
+      status: 409,
+      message: "Only an open or completed repair order can be invoiced",
+    });
+    expect(stock()).toBe(20);
+    expect([count("customer_sales"), count("invoices")]).toEqual([0, 0]);
+  });
+
   it("issues a repair order's invoice once: the parts go out once and a repeated client mutation id or a second request issues nothing new", async () => {
     const { service, stock, count, partsTaken, customerId, vehicleId, partId, laborId } = await workshop();
     const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: lines(laborId, partId) });

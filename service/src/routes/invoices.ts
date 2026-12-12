@@ -25,7 +25,7 @@ import { customers, customerSaleItems, customerSales, invoices, repairOrders, ve
 import { findProfile } from "./businessProfile";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { dayCount, returnRental } from "./rentalAgreements";
-import { consumePartStock, insertRepairOrderSale, listLineItems, type RepairOrder, type RepairOrderItem } from "./repairOrders";
+import { invoiceRepairOrder, listLineItems, repairLineUnit, type RepairOrderItem } from "./repairOrders";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import type { RpcParsedArgs } from "../../../src/shared/rpc-schemas";
@@ -454,34 +454,10 @@ async function loadRepairOrderSource(db: Db, publicId: string) {
 function repairLine(item: RepairOrderItem, language: Language): LineSnapshot {
   const line = {
     id: item.publicId, description: item.description ?? item.notes ?? documentWording(language).source.repairWork,
-    // The same unit codes as the order's sale (insertRepairOrderSale).
-    quantity: Number(item.quantity ?? 1), unit: item.lineType === "labor" ? "hour" : DEFAULT_UNIT,
+    quantity: Number(item.quantity ?? 1), unit: repairLineUnit(item),
     unitPrice: Number(item.unitPrice ?? 0), discountAmount: Number(item.discountAmount ?? 0), notes: item.notes ?? undefined,
   };
   return taxedLine(line, item);
-}
-
-/**
- * The repair order's sale, recorded once beside its document: an order not
- * completed takes its parts out of stock now (a completed one took them
- * already), the sale records each line at its gross, and the order is invoiced.
- */
-async function ensureRepairOrderSale(db: Db, session: LocalSession, args: Record<string, any>, a: {
-  repairOrder: RepairOrder; items: RepairOrderItem[]; customer: Customer; paymentMethod: PaymentMethod; issueDate: string;
-}): Promise<RepairOrder> {
-  const ro = a.repairOrder;
-  if (ro.status === "invoiced" && ro.customerSaleId) return ro;
-  if (ro.status !== "completed") {
-    await consumePartStock(db, { ro, now: Date.now(), stockMovements: args.stockMovements ?? undefined });
-  }
-  const salePublicId = await insertRepairOrderSale(db, {
-    ro, customerId: a.customer.publicId, saleDate: a.issueDate, paymentMethod: a.paymentMethod, items: a.items,
-  });
-  const invoiced = await updateVersioned(db, repairOrders, ro, undefined, {
-    status: "invoiced", closedAt: ro.closedAt ?? a.issueDate, customerSaleId: salePublicId,
-  });
-  await logEntityActivity({ db, session, args }, { action: "update", entityType: "repair_order", before: ro, after: invoiced });
-  return invoiced;
 }
 
 const createRepairOrderInvoice = sourceInvoice(
@@ -494,7 +470,10 @@ const createRepairOrderInvoice = sourceInvoice(
     if (!source.customer) throw new HttpError(409, "Repair order must have a customer to invoice");
     const paymentMethod = (args.paymentMethod ?? SOURCE_PAYMENT_METHOD.vehicle_repair_order) as PaymentMethod;
     const issueDate = normalizeDate(args.issueDate ?? source.repairOrder.closedAt ?? undefined, session.today);
-    const repairOrder = await ensureRepairOrderSale(tx, session, args, { ...source, customer: source.customer, paymentMethod, issueDate });
+    const repairOrder = await invoiceRepairOrder({ db: tx, session, args }, {
+      ro: source.repairOrder, items: source.items, customerId: source.customer.publicId, paymentMethod, saleDate: issueDate,
+      stockMovements: args.stockMovements,
+    });
     const w = documentWording(language).source;
     const lines = source.items.map((item) => repairLine(item, language));
     return {

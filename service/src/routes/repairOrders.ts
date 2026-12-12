@@ -143,7 +143,7 @@ async function recalculateTotals(db: Db, ro: RepairOrder, discountAmount: number
  * it is never taken twice. A requested movement id already stored for this
  * order marks its line consumed and writes nothing.
  */
-export async function consumePartStock(db: Db, args: {
+async function consumePartStock(db: Db, args: {
   ro: RepairOrder; now: number;
   stockMovements?: Array<{ repairOrderItemId: string; movementId: string }> | null;
 }) {
@@ -204,12 +204,11 @@ export async function consumePartStock(db: Db, args: {
 }
 
 
-/**
- * The customer sale an invoiced repair order records: one line per order line
- * with its taxes, the order's total as the amount. Shared with
- * invoices.createRepairOrderInvoice, which issues the document beside it.
- */
-export async function insertRepairOrderSale(db: Db, a: {
+/** A repair line's unit: labour in hours, anything else the default unit. The sale and the document both use it. */
+export const repairLineUnit = (item: Pick<RepairOrderItem, "lineType">) => (item.lineType === "labor" ? "hour" : DEFAULT_UNIT);
+
+/** The customer sale an invoiced repair order records: one line per order line with its taxes, the order's total as the amount. */
+async function insertRepairOrderSale(db: Db, a: {
   ro: RepairOrder; customerId: string; saleDate: string; paymentMethod: PaymentMethod; items: RepairOrderItem[];
 }) {
   return recordSale(db, {
@@ -227,9 +226,35 @@ export async function insertRepairOrderSale(db: Db, a: {
       taxes: item.taxes,
       notes: item.notes,
       name: item.description,
-      unitLabel: item.lineType === "labor" ? "hour" : DEFAULT_UNIT,
+      unitLabel: repairLineUnit(item),
     })),
   });
+}
+
+/**
+ * Invoices a repair order once, as invoices.createRepairOrderInvoice does
+ * beside its document. An open order is completed on the way (its parts leave
+ * stock and the vehicle leaves the check-in log, as completeRepairOrder does);
+ * a completed one did that already; a cancelled one is refused until reopened.
+ * The sale records each line at its gross and the order is invoiced.
+ */
+export async function invoiceRepairOrder(ctx: HistoryCtx, a: {
+  ro: RepairOrder; items: RepairOrderItem[]; customerId: string; paymentMethod: PaymentMethod; saleDate: string;
+  stockMovements?: Array<{ repairOrderItemId: string; movementId: string }> | null;
+}): Promise<RepairOrder> {
+  const { db } = ctx;
+  const { ro } = a;
+  if (ro.status === "invoiced" && ro.customerSaleId) return ro;
+  if (OPEN_REPAIR_ORDER_STATUSES.includes(ro.status as RepairOrderStatus)) {
+    await consumePartStock(db, { ro, now: Date.now(), stockMovements: a.stockMovements });
+    await closeCheckInFor(db, { relatedEntityType: "repair_order", relatedId: ro.publicId });
+  } else if (ro.status !== "completed" && ro.status !== "invoiced") {
+    throw new HttpError(409, "Only an open or completed repair order can be invoiced");
+  }
+  const customerSaleId = await insertRepairOrderSale(db, a);
+  const invoiced = await updateVersioned(db, repairOrders, ro, undefined, { status: "invoiced", closedAt: ro.closedAt ?? a.saleDate, customerSaleId });
+  await logEntityActivity(ctx, { action: "update", entityType: "repair_order", before: ro, after: invoiced });
+  return invoiced;
 }
 
 export const listRepairOrders = defineHandler("repairOrders.listRepairOrders", async ({ db, args }) => {

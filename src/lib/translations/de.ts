@@ -2838,6 +2838,7 @@ export const de: Record<string, string> = {
   "Repair order stock movement ID collision": "Die ID der Lagerbewegung des Reparaturauftrags ist bereits vergeben",
   "Invoiced repair orders cannot be deleted": "Abgerechnete Reparaturaufträge können nicht gelöscht werden",
   "Only an open repair order can be completed": "Nur ein offener Reparaturauftrag kann abgeschlossen werden",
+  "Only an open or completed repair order can be invoiced": "Nur ein offener oder abgeschlossener Reparaturauftrag kann in Rechnung gestellt werden",
   "Unknown report source": "Unbekannte Berichtsquelle",
   "Unknown time granularity": "Unbekannte Zeiteinteilung",
   "Unknown group-by dimension": "Unbekannte Gruppierung",

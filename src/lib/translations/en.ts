@@ -2838,6 +2838,7 @@ export const en: Record<string, string> = {
   "Repair order stock movement ID collision": "Repair order stock movement ID collision",
   "Invoiced repair orders cannot be deleted": "Invoiced repair orders cannot be deleted",
   "Only an open repair order can be completed": "Only an open repair order can be completed",
+  "Only an open or completed repair order can be invoiced": "Only an open or completed repair order can be invoiced",
   "Unknown report source": "Unknown report source",
   "Unknown time granularity": "Unknown time granularity",
   "Unknown group-by dimension": "Unknown group-by dimension",
