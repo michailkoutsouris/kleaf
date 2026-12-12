@@ -22,7 +22,7 @@ import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useBusinessCurrency } from "@/context/BusinessContext";
-import { formatMoney } from "@/lib/formats";
+import { formatMoney, formatNumber } from "@/lib/formats";
 import {
   deletePriceList,
   savePriceList,
@@ -285,7 +285,9 @@ export function PriceListsDialog({
                     title={list.name}
                     description={
                       <>
-                        {list.adjustmentPercent ? `${list.adjustmentPercent > 0 ? "+" : ""}${list.adjustmentPercent}%` : t("No adjustment")}
+                        {list.adjustmentPercent
+                          ? formatNumber(list.adjustmentPercent / 100, { style: "percent", signDisplay: "always", maximumFractionDigits: 2 })
+                          : t("No adjustment")}
                         {" · "}
                         {list.pricesIncludeTax ? t("Tax included") : t("Tax excluded")}
                         {" · "}

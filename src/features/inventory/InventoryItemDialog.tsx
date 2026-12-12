@@ -54,6 +54,7 @@ import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { Figure } from "@/components/ui/figure";
 import { MONEY_MAX } from "@/shared/currency";
 import { profitMargin } from "@/shared/margin";
+import { MarginFigure } from "@/features/products-services/MarginFigure";
 import { errorText, errorToast } from "@/lib/errors";
 
 const MAX = maxLengths(inventoryItemSchema);
@@ -500,7 +501,7 @@ const InventoryItemDialog = ({
               {margin !== null ? (
                 <FieldHint id={`${uid}-sellingPrice-margin`}>
                   <LabelValue label={t("Profit Margin")}>
-                    <Figure>{margin.toFixed(1)}%</Figure>
+                    <MarginFigure price={parseFloat(sellingPrice)} cost={parseFloat(costPrice)} />
                   </LabelValue>
                   {" · "}
                   <LabelValue label={t("Profit per unit")}>

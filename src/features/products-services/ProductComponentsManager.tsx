@@ -28,7 +28,8 @@ import { addProductComponent, removeProductComponent, type ProductInventoryCompo
 import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { Figure } from "@/components/ui/figure";
-import { componentCost, isLowMargin, profitMargin } from "@/shared/margin";
+import { componentCost } from "@/shared/margin";
+import { MarginFigure } from "./MarginFigure";
 import { errorToast } from "@/lib/errors";
 
 interface ProductComponentsManagerProps {
@@ -129,8 +130,6 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
       reload();
     }
   };
-
-  const margin = profitMargin(product.defaultPrice, totalComponentCost) ?? 0;
 
   if (loadFailed && componentsQuery.data === undefined) return <ErrorState onRetry={reload} />;
   if (isLoading) {
@@ -278,14 +277,7 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
                 },
                 {
                   label: t("Profit Margin"),
-                  value: (
-                    <>
-                      {isLowMargin(margin) && (
-                        <Badge tone="warning">{t("Low margin")}</Badge>
-                      )}
-                      <Figure negative={margin < 0}>{margin.toFixed(1)}%</Figure>
-                    </>
-                  ),
+                  value: <MarginFigure price={product.defaultPrice} cost={totalComponentCost} />,
                 },
               ]}
             />
