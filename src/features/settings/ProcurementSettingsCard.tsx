@@ -1,8 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 
-import { Button } from "@/components/ui/button";
-import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
-import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
+import { SettingsPanel, SettingsRow, SettingsSaveButton, SettingsSection } from "@/components/ui/settings-panel";
 import { MoneyInput } from "@/components/ui/money-input";
 import { t } from "@/lib/i18n";
 import { saveProcurementSettings } from "./settings-storage";
@@ -22,10 +20,9 @@ export function ProcurementSettingsCard() {
   const [threshold, setThreshold] = useState("");
   const { saving, save } = useSave();
 
-  useEffect(() => {
-    const value = data?.procurement?.poApprovalThreshold;
-    setThreshold(value == null ? "" : String(value));
-  }, [data?.procurement?.poApprovalThreshold]);
+  const savedThreshold = data?.procurement?.poApprovalThreshold;
+  const savedText = savedThreshold == null ? "" : String(savedThreshold);
+  useEffect(() => setThreshold(savedText), [savedText]);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -42,14 +39,7 @@ export function ProcurementSettingsCard() {
       )}
       actions={
         // Outside the <form>; `form` still submits it.
-        <Button
-          type="submit"
-          form={FORM_ID} loading={saving} loadingLabel={t("Saving…")}
-          disabled={saving}
-        >
-          <FloppyDiskIcon />
-          {t("Save")}
-        </Button>
+        <SettingsSaveButton section={t("Procurement approvals")} form={FORM_ID} dirty={threshold.trim() !== savedText} saving={saving} />
       }
     >
       <form id={FORM_ID} onSubmit={onSubmit}>

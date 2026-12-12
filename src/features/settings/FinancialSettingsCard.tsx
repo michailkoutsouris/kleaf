@@ -2,12 +2,10 @@ import { useEffect, useState } from "react";
 
 import { useSettings } from "@/context/BusinessContext";
 import { useSave } from "@/hooks/use-save";
-import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
-import { Button } from "@/components/ui/button";
 import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
+import { SettingsPanel, SettingsRow, SettingsSaveButton, SettingsSection } from "@/components/ui/settings-panel";
 import { businessCountryName } from "@/lib/business-countries";
 import { formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -41,12 +39,7 @@ export function FinancialSettingsCard() {
     <SettingsSection
       title={t("Financial Settings")}
       description={t("Set the base register amount and the business currency")}
-      actions={
-        <Button onClick={onSave} disabled={!dirty} loading={saving}>
-          <FloppyDiskIcon />
-          {t("Save Settings")}
-        </Button>
-      }
+      actions={<SettingsSaveButton section={t("Financial Settings")} dirty={dirty} saving={saving} onSave={onSave} />}
     >
       <SettingsPanel>
         {/* Both rows are wideControl so the select and the money input stretch

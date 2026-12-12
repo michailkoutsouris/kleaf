@@ -1,7 +1,10 @@
 import * as React from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { PageSection } from "@/components/ui/section-header";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /* Settings pages are a stack of SECTIONS, not a stack of Cards. Each
@@ -124,8 +127,57 @@ const SettingsEmptyState = React.forwardRef<
 ));
 SettingsEmptyState.displayName = "SettingsEmptyState";
 
+/**
+ * A settings section's Save action, the same in every section: live once
+ * something changed (`dirty`) and nothing is wrong (`invalid`), busy while it
+ * saves, named after its section for screen readers. A section the owner edits
+ * in place passes `onDiscard`, which adds Discard changes while it is dirty.
+ * In a section whose fields are a `<form>`, `form` submits it.
+ */
+function SettingsSaveButton({
+  section,
+  dirty,
+  saving,
+  invalid = false,
+  onSave,
+  onDiscard,
+  form,
+}: {
+  section: string;
+  dirty: boolean;
+  saving: boolean;
+  invalid?: boolean;
+  onSave?: () => void;
+  onDiscard?: () => void;
+  form?: string;
+}) {
+  return (
+    <>
+      {onDiscard && dirty ? (
+        <Button variant="ghost" onClick={onDiscard} disabled={saving}>
+          <XIcon />
+          {t("Discard changes")}
+        </Button>
+      ) : null}
+      <Button
+        type={form ? "submit" : "button"}
+        form={form}
+        onClick={onSave}
+        disabled={!dirty || invalid || saving}
+        loading={saving}
+        loadingLabel={t("Saving…")}
+        aria-label={t("Save {{section}}", { section })}
+      >
+        <FloppyDiskIcon />
+        {t("Save")}
+      </Button>
+    </>
+  );
+}
+
 export {
   SettingsEmptyState,
+  SettingsSaveButton,
   SettingsPanel,
   SettingsRow,
   SettingsSection,

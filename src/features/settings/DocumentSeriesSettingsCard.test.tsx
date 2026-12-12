@@ -66,7 +66,7 @@ describe("Document series settings", () => {
     await user.clear(prefix);
     await user.type(prefix, "A/26");
     await user.click(screen.getByRole("switch", { name: "Quote / pro-forma: restart numbering each year" }));
-    await user.click(screen.getByRole("button", { name: "Save series" }));
+    await user.click(screen.getByRole("button", { name: "Save Document series" }));
 
     // The second save does not wait for the settings read to catch up with the first.
     await waitFor(() =>

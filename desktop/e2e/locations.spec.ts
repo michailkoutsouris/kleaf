@@ -122,17 +122,17 @@ test("settings and the business profile survive lock and restart", async () => {
 
   await page.getByRole("textbox", { name: "Company Name" }).fill("Example Workshop Ltd");
   await page.getByRole("textbox", { name: "City", exact: true }).fill("Patras");
-  await page.getByRole("button", { name: "Save details" }).click();
+  await page.getByRole("button", { name: "Save Business profile" }).click();
   await expect(page.getByText("Business profile saved").first()).toBeVisible();
 
   await page.getByRole("spinbutton", { name: "Base Register Amount" }).fill("250");
-  await page.getByRole("button", { name: "Save Settings" }).click();
+  await page.getByRole("button", { name: "Save Financial Settings" }).click();
   await expect(page.getByText("Financial settings updated").first()).toBeVisible();
 
   await page.getByRole("tab", { name: "Documents and taxes" }).click();
   await page.getByRole("textbox", { name: "IBAN" }).fill("GR1601101250000000012300695");
   await page.getByRole("textbox", { name: "Beneficiary name" }).fill("Example Workshop Ltd");
-  await page.getByRole("button", { name: "Save account" }).click();
+  await page.getByRole("button", { name: "Save Bank account" }).click();
   await expect(page.getByText("Payment settings saved").first()).toBeVisible();
 
   await page.getByRole("spinbutton", { name: "Approval threshold" }).fill("500");

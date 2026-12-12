@@ -1,8 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
-import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
+import { SettingsPanel, SettingsRow, SettingsSaveButton, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
 import { saveDocumentSeries } from "./settings-storage";
 import { t } from "@/lib/i18n";
@@ -30,14 +28,15 @@ export function DocumentSeriesSettingsCard() {
   const change = (kind: DocumentSeries["kind"], patch: Partial<DocumentSeries>) =>
     setSeries((current) => current.map((entry) => (entry.kind === kind ? { ...entry, ...patch } : entry)));
 
+  const changed = series
+    .map((entry) => ({ ...entry, prefix: entry.prefix.trim() }))
+    .filter((entry) => {
+      const before = saved?.find((s) => s.kind === entry.kind);
+      return entry.prefix !== before?.prefix || entry.yearlyReset !== before?.yearlyReset;
+    });
+
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    const changed = series
-      .map((entry) => ({ ...entry, prefix: entry.prefix.trim() }))
-      .filter((entry) => {
-        const before = saved?.find((s) => s.kind === entry.kind);
-        return entry.prefix !== before?.prefix || entry.yearlyReset !== before?.yearlyReset;
-      });
     await save(
       async () => {
         // Each write after the first names the version the one before it saved.
@@ -56,10 +55,7 @@ export function DocumentSeriesSettingsCard() {
         "Each kind of business document numbers from its own series. A new prefix or yearly restart applies from the next document.",
       )}
       actions={
-        <Button type="submit" form={FORM_ID} loading={saving} loadingLabel={t("Saving…")} disabled={saving}>
-          <FloppyDiskIcon />
-          {t("Save series")}
-        </Button>
+        <SettingsSaveButton section={t("Document series")} form={FORM_ID} dirty={changed.length > 0} saving={saving} />
       }
     >
       <form id={FORM_ID} onSubmit={onSubmit}>

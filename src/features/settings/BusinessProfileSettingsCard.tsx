@@ -1,11 +1,9 @@
 import { useEffect, useId, useState } from "react";
 
 import { useBusiness, useSettings } from "@/context/BusinessContext";
-import { Button } from "@/components/ui/button";
 import { FieldWarning } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
-import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
+import { SettingsPanel, SettingsRow, SettingsSaveButton, SettingsSection } from "@/components/ui/settings-panel";
 import { Textarea } from "@/components/ui/textarea";
 import { useSave } from "@/hooks/use-save";
 import { t } from "@/lib/i18n";
@@ -76,18 +74,13 @@ export function BusinessProfileSettingsCard() {
       title={t("Business profile")}
       description={t("The issuer details printed on your business documents. All of them are optional.")}
       actions={
-        <>
-          {editMode ? (
-            <Button variant="ghost" onClick={() => setEditMode(false)} disabled={saving}>
-              <XIcon />
-              {t("Discard changes")}
-            </Button>
-          ) : null}
-          <Button onClick={onSave} disabled={!editMode} loading={saving} loadingLabel={t("Saving…")}>
-            <FloppyDiskIcon />
-            {t("Save details")}
-          </Button>
-        </>
+        <SettingsSaveButton
+          section={t("Business profile")}
+          dirty={editMode}
+          saving={saving}
+          onSave={() => void onSave()}
+          onDiscard={() => setEditMode(false)}
+        />
       }
     >
       <SettingsPanel>

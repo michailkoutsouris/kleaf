@@ -47,7 +47,7 @@ describe("Business profile settings", () => {
     renderPage("GR");
     await screen.findByRole("textbox", { name: "GEMI number" });
     // The fields are editable at once; Save is enabled by the first change.
-    expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save Business profile" })).toBeDisabled();
 
     const typed = {
       companyName: ["Company Name", "Example Trading Ltd"],
@@ -68,7 +68,7 @@ describe("Business profile settings", () => {
 
     expect(screen.queryByRole("button", { name: /look ?up|fetch|search|registry/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Save details" }));
+    await user.click(screen.getByRole("button", { name: "Save Business profile" }));
 
     // A profile saved for the first time names no version; nothing is looked up anywhere but the local service.
     await waitFor(() =>

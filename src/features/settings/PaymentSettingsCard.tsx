@@ -1,9 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
-import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
+import { SettingsPanel, SettingsRow, SettingsSaveButton, SettingsSection } from "@/components/ui/settings-panel";
 import { Input } from "@/components/ui/input";
 import { useBusiness, useSettings } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
@@ -35,6 +33,11 @@ export function PaymentSettingsCard() {
   }, [settings]);
 
   const configured = Boolean(settings?.payment?.iban);
+  const savedPayment = settings?.payment;
+  const dirty =
+    iban.trim() !== (savedPayment?.iban ?? "") ||
+    beneficiary.trim() !== (savedPayment?.beneficiary ?? "") ||
+    bic.trim() !== (savedPayment?.bic ?? "");
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -55,14 +58,13 @@ export function PaymentSettingsCard() {
       )}
       actions={
         // Outside the <form>; `form` still submits it.
-        <Button
-          type="submit"
-          form={FORM_ID} loading={saving} loadingLabel={t("Saving…")}
-          disabled={saving || (Boolean(iban.trim()) && !beneficiary.trim())}
-        >
-          <FloppyDiskIcon />
-          {t("Save account")}
-        </Button>
+        <SettingsSaveButton
+          section={t("Bank account")}
+          form={FORM_ID}
+          dirty={dirty}
+          invalid={Boolean(iban.trim()) && !beneficiary.trim()}
+          saving={saving}
+        />
       }
     >
       <form id={FORM_ID} onSubmit={submit}>
