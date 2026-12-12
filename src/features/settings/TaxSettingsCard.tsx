@@ -1,6 +1,7 @@
 import { Fragment, useState, type FormEvent, type ReactNode, useId } from "react";
 
 import { Button } from "@/components/ui/button";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import { Field, FieldError, FieldLabel, FieldToggle, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
@@ -106,9 +107,9 @@ export function TaxSettingsCard() {
                   wording(entry.note) && <WordingText wording={entry.note} />,
                 ])}
               >
-                <Button variant="ghost" size="icon" aria-label={t("Edit {{name}}", { name: label })} onClick={() => setCode({ record: entry })}>
+                <IconActionButton aria-label={t("Edit {{name}}", { name: label })} onClick={() => setCode({ record: entry })}>
                   <PencilIcon />
-                </Button>
+                </IconActionButton>
               </SettingsRow>
             );
           })}
@@ -143,9 +144,9 @@ export function TaxSettingsCard() {
                   entry.id === settings.defaultTaxGroup && t("Business default"),
                 ])}
               >
-                <Button variant="ghost" size="icon" aria-label={t("Edit {{name}}", { name: label })} onClick={() => setGroup({ record: entry })}>
+                <IconActionButton aria-label={t("Edit {{name}}", { name: label })} onClick={() => setGroup({ record: entry })}>
                   <PencilIcon />
-                </Button>
+                </IconActionButton>
               </SettingsRow>
             );
           })}

@@ -21,6 +21,7 @@ import { ExportReportsDialog } from "./ExportReportsDialog";
 import { SaveReportDialog } from "./SaveReportDialog";
 import { ServicePageShell } from "@/components/ServicePageShell";
 import { Button } from "@/components/ui/button";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   CHART_COLOR,
@@ -190,9 +191,9 @@ function FilterRow({
           ))}
         </SelectContent>
       </Select>
-      <Button type="button" variant="ghost" size="icon-sm" className="shrink-0" onClick={onRemove} aria-label={t("Remove filter")}>
+      <IconActionButton tone="danger" className="shrink-0" onClick={onRemove} aria-label={t("Remove filter")}>
         <XIcon />
-      </Button>
+      </IconActionButton>
     </div>
   );
 }
@@ -501,15 +502,9 @@ export default function ReportsPage() {
                   <Toggle variant="outline" size="sm" className="max-w-[16rem]" pressed={editingId === r.publicId} onClick={() => loadSaved(r)}>
                     <span className="truncate">{r.name}</span>
                   </Toggle>
-                  <Button
-                    type="button"
-                    variant="quiet-danger"
-                    size="icon-sm"
-                    onClick={() => setDeleting(r)}
-                    aria-label={t("Delete report")}
-                  >
+                  <IconActionButton tone="danger" onClick={() => setDeleting(r)} aria-label={t("Delete report")}>
                     <XIcon />
-                  </Button>
+                  </IconActionButton>
                 </li>
               ))}
             </ul>
