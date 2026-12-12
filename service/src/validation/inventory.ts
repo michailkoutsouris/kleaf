@@ -1,6 +1,6 @@
 // Names and SKUs are required here; the handlers keep their own errors for the
 // counted quantity and the imports.
-import { calendarDate, deleteArgs, taxGroupId, idArg, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, quantity, shortText, z } from "./common";
+import { calendarDate, deleteArgs, taxGroupId, idArg, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, quantity, shortText, z, keyText, referenceText } from "./common";
 import { INVENTORY_ITEM_STATUSES, STOCK_MOVEMENT_TYPES, STOCK_REFERENCE_TYPES, TRACKING_MODES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { BATCH_NUMBER_MAX, INVENTORY_CATEGORY_MAX, INVENTORY_ITEM_MAX, TRACKING_CODE_MAX, WARRANTY_MONTHS_MAX, LIST_MAX } from "../../../src/shared/field-limits";
@@ -67,7 +67,7 @@ const createStockMovement = z
     quantity: quantity.optional().nullable(),
     unitCost: money.optional().nullable(),
     referenceType: z.enum(STOCK_REFERENCE_TYPES).optional().nullable(),
-    referenceId: z.union([z.string().max(200), z.number()]).optional().nullable(),
+    referenceId: z.union([referenceText, z.number()]).optional().nullable(),
     batchNumber: z.string().max(BATCH_NUMBER_MAX).optional().nullable(),
     expiryDate: calendarDate.optional().nullable(),
     serials: z.array(z.string().max(TRACKING_CODE_MAX)).max(2000).optional().nullable(),
@@ -105,8 +105,8 @@ const reconcileStockCount = z
     // The count's publicId — handler 400s when empty, so require it here.
     id: idArg,
     countNumber: shortText.optional().nullable(),
-    countType: z.string().max(50).optional().nullable(),
-    status: z.string().max(50).optional().nullable(),
+    countType: keyText.optional().nullable(),
+    status: keyText.optional().nullable(),
     notes: notesText.optional().nullable(),
     // Optional so an idempotent replay (existing count) validates without items.
     items: z.array(stockCountItem).max(1000).optional().nullable(),

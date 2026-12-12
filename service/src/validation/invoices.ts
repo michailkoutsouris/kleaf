@@ -2,7 +2,7 @@
 // (sale/RO/listing/rental) and payment-method defaults. A document sent with no
 // language takes the business country's (documentLanguage, routes/invoices.ts).
 import { LANGUAGE_CODES } from "../../../src/shared/i18n-core";
-import { calendarDate, dateTime, deleteArgs, idArg, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
+import { calendarDate, dateTime, deleteArgs, idArg, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, taxGroupId, z, keyText } from "./common";
 import { DELIVERY_PURPOSES, DELIVERY_STATUSES, DOCUMENT_ISSUE_KINDS, PAYMENT_METHODS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { DELIVERY_ADDRESS_MAX, MOVEMENT_PLATE_MAX } from "../../../src/shared/field-limits";
@@ -98,7 +98,7 @@ export const invoicesSchemas = {
       unloadingAddress: z.string().max(DELIVERY_ADDRESS_MAX).optional().nullable(),
       purpose: z.enum(DELIVERY_PURPOSES.values).optional().nullable(),
       dispatchDate: calendarDate.optional().nullable(),
-      dispatchTime: z.string().max(8).optional().nullable(),
+      dispatchTime: keyText.optional().nullable(),
       notes: notesText.optional().nullable(),
     })
     .passthrough(),

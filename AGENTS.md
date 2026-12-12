@@ -87,8 +87,11 @@ Read before you change anything:
   record use `CONTACT_MAX` and `NOTES_MAX`, a document line `LINE_MAX`; the
   other shared bounds live there too (`NAME_MIN`, `SEARCH_QUERY_LIMITS`,
   `LIST_MAX` for list reads' page caps, `PRICE_LIST_MAX.adjustment`).
+  Text no one types (an id, a key, a code, a colour, a reference) takes
+  `idArg`, `keyText` or `referenceText` from `validation/common.ts`.
   `service/tests/field-limits.test.ts`
-  compares every form schema with the RPC it saves through. A settings
+  compares every form schema with the RPC it saves through, and fails on a
+  `z.string().max(<number>)` in any argument schema outside `common.ts`. A settings
   field with no form schema whose bound the service schema holds too reads
   one constant in `src/shared` (`PAYMENT_ACCOUNT_MAX`, `DOCUMENT_PREFIX_MAX`,
   `AGENT_NAME_MAX`, `SHIFT_BREAK_MINUTES`). Never a number typed on the

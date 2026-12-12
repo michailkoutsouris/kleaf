@@ -3,10 +3,10 @@
 import { LINK_TARGETS } from "../../../src/shared/links";
 import { NOTIFICATION_KINDS, RECORDED_NOTIFICATION_SOURCES } from "../../../src/shared/vocabularies";
 import { NOTIFICATION_LIMITS as LIMITS } from "../../../src/shared/notification-limits";
-import { mutationBase, noArgs, z } from "./common";
+import { mutationBase, noArgs, z, idArg, referenceText } from "./common";
 import type { RpcTable } from "../routes/types";
 
-const action = z.object({ to: z.enum(LINK_TARGETS), id: z.string().min(1).max(64).optional() });
+const action = z.object({ to: z.enum(LINK_TARGETS), id: idArg.optional() });
 
 export const notificationsSchemas = {
   "notifications.list": noArgs,
@@ -18,12 +18,12 @@ export const notificationsSchemas = {
     title: z.string().min(1).max(LIMITS.title),
     body: z.string().max(LIMITS.body).optional().nullable(),
     actions: z.array(action).max(LIMITS.actions).optional(),
-    dedupeKey: z.string().min(1).max(200)
+    dedupeKey: referenceText.min(1)
       .refine((key) => !key.startsWith("attention:"), "Reserved notification key")
       .optional().nullable(),
   }),
-  "notifications.markRead": z.object({ ...mutationBase, id: z.string().min(1).max(64).optional() }),
-  "notifications.dismiss": z.object({ ...mutationBase, id: z.string().min(1).max(64) }),
+  "notifications.markRead": z.object({ ...mutationBase, id: idArg.optional() }),
+  "notifications.dismiss": z.object({ ...mutationBase, id: idArg }),
   "notifications.clear": z.object(mutationBase),
   "notifications.syncAttention": z.object(mutationBase),
 } satisfies RpcTable<z.ZodTypeAny>;

@@ -1,6 +1,7 @@
 // The window's form schemas and the service's argument schemas read one
 // limit per field (src/shared/field-limits.ts); this keeps it that way for
 // every form, including a field added later on one side only.
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 
@@ -116,5 +117,18 @@ describe("field limits", () => {
   it.each(NOTES_RPCS)("$rpc takes notes of NOTES_MAX", ({ rpc, fields }) => {
     const service = textLimits(rpcSchemas[rpc]);
     for (const field of fields) expect({ field, max: service[field] }).toEqual({ field, max: NOTES_MAX });
+  });
+
+  // A text bound typed as a number in an argument schema drifts from the form's; it is named in field-limits.ts or common.ts.
+  it("names every text bound in the argument schemas", () => {
+    const folder = new URL("../src/validation/", import.meta.url);
+    const typed = readdirSync(folder)
+      .filter((file) => file.endsWith(".ts") && file !== "common.ts")
+      .flatMap((file) =>
+        readFileSync(new URL(file, folder), "utf8")
+          .split("\n")
+          .flatMap((line, index) => (/z\.string\(\)(\.\w+\([^)]*\))*\.max\(\d/.test(line) ? [`${file}:${index + 1}`] : [])),
+      );
+    expect(typed).toEqual([]);
   });
 });

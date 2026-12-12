@@ -38,6 +38,10 @@ export const deleteArgs = z
   .object({ ...mutationBase, id: idArg, cascade: z.boolean().optional() })
   .passthrough();
 
+/** A key, code, colour, time or zone name the window takes from a list or a picker; never typed prose. */
+export const keyText = z.string().max(100);
+/** A reference the caller makes up: a dedupe key, a source record's number, a filter value. */
+export const referenceText = z.string().max(200);
 export const shortText = z.string().max(500);
 export const mediumText = z.string().max(5_000);
 export const longText = z.string().max(50_000);

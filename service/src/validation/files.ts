@@ -1,7 +1,7 @@
 // Argument schemas for service/src/routes/files.ts, and the avatar upload the
 // customer and supplier avatar mutations carry. Files travel as base64 in the
 // RPC's JSON and are stored as rows in the business file.
-import { z } from "./common";
+import { z, idArg } from "./common";
 import type { RpcTable } from "../routes/types";
 import { AVATAR_MIME_TYPES } from "../../../src/shared/field-limits";
 
@@ -20,5 +20,5 @@ export const avatarUpload = z
   .nullable();
 
 export const filesSchemas = {
-  "files.getFile": z.object({ id: z.string().min(1).max(64) }).passthrough(),
+  "files.getFile": z.object({ id: idArg }).passthrough(),
 } satisfies RpcTable<z.ZodTypeAny>;

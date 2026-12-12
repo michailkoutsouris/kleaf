@@ -1,6 +1,6 @@
 // The name is required here; the handler keeps its normalization errors
 // (country), which the import shares.
-import { amount, deleteArgs, idArg, importSchemas, mutationBase, noArgs, notesText, optionalIdArg, taxGroupId, z } from "./common";
+import { amount, deleteArgs, idArg, importSchemas, mutationBase, noArgs, notesText, optionalIdArg, taxGroupId, z, keyText } from "./common";
 import { avatarUpload } from "./files";
 import { CONTACT_METHODS, CUSTOMER_SEGMENTS, CUSTOMER_TYPES } from "../../../src/shared/vocabularies";
 import { ADDRESS_MAX, CONTACT_MAX, COUNTRY_MAX, CUSTOMER_MAX, TAX_IDENTITY_MAX, NAME_MIN } from "../../../src/shared/field-limits";
@@ -18,7 +18,7 @@ const upsertCustomer = z
     taxOffice: z.string().max(TAX_IDENTITY_MAX.taxOffice).optional().nullable(),
     email: z.string().max(CONTACT_MAX.email).optional().nullable(),
     phone: z.string().max(CONTACT_MAX.phone).optional().nullable(),
-    countryCode: z.string().max(16).optional().nullable(),
+    countryCode: keyText.optional().nullable(),
     address: z.string().max(ADDRESS_MAX.address).optional().nullable(),
     city: z.string().max(ADDRESS_MAX.city).optional().nullable(),
     postalCode: z.string().max(ADDRESS_MAX.postalCode).optional().nullable(),

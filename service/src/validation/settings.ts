@@ -6,7 +6,7 @@ import { countrySettingsSchema, taxCodeSettings, taxGroupSettings } from "../../
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { isTimeZone } from "../../../src/shared/business-dates";
 import { ANCHOR_MODES, BACK_TO_BACK_MODES, DURATION_MODES, MONTH_DAY_RE, SCHEDULE_LIMITS } from "../../../src/shared/schedule";
-import { amount, calendarDate, clockTime, money, mutationBase, noArgs, z } from "./common";
+import { amount, calendarDate, clockTime, money, mutationBase, noArgs, z, keyText, referenceText } from "./common";
 import type { RpcTable } from "../routes/types";
 
 export const settingsSchemas = {
@@ -35,7 +35,7 @@ export const settingsSchemas = {
       closures: z.array(calendarDate).max(500).optional().nullable(),
       recurringClosures: z.array(z.object({
         monthDay: z.string().regex(MONTH_DAY_RE),
-        label: z.string().max(200).optional().nullable(),
+        label: referenceText.optional().nullable(),
       })).max(100).optional().nullable(),
       specialHours: z.record(
         calendarDate,
@@ -47,11 +47,11 @@ export const settingsSchemas = {
       ).optional().nullable(),
       hours: z
         .record(
-          z.string().max(1),
+          keyText,
           z.object({
             open: z.boolean().optional(),
-            from: z.string().max(5).optional(),
-            to: z.string().max(5).optional(),
+            from: keyText.optional(),
+            to: keyText.optional(),
           }).passthrough(),
         )
         .optional()
@@ -67,7 +67,7 @@ export const settingsSchemas = {
   "settings.updateTimeZone": z
     .object({
       ...mutationBase,
-      timeZone: z.string().max(100).refine(isTimeZone, "Unknown time zone"),
+      timeZone: keyText.refine(isTimeZone, "Unknown time zone"),
     })
     .passthrough(),
   // Any of the settings the country preset seeded; each one given replaces it.
