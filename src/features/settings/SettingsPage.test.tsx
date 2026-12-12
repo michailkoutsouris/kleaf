@@ -1,51 +1,51 @@
-import { render, screen, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// The business country the component sees; a test sets it.
-const business = vi.hoisted(() => ({ country: null as string | null }));
-vi.mock("@/context/BusinessContext", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/context/BusinessContext")>();
-  return { ...actual, useBusiness: () => actual.businessOf({ country: business.country }) };
-});
 import SettingsPage from "./SettingsPage";
+import { queryClient } from "@/lib/query-client";
+import { businessWrapper } from "@/test/business";
 
 import presetFile from "../../../data/country-presets.json";
 
-const saveBusinessProfileMock = vi.fn();
-const saved = vi.hoisted(() => ({ settings: undefined as Record<string, unknown> | undefined }));
+/** The local service: settings.getSettings answers `settings`, no profile is saved yet; every request is kept in `sent`. */
+let settings: Record<string, unknown> = {};
+let sent: Array<{ url: string; args: Record<string, unknown> }> = [];
+beforeEach(() => {
+  sent = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit) => {
+      sent.push({ url, args: JSON.parse(String(init.body)) });
+      return Response.json(url.endsWith("/settings.getSettings") ? settings : url.endsWith("/businessProfile.saveBusinessProfile") ? { version: 1 } : null);
+    }),
+  );
+});
+afterEach(() => queryClient.clear());
 
-vi.mock("@/lib/rpc-hooks", () => ({
-  useRpcQuery: (name: unknown) => ({ data: String(name) === "settings.getSettings" ? saved.settings : undefined }),
-}));
-
-vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
-
-vi.mock("./settings-storage", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./settings-storage")>()),
-  saveBusinessProfile: (...args: unknown[]) => saveBusinessProfileMock(...args),
-}));
-
-// The other settings cards read their own data; this test is about the profile.
-vi.mock("./PaymentSettingsCard", () => ({ PaymentSettingsCard: () => null }));
-vi.mock("./ProcurementSettingsCard", () => ({ ProcurementSettingsCard: () => null }));
+/** The settings page at `path`, for a business in `country`. */
+const renderPage = (country: string | null, path = "/settings/organization") => {
+  const Business = businessWrapper({ country });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <Business>
+        <MemoryRouter initialEntries={[path]}>
+          <SettingsPage />
+        </MemoryRouter>
+      </Business>
+    </QueryClientProvider>,
+  );
+};
 
 describe("Business profile settings", () => {
   it("has no tax-number lookup and saves every issuer field exactly as typed", async () => {
     const user = userEvent.setup({ delay: null }); // eleven typed fields: no timer between keystrokes, so a busy suite stays under the timeout
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-    saveBusinessProfileMock.mockResolvedValue({ version: 1 });
     // A Greek business: its preset names the tax ID, and setup copied its GEMI registry into the settings.
-    business.country = "GR";
-    saved.settings = { baseRegisterAmount: 100, currency: "EUR", country: "GR", businessRegistry: presetFile.presets.GR.businessRegistry, version: 1 };
-
-    render(
-      <MemoryRouter>
-        <SettingsPage />
-      </MemoryRouter>,
-    );
+    settings = { baseRegisterAmount: 100, currency: "EUR", country: "GR", businessRegistry: presetFile.presets.GR.businessRegistry, version: 1 };
+    renderPage("GR");
+    await screen.findByRole("textbox", { name: "GEMI number" });
     // The fields are editable at once; Save is enabled by the first change.
     expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
 
@@ -70,70 +70,51 @@ describe("Business profile settings", () => {
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Save details" }));
 
-    expect(saveBusinessProfileMock).toHaveBeenCalledWith(
-      Object.fromEntries(Object.entries(typed).map(([field, [, value]]) => [field, value])),
-      0,
+    // A profile saved for the first time names no version; nothing is looked up anywhere but the local service.
+    await waitFor(() =>
+      expect(sent.find(({ url }) => url === "/api/rpc/businessProfile.saveBusinessProfile")?.args).toEqual({
+        ...Object.fromEntries(Object.entries(typed).map(([field, [, value]]) => [field, value])),
+        clientMutationId: expect.any(String),
+      }),
     );
-    expect(fetchMock).not.toHaveBeenCalled();
-    business.country = null;
-    saved.settings = undefined;
+    expect(sent.every(({ url }) => url.startsWith("/api/rpc/"))).toBe(true);
   });
 
-  it("asks for registry fields only where the business file's settings name a registry, in their wording", () => {
-    business.country = "DE";
-    saved.settings = { baseRegisterAmount: 100, currency: "EUR", country: "DE", businessRegistry: null, version: 1 };
-    const { unmount } = render(
-      <MemoryRouter>
-        <SettingsPage />
-      </MemoryRouter>,
-    );
-    expect(screen.getByRole("textbox", { name: "VAT ID (USt-IdNr.)" })).toBeInTheDocument();
+  it("asks for registry fields only where the business file's settings name a registry, in their wording", async () => {
+    settings = { baseRegisterAmount: 100, currency: "EUR", country: "DE", businessRegistry: null, version: 1 };
+    const { unmount } = renderPage("DE");
+    expect(await screen.findByRole("textbox", { name: "VAT ID (USt-IdNr.)" })).toBeInTheDocument();
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
     expect(screen.queryByRole("textbox", { name: /GEMI/ })).not.toBeInTheDocument();
     unmount();
+    queryClient.clear();
 
-    saved.settings = { ...saved.settings, businessRegistry: { number: { label: { en: "Register number" } }, office: { label: { en: "Register court" } } } };
-    render(
-      <MemoryRouter>
-        <SettingsPage />
-      </MemoryRouter>,
-    );
-    expect(screen.getByRole("textbox", { name: "Register number" })).toBeInTheDocument();
+    settings = { ...settings, businessRegistry: { number: { label: { en: "Register number" } }, office: { label: { en: "Register court" } } } };
+    renderPage("DE");
+    expect(await screen.findByRole("textbox", { name: "Register number" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Register court" })).toBeInTheDocument();
-    business.country = null;
-    saved.settings = undefined;
   });
 });
 
 describe("Business country", () => {
   it("shows the country chosen at setup beside its business currency", async () => {
-    saved.settings = { baseRegisterAmount: 100, currency: "CHF", country: "OTHER", timeZone: "Europe/Zurich", version: 1 };
-    const { unmount } = render(
-      <MemoryRouter>
-        <SettingsPage />
-      </MemoryRouter>,
-    );
+    settings = { baseRegisterAmount: 100, currency: "CHF", country: "OTHER", timeZone: "Europe/Zurich", version: 1 };
+    const { unmount } = renderPage("OTHER");
 
-    expect(screen.getByRole("textbox", { name: "Business country" })).toHaveValue("Other");
-    expect(document.getElementById("organizationCurrency")).toHaveTextContent("CHF");
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Business country" })).toHaveValue("Other"));
+    expect(screen.getByRole("combobox", { name: "Business currency" })).toHaveTextContent("CHF");
     unmount();
+    queryClient.clear();
 
-    saved.settings = { ...saved.settings, currency: "EUR", country: "GR" };
-    render(
-      <MemoryRouter>
-        <SettingsPage />
-      </MemoryRouter>,
-    );
-    expect(screen.getByRole("textbox", { name: "Business country" })).toHaveValue("Greece");
+    settings = { ...settings, currency: "EUR", country: "GR" };
+    renderPage("GR");
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Business country" })).toHaveValue("Greece"));
   });
 });
 
 describe("Settings sections bar", () => {
   it("switches the active settings panel", async () => {
-    render(
-      <MemoryRouter>
-        <SettingsPage />
-      </MemoryRouter>,
-    );
+    renderPage(null);
     const bar = screen.getByRole("tablist", { name: "Settings sections" });
     await userEvent.click(within(bar).getByRole("tab", { name: "Documents and taxes" }));
     expect(within(bar).getByRole("tab", { name: "Documents and taxes" })).toHaveAttribute("aria-selected", "true");
@@ -142,11 +123,7 @@ describe("Settings sections bar", () => {
 
 describe("About from a link", () => {
   it("selects the inline About tab the address names", async () => {
-    render(
-      <MemoryRouter initialEntries={["/settings/organization?tab=about"]}>
-        <SettingsPage />
-      </MemoryRouter>,
-    );
+    renderPage(null, "/settings/organization?tab=about");
     expect(screen.getByRole("tablist")).toHaveAttribute("aria-orientation", "vertical");
     expect(screen.getByRole("tab", { name: "About" })).toHaveAttribute("aria-selected", "true");
     const about = screen.getByRole("tabpanel", { name: "About" });

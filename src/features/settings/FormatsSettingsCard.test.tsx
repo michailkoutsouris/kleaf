@@ -6,15 +6,11 @@ import { FormatsSettingsCard } from "./FormatsSettingsCard";
 import { getFormatOverride, setFormatOverride } from "@/lib/formats";
 import { setLanguage } from "@/lib/i18n";
 
-afterEach(() => {
-  setFormatOverride(null);
-  setLanguage("en");
-});
+afterEach(() => setFormatOverride(null));
 
 describe("Formats setting", () => {
   it("follows the computer until a locale is chosen, independently of the interface language", async () => {
     const user = userEvent.setup();
-    setLanguage("en");
     render(<FormatsSettingsCard />);
 
     const select = screen.getByRole("combobox", { name: "Regional format" });

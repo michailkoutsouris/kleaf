@@ -1,23 +1,28 @@
-import { render, screen } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AgentConnectionIndicator } from "./AgentConnectionIndicator";
+import type { AgentGrant } from "./agent-grants-storage";
+import { queryClient } from "@/lib/query-client";
 import type { KleafDesktop } from "@/shared/desktop-contract";
 
-const grants = vi.hoisted(() => ({ rows: [] as Array<{ agentName: string; enabled: boolean; connected: boolean; lastUsedAt?: number }> }));
-vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: grants.rows, dataUpdatedAt: 1 }) }));
+afterEach(() => queryClient.clear());
 
-async function indicator(on: boolean, rows: typeof grants.rows, extra: Partial<KleafDesktop> = {}) {
-  grants.rows = rows;
-  const api = { localConnector: vi.fn(async () => ({ on })), ...extra } as unknown as KleafDesktop;
+/** The indicator once the connector has said whether it listens and the local service has listed `grants`. */
+async function indicator(on: boolean, grants: Array<Pick<AgentGrant, "agentName" | "enabled" | "connected"> & { lastUsedAt?: number }>) {
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json(grants)));
+  const api = { localConnector: vi.fn(async () => ({ on })) } as unknown as KleafDesktop;
   const view = render(
-    <MemoryRouter>
-      <AgentConnectionIndicator api={api} />
-    </MemoryRouter>,
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <AgentConnectionIndicator api={api} />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
-  await vi.waitFor(() => expect(api.localConnector).toHaveBeenCalled());
-  await Promise.resolve();
+  await waitFor(() => expect(queryClient.getQueryData(["rpc", "agentGrants", "listGrants", {}])).toBeDefined());
+  await waitFor(() => expect(api.localConnector).toHaveBeenCalled());
   return view;
 }
 
@@ -29,7 +34,7 @@ describe("the top bar's agent indicator", () => {
 
   it("says the local connector is off when a grant exists but nothing listens", async () => {
     await indicator(false, [{ agentName: "Claude Code", enabled: true, connected: false }]);
-    expect(screen.getByRole("button", { name: "MCP off" })).toHaveAttribute("data-state", "off");
+    expect(await screen.findByRole("button", { name: "MCP off" })).toHaveAttribute("data-state", "off");
   });
 
   it("says no agent is connected while the connector listens to nobody", async () => {

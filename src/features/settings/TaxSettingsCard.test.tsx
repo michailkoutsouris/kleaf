@@ -1,13 +1,13 @@
-import { render, screen, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TaxSettingsCard } from "./TaxSettingsCard";
+import { queryClient } from "@/lib/query-client";
 
-const saveTaxCodeMock = vi.hoisted(() => vi.fn());
-const saveTaxGroupMock = vi.hoisted(() => vi.fn());
-const savePricesIncludeTaxMock = vi.hoisted(() => vi.fn());
-const settings = vi.hoisted(() => ({
+const settings = {
+  version: 1,
   taxCodes: [
     { id: "gst", label: { en: "GST" }, rate: 5, kind: "standard", note: {}, applyOnTop: false },
     { id: "pst", label: { en: "PST" }, rate: 7, kind: "standard", note: {}, applyOnTop: false },
@@ -19,38 +19,53 @@ const settings = vi.hoisted(() => ({
   ],
   defaultTaxGroup: "gst",
   pricesIncludeTax: true,
-}));
+};
 
-vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: settings }) }));
-vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
-vi.mock("./settings-storage", () => ({
-  saveTaxCode: (...args: unknown[]) => saveTaxCodeMock(...args),
-  saveTaxGroup: (...args: unknown[]) => saveTaxGroupMock(...args),
-  savePricesIncludeTax: (...args: unknown[]) => savePricesIncludeTaxMock(...args),
-}));
-
+/** The local service: settings.getSettings answers `settings`; every write is kept in `sent`. */
+let sent: Array<{ rpc: string; args: Record<string, unknown> }> = [];
 beforeEach(() => {
-  saveTaxCodeMock.mockReset().mockResolvedValue(undefined);
-  saveTaxGroupMock.mockReset().mockResolvedValue(undefined);
-  savePricesIncludeTaxMock.mockReset().mockResolvedValue(undefined);
+  sent = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit) => {
+      const rpc = url.replace("/api/rpc/", "");
+      if (rpc === "settings.getSettings") return Response.json(settings);
+      sent.push({ rpc, args: JSON.parse(String(init.body)) });
+      return Response.json({ version: 2 });
+    }),
+  );
 });
+afterEach(() => queryClient.clear());
+
+/** The card once the settings have loaded. */
+const renderCard = async () => {
+  render(
+    <QueryClientProvider client={queryClient}>
+      <TaxSettingsCard />
+    </QueryClientProvider>,
+  );
+  await screen.findByText("GST only");
+};
+
+/** The one write sent to `rpc`, once it has been sent. */
+const written = (rpc: string) => waitFor(() => sent.find((call) => call.rpc === rpc)!.args);
 
 describe("Whether catalog prices include tax", () => {
   it("shows the business default and saves a change", async () => {
     const user = userEvent.setup();
-    render(<TaxSettingsCard />);
+    await renderCard();
 
     const prices = screen.getByRole("switch", { name: "Catalog prices include tax" });
     expect(prices).toBeChecked();
     await user.click(prices);
 
-    expect(savePricesIncludeTaxMock).toHaveBeenCalledWith(false);
+    expect(await written("settings.updateCountrySettings")).toEqual(expect.objectContaining({ pricesIncludeTax: false, expectedVersion: 1 }));
   });
 });
 
 describe("Tax codes and groups settings", () => {
-  it("lists the business file's codes and groups, marking the default group", () => {
-    render(<TaxSettingsCard />);
+  it("lists the business file's codes and groups, marking the default group", async () => {
+    await renderCard();
 
     const codes = screen.getByRole("region", { name: "Tax codes" });
     expect(within(codes).getByText("GST")).toHaveAttribute("lang", "en");
@@ -65,7 +80,7 @@ describe("Tax codes and groups settings", () => {
 
   it("adds a tax code", async () => {
     const user = userEvent.setup();
-    render(<TaxSettingsCard />);
+    await renderCard();
 
     await user.click(screen.getByRole("button", { name: "Add tax code" }));
     await user.type(screen.getByLabelText(/^Name/), "QST");
@@ -73,7 +88,9 @@ describe("Tax codes and groups settings", () => {
     await user.click(screen.getByRole("switch", { name: "Apply on top of earlier taxes" }));
     await user.click(screen.getByRole("button", { name: "Add tax code" }));
 
-    expect(saveTaxCodeMock).toHaveBeenCalledWith({
+    expect(await written("settings.saveTaxCode")).toEqual({
+      clientMutationId: expect.any(String),
+      expectedVersion: 1,
       id: expect.stringMatching(/^TAX-/),
       label: { en: "QST" },
       rate: 9.975,
@@ -85,13 +102,13 @@ describe("Tax codes and groups settings", () => {
 
   it("says what is wrong with a refused tax code and focuses the first such field", async () => {
     const user = userEvent.setup();
-    render(<TaxSettingsCard />);
+    await renderCard();
 
     await user.click(screen.getByRole("button", { name: "Add tax code" }));
     await user.type(screen.getByLabelText(/^Rate/), "150");
     await user.click(screen.getByRole("button", { name: "Add tax code" }));
 
-    expect(saveTaxCodeMock).not.toHaveBeenCalled();
+    expect(sent).toEqual([]);
     expect(screen.getByLabelText(/^Name/)).toHaveAccessibleDescription("Name is required");
     expect(screen.getByLabelText(/^Name/)).toHaveFocus();
     expect(screen.getByLabelText(/^Rate/)).toHaveAccessibleDescription("Rate must be between 0 and 100");
@@ -99,7 +116,7 @@ describe("Tax codes and groups settings", () => {
 
   it("renames a tax code and changes its rate, keeping its id", async () => {
     const user = userEvent.setup();
-    render(<TaxSettingsCard />);
+    await renderCard();
 
     await user.click(screen.getByRole("button", { name: "Edit GST" }));
     const name = screen.getByLabelText(/^Name/);
@@ -110,7 +127,9 @@ describe("Tax codes and groups settings", () => {
     await user.type(rate, "6");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
-    expect(saveTaxCodeMock).toHaveBeenCalledWith({
+    expect(await written("settings.saveTaxCode")).toEqual({
+      clientMutationId: expect.any(String),
+      expectedVersion: 1,
       id: "gst",
       label: { en: "Goods and services tax" },
       rate: 6,
@@ -122,7 +141,7 @@ describe("Tax codes and groups settings", () => {
 
   it("adds a tax group of codes in the order they were picked, as the business default", async () => {
     const user = userEvent.setup();
-    render(<TaxSettingsCard />);
+    await renderCard();
 
     await user.click(screen.getByRole("button", { name: "Add tax group" }));
     await user.type(screen.getByLabelText(/^Name/), "PST + GST");
@@ -131,9 +150,13 @@ describe("Tax codes and groups settings", () => {
     await user.click(screen.getByRole("switch", { name: "Business default" }));
     await user.click(screen.getByRole("button", { name: "Add tax group" }));
 
-    expect(saveTaxGroupMock).toHaveBeenCalledWith(
-      { id: expect.stringMatching(/^TXG-/), label: { en: "PST + GST" }, codes: ["pst", "gst"] },
-      { isDefault: true },
-    );
+    expect(await written("settings.saveTaxGroup")).toEqual({
+      clientMutationId: expect.any(String),
+      expectedVersion: 1,
+      id: expect.stringMatching(/^TXG-/),
+      label: { en: "PST + GST" },
+      codes: ["pst", "gst"],
+      isDefault: true,
+    });
   });
 });

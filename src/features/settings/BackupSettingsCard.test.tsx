@@ -30,7 +30,6 @@ import { BackupSettingsCard } from "./BackupSettingsCard";
 const at = "2026-11-24T18:30:00.000Z";
 
 beforeEach(() => {
-  vi.clearAllMocks();
   fake.state.status = { folder: null, last: null };
 });
 

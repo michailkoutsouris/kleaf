@@ -1,15 +1,15 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render as renderUi, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 
 import { AgentAccessSettingsCard } from "./AgentAccessSettingsCard";
+import { queryClient } from "@/lib/query-client";
 import type { KleafDesktop } from "@/shared/desktop-contract";
 
-const createAgentGrantMock = vi.hoisted(() => vi.fn());
-const revokeAgentGrantMock = vi.hoisted(() => vi.fn());
-const updateAgentGrantMock = vi.hoisted(() => vi.fn());
-const grants = vi.hoisted(() => [
+const grants = [
   {
     id: "AGT-TEST0001",
     agentName: "Claude Desktop",
@@ -24,15 +24,30 @@ const grants = vi.hoisted(() => [
     changesToday: 3,
     changesTotal: 14,
   },
-]);
+];
 
-vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: grants, isPending: false }) }));
-vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
-vi.mock("./agent-grants-storage", () => ({
-  createAgentGrant: (...args: unknown[]) => createAgentGrantMock(...args),
-  revokeAgentGrant: (...args: unknown[]) => revokeAgentGrantMock(...args),
-  updateAgentGrant: (...args: unknown[]) => updateAgentGrantMock(...args),
-}));
+/** The local service: it lists `grants`, answers a new grant with `created`, and keeps every write in `writes`. */
+let created: Record<string, unknown> | null = null;
+let writes: Array<{ rpc: string; args: Record<string, unknown> }> = [];
+beforeEach(() => {
+  created = null;
+  writes = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit) => {
+      const rpc = url.replace("/api/rpc/", "");
+      if (rpc === "agentGrants.listGrants") return Response.json(grants);
+      const { clientMutationId: _, ...args } = JSON.parse(String(init.body));
+      writes.push({ rpc, args });
+      return Response.json(rpc === "agentGrants.createGrant" ? created : null);
+    }),
+  );
+});
+afterEach(() => queryClient.clear());
+
+const render = (ui: ReactNode) => renderUi(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+/** The arguments of the last write sent to `rpc`. */
+const lastWrite = (rpc: string) => writes.filter((write) => write.rpc === rpc).at(-1)?.args;
 
 /** The preload API (desktop/preload.ts) with the local connector as given. */
 function fakeDesktop(state: { on: boolean; bridgePath?: string } = { on: false }) {
@@ -61,7 +76,7 @@ describe("Agent access settings", () => {
   it("asks for the agent's name, warns what the agent may do with the data, and shows the token only once", async () => {
     const user = userEvent.setup();
     const api = fakeDesktop({ on: true });
-    createAgentGrantMock.mockResolvedValue({ id: "AGT-TEST0002", agentName: "Cursor", clientLabel: null, createdAt: "", token: "kleaf_shown_once" });
+    created = ({ id: "AGT-TEST0002", agentName: "Cursor", clientLabel: null, createdAt: "", token: "kleaf_shown_once" });
     render(<AgentAccessSettingsCard api={api} />);
 
     await user.click(screen.getByRole("button", { name: "Create agent grant" }));
@@ -72,7 +87,7 @@ describe("Agent access settings", () => {
     await user.type(within(dialog).getByLabelText("Agent name"), "Cursor");
     await user.click(within(dialog).getByRole("button", { name: "Create grant" }));
 
-    expect(createAgentGrantMock).toHaveBeenCalledWith("Cursor", "cursor");
+    await waitFor(() => expect(lastWrite("agentGrants.createGrant")).toEqual({ agentName: "Cursor", icon: "cursor" }));
     expect(await screen.findByText("kleaf_shown_once")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Copy token" }));
     expect(api.copyText).toHaveBeenCalledWith("kleaf_shown_once");
@@ -84,7 +99,7 @@ describe("Agent access settings", () => {
 
   it("picks the agent's logo from its name until one is picked by hand, and keeps it with the grant", async () => {
     const user = userEvent.setup();
-    createAgentGrantMock.mockResolvedValue({ id: "AGT-TEST0004", agentName: "Helper", clientLabel: null, createdAt: "", token: "kleaf_icon" });
+    created = ({ id: "AGT-TEST0004", agentName: "Helper", clientLabel: null, createdAt: "", token: "kleaf_icon" });
     render(<AgentAccessSettingsCard api={fakeDesktop({ on: true })} />);
     await user.click(screen.getByRole("button", { name: "Create agent grant" }));
     const dialog = within(screen.getByRole("dialog"));
@@ -101,13 +116,13 @@ describe("Agent access settings", () => {
     expect(shown()).toBe("gemini");
     await user.click(dialog.getByRole("button", { name: "Create grant" }));
 
-    expect(createAgentGrantMock).toHaveBeenCalledWith("Cursor", "gemini");
+    await waitFor(() => expect(lastWrite("agentGrants.createGrant")).toEqual({ agentName: "Cursor", icon: "gemini" }));
   });
 
   it("sets an agent up with the MCP configuration, or one setup prompt that carries the token and the skill", async () => {
     const user = userEvent.setup();
     const api = fakeDesktop({ on: true, bridgePath: "/Applications/kleaf.app/kleaf-mcp" });
-    createAgentGrantMock.mockResolvedValue({ id: "AGT-TEST0003", agentName: "Codex", clientLabel: null, createdAt: "", token: "kleaf_setup_token" });
+    created = ({ id: "AGT-TEST0003", agentName: "Codex", clientLabel: null, createdAt: "", token: "kleaf_setup_token" });
     render(<AgentAccessSettingsCard api={api} />);
 
     const setUp = screen.getByRole("button", { name: "Set up MCP" });
@@ -144,9 +159,8 @@ describe("Agent access settings", () => {
 
   it("shows each agent's switches as the grant has them, and saves a switch the moment it is turned", async () => {
     const user = userEvent.setup();
-    updateAgentGrantMock.mockResolvedValue(undefined);
     render(<AgentAccessSettingsCard api={fakeDesktop()} />);
-    const agent = within(screen.getByRole("group", { name: "Claude Desktop" }));
+    const agent = within(await screen.findByRole("group", { name: "Claude Desktop" }));
     const toggle = (name: string) => agent.getByRole("switch", { name });
 
     expect(agent.getByText(/Changes: 14, today 3/)).toBeInTheDocument();
@@ -176,29 +190,28 @@ describe("Agent access settings", () => {
     expect(toggle("Claude Desktop: Sales and customers")).not.toBeChecked();
 
     await user.click(toggle("Claude Desktop may add and change records"));
-    expect(updateAgentGrantMock).toHaveBeenLastCalledWith("AGT-TEST0001", { canChange: true });
+    await waitFor(() => expect(lastWrite("agentGrants.updateGrant")).toEqual({ id: "AGT-TEST0001", ...{ canChange: true } }));
     await user.click(toggle("Claude Desktop is on"));
-    expect(updateAgentGrantMock).toHaveBeenLastCalledWith("AGT-TEST0001", { enabled: false });
+    await waitFor(() => expect(lastWrite("agentGrants.updateGrant")).toEqual({ id: "AGT-TEST0001", ...{ enabled: false } }));
     // An area is added to the ones already on, in the order the page lists them.
     await user.click(toggle("Claude Desktop: Sales and customers"));
-    expect(updateAgentGrantMock).toHaveBeenLastCalledWith("AGT-TEST0001", { areas: ["sales", "stock"] });
+    await waitFor(() => expect(lastWrite("agentGrants.updateGrant")).toEqual({ id: "AGT-TEST0001", ...{ areas: ["sales", "stock"] } }));
     await user.click(toggle("Claude Desktop: Catalog and stock"));
-    expect(updateAgentGrantMock).toHaveBeenLastCalledWith("AGT-TEST0001", { areas: [] });
+    await waitFor(() => expect(lastWrite("agentGrants.updateGrant")).toEqual({ id: "AGT-TEST0001", ...{ areas: [] } }));
   });
 
   it("lists each grant with the client it reported as a label, and revokes it", async () => {
     const user = userEvent.setup();
-    revokeAgentGrantMock.mockResolvedValue(undefined);
     render(<AgentAccessSettingsCard api={fakeDesktop()} />);
 
-    expect(screen.getByText("Claude Desktop")).toBeInTheDocument();
+    expect(await screen.findByText("Claude Desktop")).toBeInTheDocument();
     expect(screen.getByText(/claude-ai 0\.14\.1/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Claude Desktop" }));
     await user.click(screen.getByRole("button", { name: "Revoke Claude Desktop" }));
     // Revoking is confirmed first.
-    expect(revokeAgentGrantMock).not.toHaveBeenCalled();
+    expect(writes).toEqual([]);
     await holdToConfirm(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Hold to revoke" }));
 
-    expect(revokeAgentGrantMock).toHaveBeenCalledWith("AGT-TEST0001");
+    await waitFor(() => expect(lastWrite("agentGrants.revokeGrant")).toEqual({ id: "AGT-TEST0001" }));
   });
 });
