@@ -67,6 +67,9 @@ describe("saving a sale", () => {
         items: [expect.objectContaining({ id: "SLI-AAAA1111", catalogItemId: widget.id, quantity: 3, unitPrice: 10, lineTotal: 30 })],
       }),
     ]);
+    // A customer's own sales are asked for by id; another customer has none.
+    expect(await call(service, "customerSales.listCustomerSales", { customerId: customer.publicId })).toHaveLength(1);
+    expect(await call(service, "customerSales.listCustomerSales", { customerId: "CUS-NOBODY00" })).toEqual([]);
   });
 
   it("moves the purchases to the new customer when an edit changes the customer, and back when it is undone", async () => {

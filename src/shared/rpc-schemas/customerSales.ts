@@ -1,7 +1,7 @@
 // Types and bounds only; the handler keeps its own catalog-item availability
 // checks, price/discount/line-total validation, quantity clamping, and stock-
 // availability errors.
-import { calendarDate, deleteArgs, discountWithinLine, lineQuantity, linePrice, lineText, money, mutationBase, noArgs, notesText, optionalIdArg, taxGroupId, pickedId, z } from "./common";
+import { calendarDate, deleteArgs, discountWithinLine, lineQuantity, linePrice, lineText, money, mutationBase, notesText, optionalIdArg, taxGroupId, pickedId, z } from "./common";
 import { MONEY_MAX } from "../currency";
 import { PAYMENT_STATUSES, PAYMENT_METHODS } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
@@ -54,7 +54,8 @@ const upsertCustomerSale = z
   });
 
 export const customerSalesSchemas = {
-  "customerSales.listCustomerSales": noArgs,
+  // One customer's sales, or every sale when no customer is named.
+  "customerSales.listCustomerSales": z.object({ customerId: optionalIdArg }),
   "customerSales.upsertCustomerSale": upsertCustomerSale,
   "customerSales.deleteCustomerSale": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

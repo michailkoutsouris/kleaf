@@ -73,7 +73,8 @@ const getCustomer = (customer: Record<string, unknown> | null) => (args: { id?: 
 function serve(customer: Record<string, unknown> | null, sales: CustomerSaleRecord[] = SALES_FIXTURES) {
   return serveRpc({
     "customers.getCustomer": getCustomer(customer),
-    "customerSales.listCustomerSales": sales,
+    // The service filters by the customer the page asks for.
+    "customerSales.listCustomerSales": (args) => sales.filter((sale) => sale.customerId === args.customerId),
     "customers.upsertCustomer": (args) => ({ ...customer, ...args }) as never,
     "settings.getSettings": { currency: "EUR", country: "GR", taxCodes: [], taxGroups: [] },
   });

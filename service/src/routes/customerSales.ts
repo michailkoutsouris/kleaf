@@ -497,7 +497,8 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
   return { result: { success: true } };
 }
 
-export const listCustomerSales = defineHandler("customerSales.listCustomerSales", async ({ db }) => {
+export const listCustomerSales = defineHandler("customerSales.listCustomerSales", async ({ db, args }) => {
+  const customerId = args.customerId ? normalizePublicId(args.customerId) : null;
   const [sales, allItems, allCustomers, allImpacts] = await Promise.all([
     db.select().from(customerSales),
     // In the order the lines were written (rowid), which is the order they were entered.
@@ -518,7 +519,7 @@ export const listCustomerSales = defineHandler("customerSales.listCustomerSales"
     itemsBySale.set(item.customerSaleId, [...(itemsBySale.get(item.customerSaleId) ?? []), item]);
   }
   return sales
-    .filter((s) => s.deletedAt == null)
+    .filter((s) => s.deletedAt == null && (!customerId || s.customerId === customerId))
     .sort((l, r) => {
       const ld = l.saleDate ?? "";
       const rd = r.saleDate ?? "";
