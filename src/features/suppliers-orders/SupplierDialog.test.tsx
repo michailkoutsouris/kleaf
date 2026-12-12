@@ -26,12 +26,7 @@ const renderDialog = async (country: string, onClose = vi.fn()) => {
 };
 
 /** The supplier write, once it is sent. */
-const savedSupplier = () =>
-  waitFor(() => {
-    const [args] = service.sent("suppliers.upsertSupplier");
-    if (!args) throw new Error("suppliers.upsertSupplier not sent yet");
-    return args;
-  });
+const savedSupplier = () => service.firstSent("suppliers.upsertSupplier");
 
 describe("SupplierDialog", () => {
   it("starts a new supplier in the business country", async () => {

@@ -1,8 +1,7 @@
 // Regression tests for the bill form: a typed amount reaches the saved request,
 // a reopened dialog does not keep the previous bill's values, and a new bill
 // sends no id while an edit keeps its id and string supplier id.
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render as renderUi, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,33 +9,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import BillDialog from "./BillDialog";
 import type { Bill } from "./purchase-orders-storage";
 import type { InventorySupplier } from "./suppliers-storage";
-import { queryClient } from "@/lib/query-client";
-import { inBusiness } from "@/test/business";
+import { renderInApp } from "@/test/render";
+import { serveRpc } from "@/test/service";
 
-/** The local service: every write is kept in `writes`. */
-let writes: Array<{ rpc: string; args: Record<string, unknown> }> = [];
+/** The local service: the suppliers to pick from. */
+let service: ReturnType<typeof serveRpc>;
 beforeEach(() => {
-  writes = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      const rpc = url.replace("/api/rpc/", "");
-      if (rpc === "settings.getSettings") return Response.json({ currency: "EUR", version: 1 });
-      if (rpc === "suppliers.listSuppliers") return Response.json(suppliers);
-      if (rpc.includes(".list")) return Response.json([]);
-      writes.push({ rpc, args: JSON.parse(String(init.body)) });
-      return Response.json(null);
-    }),
-  );
+  service = serveRpc({ "suppliers.listSuppliers": suppliers });
 });
-afterEach(() => queryClient.clear());
 
-const render = (ui: ReactElement) => renderUi(ui, { wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider> });
+/** `ui` in a business that keeps its books in euros (in `timeZone`, if given). */
+const render = (ui: ReactElement, timeZone?: string) => renderInApp(ui, { business: { currency: "EUR", timeZone } });
+/** Every bill write sent. */
+const billWrites = () => service.sent("purchaseOrders.upsertPurchaseOrder");
 /** The one bill write, once it is sent. */
 const savedBill = async () => {
-  await waitFor(() => expect(writes).toHaveLength(1));
-  expect(writes[0].rpc).toBe("purchaseOrders.upsertPurchaseOrder");
-  return writes[0].args;
+  await waitFor(() => expect(billWrites()).toHaveLength(1));
+  return billWrites()[0];
 };
 
 const suppliers: InventorySupplier[] = [
@@ -162,7 +151,7 @@ describe("BillDialog amount-input state transfer", () => {
     );
     // No supplier, no amount.
     await user.click(screen.getByRole("button", { name: /^add bill$/i }));
-    expect(writes).toEqual([]);
+    expect(billWrites()).toEqual([]);
     const supplier = screen.getByRole("combobox", { name: /supplier/i });
     expect(supplier).toHaveAttribute("aria-invalid", "true");
     expect(supplier).toHaveAccessibleDescription("Supplier is required");
@@ -198,7 +187,7 @@ describe("BillDialog's default date", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-01T07:30:00Z"));
     const user = userEvent.setup();
-    render(inBusiness(<BillDialog open={true} onClose={() => {}} bill={undefined} />, { timeZone: "America/Los_Angeles" }));
+    render(<BillDialog open={true} onClose={() => {}} bill={undefined} />, "America/Los_Angeles");
 
     await user.click(screen.getByRole("combobox", { name: /supplier/i }));
     await user.click(await screen.findByRole("option", { name: /^mike/i }));

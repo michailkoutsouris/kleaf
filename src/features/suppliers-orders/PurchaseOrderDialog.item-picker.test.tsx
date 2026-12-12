@@ -1,28 +1,19 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import PurchaseOrderDialog from "./PurchaseOrderDialog";
 import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import type { InventorySupplier } from "./suppliers-storage";
-import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { serveRpc } from "@/test/service";
 
-// The local service: settings in euros, one supplier, the `served` inventory items, and no tax groups or locations.
+// The local service: one supplier, the `served` inventory items, and no tax groups or locations.
 let served: InventoryItem[] = [];
 beforeEach(() => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string) => {
-      if (url.endsWith("/settings.getSettings")) return Response.json({ currency: "EUR", version: 1 });
-      if (url.endsWith("/suppliers.listSuppliers")) return Response.json([supplier]);
-      if (url.endsWith("/inventory.listInventoryItems")) return Response.json(served);
-      return Response.json(url.includes(".list") ? [] : null);
-    }),
-  );
+  serveRpc({ "suppliers.listSuppliers": () => [supplier], "inventory.listInventoryItems": () => served });
 });
-afterEach(() => queryClient.clear());
 
 const greekItems: InventoryItem[] = [
   {
@@ -85,12 +76,11 @@ const supplier: InventorySupplier = {
 const renderDialog = (items: InventoryItem[] = greekItems) => {
   served = items;
   // The currency picker reads the route.
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
-        <PurchaseOrderDialog open={true} onClose={() => {}} />
-      </MemoryRouter>
-    </QueryClientProvider>,
+  return renderInApp(
+    <MemoryRouter>
+      <PurchaseOrderDialog open={true} onClose={() => {}} />
+    </MemoryRouter>,
+    { business: { currency: "EUR" } },
   );
 };
 

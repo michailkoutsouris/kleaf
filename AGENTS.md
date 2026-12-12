@@ -279,7 +279,7 @@ Read before you change anything:
   settings (`currency`, null until setup or the owner chooses one). Amounts on
   screen take it through `useBusinessCurrency()` (context/BusinessContext.tsx,
   built on `useBusiness().currencyCode`, never browser storage; a test sets it
-  with `businessWrapper({ currency })`, never a hook mock), or the
+  with `renderInApp(ui, { business: { currency } })`, never a hook mock), or the
   record's own currency for a document; `formatMoney(amount, null)` shows a
   plain number, never a made-up currency. A total over records that carry
   their own currency is one total per currency (`formatTotalsByCurrency`), never
@@ -296,8 +296,8 @@ Read before you change anything:
   `useSettings()` is the one settings read, typed by the service
   (`RpcResult<"settings.getSettings">`). Nothing keeps the
   country or zone in a module variable: code outside a component takes them as
-  arguments. Tests wrap a component with `businessWrapper(settings)` /
-  `inBusiness(ui, settings)` (`src/test/business.tsx`).
+  arguments. Tests render through `renderInApp(ui, { business })` or wrap
+  with `businessWrapper(settings)` (`src/test/business.tsx`).
 
 ### Source of truth
 
@@ -2225,7 +2225,8 @@ test talks to the local service through `serveRpc(answers)`
 (any part of it, `Fixture<T>`), a function of the sent arguments or a
 `Response` (`refusal(code, message, status)` for an error); an RPC with no
 answer gets `[]`; `sent(name)` is what the window sent, typed by the RPC's
-arguments. Never a hand-written `vi.fn(async (url) => …)` fetch stub that
+arguments, and `firstSent(name)` waits for the first such call. `RpcFixture<N>`
+types an answer a test keeps in a variable. Never a hand-written `vi.fn(async (url) => …)` fetch stub that
 matches URLs. It renders through `renderInApp(ui, { business })` or passes
 `appWrapper(business)` as a `wrapper` (`src/test/render.tsx`): the shared
 query client plus the business settings, with the cache cleared after every

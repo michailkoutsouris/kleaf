@@ -1,10 +1,11 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import RepairOrdersTable from "./RepairOrdersTable";
 import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { refusal, serveRpc } from "@/test/service";
 import type {
   RepairOrderRecord,
   VehicleRecord,
@@ -13,29 +14,21 @@ import type {
 const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
-
 /**
  * The local service: no staff (the technician column names staff from the
  * personnel list). A completion waits until the test answers it through
- * `answerCompletion`; every write is kept in `writes`.
+ * `answerCompletion`.
  */
-let writes: Array<{ rpc: string; args: Record<string, unknown> }> = [];
 let answerCompletion!: (reply: Response) => void;
+let service: ReturnType<typeof serveRpc>;
 beforeEach(() => {
-  writes = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      const rpc = url.replace("/api/rpc/", "");
-      if (rpc.includes(".list")) return Response.json([]);
-      writes.push({ rpc, args: JSON.parse(String(init.body)) });
-      return new Promise<Response>((resolve) => {
+  service = serveRpc({
+    "repairOrders.completeRepairOrder": () =>
+      new Promise<Response>((resolve) => {
         answerCompletion = resolve;
-      });
-    }),
-  );
+      }),
+  });
 });
-afterEach(() => queryClient.clear());
 
 const vehicle = {
   id: "veh-uuid-1",
@@ -77,11 +70,7 @@ describe("RepairOrdersTable", () => {
   it("shows a destructive toast and clears acting state when completion fails", async () => {
     const user = userEvent.setup();
 
-    render(
-      <QueryClientProvider client={queryClient}>
-        <RepairOrdersTable repairOrders={[repairOrder]} vehicles={[vehicle]} onEdit={vi.fn()} />
-      </QueryClientProvider>,
-    );
+    renderInApp(<RepairOrdersTable repairOrders={[repairOrder]} vehicles={[vehicle]} onEdit={vi.fn()} />);
 
     // Let the staff list land first: it rebuilds the columns, which closes an open status list.
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
@@ -92,16 +81,11 @@ describe("RepairOrdersTable", () => {
     await user.click(screen.getByRole("option", { name: "Completed" }));
 
     await waitFor(() =>
-      expect(writes).toEqual([
-        {
-          rpc: "repairOrders.completeRepairOrder",
-          args: expect.objectContaining({ id: "ROR-STK00001", expectedVersion: 4 }),
-        },
-      ]),
+      expect(service.sent("repairOrders.completeRepairOrder")).toEqual([expect.objectContaining({ id: "ROR-STK00001", expectedVersion: 4 })]),
     );
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Status" })).toBeDisabled());
 
-    answerCompletion(Response.json({ code: "HTTP_ERROR", message: "Insufficient stock" }, { status: 409 }));
+    answerCompletion(refusal("HTTP_ERROR", "Insufficient stock", 409));
 
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith({

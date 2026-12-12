@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,12 +13,7 @@ beforeEach(() => {
   service = serveRpc({ "locations.upsertLocation": ({ id, name }) => ({ publicId: id ?? "LOC-TYPED001", name }) });
 });
 /** The location write, once it is sent. */
-const savedLocation = () =>
-  waitFor(() => {
-    const [args] = service.sent("locations.upsertLocation");
-    if (!args) throw new Error("locations.upsertLocation not sent yet");
-    return args;
-  });
+const savedLocation = () => service.firstSent("locations.upsertLocation");
 
 describe("LocationDialog", () => {
   it("saves an address typed by hand exactly as typed, with no suggestions", async () => {

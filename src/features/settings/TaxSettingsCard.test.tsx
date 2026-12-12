@@ -1,9 +1,8 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { TaxSettingsCard } from "./TaxSettingsCard";
-import type { RpcName } from "@/lib/rpc-api";
 import { renderInApp } from "@/test/render";
 import { serveRpc, type RpcFixture } from "@/test/service";
 
@@ -40,13 +39,6 @@ const renderCard = async () => {
   await screen.findByText("GST only");
 };
 
-/** The first write sent to `rpc`, once it has been sent. */
-const written = <N extends RpcName>(rpc: N) =>
-  waitFor(() => {
-    const [args] = service.sent(rpc);
-    if (!args) throw new Error(`${rpc} not sent yet`);
-    return args;
-  });
 
 describe("Whether catalog prices include tax", () => {
   it("shows the business default and saves a change", async () => {
@@ -57,7 +49,7 @@ describe("Whether catalog prices include tax", () => {
     expect(prices).toBeChecked();
     await user.click(prices);
 
-    expect(await written("settings.updateCountrySettings")).toEqual(expect.objectContaining({ pricesIncludeTax: false, expectedVersion: 1 }));
+    expect(await service.firstSent("settings.updateCountrySettings")).toEqual(expect.objectContaining({ pricesIncludeTax: false, expectedVersion: 1 }));
   });
 });
 
@@ -86,7 +78,7 @@ describe("Tax codes and groups settings", () => {
     await user.click(screen.getByRole("switch", { name: "Apply on top of earlier taxes" }));
     await user.click(screen.getByRole("button", { name: "Add tax code" }));
 
-    expect(await written("settings.saveTaxCode")).toEqual({
+    expect(await service.firstSent("settings.saveTaxCode")).toEqual({
       clientMutationId: expect.any(String),
       expectedVersion: 1,
       id: expect.stringMatching(/^TAX-/),
@@ -125,7 +117,7 @@ describe("Tax codes and groups settings", () => {
     await user.type(rate, "6");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
-    expect(await written("settings.saveTaxCode")).toEqual({
+    expect(await service.firstSent("settings.saveTaxCode")).toEqual({
       clientMutationId: expect.any(String),
       expectedVersion: 1,
       id: "gst",
@@ -148,7 +140,7 @@ describe("Tax codes and groups settings", () => {
     await user.click(screen.getByRole("switch", { name: "Business default" }));
     await user.click(screen.getByRole("button", { name: "Add tax group" }));
 
-    expect(await written("settings.saveTaxGroup")).toEqual({
+    expect(await service.firstSent("settings.saveTaxGroup")).toEqual({
       clientMutationId: expect.any(String),
       expectedVersion: 1,
       id: expect.stringMatching(/^TXG-/),

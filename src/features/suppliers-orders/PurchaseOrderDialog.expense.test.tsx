@@ -1,36 +1,29 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import PurchaseOrderDialog from "./PurchaseOrderDialog";
 import type { PurchaseOrder } from "./purchase-orders-storage";
 import type { InventorySupplier } from "./suppliers-storage";
-import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { serveRpc } from "@/test/service";
 
 const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
-/** The local service: it reads back `saved` and keeps every write in `writes`. */
+/** The local service: it reads back `saved`, which a save answers too. */
 let saved: PurchaseOrder | null = null;
-let writes: Array<{ rpc: string; args: Record<string, unknown> }> = [];
+let service: ReturnType<typeof serveRpc>;
+/** Every order write sent. */
+const writes = () => service.sent("purchaseOrders.upsertPurchaseOrder");
 beforeEach(() => {
-  writes = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      const rpc = url.replace("/api/rpc/", "");
-      if (rpc === "purchaseOrders.getPurchaseOrder") return Response.json(saved);
-      if (rpc === "settings.getSettings") return Response.json({ currency: "EUR", version: 1 });
-      if (rpc === "suppliers.listSuppliers") return Response.json([supplier]);
-      if (rpc.includes(".list")) return Response.json([]);
-      writes.push({ rpc, args: JSON.parse(String(init.body)) });
-      return Response.json(saved);
-    }),
-  );
+  service = serveRpc({
+    "purchaseOrders.getPurchaseOrder": () => saved!,
+    "suppliers.listSuppliers": () => [supplier],
+    "purchaseOrders.upsertPurchaseOrder": () => saved!,
+  });
 });
-afterEach(() => queryClient.clear());
 
 const supplier = { id: "SUP-1", name: "Acme", status: "active" } as unknown as InventorySupplier;
 const expense = (notes: string) =>
@@ -51,12 +44,11 @@ const expense = (notes: string) =>
 
 function renderExpense(order: PurchaseOrder) {
   saved = order;
-  render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
-        <PurchaseOrderDialog open onClose={vi.fn()} order={order} />
-      </MemoryRouter>
-    </QueryClientProvider>,
+  renderInApp(
+    <MemoryRouter>
+      <PurchaseOrderDialog open onClose={vi.fn()} order={order} />
+    </MemoryRouter>,
+    { business: { currency: "EUR" } },
   );
 }
 
@@ -69,14 +61,11 @@ describe("PurchaseOrderDialog editing an expense", () => {
 
     // An expense has no lines, so none are sent and the ones it has are kept.
     await waitFor(() =>
-      expect(writes).toEqual([
-        {
-          rpc: "purchaseOrders.upsertPurchaseOrder",
-          args: expect.objectContaining({ id: "POR-EXP1", expectedVersion: 3, supplierId: "SUP-1", notes: "fuel", paymentStatus: "paid" }),
-        },
+      expect(writes()).toEqual([
+        expect.objectContaining({ id: "POR-EXP1", expectedVersion: 3, supplierId: "SUP-1", notes: "fuel", paymentStatus: "paid" }),
       ]),
     );
-    expect(writes[0].args).not.toHaveProperty("items");
+    expect(writes()[0]).not.toHaveProperty("items");
   });
 
   it("refuses an expense the schema refuses, and saves nothing", async () => {
@@ -86,6 +75,6 @@ describe("PurchaseOrderDialog editing an expense", () => {
     await user.click(await screen.findByRole("button", { name: "Update Purchase Order" }));
 
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" })));
-    expect(writes).toEqual([]);
+    expect(writes()).toEqual([]);
   });
 });

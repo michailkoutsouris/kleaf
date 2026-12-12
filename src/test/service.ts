@@ -3,6 +3,7 @@
 // sent. A call with no answer gets an empty list, which reads as "nothing yet".
 //   const service = serveRpc({ "crm.listLeads": [lead], "crm.upsertLead": (args) => ({ ...lead, ...args }) });
 //   expect(service.sent("crm.upsertLead")).toEqual([expect.objectContaining({ title: "Fleet" })]);
+import { waitFor } from "@testing-library/react";
 import { vi } from "vitest";
 
 import type { RpcArgs, RpcName, RpcResult } from "@/lib/rpc-api";
@@ -47,6 +48,13 @@ export function serveRpc(answers: RpcAnswers = {}) {
   return {
     fetch: fetchMock,
     sent,
+    /** The first call's arguments to `name`, once it has been sent. */
+    firstSent: <N extends RpcName>(name: N) =>
+      waitFor(() => {
+        const [args] = sent(name);
+        if (!args) throw new Error(`${name} not sent yet`);
+        return args;
+      }),
     /** The RPC names called, in order. */
     calls: () => fetchMock.mock.calls.map(([url]) => nameOf(url)),
     /** Changes (or adds) answers from here on, e.g. a list after a save. */

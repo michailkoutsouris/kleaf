@@ -10,6 +10,3 @@ type TestSettings = Parameters<typeof businessOf>[0];
 export const businessWrapper =
   (settings: TestSettings) =>
   ({ children }: { children: ReactNode }) => <BusinessContext.Provider value={businessOf(settings)}>{children}</BusinessContext.Provider>;
-
-/** `ui` inside the business `settings` describe. */
-export const inBusiness = (ui: ReactNode, settings: TestSettings) => businessWrapper(settings)({ children: ui });
