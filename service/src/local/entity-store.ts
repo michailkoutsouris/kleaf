@@ -75,19 +75,23 @@ export async function requireRecord<T extends EntityTable>(
 
 /**
  * A customer's or supplier's new avatar (or none): the new file and the
- * superseded one's removal commit with the record's row. Returns the row.
+ * superseded one's removal commit with the record's row, and History lists
+ * the change as one that cannot be undone. Returns the row.
  */
 export async function replaceAvatar<T extends EntityTable & { avatarKey: SQLiteColumn }>(
-  tx: LocalDb,
+  ctx: HistoryCtx,
   table: T,
   id: unknown,
-  kind: RecordKind,
+  kind: RecordKind & EntityType,
   expectedVersion: number | undefined,
   file: FileUpload | null,
 ): Promise<Row<T>> {
-  const existing = await requireRecord(tx, table, id, kind, expectedVersion);
-  const avatarKey = await replaceFile(tx, (existing as unknown as { avatarKey: string | null }).avatarKey, file);
-  return updateVersioned(tx, table, existing, expectedVersion, { avatarKey } as Partial<T["$inferInsert"]>);
+  const existing = await requireRecord(ctx.db, table, id, kind, expectedVersion);
+  const avatarKey = await replaceFile(ctx.db, (existing as unknown as { avatarKey: string | null }).avatarKey, file);
+  const updated = await updateVersioned(ctx.db, table, existing, expectedVersion, { avatarKey } as Partial<T["$inferInsert"]>);
+  // Listed in History, never undone: the replaced file is deleted with the change.
+  await logEntityActivity(ctx, { action: "update", entityType: kind, before: existing, after: updated, reversible: false });
+  return updated;
 }
 
 /**

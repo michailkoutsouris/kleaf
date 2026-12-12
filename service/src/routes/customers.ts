@@ -162,9 +162,9 @@ const deleteCustomer = defineHandler("customers.deleteCustomer", async ({ pool, 
     return { result: { success: true } };
   }));
 
-const updateCustomerAvatar = defineHandler("customers.updateCustomerAvatar", async ({ pool, args }) => {
+const updateCustomerAvatar = defineHandler("customers.updateCustomerAvatar", async ({ pool, session, args }) => {
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => ({
-    result: customerResponse(await replaceAvatar(tx, customers, normalizePublicId(args.id), "customer", expectedVersion, args.file)),
+    result: customerResponse(await replaceAvatar({ db: tx, session, args }, customers, normalizePublicId(args.id), "customer", expectedVersion, args.file)),
   }));
 });
 

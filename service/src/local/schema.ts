@@ -1734,6 +1734,8 @@ export const activityLog = sqliteTable(
     clientMutationId: text(),
     reversedAt: integer(),
     reversalOfId: text(),
+    // False for a change History lists but cannot undo (a picture change: the old file is gone).
+    reversible: integer({ mode: "boolean" }).notNull().default(true),
   },
   (t) => [
     index("activity_log_org").on(t.createdAt),

@@ -650,6 +650,9 @@ transaction, which stores the new row and deletes the superseded one, so a
 repeated client mutation id stores one file and no orphaned rows remain. The
 record keeps the file's id (`avatarKey`) and returns its URL, `/api/files/<id>`,
 which every UI adapter answers with the bytes (`files.getFile`, `no-store`).
+A picture change (`replaceAvatar`, entity-store.ts) is listed in History as an
+entry that cannot be undone (`activity_log.reversible` false): the replaced
+file is gone.
 
 **Imports** (the Import button on Customers, Suppliers & Orders' suppliers
 tab, Products & Services and Inventory; one generic wizard, `ImportDialog`).

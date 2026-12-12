@@ -62,6 +62,11 @@ describe("customer avatars", () => {
     expect(db.all("SELECT id FROM files")).toEqual([{ id: second.avatarUrl!.split("/").pop() }]);
     expect(await fetchFile(service, first.avatarUrl!)).toMatchObject({ status: 404 });
 
+    // History lists each picture change but offers no undo: the replaced file is gone.
+    const changes = db.all("SELECT id, reversible FROM activity_log WHERE entity_type = 'customer' AND action = 'update'") as Array<{ id: string; reversible: number }>;
+    expect(changes.map((c) => c.reversible)).toEqual([0, 0]);
+    expect(await service.dispatch("activity.reverse", { id: changes[1]!.id, clientMutationId: crypto.randomUUID() }, "desktop")).toMatchObject({ reversed: false, reason: "entity_not_reversible" });
+
     // A stale replacement is refused and changes no file.
     await expect(
       setCustomerAvatar(service, customer.publicId, upload(new Uint8Array([7])), { expectedVersion: first.version }),

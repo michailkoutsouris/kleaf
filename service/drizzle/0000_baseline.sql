@@ -10,7 +10,8 @@ CREATE TABLE `activity_log` (
 	`after` text,
 	`client_mutation_id` text,
 	`reversed_at` integer,
-	`reversal_of_id` text
+	`reversal_of_id` text,
+	`reversible` integer DEFAULT true NOT NULL
 );
 --> statement-breakpoint
 CREATE INDEX `activity_log_org` ON `activity_log` (`created_at`);--> statement-breakpoint

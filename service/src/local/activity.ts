@@ -935,6 +935,8 @@ export async function logEntityActivity(
     entityType: EntityType;
     before?: Record<string, any> | null;
     after?: Record<string, any> | null;
+    /** False for a change History lists but cannot undo. */
+    reversible?: boolean;
   },
 ): Promise<void> {
   const row = input.after ?? input.before ?? null;
@@ -951,6 +953,7 @@ export async function logEntityActivity(
       before: toSnakeRow(input.before),
       after: toSnakeRow(input.after),
       clientMutationId: ctx.args?.clientMutationId || null,
+      reversible: input.reversible ?? true,
     })
     .onConflictDoNothing()
     .returning({ id: activityLog.id });

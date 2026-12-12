@@ -40,6 +40,7 @@ interface ActivityEntryRow {
   client_mutation_id?: string | null;
   reversed_at: number | null;
   reversal_of_id: string | null;
+  reversible: number;
 }
 
 interface ReverseBlocker {
@@ -244,7 +245,7 @@ export function analyzeReverse(db: LocalDb, entryId: string): ReverseAnalysis {
     alreadyReversed: entry.reversed_at != null,
     effect: effectOf(entry.action, entry.entity_type),
   };
-  const reversible = isReversible(entry.entity_type);
+  const reversible = isReversible(entry.entity_type) && Boolean(entry.reversible);
   if (entry.reversed_at != null) return { ...base, reversible, canReverse: false, blockers: [], reason: "already_reversed" };
   if (entry.action === "reverse") return { ...base, reversible: false, canReverse: false, blockers: [], reason: "is_reversal" };
   if (!reversible) return { ...base, reversible: false, canReverse: false, blockers: [], reason: "entity_not_reversible" };
@@ -553,7 +554,7 @@ export function applyReverse(
   if (!entry) return { reversed: false, reason: "not_found" };
   if (entry.reversed_at != null) return { reversed: false, alreadyReversed: true };
   if (entry.action === "reverse") return { reversed: false, reason: "is_reversal" };
-  if (!isReversible(entry.entity_type)) return { reversed: false, reason: "entity_not_reversible" };
+  if (!isReversible(entry.entity_type) || !entry.reversible) return { reversed: false, reason: "entity_not_reversible" };
   if (isImport(entry.entity_type)) {
     const { members, blockers } = importMembers(tx, entry);
     if (blockers.length > 0) return { reversed: false, blockers, reason: "blocked" };

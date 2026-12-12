@@ -40,7 +40,7 @@ const listActivity = defineHandler("activity.list", async ({ db, args }) => {
       reversalOfId: r.reversalOfId,
       // Type-level eligibility for the Reverse action (the real dependency check
       // runs on demand via activity.reverseAnalyze).
-      reversible: isReversible(r.entityType),
+      reversible: isReversible(r.entityType) && r.reversible,
     })),
   };
 });

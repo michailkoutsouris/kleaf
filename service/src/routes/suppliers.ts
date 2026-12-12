@@ -256,9 +256,9 @@ const deleteSupplier = defineHandler("suppliers.deleteSupplier", async ({ pool, 
     return { result: { success: true } };
   }));
 
-const updateSupplierAvatar = defineHandler("suppliers.updateSupplierAvatar", async ({ pool, args }) => {
+const updateSupplierAvatar = defineHandler("suppliers.updateSupplierAvatar", async ({ pool, session, args }) => {
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const updated = await replaceAvatar(tx, inventorySuppliers, normalizePublicId(args.id), "inventory_supplier", expectedVersion, args.file);
+    const updated = await replaceAvatar({ db: tx, session, args }, inventorySuppliers, normalizePublicId(args.id), "inventory_supplier", expectedVersion, args.file);
     return { result: await mapSupplier(tx, updated) };
   });
 });

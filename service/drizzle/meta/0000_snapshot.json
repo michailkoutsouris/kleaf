@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "fff119a6-5d8f-435c-9bed-70c8cb980121",
+  "id": "d705ab15-f54f-4623-b770-e38ac738a451",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activity_log": {
@@ -90,6 +90,14 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "reversible": {
+          "name": "reversible",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
         }
       },
       "indexes": {
