@@ -51,7 +51,7 @@ type CascadeOp =
   | { op: "delete" }
   | { op: "unlink"; columns: string[] };
 
-export interface BlockerRule {
+interface BlockerRule {
   key: string;
   label: string;
   kind: BlockerKind;
@@ -65,12 +65,12 @@ export interface BlockerRule {
 // into the SQL as literals. Each is a status condition only: the rule adds
 // `deleted_at IS NULL` itself.
 const inList = (values: readonly string[]) => `(${values.map((value) => `'${value}'`).join(",")})`;
-export const PO_OPEN = `status IN ${inList(OPEN_PURCHASE_ORDER_STATUSES)}`;
-export const RO_OPEN = `status IN ${inList(OPEN_REPAIR_ORDER_STATUSES)}`;
-export const APPOINTMENT_UPCOMING = `status IN ${inList(UPCOMING_APPOINTMENT_STATUSES)}`;
-export const RENTAL_OPEN = `agreement_status IN ${inList(OPEN_RENTAL_STATUSES)}`;
+const PO_OPEN = `status IN ${inList(OPEN_PURCHASE_ORDER_STATUSES)}`;
+const RO_OPEN = `status IN ${inList(OPEN_REPAIR_ORDER_STATUSES)}`;
+const APPOINTMENT_UPCOMING = `status IN ${inList(UPCOMING_APPOINTMENT_STATUSES)}`;
+const RENTAL_OPEN = `agreement_status IN ${inList(OPEN_RENTAL_STATUSES)}`;
 /** A listing not yet sold: a sold one is the buyer's history and never blocks its vehicle. */
-export const LISTING_UNSOLD = `listing_status NOT IN ${inList(actionStatuses(LISTING_MACHINE))}`;
+const LISTING_UNSOLD = `listing_status NOT IN ${inList(actionStatuses(LISTING_MACHINE))}`;
 
 export type { ActivityAction };
 
@@ -160,7 +160,7 @@ const firstOf = (...vals: unknown[]): string => {
  * engine can restore fields directly via SQL and the diff UI stays consistent
  * with the rest of the app (which renders snake_case column names).
  */
-export const toSnakeRow = (
+const toSnakeRow = (
   row: Record<string, any> | null | undefined,
 ): Record<string, any> | null => {
   if (!row || typeof row !== "object") return null;
@@ -877,7 +877,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
 export const descriptorFor = (entityType: string): EntityDescriptor | undefined =>
   isEntityType(entityType) ? ENTITY_REGISTRY[entityType] : undefined;
 
-export const activityLabel = (entityType: EntityType, row: Record<string, any> | null | undefined): string => {
+const activityLabel = (entityType: EntityType, row: Record<string, any> | null | undefined): string => {
   if (!row) return "";
   const d = ENTITY_REGISTRY[entityType];
   return (d ? d.label(row) : firstOf(row.publicId)) || str(row.publicId);

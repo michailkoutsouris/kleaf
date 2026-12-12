@@ -18,7 +18,7 @@ import { RpcError } from "../lib/rpc-error";
 import type { LocalDb } from "./database";
 import { NEXT_VERSION } from "./mutations";
 
-export interface DeleteBlocker {
+interface DeleteBlocker {
   key: string;
   label: string;
   kind: BlockerKind;
@@ -35,7 +35,7 @@ export interface DeleteAnalysis {
   canCascade: boolean; // has cascadeable blockers AND no manual blockers
 }
 
-export function guardWhereSql(where: string, publicId: string): SQL {
+function guardWhereSql(where: string, publicId: string): SQL {
   const chunks = where.split(/(\$1)/g).filter(Boolean).map((chunk) =>
     chunk === "$1" ? sql`${publicId}` : sql.raw(chunk),
   );
@@ -48,12 +48,12 @@ const countedLabels = (rows: { count: number; label: string }[]) =>
 
 /** Human 409 message for a blocked delete (fallback; the client renders the
  *  structured analysis in a dialog). */
-export function deleteBlockerMessage(a: DeleteAnalysis): string {
+function deleteBlockerMessage(a: DeleteAnalysis): string {
   return `Cannot delete — still referenced by ${countedLabels(a.blockers)}`;
 }
 
 /** 409 message for a cascade delete refused by MANUAL blockers. */
-export function manualBlockerMessage(a: DeleteAnalysis): string {
+function manualBlockerMessage(a: DeleteAnalysis): string {
   return `Resolve these first: ${countedLabels(a.manual)}`;
 }
 
