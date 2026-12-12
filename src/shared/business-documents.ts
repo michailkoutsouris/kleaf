@@ -2,6 +2,7 @@
 // the local service and the window. Today's eight Greek document kinds map
 // onto these five: every kind of invoice is an invoice, a retail or service
 // receipt is a receipt.
+import { isBusinessCustomer } from "./customer-name";
 import type { PaymentMethod } from "./vocabularies";
 
 export const DOCUMENT_KINDS = ["invoice", "receipt", "credit_note", "delivery_note", "quote"] as const;
@@ -46,8 +47,8 @@ export const formatDocumentNumber = (prefix: string, year: string | null, sequen
   [prefix, year, String(sequenceNumber).padStart(5, "0")].filter(Boolean).join("-");
 
 /** A customer sale's document: an invoice for a business customer, a receipt for anyone else. */
-export const saleDocumentKind = (customer: { customerType?: string | null; companyName?: string | null } | null): "invoice" | "receipt" =>
-  customer?.customerType === "business" || customer?.companyName ? "invoice" : "receipt";
+export const saleDocumentKind = (customer: { customerType?: string | null } | null): "invoice" | "receipt" =>
+  isBusinessCustomer(customer) ? "invoice" : "receipt";
 
 /**
  * The payment method a source's document starts from, in the window and when a

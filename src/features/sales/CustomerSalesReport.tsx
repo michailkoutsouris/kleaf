@@ -35,7 +35,7 @@ import { labelValue, t, useLanguage } from "@/lib/i18n";
 import { pickWording } from "@/shared/tax-engine";
 import { InvoiceIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { PAYMENT_METHOD, PAYMENT_STATUS } from "@/lib/payment-vocabularies";
-import { CUSTOMER_TYPE, saleBuyerNames } from "@/features/customers/customer-ui";
+import { CUSTOMER_TYPE } from "@/features/customers/customer-ui";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { owed } from "@/shared/balances";
 import { customerDisplayName } from "@/shared/customer-name";
@@ -82,11 +82,8 @@ const CustomerSalesReport = ({
     [customerLookup],
   );
   const saleCustomerNames = useCallback(
-    (sale: CustomerSaleRecord) => {
-      const { label, other } = saleBuyerNames(sale, saleCustomer(sale));
-      return { label: label || t("Unknown customer"), other };
-    },
-    [saleCustomer],
+    (sale: CustomerSaleRecord) => ({ label: sale.customerName || t("Unknown customer"), other: sale.customerOtherName }),
+    [],
   );
 
   const canManageRows = Boolean(onEditSale || onSendForInvoicing || moreActions);
@@ -123,7 +120,7 @@ const CustomerSalesReport = ({
         meta: {
           label: t("Sale ID"),
           variant: "text",
-          search: (sale) => [sale.id, sale.customerName, sale.companyName, sale.date ? formatDate(sale.date) : undefined],
+          search: (sale) => [sale.id, sale.customerName, sale.customerOtherName, sale.date ? formatDate(sale.date) : undefined],
           searchAmounts: (sale) => [sale.amount],
           placeholder: t(
             "Search sales (customer, company, amount, date, etc.)",

@@ -4,6 +4,7 @@
 // the customer's running totals in the same write transaction as the sale and
 // its History entry, whose snapshots carry the lines and stock impacts so an
 // undo can restore both (../local/reverse.ts).
+import { customerDisplayName, customerOtherName } from "../../../src/shared/customer-name";
 import { and, eq, sql } from "drizzle-orm";
 
 import { deriveCustomerSegment } from "../../../src/shared/customer-segments";
@@ -496,8 +497,8 @@ export const listCustomerSales = defineHandler("customerSales.listCustomerSales"
         id: sale.publicId,
         version: sale.version,
         customerId: sale.customerId ?? null,
-        customerName: customer?.fullName ?? "",
-        companyName: customer?.companyName ?? undefined,
+        customerName: customer ? customerDisplayName(customer) : "",
+        customerOtherName: customer ? customerOtherName(customer) : "",
         date: sale.saleDate ?? "",
         amount: Number(sale.amount ?? 0),
         // A document's totals are the sums of its rounded lines.

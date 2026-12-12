@@ -10,14 +10,21 @@ export interface CustomerNameFields {
   companyName?: string | null;
 }
 
-export function customerDisplayName({ customerType, fullName, companyName }: CustomerNameFields): string {
-  const person = fullName?.trim() || "";
-  const company = companyName?.trim() || "";
-  return customerType === "business" ? company || person : person || company;
+/**
+ * A business customer is one whose type says so: its lists, pickers and
+ * documents lead with the company, and its sales are invoiced. A private
+ * customer stays private though a company name is kept on the record.
+ */
+export const isBusinessCustomer = (fields: Pick<CustomerNameFields, "customerType"> | null | undefined) => fields?.customerType === "business";
+
+export function customerDisplayName(fields: CustomerNameFields): string {
+  const person = fields.fullName?.trim() || "";
+  const company = fields.companyName?.trim() || "";
+  return isBusinessCustomer(fields) ? company || person : person || company;
 }
 
 /** The name the label leaves out, or "" when there is none or it says the same. */
 export function customerOtherName(fields: CustomerNameFields): string {
-  const other = (fields.customerType === "business" ? fields.fullName : fields.companyName)?.trim() || "";
+  const other = (isBusinessCustomer(fields) ? fields.fullName : fields.companyName)?.trim() || "";
   return other === customerDisplayName(fields) ? "" : other;
 }

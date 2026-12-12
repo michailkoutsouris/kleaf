@@ -33,6 +33,7 @@ import { vehicleHeadline } from "./vehicles";
 import { roundMoney as roundCents } from "../../../src/shared/tax-engine";
 import { assertVersion, findByPublicId, findLive, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
+import { customerDisplayName, isBusinessCustomer } from "../../../src/shared/customer-name";
 
 
 export interface LineSnapshot {
@@ -70,10 +71,11 @@ export type CustomerDetails = Pick<
 /** `walkInName`: what the document calls a sale with no customer, in its language. */
 export function buildCustomerSnapshot(customer: CustomerDetails | null, walkInName: string) {
   if (!customer) return { name: walkInName, customerType: "individual" };
-  const customerType = customer.customerType === "business" || customer.companyName ? "business" : "individual";
+  const business = isBusinessCustomer(customer);
+  const customerType = business ? "business" : "individual";
   return {
-    name: customerType === "business" ? customer.companyName || customer.fullName : customer.fullName,
-    contactName: customerType === "business" ? customer.fullName || undefined : undefined,
+    name: customerDisplayName(customer),
+    contactName: business ? customer.fullName || undefined : undefined,
     customerType,
     taxId: customer.taxId || undefined,
     taxOffice: customer.taxOffice || undefined,

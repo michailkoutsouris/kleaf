@@ -11,8 +11,8 @@ const SALES_FIXTURES: CustomerSaleRecord[] = [
   saleFixture({
     id: "SAL-AAAABBBB",
     customerId: "CUS-AAAABBBB",
-    customerName: "Alice Doe",
-    companyName: "Acme SA",
+    customerName: "Acme SA",
+    customerOtherName: "Alice Doe",
     date: "2026-03-03",
     amount: 700,
     paymentMethod: "card",

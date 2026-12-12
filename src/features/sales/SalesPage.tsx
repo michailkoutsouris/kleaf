@@ -3,7 +3,6 @@ import { useQuickCreate, useModuleTab } from "@/lib/modules";
 import { PlusIcon, UsersIcon, TrendUpIcon, CoinsIcon, CalculatorIcon, DownloadIcon } from "@/components/ui/phosphor-icons";
 import { LabelValue } from "@/components/ui/label-value";
 
-import { saleBuyerNames } from "@/features/customers/customer-ui";
 import CustomerSalesReport from "./CustomerSalesReport";
 import { ReceivablesSection } from "./ReceivablesSection";
 import { SaleActionsMenu } from "./SaleActionsMenu";
@@ -88,8 +87,7 @@ const SalesPage = () => {
   const sales = useMemo(() => pageData?.sales ?? [], [pageData?.sales]);
   const hasResolvedReportsPage = pageData !== undefined;
   /** A sale's buyer as its table row names it ("" when unknown). */
-  const buyerName = (sale: CustomerSaleRecord) =>
-    saleBuyerNames(sale, customers.find((customer) => customer.id === sale.customerId)).label;
+  const buyerName = (sale: CustomerSaleRecord) => sale.customerName;
   const remove = useRowDelete(sales, (sale, options) => deleteCustomerSale(sale.id, options), {
     rowId: (sale) => sale.id,
     name: (sale) => buyerName(sale) || sale.id,
@@ -380,7 +378,7 @@ const SalesPage = () => {
           documentKind={(() => {
             // The customer's type pre-selects invoice or receipt; the owner can switch it.
             const customer = customers.find((c) => c.id === invoiceDialog.sale?.customerId);
-            return saleDocumentKind(customer ? { customerType: customer.customerType, companyName: customer.companyName } : null);
+            return saleDocumentKind(customer ?? null);
           })()}
           sourceDetails={
             invoiceDialog.sale

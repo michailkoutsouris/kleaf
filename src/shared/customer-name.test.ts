@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { saleDocumentKind } from "./business-documents";
 import { customerDisplayName, customerOtherName } from "./customer-name";
 
 describe("customer names", () => {
@@ -17,5 +18,11 @@ describe("customer names", () => {
     expect(customerOtherName({ customerType: "business", fullName: "Maria Pappa", companyName: "" })).toBe("");
     expect(customerOtherName({ customerType: "business", fullName: "Acme", companyName: "Acme" })).toBe("");
     expect(customerDisplayName({ fullName: null, companyName: "Acme" })).toBe("Acme");
+  });
+
+  it("invoices a business and gives a private customer a receipt, though they keep a company name", () => {
+    expect(saleDocumentKind({ customerType: "business" })).toBe("invoice");
+    expect(saleDocumentKind({ customerType: "individual" })).toBe("receipt");
+    expect(saleDocumentKind(null)).toBe("receipt");
   });
 });
