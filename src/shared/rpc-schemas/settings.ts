@@ -2,7 +2,7 @@
 // check and currency normalization.
 import { DOCUMENT_KINDS, DOCUMENT_PREFIX_MAX } from "../business-documents";
 import { PAYMENT_ACCOUNT_MAX } from "../field-limits";
-import { countrySettingsSchema, taxCodeSettings, taxGroupSettings } from "../country-presets";
+import { countrySettingsSchema, isDocumentFormat, taxCodeSettings, taxGroupSettings } from "../country-presets";
 import { normalizeCurrencyCode } from "../currency";
 import { isTimeZone } from "../business-dates";
 import { ANCHOR_MODES, BACK_TO_BACK_MODES, DURATION_MODES, MONTH_DAY_RE, SCHEDULE_LIMITS } from "../schedule";
@@ -66,6 +66,11 @@ export const settingsSchemas = {
     .object({
       ...mutationBase,
       timeZone: keyText.refine(isTimeZone, "Unknown time zone"),
+    }),
+  "settings.updateDocumentFormat": z
+    .object({
+      ...mutationBase,
+      documentFormat: keyText.refine(isDocumentFormat, "Unknown date and number format"),
     }),
   // Any of the settings the country preset seeded; each one given replaces it.
   "settings.updateCountrySettings": z

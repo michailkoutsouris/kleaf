@@ -36,7 +36,12 @@ export type Business = {
 };
 
 /** The business a set of settings describes; tests build one to wrap a component in. */
-export function businessOf(settings?: { country?: string | null; timeZone?: string | null; currency?: string | null }): Business {
+export function businessOf(settings?: {
+  country?: string | null;
+  timeZone?: string | null;
+  currency?: string | null;
+  documentFormat?: string | null;
+}): Business {
   const country = settings?.country ?? null;
   const countryAlpha3 = normalizeCountryToAlpha3(country) ?? "";
   return {
@@ -45,7 +50,7 @@ export function businessOf(settings?: { country?: string | null; timeZone?: stri
     countryAlpha3,
     timeZone: settings?.timeZone || computerTimeZone(),
     currencyCode: normalizeCurrencyCode(settings?.currency) ?? null,
-    documentLocale: businessFormatLocale(country),
+    documentLocale: businessFormatLocale(country, settings?.documentFormat),
     documentLanguage: businessDocumentLanguage(country),
   };
 }
@@ -58,7 +63,11 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   const country = data?.country;
   const timeZone = data?.timeZone;
   const currency = data?.currency;
-  const value = useMemo(() => businessOf({ country, timeZone, currency }), [country, timeZone, currency]);
+  const documentFormat = data?.documentFormat;
+  const value = useMemo(
+    () => businessOf({ country, timeZone, currency, documentFormat }),
+    [country, timeZone, currency, documentFormat],
+  );
   return <BusinessContext.Provider value={value}>{children}</BusinessContext.Provider>;
 }
 

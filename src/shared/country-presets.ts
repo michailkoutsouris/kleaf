@@ -236,10 +236,22 @@ export function businessDocumentLanguage(country: string | null | undefined): La
 }
 
 /**
- * The format a business's documents print dates and numbers in, whatever their language: its country
- * preset's locale ("de-AT"). A preset with no region (Other) prints British English, never US dates.
+ * The formats a business can print its documents' dates and numbers in: every country preset's
+ * regional locale ("de-AT"), and British English for a preset with no region.
  */
-export function businessFormatLocale(country: string | null | undefined): string {
+export const DOCUMENT_FORMATS: readonly string[] = [
+  ...new Set([...Object.values(COUNTRY_PRESETS).map((preset) => preset.locale.locale).filter((locale) => locale.includes("-")), "en-GB"]),
+].sort();
+
+export const isDocumentFormat = (value: unknown): value is string => typeof value === "string" && DOCUMENT_FORMATS.includes(value);
+
+/**
+ * The format a business's documents print dates and numbers in, whatever their language: the one
+ * chosen in Settings (`chosen`), else its country preset's locale ("de-AT"). A preset with no region
+ * (Other) prints British English, never US dates.
+ */
+export function businessFormatLocale(country: string | null | undefined, chosen?: string | null): string {
+  if (isDocumentFormat(chosen)) return chosen;
   const locale = country ? COUNTRY_PRESETS[country]?.locale.locale : undefined;
   return locale?.includes("-") ? locale : "en-GB";
 }

@@ -25,6 +25,8 @@ export async function findSettingsRow(db: Db): Promise<Settings> {
 
 /** The business time zone: written with the business file, and checked on every change. */
 export const readTimeZone = (row: Settings): string => (row.data as { timeZone: string }).timeZone;
+/** The date and number format chosen for documents; null follows the business country (businessFormatLocale). */
+export const readDocumentFormat = (row: Settings): string | null => (row.data as { documentFormat?: string } | null)?.documentFormat ?? null;
 
 export const readCountrySettings = (row: Row): CountrySettings => {
   const data = (row.data ?? {}) as Record<string, unknown>;
@@ -54,7 +56,15 @@ export const readSeries = (row: Row) =>
  * keeps the version each one was last written at under
  * `data.sectionVersions`; a section never written counts as 0.
  */
-export type SettingsSection = "general" | "payment" | "procurement" | "timeZone" | "schedule" | "documentSeries" | (typeof COUNTRY_SETTINGS)[number];
+export type SettingsSection =
+  | "general"
+  | "payment"
+  | "procurement"
+  | "timeZone"
+  | "documentFormat"
+  | "schedule"
+  | "documentSeries"
+  | (typeof COUNTRY_SETTINGS)[number];
 const SECTION_VERSIONS = "sectionVersions";
 
 /** The general section: the cash a register closure starts from, and the business currency (chosen at setup). */
@@ -109,6 +119,7 @@ export function settingsView(row: Settings) {
     procurement: readProcurementSettings(row),
     schedule: readScheduleSettings(row),
     timeZone: readTimeZone(row),
+    documentFormat: readDocumentFormat(row),
     documentSeries: readSeries(row),
     ...readCountrySettings(row),
     version: row.version,
@@ -129,7 +140,7 @@ export async function readSettings(db: Db) {
     /** The language documents take when none is asked for (the window's dialogs start from the same). */
     documentLanguage: businessDocumentLanguage(view.country),
     /** The format documents print dates and numbers in, whatever their language. */
-    documentLocale: businessFormatLocale(view.country),
+    documentLocale: businessFormatLocale(view.country, view.documentFormat),
   };
 }
 

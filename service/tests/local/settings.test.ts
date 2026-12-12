@@ -163,6 +163,18 @@ describe("business file settings", () => {
     await changeSettings(service, "settings.updatePaymentSettings", { iban: "", beneficiary: "Kept?" });
     expect((await call(service, "settings.getSettings")).payment).toEqual({ iban: null, beneficiary: null, bic: null });
   });
+
+  it("follow the business country for the document format until one is chosen, and refuse one not offered", async () => {
+    const { service } = await freshBusinessFile();
+    expect((await call(service, "settings.getSettings")).documentFormat).toBeNull();
+
+    await changeSettings(service, "settings.updateDocumentFormat", { documentFormat: "de-AT" });
+    expect((await call(service, "settings.getSettings")).documentFormat).toBe("de-AT");
+    await expect(changeSettings(service, "settings.updateDocumentFormat", { documentFormat: "en-US" })).rejects.toMatchObject({
+      status: 400,
+      code: "VALIDATION_ERROR",
+    });
+  });
 });
 
 // The settings row is a singleton, so undoing an update restores its fields.

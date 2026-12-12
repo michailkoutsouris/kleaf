@@ -60,6 +60,7 @@ export const savePaymentSettings = (payment: { iban: string; beneficiary: string
 
 /** The business time zone (an IANA zone): what today, this month and a business date are for this business file. */
 export const saveBusinessTimeZone = (timeZone: string) => saveSettingsChange(api.settings.updateTimeZone, { timeZone });
+export const saveDocumentFormat = (documentFormat: string) => saveSettingsChange(api.settings.updateDocumentFormat, { documentFormat });
 
 /** Purchase orders at or over the threshold need approving; null turns approvals off. */
 export const saveProcurementSettings = (settings: { poApprovalThreshold: number | null }) =>

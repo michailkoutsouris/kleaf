@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { taxIdWarning } from "@/lib/tax-id-warning";
 import { documentTitle } from "@/shared/business-documents";
-import { checkTaxId, type CountryPreset, findCountryPresetProblems, businessDocumentLanguage } from "@/shared/country-presets";
+import { checkTaxId, type CountryPreset, findCountryPresetProblems, businessDocumentLanguage, businessFormatLocale } from "@/shared/country-presets";
 
 import presetFile from "../../data/country-presets.json";
 
@@ -45,6 +45,16 @@ describe("a business's document language", () => {
     expect(businessDocumentLanguage("GR")).toBe("el");
     expect(businessDocumentLanguage("DE")).toBe("de");
     expect(businessDocumentLanguage(null)).toBe("en");
+  });
+});
+
+describe("a business's document format", () => {
+  it("is the format chosen in Settings, else its country preset's locale, British English for Other", () => {
+    expect(businessFormatLocale("AT")).toBe("de-AT");
+    expect(businessFormatLocale("AT", "fr-FR")).toBe("fr-FR");
+    expect(businessFormatLocale(null)).toBe("en-GB");
+    // A format no preset offers is not one the documents print in.
+    expect(businessFormatLocale("AT", "en-US")).toBe("de-AT");
   });
 });
 

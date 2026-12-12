@@ -392,6 +392,7 @@ export const RPC_CATALOGUE = {
       updateScheduleSettings: { kind: "write", agent: false },
       updateSettings: { kind: "write", agent: false },
       updateTimeZone: { kind: "write", agent: false },
+      updateDocumentFormat: { kind: "write", agent: false },
     },
   },
   staffAvailability: {

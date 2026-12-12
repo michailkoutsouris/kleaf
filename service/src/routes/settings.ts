@@ -19,6 +19,7 @@ import {
   readProcurementSettings,
   readSeries,
   readTimeZone,
+  readDocumentFormat,
   settingsView,
   type SettingsSection,
   type PaymentSettings,
@@ -133,6 +134,17 @@ const updateTimeZone = defineHandler("settings.updateTimeZone", async (ctx) =>
       ["timeZone"],
       (existing) => withData(existing, "timeZone", ctx.args.timeZone),
       (row) => ({ timeZone: readTimeZone(row) }),
+    ),
+  ));
+
+/** The date and number format documents print in (one of DOCUMENT_FORMATS; the schema refuses any other). */
+const updateDocumentFormat = defineHandler("settings.updateDocumentFormat", async (ctx) =>
+  runMutation(ctx,
+    writeSettings(
+      ctx,
+      ["documentFormat"],
+      (existing) => withData(existing, "documentFormat", ctx.args.documentFormat),
+      (row) => ({ documentFormat: readDocumentFormat(row) }),
     ),
   ));
 
@@ -310,6 +322,7 @@ export const settingsHandlers = {
   "settings.updatePaymentSettings": updatePaymentSettings,
   "settings.updateProcurementSettings": updateProcurementSettings,
   "settings.updateTimeZone": updateTimeZone,
+  "settings.updateDocumentFormat": updateDocumentFormat,
   "settings.updateScheduleSettings": updateScheduleSettings,
   "settings.updateCountrySettings": updateCountrySettings,
   "settings.saveTaxCode": saveTaxCode,

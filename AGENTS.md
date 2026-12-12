@@ -270,8 +270,9 @@ Read before you change anything:
   this computer), never the interface language. Calendars and date pickers start
   the week on that locale's first day. Country names come from `Intl.DisplayNames`
   in the interface language. Business documents print dates and numbers in the
-  business's format, whatever their language: `businessFormatLocale(country)`
-  (`src/shared/country-presets.ts`, the country preset's locale; `Business.documentLocale`
+  business's format, whatever their language: `businessFormatLocale(country, documentFormat)`
+  (`src/shared/country-presets.ts`: the "Date and number format" chosen in Settings > Business,
+  one of `DOCUMENT_FORMATS`, else the country preset's locale; `Business.documentLocale`
   in the window, `readSettings(db).documentLocale` in the service). ESLint fails on a hard-coded
   locale, an `Intl` formatter or `toLocale*String` anywhere else in `src/`
   (`tools/formats-lint.test.ts`); machine dates use `toDateValue` /

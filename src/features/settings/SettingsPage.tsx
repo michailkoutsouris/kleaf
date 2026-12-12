@@ -8,6 +8,7 @@ import { BackupSettingsCard } from "./BackupSettingsCard";
 import { BusinessProfileSettingsCard } from "./BusinessProfileSettingsCard";
 import { FinancialSettingsCard } from "./FinancialSettingsCard";
 import { BusinessTimeZoneSettingsCard } from "./BusinessTimeZoneSettingsCard";
+import { DocumentFormatSettingsCard } from "./DocumentFormatSettingsCard";
 import { DocumentNoticeSettingsCard } from "./DocumentNoticeSettingsCard";
 import { DocumentSeriesSettingsCard } from "./DocumentSeriesSettingsCard";
 import { FormatsSettingsCard } from "./FormatsSettingsCard";
@@ -30,6 +31,8 @@ const SettingsPage = () => (
           <FinancialSettingsCard />
 
           <BusinessTimeZoneSettingsCard />
+
+          <DocumentFormatSettingsCard />
         </TabsContent>
 
         <TabsContent value="documents" keepMounted>
