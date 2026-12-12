@@ -2805,8 +2805,6 @@ export const el: Record<string, string> = {
   "Customer and sold price are required to invoice this listing": "Για την τιμολόγηση αυτής της αγγελίας απαιτούνται πελάτης και τιμή πώλησης",
   "Rental agreement must have a customer": "Το μισθωτήριο χρειάζεται πελάτη",
   "Actual return date is required to invoice this rental": "Για την τιμολόγηση αυτής της μίσθωσης απαιτείται η πραγματική ημερομηνία επιστροφής",
-  "A credit note cannot be credited": "Ένα πιστωτικό δεν μπορεί να πιστωθεί",
-  "Delivery notes cannot be credited": "Τα δελτία αποστολής δεν πιστώνονται",
   "Cancelled documents cannot be credited": "Τα ακυρωμένα παραστατικά δεν πιστώνονται",
   "Issue the document before crediting it": "Εκδώστε το παραστατικό πριν το πιστώσετε",
   "Cancelled documents cannot be issued": "Τα ακυρωμένα παραστατικά δεν εκδίδονται",

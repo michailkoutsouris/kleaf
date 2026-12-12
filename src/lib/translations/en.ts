@@ -2806,8 +2806,6 @@ export const en: Record<string, string> = {
   "Customer and sold price are required to invoice this listing": "Customer and sold price are required to invoice this listing",
   "Rental agreement must have a customer": "Rental agreement must have a customer",
   "Actual return date is required to invoice this rental": "Actual return date is required to invoice this rental",
-  "A credit note cannot be credited": "A credit note cannot be credited",
-  "Delivery notes cannot be credited": "Delivery notes cannot be credited",
   "Cancelled documents cannot be credited": "Cancelled documents cannot be credited",
   "Issue the document before crediting it": "Issue the document before crediting it",
   "Cancelled documents cannot be issued": "Cancelled documents cannot be issued",

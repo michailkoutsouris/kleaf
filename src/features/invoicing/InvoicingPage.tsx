@@ -44,6 +44,7 @@ import type { InvoiceSourceType } from "@/shared/vocabularies";
 import type { InvoiceRecord } from "./invoices-storage";
 import { createCreditNote, deleteInvoice, issueInvoice, updateDeliveryStatus } from "./invoices-storage";
 import { nextDeliveryStatus } from "@/shared/vocabularies";
+import { documentKindTraits } from "@/shared/business-documents";
 import { api } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
@@ -237,7 +238,7 @@ const InvoicingPage = () => {
               {isCancelledInvoice(invoice) ? (
                 <Badge tone="danger">{t("Cancelled")}</Badge>
               ) : null}
-              {invoice.documentKind === "delivery_note" ? (
+              {documentKindTraits(invoice.documentKind).tracksDelivery ? (
                 <VocabularyBadge vocabulary={DELIVERY_STATUS} value={invoice.deliveryDetails?.status ?? "issued"} />
               ) : null}
             </span>

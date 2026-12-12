@@ -885,7 +885,11 @@ boxes) after `src/test/pdf-fonts.ts` points the fonts at `public/fonts/`.
 and 80). A business document is one of five kinds (`DOCUMENT_KINDS` in
 `src/shared/business-documents.ts`): invoice, receipt, credit note, delivery
 note and quote/pro-forma; the web era's eight Greek kinds and fixed series
-(`TIM`, `ALP`, …) are gone. Each kind
+(`TIM`, `ALP`, …) are gone. What a kind can do (priced, payable, creditable,
+tracks delivery, its sign in the books) is `DOCUMENT_KIND_TRAITS` in the same
+file, read through `documentKindTraits(kind)` by the service guards, the
+accountant export, the report SQL, the actions menu, the payment details and
+the document builder; never compare kind literals for a capability. Each kind
 numbers from its own document series: the owner's prefix and an optional
 yearly restart, kept in settings `documentSeries` (`settings.getSettings`
 returns all five, defaults `INV`, `RCT`, `CRN`, `DLN`, `QUO`;

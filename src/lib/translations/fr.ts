@@ -2806,8 +2806,6 @@ export const fr: Record<string, string> = {
   "Customer and sold price are required to invoice this listing": "Le client et le prix de vente sont obligatoires pour facturer cette annonce",
   "Rental agreement must have a customer": "Le contrat de location doit avoir un client",
   "Actual return date is required to invoice this rental": "La date de retour effective est obligatoire pour facturer cette location",
-  "A credit note cannot be credited": "Un avoir ne peut pas faire l'objet d'un avoir",
-  "Delivery notes cannot be credited": "Les bons de livraison ne peuvent pas faire l'objet d'un avoir",
   "Cancelled documents cannot be credited": "Les documents annulés ne peuvent pas faire l'objet d'un avoir",
   "Issue the document before crediting it": "Émettez le document avant d'établir un avoir",
   "Cancelled documents cannot be issued": "Les documents annulés ne peuvent pas être émis",

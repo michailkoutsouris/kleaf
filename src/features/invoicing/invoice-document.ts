@@ -9,7 +9,7 @@ import type { PartySnapshot } from "@/shared/business-documents";
 import type { InvoiceRecord } from "./invoices-storage";
 import { documentPayment, type PaymentSettings } from "./payment-details";
 import { joined, presentRows, type DocumentParty, type DocumentRow, type SheetDocument } from "@/lib/printed-document";
-import { noticeText } from "@/shared/business-documents";
+import { documentKindTraits, noticeText } from "@/shared/business-documents";
 import { documentWording } from "@/shared/document-wording";
 import { printedTaxes } from "@/shared/tax-engine";
 import { formatAddress } from "@/shared/address";
@@ -83,8 +83,7 @@ export function invoiceDocument(invoice: InvoiceRecord, paymentSettings?: Paymen
   const { template } = wording;
   const currency = invoiceCurrency(invoice);
   const money = (value: number | undefined) => formatDocumentMoney(value ?? 0, currency, language);
-  // A delivery note moves goods: it prints no prices, payment or totals.
-  const priced = invoice.documentKind !== "delivery_note";
+  const { priced } = documentKindTraits(invoice.documentKind);
   const title = `${labels.title} ${invoiceDisplayNumber(invoice)}`;
   const payment = documentPayment(invoice, paymentSettings);
   const words = priced ? totalInWords(invoice.totals.payableAmount, currency, language) : null;

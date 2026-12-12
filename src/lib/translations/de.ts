@@ -2806,8 +2806,6 @@ export const de: Record<string, string> = {
   "Customer and sold price are required to invoice this listing": "Für die Rechnung zu diesem Inserat sind Kunde und Verkaufspreis erforderlich",
   "Rental agreement must have a customer": "Der Mietvertrag braucht einen Kunden",
   "Actual return date is required to invoice this rental": "Für die Rechnung zu dieser Vermietung ist das tatsächliche Rückgabedatum erforderlich",
-  "A credit note cannot be credited": "Eine Gutschrift kann nicht gutgeschrieben werden",
-  "Delivery notes cannot be credited": "Lieferscheine können nicht gutgeschrieben werden",
   "Cancelled documents cannot be credited": "Stornierte Belege können nicht gutgeschrieben werden",
   "Issue the document before crediting it": "Stellen Sie den Beleg aus, bevor Sie ihn gutschreiben",
   "Cancelled documents cannot be issued": "Stornierte Belege können nicht ausgestellt werden",

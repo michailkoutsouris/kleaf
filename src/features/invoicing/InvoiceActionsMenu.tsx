@@ -1,6 +1,8 @@
 import { ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
 import { ClipboardTextIcon, EnvelopeIcon, PrinterIcon, TrashIcon, TruckIcon, ArrowCounterClockwiseIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
+import { documentKindTraits } from "@/shared/business-documents";
+import { nextDeliveryStatus } from "@/shared/vocabularies";
 import { isCancelledInvoice, isDraftInvoice } from "./invoice-document";
 import type { InvoiceRecord } from "./invoices-storage";
 
@@ -23,7 +25,7 @@ interface InvoiceActionsMenuProps {
 export function InvoiceActionsMenu({ invoice, credited, busy = false, onAction }: InvoiceActionsMenuProps) {
   const draft = isDraftInvoice(invoice);
   const cancelled = isCancelledInvoice(invoice);
-  const deliveryNote = invoice.documentKind === "delivery_note";
+  const traits = documentKindTraits(invoice.documentKind);
   const notIssued = draft ? t("Issue the document first.") : undefined;
   const creditReason = draft
     ? t("Issue the document first.")
@@ -31,7 +33,7 @@ export function InvoiceActionsMenu({ invoice, credited, busy = false, onAction }
       ? t("This document was cancelled.")
       : credited
         ? t("This document already has a credit note.")
-        : invoice.documentKind === "credit_note" || deliveryNote
+        : !traits.creditable
           ? t("Only an invoice or a receipt can be credited.")
           : undefined;
 
@@ -56,7 +58,7 @@ export function InvoiceActionsMenu({ invoice, credited, busy = false, onAction }
     },
   ];
   const followUp: typeof send = [
-    ...(deliveryNote
+    ...(traits.tracksDelivery
       ? [
           {
             key: "delivery" as const,
@@ -64,7 +66,7 @@ export function InvoiceActionsMenu({ invoice, credited, busy = false, onAction }
             tone: "info" as const,
             title: t("Advance delivery status"),
             description: t("Move the delivery on: issued, in transit, delivered."),
-            enabled: !cancelled && invoice.deliveryDetails?.status !== "delivered",
+            enabled: !cancelled && nextDeliveryStatus(invoice.deliveryDetails?.status ?? "issued") != null,
             reason: cancelled ? t("This document was cancelled.") : t("The goods were delivered."),
           },
         ]

@@ -198,8 +198,8 @@ describe("a credit note", () => {
     const receipt = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00002" });
     (await inspect(path, { writable: true })).run("UPDATE invoices SET cancelled_at = 1 WHERE public_id = ?", receipt.publicId);
 
-    await expect(mutate(service, "invoices.createCreditNote", { id: credit.id })).rejects.toMatchObject({ message: "A credit note cannot be credited" });
-    await expect(mutate(service, "invoices.createCreditNote", { id: delivery.id })).rejects.toMatchObject({ message: "Delivery notes cannot be credited" });
+    await expect(mutate(service, "invoices.createCreditNote", { id: credit.id })).rejects.toMatchObject({ message: "Only an invoice or a receipt can be credited." });
+    await expect(mutate(service, "invoices.createCreditNote", { id: delivery.id })).rejects.toMatchObject({ message: "Only an invoice or a receipt can be credited." });
     await expect(mutate(service, "invoices.createCreditNote", { id: receipt.id })).rejects.toMatchObject({ message: "Cancelled documents cannot be credited" });
   });
 });

@@ -8,7 +8,7 @@
 import { assertStatusChange } from "../lib/status-change";
 import { and, eq } from "drizzle-orm";
 
-import { buildIssuerSnapshot, documentTitle, ISSUER_DETAILS, missingIssuerDetails, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind, type DeliveryDetails, type DocumentLine, type PartySnapshot, type InvoiceDocumentKind, type IssuerProfile } from "../../../src/shared/business-documents";
+import { buildIssuerSnapshot, documentKindTraits, documentTitle, ISSUER_DETAILS, missingIssuerDetails, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind, type DeliveryDetails, type DocumentLine, type PartySnapshot, type InvoiceDocumentKind, type IssuerProfile } from "../../../src/shared/business-documents";
 import { documentLanguage as resolveDocumentLanguage, documentWording, type DocumentWording } from "../../../src/shared/document-wording";
 import { LANGUAGE_CODES, type Language } from "../../../src/shared/i18n-core";
 import type { LineTax } from "../../../src/shared/tax-engine";
@@ -620,8 +620,7 @@ const createCreditNote = defineHandler("invoices.createCreditNote", async ({ poo
     const original = await findLive(tx, invoices, args.id);
     if (!original) throw recordNotFound("invoice");
     assertVersion(original, expectedVersion);
-    if (original.documentKind === "credit_note") throw new HttpError(409, "A credit note cannot be credited");
-    if (original.documentKind === "delivery_note") throw new HttpError(409, "Delivery notes cannot be credited");
+    if (!documentKindTraits(original.documentKind).creditable) throw new HttpError(409, "Only an invoice or a receipt can be credited.");
     if (original.cancelledAt != null) throw new HttpError(409, "Cancelled documents cannot be credited");
     if (original.documentNumber == null) throw new HttpError(409, "Issue the document before crediting it");
     const existing = await findActiveInvoiceBySource(tx, "invoice_credit", original.publicId);
@@ -717,7 +716,7 @@ const issueInvoice = defineHandler("invoices.issueInvoice", async ({ pool, sessi
 const updateDeliveryStatus = defineHandler("invoices.updateDeliveryStatus", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const inv = await requireRecord(tx, invoices, args.id, "invoice", expectedVersion);
-    if (inv.documentKind !== "delivery_note") throw new HttpError(409, "Only delivery notes carry a delivery status");
+    if (!documentKindTraits(inv.documentKind).tracksDelivery) throw new HttpError(409, "Only delivery notes carry a delivery status");
     const current = inv.deliveryDetails ?? {};
     if (current.status === args.status) return issued(withId(inv));
     assertStatusChange(DELIVERY_MACHINE, current.status ?? "issued", args.status, "delivery note");

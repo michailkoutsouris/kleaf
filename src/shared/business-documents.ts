@@ -13,20 +13,51 @@ import { streetLine } from "./address";
 export const DOCUMENT_KINDS = ["invoice", "receipt", "credit_note", "delivery_note", "quote"] as const;
 export type BusinessDocumentKind = (typeof DOCUMENT_KINDS)[number];
 
+/** What a kind of document can do, so no caller compares kind literals. */
+export interface DocumentKindTraits {
+  /** It prints prices and totals (a delivery note moves goods, not money). */
+  priced: boolean;
+  /** It asks to be paid, so it prints the bank transfer details. */
+  payable: boolean;
+  /** A credit note can be issued against it. */
+  creditable: boolean;
+  /** It carries a delivery status (DELIVERY_MACHINE). */
+  tracksDelivery: boolean;
+  /** Its sign in the books: 1, -1 for a credit note, 0 when it never enters them. */
+  booksSign: 1 | -1 | 0;
+}
+
+export const DOCUMENT_KIND_TRAITS: Record<BusinessDocumentKind, DocumentKindTraits> = {
+  invoice: { priced: true, payable: true, creditable: true, tracksDelivery: false, booksSign: 1 },
+  receipt: { priced: true, payable: true, creditable: true, tracksDelivery: false, booksSign: 1 },
+  credit_note: { priced: true, payable: false, creditable: false, tracksDelivery: false, booksSign: -1 },
+  delivery_note: { priced: false, payable: false, creditable: false, tracksDelivery: true, booksSign: 0 },
+  // A quote is an offer: its own table, never in the books.
+  quote: { priced: true, payable: false, creditable: false, tracksDelivery: false, booksSign: 0 },
+};
+
+/** A stored kind's traits; an unknown kind can do nothing. */
+export const documentKindTraits = (kind: string): DocumentKindTraits =>
+  DOCUMENT_KIND_TRAITS[kind as BusinessDocumentKind] ??
+  { priced: true, payable: false, creditable: false, tracksDelivery: false, booksSign: 0 };
+
+const kindsWhere = (test: (traits: DocumentKindTraits) => boolean) =>
+  DOCUMENT_KINDS.filter((kind) => test(DOCUMENT_KIND_TRAITS[kind]));
+
 // The books rule, shared by the accountant export and the Invoices report: an
-// issued document counts unless it is a delivery note (no amount owed); a draft
-// (no number yet) and a cancelled document are void. A credit note counts negative.
+// issued document counts unless its kind stays out of the books; a draft (no
+// number yet) and a cancelled document are void. A credit note counts negative.
 /** Kinds that never enter the books. */
-export const OFF_BOOKS_DOCUMENT_KINDS: readonly BusinessDocumentKind[] = ["delivery_note"];
+export const OFF_BOOKS_DOCUMENT_KINDS: readonly BusinessDocumentKind[] = kindsWhere((t) => t.booksSign === 0);
 /** Kinds whose amounts count negative in the books. */
-export const NEGATIVE_DOCUMENT_KINDS: readonly BusinessDocumentKind[] = ["credit_note"];
+export const NEGATIVE_DOCUMENT_KINDS: readonly BusinessDocumentKind[] = kindsWhere((t) => t.booksSign === -1);
 /** Does an issued document go in the books? */
 export const inBooks = <D extends { documentNumber: string | null; documentKind: string; cancelledAt: unknown }>(
   doc: D,
 ): doc is D & { documentNumber: string } =>
-  doc.documentNumber != null && doc.cancelledAt == null && !OFF_BOOKS_DOCUMENT_KINDS.includes(doc.documentKind as BusinessDocumentKind);
-/** The sign a document's amounts carry in the books. */
-export const booksSign = (kind: string): 1 | -1 => (NEGATIVE_DOCUMENT_KINDS.includes(kind as BusinessDocumentKind) ? -1 : 1);
+  doc.documentNumber != null && doc.cancelledAt == null && documentKindTraits(doc.documentKind).booksSign !== 0;
+/** The sign a booked document's amounts carry. */
+export const booksSign = (kind: string): 1 | -1 => (documentKindTraits(kind).booksSign === -1 ? -1 : 1);
 
 /** A kind's document series: the owner's prefix and whether numbering restarts each year. */
 export type DocumentSeries = { kind: BusinessDocumentKind; prefix: string; yearlyReset: boolean };

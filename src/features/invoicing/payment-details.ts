@@ -2,6 +2,7 @@
 // and an RF creditor reference (ISO 11649) derived from the immutable document
 // number, so a bank transfer reconciles to its document. No document prints a
 // QR code (spec story 74).
+import { documentKindTraits } from "@/shared/business-documents";
 import type { InvoiceRecord } from "./invoices-storage";
 
 export type PaymentSettings = {
@@ -39,9 +40,6 @@ export function isValidRfReference(rf: string): boolean {
   return mod97(rf.slice(4) + rf.slice(0, 4)) === 1;
 }
 
-/** Kinds with nothing to pay. */
-const NON_PAYABLE_KINDS = new Set(["credit_note", "delivery_note"]);
-
 export interface DocumentPayment {
   iban: string;
   beneficiary: string;
@@ -60,7 +58,7 @@ export function documentPayment(
     !payment?.iban ||
     !payment.beneficiary ||
     amount <= 0 ||
-    NON_PAYABLE_KINDS.has(invoice.documentKind) ||
+    !documentKindTraits(invoice.documentKind).payable ||
     invoice.cancelledAt != null
   ) {
     return null;
