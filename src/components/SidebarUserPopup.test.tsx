@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AboutSettingsCard } from "@/features/settings/AboutSettingsCard";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
-import { getLanguage, LANGUAGES, setLanguage } from "@/lib/i18n";
+import { getLanguage, LANGUAGES } from "@/lib/i18n";
 import { setPreference } from "@/lib/preferences";
 import { preferenceKey } from "@/shared/preferences";
 import { APP_VERSION } from "@/lib/version";
@@ -24,7 +24,6 @@ function renderSettings() {
 
 describe("Settings controls", () => {
   beforeEach(() => {
-    setLanguage("en");
     setPreference("theme", "light");
     setPreference("corners", "rounded");
   });
@@ -52,22 +51,18 @@ describe("Settings controls", () => {
   it("reports an issue with the app version and displays the release address", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    try {
-      await openSettings();
-      const about = screen.getByRole("region", { name: "About kleaf" });
-      expect(within(about).getByRole("img", { name: "kleaf" })).toHaveAttribute("src", "/logo-light.svg");
-      expect(within(about).getByText(APP_VERSION)).toBeInTheDocument();
-      expect(within(about).getByText("https://github.com/michailkoutsouris/kleaf/releases")).toBeInTheDocument();
-      await userEvent.click(within(about).getByRole("button", { name: "Report an issue" }));
-      expect(open).toHaveBeenCalledTimes(1);
-      const url = new URL(String(open.mock.calls[0][0]));
-      expect(`${url.origin}${url.pathname}`).toBe("https://github.com/michailkoutsouris/kleaf/issues/new");
-      expect(url.searchParams.get("body")).toContain(`kleaf version: ${APP_VERSION}`);
-      expect(fetchSpy).not.toHaveBeenCalled();
-    } finally {
-      open.mockRestore();
-      fetchSpy.mockRestore();
-    }
+    await openSettings();
+    const about = screen.getByRole("region", { name: "About kleaf" });
+    expect(within(about).getByRole("img", { name: "kleaf" })).toHaveAttribute("src", "/logo-light.svg");
+    expect(within(about).getByText(APP_VERSION)).toBeInTheDocument();
+    expect(within(about).getByText("https://github.com/michailkoutsouris/kleaf/releases")).toBeInTheDocument();
+    await userEvent.click(within(about).getByRole("button", { name: "Report an issue" }));
+    expect(open).toHaveBeenCalledTimes(1);
+    const url = new URL(String(open.mock.calls[0][0]));
+    expect(`${url.origin}${url.pathname}`).toBe("https://github.com/michailkoutsouris/kleaf/issues/new");
+    expect(url.searchParams.get("body")).toContain(`kleaf version: ${APP_VERSION}`);
+    // The report opens in the browser; the app itself sends nothing.
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it("lists languages by their own names, shows beta status and changes the interface", async () => {

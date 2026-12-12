@@ -1,14 +1,9 @@
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
-import { setLanguage } from "@/lib/i18n";
 
 describe("ValueLineBarChart", () => {
-  beforeEach(() => {
-    setLanguage("en");
-  });
-
   it("works out the average itself and writes it with formatValue", () => {
     render(
       <ValueLineBarChart

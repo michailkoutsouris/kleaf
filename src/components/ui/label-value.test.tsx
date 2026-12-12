@@ -1,13 +1,8 @@
 import { render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { LabelValue } from "@/components/ui/label-value";
 import { labelValue, setLanguage } from "@/lib/i18n";
-
-afterEach(() => {
-  setLanguage("en");
-  localStorage.clear();
-});
 
 describe("a label beside its value", () => {
   it("is worded by the language: French puts a space before the colon", () => {

@@ -1,8 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { CheckIcon, WalletIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 
 function renderHost() {
@@ -31,8 +33,6 @@ function renderHost() {
 }
 
 describe("FormDialogShell quick-add pane", () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it("unmounts at once when nothing can play the exit", () => {
     renderHost();
     fireEvent.click(screen.getByRole("button", { name: "New supplier" }));
@@ -88,8 +88,6 @@ describe("FormDialogShell quick-add host content", () => {
 
 describe("FormDialogShell quick-add menu action", () => {
   it("opens the record's actions as a menu, and a pick that needs input opens the pane", async () => {
-    const { default: userEvent } = await import("@testing-library/user-event");
-    const { CheckIcon: Check, WalletIcon: Wallet } = await import("@/components/ui/phosphor-icons");
     const user = userEvent.setup();
     const ran: string[] = [];
     render(
@@ -106,8 +104,8 @@ describe("FormDialogShell quick-add menu action", () => {
                 {
                   key: "payment",
                   options: [
-                    { key: "paid", icon: Check, tone: "neutral", title: "Mark as paid", description: "" },
-                    { key: "partial", icon: Wallet, tone: "neutral", title: "Mark as partially paid", description: "" },
+                    { key: "paid", icon: CheckIcon, tone: "neutral", title: "Mark as paid", description: "" },
+                    { key: "partial", icon: WalletIcon, tone: "neutral", title: "Mark as partially paid", description: "" },
                   ],
                 },
               ],

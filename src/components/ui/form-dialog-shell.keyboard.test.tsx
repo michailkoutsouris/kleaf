@@ -63,8 +63,8 @@ describe("FormDialogShell keyboard actions", () => {
 
   it("renders no key badges on the footer buttons", () => {
     renderShell();
-    expect(screen.getByRole("button", { name: "Cancel" }).querySelector("kbd")).toBeNull();
-    expect(screen.getByRole("button", { name: "Save" }).querySelector("kbd")).toBeNull();
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveTextContent(/^Cancel$/);
+    expect(screen.getByRole("button", { name: "Save" })).toHaveTextContent(/^Save$/);
   });
 
   it("closes on Escape, never pressing a leading Delete", () => {

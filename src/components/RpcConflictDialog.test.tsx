@@ -5,16 +5,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { RpcConflictDialog } from "@/components/RpcConflictDialog";
 import { queryClient, rpcQueryKey } from "@/lib/query-client";
 import { rpcMutation } from "@/lib/rpc-client";
-import { setLanguage } from "@/lib/i18n";
 
-afterEach(() => {
-  queryClient.clear();
-  vi.unstubAllGlobals();
-});
+afterEach(() => queryClient.clear());
 
 describe("RpcConflictDialog", () => {
   it("opens on a write refused with VERSION_CONFLICT and reloads the current values", async () => {
-    setLanguage("en");
     const key = rpcQueryKey("customers.listCustomers");
     queryClient.setQueryData(key, []);
     render(<RpcConflictDialog />);

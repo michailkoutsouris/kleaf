@@ -4,24 +4,19 @@ import { describe, expect, it, vi } from "vitest";
 import { SearchField } from "@/components/ui/search-field";
 
 describe("SearchField", () => {
-  it("switches accessory state between shortcut and clear", () => {
+  it("shows the / shortcut while empty and a clear button once it holds a query", () => {
     const { rerender } = render(<SearchField value="" onChange={() => {}} />);
 
-    const input = screen.getByRole("searchbox");
-    const root = input.closest(".kleaf-search-field");
-
-    expect(root).toHaveAttribute("data-accessory", "shortcut");
     expect(screen.queryByRole("button", { name: "Clear search" })).not.toBeInTheDocument();
     expect(screen.getByText("/")).toBeInTheDocument();
 
     rerender(<SearchField value="milk" onChange={() => {}} />);
 
-    expect(root).toHaveAttribute("data-accessory", "clear");
     expect(screen.getByRole("button", { name: "Clear search" })).toBeInTheDocument();
     expect(screen.queryByText("/")).not.toBeInTheDocument();
   });
 
-  it("keeps escape clear behavior intact", () => {
+  it("clears on Escape", () => {
     const onClear = vi.fn();
 
     render(<SearchField value="milk" onChange={() => {}} onClear={onClear} />);

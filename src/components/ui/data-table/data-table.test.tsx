@@ -97,14 +97,15 @@ describe("DataTable row action", () => {
     expect(screen.queryByText("Alpha lines")).toBeNull();
   });
 
-  it("leaves a row that cannot act now without a click or a pointer", async () => {
+  it("leaves a row that cannot act now without a click and out of the tab order", async () => {
     const user = userEvent.setup();
     const onRowClick = vi.fn();
     render(<ClickHarness onRowClick={onRowClick} onButton={vi.fn()} rowClickable={(row) => row.status === "active"} />);
 
     await user.click(screen.getByText("Beta"));
     expect(onRowClick).not.toHaveBeenCalled();
-    expect(screen.getByText("Beta").closest("tr")).not.toHaveClass("cursor-pointer");
+    expect(screen.getByRole("row", { name: /Beta/ })).not.toHaveAttribute("tabindex");
+    expect(screen.getByRole("row", { name: /Alpha/ })).toHaveAttribute("tabindex", "0");
     await user.click(screen.getByText("Alpha"));
     expect(onRowClick).toHaveBeenCalledWith(ROWS[0]);
   });
@@ -151,6 +152,7 @@ describe("useDataTable + DataTable", () => {
     const user = userEvent.setup();
     const onRowClick = vi.fn();
     render(<KitHarness data={lines(1)} onRowClick={onRowClick} />);
+    // The gap between the buttons: the button group itself.
     await user.click(screen.getByRole("button", { name: "Edit" }).parentElement!);
     expect(onRowClick).not.toHaveBeenCalled();
   });

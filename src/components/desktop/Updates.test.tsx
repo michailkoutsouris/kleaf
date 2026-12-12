@@ -1,12 +1,11 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { AboutSettingsCard } from "@/features/settings/AboutSettingsCard";
 import { UpdateReadyNotice } from "@/components/desktop/UpdateReadyNotice";
 import { UpdateSettingsCard } from "@/features/settings/UpdateSettingsCard";
 import type { KleafDesktop, UpdateState } from "@/shared/desktop-contract";
-import { setLanguage } from "@/lib/i18n";
 import { APP_VERSION } from "@/lib/version";
 
 const toast = vi.fn();
@@ -28,8 +27,6 @@ function fakeDesktop(state: Partial<UpdateState> = {}, restartReply = { status: 
   };
   return { api: api as unknown as KleafDesktop, mocks: api, announce: (next: Partial<UpdateState>) => listener?.({ ...STATE, ...next }) };
 }
-
-beforeEach(() => setLanguage("en"));
 
 describe("the update check setting", () => {
   it("is on by default, says what the check reveals, and turns off at once", async () => {

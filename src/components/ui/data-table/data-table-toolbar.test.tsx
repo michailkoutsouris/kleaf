@@ -28,12 +28,12 @@ const ROWS: Row[] = [
   { id: "3", name: "Gamma", status: "active" },
 ];
 
-/** Renders the toolbar over a real TanStack table and exposes the rows. */
 const STATUS_OPTIONS = [
   { value: "active", label: "Active" },
   { value: "inactive", label: "Inactive" },
 ];
 
+/** Renders the toolbar over a real TanStack table and exposes the rows. */
 function Harness({
   withFilter = true,
   withSearch = true,
@@ -220,14 +220,14 @@ describe("DataTableToolbar", () => {
     const user = userEvent.setup();
     render(<Harness />);
 
-    expect(screen.getByTestId("rows")).toBeVisible();
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
 
     await user.click(screen.getByRole("button", { name: /Status/ }));
     await screen.findByRole("dialog");
 
-    // Radix modal marks everything outside the popover inert, which is what
-    // holds the page still while values are being picked.
-    expect(screen.getByTestId("rows").closest("[aria-hidden]")).not.toBeNull();
+    // Radix modal hides everything outside the popover, which is what holds
+    // the page still while values are being picked.
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
   });
 
   it("names a filter's list and group after the filter", async () => {
