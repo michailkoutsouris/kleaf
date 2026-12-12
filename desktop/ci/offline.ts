@@ -31,9 +31,10 @@ function offlineLinux(command: string[], dir: string): Monitored {
     ip link set kleaf0 up
     ip route add default via 10.199.0.1 dev kleaf0
     ip -6 route add default via fd00:199::1 dev kleaf0
-    tcpdump -i any -nn -U -w "$PCAP" 'not (tcp and (host 127.0.0.1 or host ::1)) and not icmp6' 2>/dev/null &
+    tcpdump -i any -nn -U -w "$PCAP" 'not (tcp and (host 127.0.0.1 or host ::1)) and not icmp6' 2>"$PCAP.log" &
     DUMP=$!
-    sleep 2
+    # tcpdump says "listening on" once it captures; the control attempt fails a monitor that never did.
+    for _ in $(seq 100); do grep -q "listening on" "$PCAP.log" && break; sleep 0.1; done
     set +e
     sudo --preserve-env -u "$SUDO_USER" env "PATH=$KLEAF_PATH" "$@"
     STATUS=$?

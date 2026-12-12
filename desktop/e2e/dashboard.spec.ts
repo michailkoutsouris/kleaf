@@ -130,11 +130,13 @@ test("one OS notification per app start, after the first unlock, and only when s
   await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
   await expect.poll(notices).toEqual([{ title: "kleaf", body: "2 items need attention" }]);
 
-  // Locking and unlocking in the same run shows nothing more.
+  // Locking and unlocking in the same run shows nothing more. Any count the main process read at
+  // the unlock went to the service before the window's own reads, and it answers in turn: once
+  // the dashboard shows, a second notice would already be there.
   await clickMenu(app, "lock");
   await unlock(page);
   await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
-  await page.waitForLoadState("networkidle");
+  await expect(page.getByText("No sales or bills have been recorded yet.", { exact: false })).toBeVisible();
   expect(await notices()).toHaveLength(1);
 });
 
@@ -147,8 +149,8 @@ test("no OS notification when nothing needs attention", async () => {
   const notices = await recordNotifications(app);
   await unlock(page);
   await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
+  // The main process reads the count before the window's first reads reach the service, which
+  // answers in turn: once the dashboard shows, the notice would already be there.
   await expect(page.getByText("No sales or bills have been recorded yet.", { exact: false })).toBeVisible();
-  // The notice is read after the unlock answers; give it the time the case above needs.
-  await page.waitForTimeout(2_000);
   expect(await notices()).toEqual([]);
 });
