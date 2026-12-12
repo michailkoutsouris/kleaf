@@ -1,25 +1,28 @@
-import { calendarDate, clockTime, deleteArgs, idArg, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, z, shortText } from "./common";
+import { amount, calendarDate, clockTime, deleteArgs, emailArg, idArg, inOrder, money, mutationBase, noArgs, notesText, optionalIdArg, phoneArg, quantity, shortText, z } from "./common";
 import { APPOINTMENT_MINUTES } from "../schedule";
 import { PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
-import { PERSONNEL_MAX, CONTACT_MAX } from "../field-limits";
+import { PERSONNEL_MAX } from "../field-limits";
+
+/** An hourly rate is far below a salary's bound (MONEY_MAX). */
+const HOURLY_RATE_MAX = 999_999.99;
 
 const upsertPersonnel = z
   .object({
     ...mutationBase,
     id: optionalIdArg,
     locationId: optionalIdArg,
-    firstName: z.string().trim().min(1, "First and last name are required").max(PERSONNEL_MAX.name),
-    lastName: z.string().trim().min(1, "First and last name are required").max(PERSONNEL_MAX.name),
-    preferredName: z.string().max(PERSONNEL_MAX.name).optional().nullable(),
-    // The official job title is optional.
-    officialTitleUri: shortText.optional().nullable(),
-    officialTitleCode: z.string().max(PERSONNEL_MAX.officialTitleCode).optional().nullable(),
-    officialTitleLabelEn: z.string().max(PERSONNEL_MAX.officialTitleLabelEn).optional().nullable(),
-    officialTitleLabelEl: z.string().max(PERSONNEL_MAX.officialTitleLabelEl).optional().nullable(),
-    iscoCode: z.string().max(PERSONNEL_MAX.iscoCode).optional().nullable(),
-    iscoGroup: z.string().max(PERSONNEL_MAX.iscoGroup).optional().nullable(),
-    department: z.string().max(PERSONNEL_MAX.department).optional().nullable(),
+    firstName: z.string().trim().min(1, "First name is required").max(PERSONNEL_MAX.name),
+    lastName: z.string().trim().min(1, "Last name is required").max(PERSONNEL_MAX.name),
+    preferredName: z.string().trim().max(PERSONNEL_MAX.name).optional().nullable(),
+    // The official job title is optional; one that is picked comes from ESCO.
+    officialTitleUri: shortText.startsWith("http://data.europa.eu/esco/occupation/", "Official title must come from ESCO").optional().nullable(),
+    officialTitleCode: z.string().trim().max(PERSONNEL_MAX.officialTitleCode).optional().nullable(),
+    officialTitleLabelEn: z.string().trim().max(PERSONNEL_MAX.officialTitleLabelEn).optional().nullable(),
+    officialTitleLabelEl: z.string().trim().max(PERSONNEL_MAX.officialTitleLabelEl).optional().nullable(),
+    iscoCode: z.string().trim().max(PERSONNEL_MAX.iscoCode).optional().nullable(),
+    iscoGroup: z.string().trim().max(PERSONNEL_MAX.iscoGroup).optional().nullable(),
+    department: z.string().trim().max(PERSONNEL_MAX.department).optional().nullable(),
     employmentType: z.enum(PERSONNEL_EMPLOYMENT_TYPES.values),
     employmentStatus: z.enum(PERSONNEL_STATUSES.values),
     startDate: calendarDate.optional().nullable(),
@@ -59,17 +62,24 @@ const upsertPersonnel = z
       .optional()
       .nullable(),
     payType: z.enum(PERSONNEL_PAY_TYPES.values).optional().nullable(),
-    salaryAmount: money.optional().nullable(),
-    hourlyRate: money.optional().nullable(),
-    email: z.string().max(CONTACT_MAX.email).optional().nullable(),
-    phone: z.string().max(CONTACT_MAX.phone).optional().nullable(),
-    taxId: z.string().max(PERSONNEL_MAX.taxId).optional().nullable(),
-    socialInsuranceNumber: z.string().max(PERSONNEL_MAX.socialInsuranceNumber).optional().nullable(),
-    emergencyContactName: z.string().max(PERSONNEL_MAX.emergencyContactName).optional().nullable(),
-    emergencyContactPhone: z.string().max(CONTACT_MAX.phone).optional().nullable(),
+    salaryAmount: amount.optional().nullable(),
+    hourlyRate: amount.max(HOURLY_RATE_MAX).optional().nullable(),
+    email: emailArg,
+    phone: phoneArg,
+    // Stored compact: separators dropped, letters upper case.
+    taxId: z
+      .string()
+      .max(PERSONNEL_MAX.taxId)
+      .transform((value) => value.replace(/[\s./-]/g, "").toUpperCase())
+      .optional()
+      .nullable(),
+    socialInsuranceNumber: z.string().trim().max(PERSONNEL_MAX.socialInsuranceNumber).optional().nullable(),
+    emergencyContactName: z.string().trim().max(PERSONNEL_MAX.emergencyContactName).optional().nullable(),
+    emergencyContactPhone: phoneArg,
     notes: notesText.optional().nullable(),
   })
-  .passthrough();
+  .passthrough()
+  .refine(...inOrder("startDate", "endDate", "End date must be after start date"));
 
 export const personnelSchemas = {
   "personnel.listPersonnel": noArgs,

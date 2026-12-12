@@ -1,42 +1,40 @@
 import * as z from "zod";
 
 import { t } from "./i18n";
+import type { RpcName } from "../shared/rpc-catalogue";
+import { rpcSchemas } from "../shared/rpc-schemas";
+import { inOrder } from "../shared/rpc-schemas/common";
+import { itemSupplierLink } from "../shared/rpc-schemas/inventory";
+import { orderLineItem, receiveItem } from "../shared/rpc-schemas/purchaseOrders";
+import { supplierContact } from "../shared/rpc-schemas/suppliers";
 import { normalizeCountryToAlpha3 } from "../shared/country";
 import { MONEY_MAX, normalizeCurrencyCode } from "../shared/currency";
-import { ACQUISITION_SOURCES, APPOINTMENT_STATUSES, CONTACT_METHODS, CUSTOMER_TYPES, APPOINTMENT_TYPES, BOOKING_PLATFORMS, INVENTORY_ITEM_STATUSES, LISTING_STATUSES, PAYMENT_STATUSES, PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES, PURCHASE_ORDER_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, PAYMENT_METHODS, STOCK_ADJUSTMENT_REASONS, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES, VEHICLE_BODY_TYPES, VEHICLE_DRIVE_TYPES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../shared/vocabularies";
+import { ACQUISITION_SOURCES, APPOINTMENT_STATUSES, APPOINTMENT_TYPES, LISTING_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, PAYMENT_METHODS, STOCK_ADJUSTMENT_REASONS, VEHICLE_BODY_TYPES, VEHICLE_DRIVE_TYPES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../shared/vocabularies";
 import { APPOINTMENT_MINUTES } from "../shared/schedule";
 import {
   ADDRESS_MAX,
   APPOINTMENT_MAX,
   BATCH_NUMBER_MAX,
-  BOOKING_MAX,
   BUSINESS_PROFILE_MAX,
   CALENDAR_MAX,
   CATALOG_ITEM_MAX,
   CONTACT_MAX,
   COUNTRY_MAX,
   CURRENCY_MAX,
-  CUSTOMER_MAX,
   DELIVERY_ADDRESS_MAX,
   FISCAL_DOCUMENT_MAX,
-  INVENTORY_CATEGORY_MAX,
-  INVENTORY_ITEM_MAX,
   LEAD_MAX,
   LINE_MAX,
   LISTING_MAX,
   LOCATION_MAX,
   MILEAGE_MAX,
   MOVEMENT_PLATE_MAX,
-  NAME_MIN,
   NOTES_MAX,
-  PERSONNEL_MAX,
-  PURCHASE_ORDER_MAX,
   RECURRING_EXPENSE_NAME_MAX,
   RENTAL_MAX,
   REPORT_NAME_MAX,
   REPAIR_ORDER_MAX,
   SUPPLIER_MAX,
-  TAX_IDENTITY_MAX,
   TAX_WORDING_MAX,
   VEHICLE_MAX,
 } from "../shared/field-limits";
@@ -151,27 +149,6 @@ const paymentMethodSchema = z.enum(
     errorMap: () => ({ message: "Invalid payment method" }),
   },
 );
-const bookingPlatformSchema = z.enum(BOOKING_PLATFORMS.values, {
-  errorMap: () => ({ message: "Invalid booking platform" }),
-});
-const inventoryItemStatusSchema = z.enum(INVENTORY_ITEM_STATUSES.values, {
-  errorMap: () => ({ message: "Invalid item status" }),
-});
-const inventorySupplierTypeSchema = z.enum(SUPPLIER_TYPES.values, {
-  errorMap: () => ({ message: "Invalid supplier type" }),
-});
-const inventorySupplierPaymentMethodSchema = z.enum(
-  SUPPLIER_PAYMENT_METHODS.values,
-  {
-    errorMap: () => ({ message: "Invalid supplier payment method" }),
-  },
-);
-const inventorySupplierPaymentTermsSchema = z.enum(
-  SUPPLIER_PAYMENT_TERMS.values,
-  {
-    errorMap: () => ({ message: "Invalid supplier payment terms" }),
-  },
-);
 /**
  * Each string field's longest length in a form schema, for its input's
  * maxLength, so a form states a limit only in its schema.
@@ -195,30 +172,47 @@ export function maxLengths<S extends z.ZodTypeAny>(schema: S): Partial<Record<ke
   return limits as Partial<Record<keyof z.input<S>, number>>;
 }
 
-/** A party's address, as customers, suppliers and the AddressFields group take it. */
-const addressFields = {
-  address: z.string().trim().max(ADDRESS_MAX.address).optional(),
-  city: z.string().trim().max(ADDRESS_MAX.city).optional(),
-  postalCode: z.string().trim().max(ADDRESS_MAX.postalCode).optional(),
-  region: z.string().trim().max(ADDRESS_MAX.region).optional(),
-};
+type ArgsShape<S> = S extends z.ZodObject<infer Shape extends z.ZodRawShape> ? Shape : S extends z.ZodEffects<infer Inner> ? ArgsShape<Inner> : never;
+type FormShape<Shape extends z.ZodRawShape> = { [K in keyof Shape]: Shape[K] extends z.ZodNullable<infer Inner extends z.ZodTypeAny> ? Inner : Shape[K] };
+type FormObject<S> = ArgsShape<S> extends infer Shape extends z.ZodRawShape ? z.ZodObject<FormShape<Shape>> : never;
 
-/** A party's tax identity, as customers, suppliers and the TaxIdFields group take it. */
-const taxIdentityFields = {
-  // Free text: the form warns about a mistyped tax ID (lib/tax-id-warning) and never refuses it.
-  taxId: z.string().max(TAX_IDENTITY_MAX.taxId).optional(),
-  taxOffice: z.string().trim().max(TAX_IDENTITY_MAX.taxOffice).optional(),
-};
+/**
+ * An argument object (or one of its nested objects, a line or a contact) as a
+ * form fills it in: a form leaves a blank field out rather than sending null,
+ * so null is not one of its values. Object-wide refinements are left behind.
+ */
+function formObject<S>(schema: S): FormObject<S> {
+  let object = schema as z.ZodTypeAny;
+  while (object instanceof z.ZodEffects) object = object.innerType();
+  const shape = (object as z.AnyZodObject).shape as z.ZodRawShape;
+  return z.object(Object.fromEntries(Object.entries(shape).map(([key, field]) => [key, field instanceof z.ZodNullable ? field.unwrap() : field]))) as FormObject<S>;
+}
 
-const emailField = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .max(CONTACT_MAX.email)
-  .optional()
-  .refine((val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), "Invalid email format");
+/**
+ * The arguments of the RPC `name` as a form fills them in. A form that saves
+ * through it picks its fields from here, so a field's limit, enum, trimming
+ * and "is required" are the service's own; the form adds only how the window
+ * reads a typed value (a phone in the record's country, a country name, a
+ * number typed as text, an email's shape, a date picker left blank).
+ */
+const argsOf = <N extends RpcName>(name: N): FormObject<(typeof rpcSchemas)[N]> => formObject<(typeof rpcSchemas)[N]>(rpcSchemas[name]);
 
-const phoneField = z.string().trim().max(CONTACT_MAX.phone).optional();
+/** `field`, refused with `message` when left out or blank. */
+const required = <S extends z.ZodTypeAny>(field: S, message: string) =>
+  z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    field.refine((value: z.output<S>): value is NonNullable<z.output<S>> => value !== undefined && value !== null, message),
+  );
+
+/** A date picker's value checked by `field`: left blank, it says `message`. */
+const requiredDate = <S extends z.ZodTypeAny>(field: S, message: string) => z.string().min(1, message).pipe(field);
+
+/** A region the AddressFields group shows; customers and suppliers keep none, so it is never sent. */
+const regionField = z.string().trim().max(ADDRESS_MAX.region).optional();
+
+/** An email field with the shape the window checks (the service takes any text within the limit). */
+const withEmailShape = <S extends z.ZodTypeAny>(field: S) =>
+  field.refine((value: unknown) => !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value)), "Invalid email format");
 
 /**
  * A date-time's milliseconds, NaN when blank or not a date. A NaN compares
@@ -230,341 +224,189 @@ const timeOf = (value?: string) => (value ? new Date(value).getTime() : Number.N
 /** Every record's notes: as long as NotesSection lets them be (NOTES_MAX). */
 const notesField = z.string().trim().max(NOTES_MAX).optional();
 
-export const customerSchema = z.object({
-  /** The business country (alpha-2): a phone with no country of its own is read in it. */
-  businessCountry: z.string().optional(),
-  customerType: z.enum(CUSTOMER_TYPES.values, {
-    errorMap: () => ({ message: "Invalid customer type" }),
-  }),
-  fullName: z
-    .string()
-    .trim()
-    .min(NAME_MIN, "Customer name is required")
-    .max(CUSTOMER_MAX.fullName),
-  companyName: z
-    .string()
-    .trim()
-    .max(CUSTOMER_MAX.companyName)
-    .optional(),
-  ...taxIdentityFields,
-  email: emailField,
-  phone: phoneField,
-  ...addressFields,
-  country: requiredCountrySchema,
-  preferredContactMethod: z.enum(CONTACT_METHODS.values, {
-    errorMap: () => ({ message: "Invalid contact method" }),
-  }),
-  marketingConsent: z.boolean(),
-  notes: notesField,
-}).transform((data, ctx) => {
-  const phone = normalizeOptionalPhoneField(
-    data.phone,
-    { country: data.country, businessCountry: data.businessCountry },
-    ctx,
-    ["phone"],
-  );
-
-  if (phone === z.NEVER) {
-    return z.NEVER;
-  }
-
-  return {
-    ...data,
-    phone,
-  };
-});
+export const customerSchema = argsOf("customers.upsertCustomer")
+  .pick({
+    customerType: true,
+    fullName: true,
+    companyName: true,
+    taxId: true,
+    taxOffice: true,
+    phone: true,
+    address: true,
+    city: true,
+    postalCode: true,
+    preferredContactMethod: true,
+    marketingConsent: true,
+    notes: true,
+  })
+  .extend({
+    /** The business country (alpha-2): a phone with no country of its own is read in it. */
+    businessCountry: z.string().optional(),
+    email: withEmailShape(argsOf("customers.upsertCustomer").shape.email),
+    region: regionField,
+    country: requiredCountrySchema,
+  })
+  .transform((data, ctx) => {
+    const phone = normalizeOptionalPhoneField(data.phone ?? undefined, { country: data.country, businessCountry: data.businessCountry }, ctx, ["phone"]);
+    return phone === z.NEVER ? z.NEVER : { ...data, phone };
+  });
 
 
-const bookingObjectSchema = z.object({
-  /** The business country (alpha-2): a phone with no country of its own is read in it. */
-  businessCountry: z.string().optional(),
-  propertyName: z.string().max(BOOKING_MAX.propertyName).trim().optional(),
-  platformBookingId: z.string().max(BOOKING_MAX.platformBookingId).trim().optional(),
-  platform: bookingPlatformSchema,
-  guestName: z.string().min(1, "Guest name is required").max(BOOKING_MAX.guestName).trim(),
-  guestEmail: z
-    .string()
-    .max(CONTACT_MAX.email)
-    .trim()
-    .optional()
-    .refine((val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), "Invalid email format"),
-  guestPhone: z.string().max(CONTACT_MAX.phone).trim().optional(),
-  guestCountry: optionalCountrySchema,
-  guestTaxId: z.string().max(TAX_IDENTITY_MAX.taxId).trim().optional(),
-  checkInDate: z
-    .string()
-    .min(1, "Check-in date is required")
-    .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
-  checkOutDate: z
-    .string()
-    .min(1, "Check-out date is required")
-    .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
-  numNights: z.number().int().min(1).max(3650),
-  numGuests: z.number().int().min(1).max(100),
-  totalPrice: z.number().min(0).max(MONEY_MAX),
-  currency: currencyCodeSchema,
-  touristTax: z.number().min(0).max(MONEY_MAX),
-  guestServiceFee: z.number().min(0).max(MONEY_MAX).optional(),
-  hostServiceFee: z.number().min(0).max(MONEY_MAX).optional(),
-  grossRevenue: z.number().min(0).max(MONEY_MAX).optional(),
-  netAmount: z.number().min(0).max(MONEY_MAX).optional(),
-});
-
-function withBookingNormalization<T extends z.ZodTypeAny>(schema: T) {
-  return schema
-    .refine((data) => data.checkOutDate >= data.checkInDate, {
-      message: "Check-out date must be after check-in date",
-      path: ["checkOutDate"],
-    })
-    .transform((data, ctx) => {
-      const guestPhone = normalizeOptionalPhoneField(
-        data.guestPhone,
-        { country: data.guestCountry, businessCountry: data.businessCountry },
-        ctx,
-        ["guestPhone"],
-      );
-
-      if (guestPhone === z.NEVER) {
-        return z.NEVER;
-      }
-
-      return {
-        ...data,
-        guestPhone: guestPhone,
-      };
-    });
-}
-
-export const bookingSchema = withBookingNormalization(bookingObjectSchema);
+const bookingArgs = argsOf("bookings.upsertBooking");
+export const bookingSchema = bookingArgs
+  .pick({
+    propertyName: true,
+    platformBookingId: true,
+    platform: true,
+    guestName: true,
+    guestPhone: true,
+    guestTaxId: true,
+    numNights: true,
+    numGuests: true,
+    totalPrice: true,
+    touristTax: true,
+    guestServiceFee: true,
+    hostServiceFee: true,
+    grossRevenue: true,
+    netAmount: true,
+  })
+  .extend({
+    /** The business country (alpha-2): a phone with no country of its own is read in it. */
+    businessCountry: z.string().optional(),
+    guestEmail: withEmailShape(bookingArgs.shape.guestEmail),
+    guestCountry: optionalCountrySchema,
+    checkInDate: requiredDate(bookingArgs.shape.checkInDate, "Check-in date is required"),
+    checkOutDate: requiredDate(bookingArgs.shape.checkOutDate, "Check-out date is required"),
+    currency: currencyCodeSchema,
+  })
+  .refine(...inOrder("checkInDate", "checkOutDate", "Check-out date must be after check-in date"))
+  .transform((data, ctx) => {
+    const guestPhone = normalizeOptionalPhoneField(data.guestPhone, { country: data.guestCountry, businessCountry: data.businessCountry }, ctx, ["guestPhone"]);
+    return guestPhone === z.NEVER ? z.NEVER : { ...data, guestPhone };
+  });
 
 
-export const inventoryCategorySchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, "Category name is required")
-    .max(INVENTORY_CATEGORY_MAX.name),
-  description: z
-    .string()
-    .max(INVENTORY_CATEGORY_MAX.description)
-    .trim()
-    .optional(),
-  parentId: z.string().min(1, "Parent category is invalid").optional(),
-  sortOrder: z
-    .number()
-    .int("Sort order must be a whole number")
-    .min(0, "Sort order cannot be negative")
-    .max(999999, "Sort order is too large")
-    .optional(),
-});
+export const inventoryCategorySchema = argsOf("inventory.upsertInventoryCategory").pick({ name: true, description: true, parentId: true, sortOrder: true });
 
-
-type InventoryItemSupplierInput = {
-  supplierId: string;
-  supplierSku?: string;
-  costPrice?: number;
-  leadTimeDays?: number;
-  minimumOrderQty?: number;
-  isPreferred?: boolean;
-};
-
-const inventoryItemSupplierSchema = z.object({
-  supplierId: z.string().min(1),
-  supplierSku: z.string().max(INVENTORY_ITEM_MAX.supplierSku).trim().optional(),
-  costPrice: z.number().min(0).max(MONEY_MAX).optional(),
-  leadTimeDays: z.number().int().min(0).max(3650).optional(),
-  minimumOrderQty: z.number().int().min(1).max(999999).optional(),
-  isPreferred: z.boolean().optional(),
-});
-
-export const inventoryItemSchema = z.object({
-  sku: z.string().min(1, "SKU is required").max(INVENTORY_ITEM_MAX.sku).trim(),
-  barcode: z.string().max(INVENTORY_ITEM_MAX.barcode).trim().optional(),
-  name: z.string().min(1, "Item name is required").max(INVENTORY_ITEM_MAX.name).trim(),
-  description: z.string().max(INVENTORY_ITEM_MAX.description).trim().optional(),
-  categoryId: z.string().min(1).optional(),
-  unit: z.string().min(1).max(INVENTORY_ITEM_MAX.unit).trim(),
-  status: inventoryItemStatusSchema,
-  warehouseLocation: z.string().max(INVENTORY_ITEM_MAX.warehouseLocation).trim().optional(),
-  weightKg: z.number().min(0).max(100000).optional(),
-  notes: notesField,
-  costPrice: numberString(
-    z.number({ required_error: "Cost price is required", invalid_type_error: "Cost price is required" }).min(0).max(MONEY_MAX),
-  ),
-  sellingPrice: z.number().min(0).max(MONEY_MAX).optional(),
-  wholesalePrice: z.number().min(0).max(MONEY_MAX).optional(),
-  currentStock: z.number().min(0).max(MONEY_MAX),
-  minimumStock: z.number().min(0).max(MONEY_MAX),
-  reorderQuantity: z.number().min(1).max(MONEY_MAX),
-  trackStock: z.boolean(),
-  allowNegativeStock: z.boolean(),
-  primarySupplierId: z.string().min(1).optional(),
-  suppliers: z.array(inventoryItemSupplierSchema).max(50).optional(),
-});
-
-export type { InventoryItemSupplierInput };
+const inventoryItemSupplierSchema = formObject(itemSupplierLink).pick({ supplierId: true, supplierSku: true, costPrice: true, leadTimeDays: true, minimumOrderQty: true, isPreferred: true });
+export type InventoryItemSupplierInput = z.input<typeof inventoryItemSupplierSchema>;
 export const SUPPLIER_LINK_MAX = maxLengths(inventoryItemSupplierSchema);
 
-
-const purchaseOrderStatusSchema = z.enum(PURCHASE_ORDER_STATUSES.values);
-
-
-const purchaseOrderPaymentStatusSchema = z.enum(
-  PAYMENT_STATUSES.values,
-);
-
-export const purchaseOrderSchema = z.object({
-  supplierId: z.string().min(1, "Please select a supplier"),
-  status: purchaseOrderStatusSchema.optional(),
-  orderDate: z
-    .string()
-    .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
-  expectedDate: z
-    .string()
-    .optional()
-    .refine((val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
-  shippingCost: z.number().min(0).max(MONEY_MAX),
-  discountAmount: z.number().min(0).max(MONEY_MAX),
-  currency: currencyCodeSchema,
-  paymentMethod: paymentMethodSchema.optional(),
-  paymentStatus: purchaseOrderPaymentStatusSchema,
-  shippingAddress: z.string().max(PURCHASE_ORDER_MAX.shippingAddress).trim().optional(),
-  notes: notesField,
-  internalNotes: notesField,
-  items: z
-    .array(
-      z.object({
-        itemId: z.string().min(1),
-        description: z.string().max(LINE_MAX.description).trim().optional(),
-        quantityOrdered: z.number().min(0.0001).max(MONEY_MAX),
-        unitPrice: z.number().min(0).max(MONEY_MAX),
-        discountPercent: z.number().min(0).max(100),
-        taxGroupId: z.string().max(64).optional(),
-        notes: z.string().max(LINE_MAX.notes).trim().optional(),
-      })
-    )
-    .min(1, "Please add at least one item"),
-});
+const inventoryItemArgs = argsOf("inventory.upsertInventoryItem");
+export const inventoryItemSchema = inventoryItemArgs
+  .pick({
+    sku: true,
+    barcode: true,
+    name: true,
+    description: true,
+    categoryId: true,
+    status: true,
+    warehouseLocation: true,
+    weightKg: true,
+    notes: true,
+    sellingPrice: true,
+    wholesalePrice: true,
+    currentStock: true,
+    minimumStock: true,
+    reorderQuantity: true,
+    trackStock: true,
+    allowNegativeStock: true,
+    primarySupplierId: true,
+  })
+  .extend({
+    unit: inventoryItemArgs.shape.unit.unwrap(),
+    costPrice: numberString(required(inventoryItemArgs.shape.costPrice, "Cost price is required")),
+    suppliers: z.array(inventoryItemSupplierSchema).max(50).optional(),
+  });
 
 
+const purchaseOrderArgs = argsOf("purchaseOrders.upsertPurchaseOrder");
+const orderLineForm = formObject(orderLineItem);
+export const purchaseOrderSchema = purchaseOrderArgs
+  .pick({ status: true, paymentMethod: true, shippingAddress: true, notes: true, internalNotes: true })
+  .extend({
+    supplierId: required(purchaseOrderArgs.shape.supplierId, "Please select a supplier"),
+    orderDate: requiredDate(purchaseOrderArgs.shape.orderDate.unwrap(), "Invalid date format"),
+    expectedDate: purchaseOrderArgs.shape.expectedDate,
+    shippingCost: purchaseOrderArgs.shape.shippingCost.unwrap(),
+    discountAmount: purchaseOrderArgs.shape.discountAmount.unwrap(),
+    currency: currencyCodeSchema,
+    paymentStatus: purchaseOrderArgs.shape.paymentStatus.unwrap(),
+    items: z
+      .array(
+        orderLineForm
+          .pick({ itemId: true, description: true, taxGroupId: true, notes: true })
+          .extend({
+            quantityOrdered: orderLineForm.shape.quantityOrdered.unwrap(),
+            unitPrice: orderLineForm.shape.unitPrice.unwrap(),
+            discountPercent: orderLineForm.shape.discountPercent.unwrap(),
+          }),
+      )
+      .min(1, "Please add at least one item"),
+  });
+
+
+const receiveItemForm = formObject(receiveItem);
 export const purchaseOrderReceiptSchema = z.object({
-  receiptNotes: notesField,
+  receiptNotes: argsOf("purchaseOrders.receivePurchaseOrder").shape.notes,
   items: z
-    .array(
-      z.object({
-        orderItemId: z.string().min(1),
-        quantityReceived: z.number().min(0.0001).max(MONEY_MAX),
-        notes: z.string().max(LINE_MAX.notes).trim().optional(),
-      })
-    )
+    .array(receiveItemForm.pick({ orderItemId: true, notes: true }).extend({ quantityReceived: receiveItemForm.shape.quantityReceived.unwrap() }))
     .min(1, "Please enter quantities to receive"),
 });
 
 
-const inventorySupplierContactSchema = z.object({
+const supplierArgs = argsOf("suppliers.upsertSupplier");
+const supplierContactForm = formObject(supplierContact);
+const inventorySupplierContactSchema = supplierContactForm.extend({
+  // A contact row left without a name is not sent (SupplierDialog), so a sent one has one.
   name: z.string().trim().min(1).max(SUPPLIER_MAX.contactName),
-  role: z.string().trim().max(SUPPLIER_MAX.contactRole).optional(),
-  email: emailField,
-  phone: phoneField,
-  mobile: phoneField,
-  isPrimary: z.boolean().optional(),
-  notes: z.string().trim().max(LINE_MAX.notes).optional(),
+  email: withEmailShape(supplierContactForm.shape.email),
 });
 export const SUPPLIER_CONTACT_MAX = maxLengths(inventorySupplierContactSchema);
 
-type InventorySupplierContactInput = {
-  name: string;
-  role?: string;
-  email?: string;
-  phone?: string;
-  mobile?: string;
-  isPrimary?: boolean;
-  notes?: string;
-};
-
-export const inventorySupplierProfileSchema = z.object({
-  /** The business country (alpha-2): a phone with no country of its own is read in it. */
-  businessCountry: z.string().optional(),
-  name: z
-    .string()
-    .trim()
-    .min(NAME_MIN, "Supplier name is required")
-    .max(SUPPLIER_MAX.name),
-  legalName: z.string().trim().max(SUPPLIER_MAX.legalName).optional(),
-  ...taxIdentityFields,
-  supplierType: inventorySupplierTypeSchema,
-  notes: notesField,
-  rating: z.number().int().min(0).max(5).optional(),
-  email: emailField,
-  phone: phoneField,
-  mobile: phoneField,
-  website: z.string().trim().max(SUPPLIER_MAX.website).optional(),
-  ...addressFields,
-  country: optionalCountrySchema,
-  paymentTerms: inventorySupplierPaymentTermsSchema,
-  paymentMethod: inventorySupplierPaymentMethodSchema,
-  creditLimit: z.number().min(0).max(MONEY_MAX).optional(),
-  // None named: the supplier takes the business currency.
-  currency: currencyCodeSchema.optional(),
-  bankName: z.string().trim().max(SUPPLIER_MAX.bankName).optional(),
-  bankIban: z.string().trim().toUpperCase().max(SUPPLIER_MAX.bankIban).optional(),
-  contacts: z
-    .array(inventorySupplierContactSchema)
-    .max(50),
-}).transform((data, ctx) => {
-  const phone = normalizeOptionalPhoneField(
-    data.phone,
-    { country: data.country, businessCountry: data.businessCountry },
-    ctx,
-    ["phone"],
-  );
-  const mobile = normalizeOptionalPhoneField(
-    data.mobile,
-    { country: data.country, businessCountry: data.businessCountry },
-    ctx,
-    ["mobile"],
-  );
-
-  if (phone === z.NEVER || mobile === z.NEVER) {
-    return z.NEVER;
-  }
-
-  const contacts = data.contacts.map((contact: InventorySupplierContactInput, index) => {
-    const contactPhone = normalizeOptionalPhoneField(
-      contact.phone,
-      { country: data.country, businessCountry: data.businessCountry },
-      ctx,
-      ["contacts", index, "phone"],
-    );
-    const contactMobile = normalizeOptionalPhoneField(
-      contact.mobile,
-      { country: data.country, businessCountry: data.businessCountry },
-      ctx,
-      ["contacts", index, "mobile"],
-    );
-
-    if (contactPhone === z.NEVER || contactMobile === z.NEVER) {
-      return z.NEVER;
-    }
-
-    return {
+export const inventorySupplierProfileSchema = supplierArgs
+  .pick({
+    name: true,
+    legalName: true,
+    taxId: true,
+    taxOffice: true,
+    supplierType: true,
+    notes: true,
+    rating: true,
+    phone: true,
+    mobile: true,
+    website: true,
+    address: true,
+    city: true,
+    postalCode: true,
+    paymentTerms: true,
+    paymentMethod: true,
+    creditLimit: true,
+    bankName: true,
+    bankIban: true,
+  })
+  .extend({
+    /** The business country (alpha-2): a phone with no country of its own is read in it. */
+    businessCountry: z.string().optional(),
+    email: withEmailShape(supplierArgs.shape.email),
+    region: regionField,
+    country: optionalCountrySchema,
+    // None named: the supplier takes the business currency.
+    currency: currencyCodeSchema.optional(),
+    contacts: z.array(inventorySupplierContactSchema).max(50),
+  })
+  .transform((data, ctx) => {
+    const phoneIn = { country: data.country, businessCountry: data.businessCountry };
+    const phone = normalizeOptionalPhoneField(data.phone ?? undefined, phoneIn, ctx, ["phone"]);
+    const mobile = normalizeOptionalPhoneField(data.mobile ?? undefined, phoneIn, ctx, ["mobile"]);
+    const contacts = data.contacts.map((contact, index) => ({
       ...contact,
-      phone: contactPhone,
-      mobile: contactMobile,
-    };
+      phone: normalizeOptionalPhoneField(contact.phone ?? undefined, phoneIn, ctx, ["contacts", index, "phone"]),
+      mobile: normalizeOptionalPhoneField(contact.mobile ?? undefined, phoneIn, ctx, ["contacts", index, "mobile"]),
+    }));
+    if (phone === z.NEVER || mobile === z.NEVER || contacts.some((contact) => contact.phone === z.NEVER || contact.mobile === z.NEVER)) return z.NEVER;
+    return { ...data, phone, mobile, contacts };
   });
-
-  if (contacts.some((contact) => contact === z.NEVER)) {
-    return z.NEVER;
-  }
-
-  return {
-    ...data,
-    phone,
-    mobile,
-    contacts: contacts as typeof data.contacts,
-  };
-});
 
 
 const SALE_QUANTITY_REFUSED = "Quantity must be greater than zero";
@@ -697,18 +539,12 @@ const optionalMoneyString = () =>
 // convention: a discrepancy over ~1 unit demands a re-count or a reason).
 export const CASH_VARIANCE_NOTE_THRESHOLD = 1;
 
-/** A bill's header; its payment is saved from its own sidecar. */
+/** A bill's header (an expense: a purchase order whose subtotal is its amount); its payment is saved from its own sidecar. */
 export const billSchema = z.object({
-  supplierId: z.string().min(1, "Supplier is required"),
-  date: z
-    .string()
-    .min(1, "Bill date is required")
-    .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
+  supplierId: required(purchaseOrderArgs.shape.supplierId, "Supplier is required"),
+  date: requiredDate(purchaseOrderArgs.shape.orderDate.unwrap(), "Bill date is required"),
   amount: numberString(
-    z
-      .number({ required_error: "Amount is required", invalid_type_error: "Amount is required" })
-      .min(0.01, "Amount must be greater than 0")
-      .max(MONEY_MAX, "Amount too large"),
+    required(purchaseOrderArgs.shape.subtotal, "Amount is required").refine((value) => value == null || value >= 0.01, "Amount must be greater than 0"),
   ),
 });
 
@@ -1157,63 +993,35 @@ export const rentalAgreementCloseSchema = z
 
 
 
-export const personnelSchema = z
-  .object({
-    firstName: z.string().trim().min(1, "First name is required").max(PERSONNEL_MAX.name),
-    lastName: z.string().trim().min(1, "Last name is required").max(PERSONNEL_MAX.name),
-    preferredName: z.string().max(PERSONNEL_MAX.name).trim().optional(),
-    // The official job title is optional; one that is picked comes from ESCO.
-    officialTitleUri: z
-      .string()
-      .startsWith(
-        "http://data.europa.eu/esco/occupation/",
-        "Official title must come from ESCO",
-      )
-      .optional(),
-    officialTitleCode: z.string().max(PERSONNEL_MAX.officialTitleCode).trim().optional(),
-    officialTitleLabelEn: z.string().max(PERSONNEL_MAX.officialTitleLabelEn).trim().optional(),
-    officialTitleLabelEl: z.string().max(PERSONNEL_MAX.officialTitleLabelEl).trim().optional(),
-    iscoCode: z.string().max(PERSONNEL_MAX.iscoCode).trim().optional(),
-    iscoGroup: z.string().max(PERSONNEL_MAX.iscoGroup).trim().optional(),
-    department: z.string().max(PERSONNEL_MAX.department).trim().optional(),
-    employmentType: z.enum(PERSONNEL_EMPLOYMENT_TYPES.values),
-    employmentStatus: z.enum(PERSONNEL_STATUSES.values),
-    startDate: z
-      .string()
-      .optional()
-      .refine(
-        (val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val),
-        "Invalid start date",
-      ),
-    endDate: z
-      .string()
-      .optional()
-      .refine(
-        (val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val),
-        "Invalid end date",
-      ),
-    payType: z.enum(PERSONNEL_PAY_TYPES.values).optional(),
-    salaryAmount: z.number().min(0).max(MONEY_MAX).optional(),
-    hourlyRate: z.number().min(0).max(999999.99).optional(),
-    email: emailField,
-    phone: z.string().max(CONTACT_MAX.phone).trim().optional(),
-    // Stored compact: separators dropped, letters upper case.
-    taxId: z.string().max(PERSONNEL_MAX.taxId).transform((value) => value.replace(/[\s./-]/g, "").toUpperCase()).optional(),
-    socialInsuranceNumber: z.string().max(PERSONNEL_MAX.socialInsuranceNumber).trim().optional(),
-    emergencyContactName: z.string().max(PERSONNEL_MAX.emergencyContactName).trim().optional(),
-    emergencyContactPhone: z.string().max(CONTACT_MAX.phone).trim().optional(),
-    notes: notesField,
+const personnelArgs = argsOf("personnel.upsertPersonnel");
+export const personnelSchema = personnelArgs
+  .pick({
+    firstName: true,
+    lastName: true,
+    preferredName: true,
+    officialTitleUri: true,
+    officialTitleCode: true,
+    officialTitleLabelEn: true,
+    officialTitleLabelEl: true,
+    iscoCode: true,
+    iscoGroup: true,
+    department: true,
+    employmentType: true,
+    employmentStatus: true,
+    startDate: true,
+    endDate: true,
+    payType: true,
+    salaryAmount: true,
+    hourlyRate: true,
+    phone: true,
+    taxId: true,
+    socialInsuranceNumber: true,
+    emergencyContactName: true,
+    emergencyContactPhone: true,
+    notes: true,
   })
-  .refine(
-    (data) =>
-      !data.endDate ||
-      !data.startDate ||
-      new Date(data.endDate).getTime() >= new Date(data.startDate).getTime(),
-    {
-      message: "End date must be after start date",
-      path: ["endDate"],
-    },
-  );
+  .extend({ email: withEmailShape(personnelArgs.shape.email) })
+  .refine(...inOrder("startDate", "endDate", "End date must be after start date"));
 
 
 

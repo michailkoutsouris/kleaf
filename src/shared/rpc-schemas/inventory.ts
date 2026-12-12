@@ -1,6 +1,7 @@
 // Names and SKUs are required here; the handlers keep their own errors for the
 // counted quantity and the imports.
-import { calendarDate, deleteArgs, taxGroupId, idArg, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, quantity, shortText, z, keyText, referenceText } from "./common";
+import { amount, calendarDate, deleteArgs, taxGroupId, idArg, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, quantity, shortText, z, keyText, referenceText } from "./common";
+import { MONEY_MAX } from "../currency";
 import { INVENTORY_ITEM_STATUSES, STOCK_MOVEMENT_TYPES, STOCK_REFERENCE_TYPES, TRACKING_MODES } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
 import { BATCH_NUMBER_MAX, INVENTORY_CATEGORY_MAX, INVENTORY_ITEM_MAX, TRACKING_CODE_MAX, WARRANTY_MONTHS_MAX, LIST_MAX } from "../field-limits";
@@ -9,13 +10,16 @@ import { OPENING_STOCK_IMPORT_FIELDS } from "../import-fields";
 // Items and suppliers are active or inactive (their isActive column).
 export const activeStatus = z.enum(INVENTORY_ITEM_STATUSES.values).optional().nullable();
 
-const itemSupplierLink = z
+/** A stock threshold or quantity the owner types: none or more, within an amount's bound. */
+const stockLevel = z.number().min(0).max(MONEY_MAX);
+
+export const itemSupplierLink = z
   .object({
     supplierId: idArg, // handler 404s on unknown suppliers
-    supplierSku: z.string().max(INVENTORY_ITEM_MAX.supplierSku).optional().nullable(),
-    costPrice: money.optional().nullable(),
-    leadTimeDays: quantity.optional().nullable(),
-    minimumOrderQty: quantity.optional().nullable(),
+    supplierSku: z.string().trim().max(INVENTORY_ITEM_MAX.supplierSku).optional().nullable(),
+    costPrice: amount.optional().nullable(),
+    leadTimeDays: z.number().int().min(0).max(3650).optional().nullable(),
+    minimumOrderQty: z.number().min(1).max(999_999).optional().nullable(),
     isPreferred: z.boolean().optional(),
   })
   .passthrough();
@@ -27,19 +31,21 @@ const upsertInventoryItem = z
     locationId: optionalIdArg,
     sku: z.string().trim().min(1, "SKU is required").max(INVENTORY_ITEM_MAX.sku),
     name: z.string().trim().min(1, "Item name is required").max(INVENTORY_ITEM_MAX.name),
-    barcode: z.string().max(INVENTORY_ITEM_MAX.barcode).optional().nullable(),
-    description: z.string().max(INVENTORY_ITEM_MAX.description).optional().nullable(),
+    barcode: z.string().trim().max(INVENTORY_ITEM_MAX.barcode).optional().nullable(),
+    description: z.string().trim().max(INVENTORY_ITEM_MAX.description).optional().nullable(),
     categoryId: optionalIdArg,
     primarySupplierId: optionalIdArg,
-    unit: z.string().max(INVENTORY_ITEM_MAX.unit).optional().nullable(),
-    costPrice: money.optional().nullable(),
-    sellingPrice: money.optional().nullable(),
-    wholesalePrice: money.optional().nullable(),
+    unit: z.string().trim().min(1).max(INVENTORY_ITEM_MAX.unit).optional().nullable(),
+    costPrice: amount.optional().nullable(),
+    sellingPrice: amount.optional().nullable(),
+    wholesalePrice: amount.optional().nullable(),
+    // Sales may take a tracked item below zero where allowed, so a negative stock is saved as it is.
     currentStock: quantity.optional().nullable(),
-    minimumStock: quantity.optional().nullable(),
-    reorderQuantity: quantity.optional().nullable(),
-    warehouseLocation: z.string().max(INVENTORY_ITEM_MAX.warehouseLocation).optional().nullable(),
-    weightKg: quantity.optional().nullable(),
+    minimumStock: stockLevel.optional().nullable(),
+    // None (0) orders just the shortfall (purchaseOrders.createReplenishmentDraft).
+    reorderQuantity: stockLevel.optional().nullable(),
+    warehouseLocation: z.string().trim().max(INVENTORY_ITEM_MAX.warehouseLocation).optional().nullable(),
+    weightKg: z.number().min(0).max(100_000).optional().nullable(),
     trackStock: z.boolean().optional(),
     allowNegativeStock: z.boolean().optional(),
     trackingMode: z.enum(TRACKING_MODES.values).optional().nullable(),
@@ -131,9 +137,15 @@ export const inventorySchemas = {
       ...mutationBase,
       id: optionalIdArg,
       name: z.string().trim().min(1, "Category name is required").max(INVENTORY_CATEGORY_MAX.name),
-      description: z.string().max(INVENTORY_CATEGORY_MAX.description).optional().nullable(),
+      description: z.string().trim().max(INVENTORY_CATEGORY_MAX.description).optional().nullable(),
       parentId: optionalIdArg,
-      sortOrder: quantity.optional().nullable(),
+      sortOrder: z
+        .number()
+        .int("Sort order must be a whole number")
+        .min(0, "Sort order cannot be negative")
+        .max(999_999, "Sort order is too large")
+        .optional()
+        .nullable(),
     })
     .passthrough(),
   "inventory.deleteInventoryCategory": deleteArgs,

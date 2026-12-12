@@ -180,7 +180,6 @@ describe("billSchema", () => {
     expect(result.success ? [] : result.error.issues.map((issue) => [issue.path[0], issue.message])).toEqual([
       ["supplierId", "Supplier is required"],
       ["date", "Bill date is required"],
-      ["date", "Invalid date format"],
       ["amount", "Amount is required"],
     ]);
   });

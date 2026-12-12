@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { BOOKING_PLATFORM, DEFAULT_BOOKING_PLATFORM } from "./booking-ui";
+import type { BookingPlatform } from "@/shared/vocabularies";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, dateValueOf, NUMERIC_DATE, parseDateValue } from "@/lib/formats";
 import { daysBetween } from "@/shared/business-dates";
@@ -49,7 +50,7 @@ const BookingDialog = ({
   const { fields, errors } = form;
   const [propertyName, setPropertyName] = useState("");
   const [platformBookingId, setPlatformBookingId] = useState("");
-  const [platform, setPlatform] = useState<string>(DEFAULT_BOOKING_PLATFORM);
+  const [platform, setPlatform] = useState<BookingPlatform>(DEFAULT_BOOKING_PLATFORM);
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
@@ -131,7 +132,7 @@ const BookingDialog = ({
         businessCountry: business.countryAlpha2,
         propertyName: propertyName.trim() || undefined,
         platformBookingId: platformBookingId.trim() || undefined,
-        platform: platform || DEFAULT_BOOKING_PLATFORM,
+        platform,
         guestName: guestName.trim(),
         guestEmail: guestEmail.trim().toLowerCase() || undefined,
         guestPhone: guestPhone.trim() || undefined,
@@ -142,7 +143,7 @@ const BookingDialog = ({
         numNights: numNights ? parseInt(numNights, 10) : 0,
         numGuests: numGuests ? parseInt(numGuests, 10) : 1,
         totalPrice: totalPrice ? parseFloat(totalPrice) : 0,
-        currency: (currency ?? "").trim() || businessCurrency,
+        currency: (currency ?? "").trim() || businessCurrency || "",
         touristTax: touristTax ? parseFloat(touristTax) : 0,
         guestServiceFee: guestServiceFee
           ? parseFloat(guestServiceFee)
@@ -431,7 +432,7 @@ const BookingDialog = ({
                 <FieldLabel htmlFor={`${uid}-platform`}>{t("Platform")}</FieldLabel>
                 <Select
                   value={platform}
-                  onValueChange={setPlatform}
+                  onValueChange={(value: BookingPlatform) => setPlatform(value)}
                 >
                   <SelectTrigger id={`${uid}-platform`}>
                     <SelectValue />

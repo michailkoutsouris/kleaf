@@ -6,10 +6,10 @@
 // format, country spelling) stay out. Every object schema uses .passthrough() so a
 // field a schema missed is never silently stripped (handlers read explicit
 // fields and never spread raw args into the DB, so extra keys are inert).
-import { z } from "zod";
+import * as z from "zod";
 
 import { MONEY_MAX } from "../currency";
-import { LINE_MAX, NOTES_MAX } from "../field-limits";
+import { ADDRESS_MAX, CONTACT_MAX, LINE_MAX, NOTES_MAX, TAX_IDENTITY_MAX } from "../field-limits";
 import { DATE_RE, TIME_RE } from "../schedule";
 import { IMPORT_LIMITS } from "../import-limits";
 import type { ImportField } from "../import-fields";
@@ -46,9 +46,28 @@ export const shortText = z.string().max(500);
 export const mediumText = z.string().max(5_000);
 export const longText = z.string().max(50_000);
 /** A record's notes, as long as the window's NotesSection lets them be. */
-export const notesText = z.string().max(NOTES_MAX);
+export const notesText = z.string().trim().max(NOTES_MAX);
 /** One order or document line's description, and its notes. */
-export const lineText = { description: z.string().max(LINE_MAX.description), notes: z.string().max(LINE_MAX.notes) };
+export const lineText = { description: z.string().trim().max(LINE_MAX.description), notes: z.string().trim().max(LINE_MAX.notes) };
+
+/** A party's address, as customers, suppliers and the window's AddressFields group take it. */
+export const addressArgs = {
+  address: z.string().trim().max(ADDRESS_MAX.address).optional().nullable(),
+  city: z.string().trim().max(ADDRESS_MAX.city).optional().nullable(),
+  postalCode: z.string().trim().max(ADDRESS_MAX.postalCode).optional().nullable(),
+};
+
+/** A party's tax identity, as customers, suppliers and the window's TaxIdFields group take it. */
+export const taxIdentityArgs = {
+  // Free text: the window warns about a mistyped tax ID (lib/tax-id-warning) and never refuses it.
+  taxId: z.string().max(TAX_IDENTITY_MAX.taxId).optional().nullable(),
+  taxOffice: z.string().trim().max(TAX_IDENTITY_MAX.taxOffice).optional().nullable(),
+};
+
+/** A phone number as typed; the window reads it in the record's country before sending. */
+export const phoneArg = z.string().trim().max(CONTACT_MAX.phone).optional().nullable();
+/** An email address; its shape is the window's check. */
+export const emailArg = z.string().trim().toLowerCase().max(CONTACT_MAX.email).optional().nullable();
 
 /** An amount the owner types: the same bound as the window's MoneyInput (MONEY_MAX). */
 export const money = z.number().finite().min(-MONEY_MAX).max(MONEY_MAX);
@@ -65,11 +84,11 @@ export const percent = z.number().finite().min(0).max(100);
 /** A calendar date, YYYY-MM-DD, that exists (no 30 February). */
 export const calendarDate = z
   .string()
-  .regex(DATE_RE, "Expected a YYYY-MM-DD date")
+  .regex(DATE_RE, "Invalid date format")
   .refine((value) => {
     const at = new Date(`${value}T00:00:00Z`);
     return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(value);
-  }, "Expected a date that exists");
+  }, "Invalid date format");
 
 /**
  * A moment: an ISO date-time ("2026-03-15T09:30", seconds and a zone
@@ -78,8 +97,22 @@ export const calendarDate = z
  */
 export const dateTime = z
   .string()
-  .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})?)?$/, "Expected an ISO date-time")
-  .refine((value) => !Number.isNaN(new Date(value).getTime()) && calendarDate.safeParse(value.slice(0, 10)).success, "Expected a date-time that exists");
+  .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})?)?$/, "Invalid date/time")
+  .refine((value) => !Number.isNaN(new Date(value).getTime()) && calendarDate.safeParse(value.slice(0, 10)).success, "Invalid date/time");
+
+/**
+ * A refinement refusing `later` before `earlier` (dates or moments), shown
+ * under `later`; either left out passes. A form and its RPC both apply it:
+ * `.refine(...inOrder("startDate", "endDate", "End date must be after start date"))`.
+ */
+export const inOrder = (earlier: string, later: string, message: string): [(data: Record<string, unknown>) => boolean, { message: string; path: string[] }] => [
+  (data) => {
+    const from = data[earlier] ? new Date(String(data[earlier])).getTime() : Number.NaN;
+    const to = data[later] ? new Date(String(data[later])).getTime() : Number.NaN;
+    return !(to < from);
+  },
+  { message, path: [later] },
+];
 
 /** A tax group from the settings (its id); none follows the defaults. */
 export const taxGroupId = z.string().max(64).optional().nullable();

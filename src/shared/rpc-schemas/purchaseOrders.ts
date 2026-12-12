@@ -1,6 +1,7 @@
 // Types and bounds only; the handlers keep their own required-field errors
 // (supplier, items/subtotal, order lookup).
-import { calendarDate, deleteArgs, idArg, lineText, money, mutationBase, notesText, optionalIdArg, pageSize, percent, quantity, shortText, taxGroupId, z } from "./common";
+import { amount, calendarDate, deleteArgs, idArg, lineText, money, mutationBase, notesText, optionalIdArg, pageSize, percent, shortText, taxGroupId, z } from "./common";
+import { MONEY_MAX } from "../currency";
 import { PAYMENT_METHODS, PAYMENT_STATUSES, PURCHASE_ORDER_KINDS, PURCHASE_ORDER_STATUSES } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
 import { CURRENCY_MAX, PURCHASE_ORDER_MAX, TRACKING_CODE_MAX, LIST_MAX } from "../field-limits";
@@ -18,13 +19,16 @@ const listPurchaseOrders = z
   })
   .passthrough();
 
-const orderLineItem = z
+/** A quantity ordered or received: more than none, within an amount's bound. */
+const lineQuantity = z.number().min(0.0001).max(MONEY_MAX);
+
+export const orderLineItem = z
   .object({
     id: optionalIdArg,
     itemId: idArg, // handler 404s on unknown inventory items
     description: lineText.description.optional().nullable(),
-    quantityOrdered: quantity.optional().nullable(),
-    unitPrice: money.optional().nullable(),
+    quantityOrdered: lineQuantity.optional().nullable(),
+    unitPrice: amount.optional().nullable(),
     discountPercent: percent.optional().nullable(),
     taxGroupId,
     notes: lineText.notes.optional().nullable(),
@@ -50,18 +54,18 @@ const upsertPurchaseOrder = z
     paymentStatus: z.enum(PAYMENT_STATUSES.values).optional().nullable(),
     paymentMethod: z.enum(PAYMENT_METHODS.values).optional().nullable(),
     paymentReference: shortText.optional().nullable(),
-    shippingAddress: z.string().max(PURCHASE_ORDER_MAX.shippingAddress).optional().nullable(),
-    shippingCost: money.optional().nullable(),
-    discountAmount: money.optional().nullable(),
+    shippingAddress: z.string().trim().max(PURCHASE_ORDER_MAX.shippingAddress).optional().nullable(),
+    shippingCost: amount.optional().nullable(),
+    discountAmount: amount.optional().nullable(),
     paidAmount: money.optional().nullable(),
-    currency: z.string().max(CURRENCY_MAX).optional().nullable(),
+    currency: z.string().trim().max(CURRENCY_MAX).optional().nullable(),
   })
   .passthrough();
 
-const receiveItem = z
+export const receiveItem = z
   .object({
     orderItemId: idArg, // handler 404s when it can't match the order line
-    quantityReceived: quantity.optional().nullable(),
+    quantityReceived: lineQuantity.optional().nullable(),
     receiptItemId: optionalIdArg,
     // Unit tracking (strict): serial numbers / lot allocations for tracked items.
     serials: z.array(z.string().max(TRACKING_CODE_MAX)).max(2000).optional().nullable(),
