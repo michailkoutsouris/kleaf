@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,28 +7,19 @@ import { CUSTOMER_IMPORT } from "@/features/customers/customer-import";
 import { ImportDialog } from "@/components/import/ImportDialog";
 import { OPENING_STOCK_IMPORT } from "@/features/inventory/opening-stock-import";
 import { SUPPLIER_IMPORT } from "@/features/suppliers-orders/supplier-import";
+import type { RpcName } from "@/lib/rpc-api";
+import { renderInApp as render } from "@/test/render";
+import { refusal, serveRpc } from "@/test/service";
 
 const toast = vi.fn();
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
-/** The local service: each RPC answers from `replies` (a body, or a Response for an error); `sentTo` reads what was sent. */
-let replies: Record<string, unknown> = {};
-const sent: Array<[string, Record<string, unknown>]> = [];
-const sentTo = (rpc: string) =>
-  sent.filter(([name]) => name === rpc).map(([, { clientMutationId: _, ...args }]) => args);
+/** The local service: each test gives its answers; `sentTo` reads what was sent, without the clientMutationId. */
+let service: ReturnType<typeof serveRpc>;
+const sentTo = (rpc: RpcName) => service.sent(rpc).map(({ clientMutationId: _, ...args }) => args);
 
 beforeEach(() => {
-  replies = {};
-  sent.length = 0;
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      const name = url.slice("/api/rpc/".length);
-      sent.push([name, JSON.parse(String(init.body))]);
-      const reply = replies[name];
-      return reply instanceof Response ? reply : Response.json(reply ?? {});
-    }),
-  );
+  service = serveRpc();
 });
 
 const FILE = new File(["Name;Email;Land\nAnna Konstantinou;anna@example.com;GR\n"], "clients.csv", { type: "text/csv" });
@@ -54,11 +45,13 @@ describe("customer import wizard", () => {
   it("previews only once the required fields have columns, then imports the previewed rows", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    replies["customers.getImportPreview"] = {
-      records: [{ row: 2, fullName: "Anna Konstantinou", email: "anna@example.com", country: "GRC" }],
-      errors: [],
-    };
-    replies["customers.importCustomers"] = { imported: 1, publicIds: ["CUS-1"] };
+    service.answer({
+      "customers.getImportPreview": {
+        records: [{ row: 2, fullName: "Anna Konstantinou", email: "anna@example.com", country: "GRC" }],
+        errors: [],
+      },
+    });
+    service.answer({ "customers.importCustomers": { imported: 1, publicIds: ["CUS-1"] } });
     render(<ImportDialog definition={CUSTOMER_IMPORT} open onClose={onClose} />);
 
     await user.upload(screen.getByLabelText("File"), FILE);
@@ -69,7 +62,7 @@ describe("customer import wizard", () => {
     await user.click(screen.getByRole("button", { name: "Preview" }));
     expect(screen.getAllByText("Choose a column.")).toHaveLength(2);
     expect(screen.getByRole("combobox", { name: "Full Name *" })).toHaveAttribute("aria-invalid", "true");
-    expect(sent).toEqual([]);
+    expect(service.calls()).toEqual([]);
 
     await chooseColumn(user, "Full Name *", "Name");
     await chooseColumn(user, "Country *", "Land");
@@ -83,7 +76,7 @@ describe("customer import wizard", () => {
     await user.click(screen.getByRole("button", { name: "Import" }));
     await waitFor(() => expect(sentTo("customers.importCustomers")).toEqual([REQUEST]));
     // A write goes with its own idempotency key.
-    expect(sent.find(([name]) => name === "customers.importCustomers")![1].clientMutationId).toEqual(expect.any(String));
+    expect(service.sent("customers.importCustomers")[0].clientMutationId).toEqual(expect.any(String));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Customers imported" }));
   });
@@ -109,10 +102,12 @@ describe("customer import wizard", () => {
 
   it("lists the rows that fail the customer form's checks with row, field and reason, and offers no import", async () => {
     const user = userEvent.setup();
-    replies["customers.getImportPreview"] = {
-      records: [{ row: 2, fullName: "Anna Konstantinou", email: "not-an-email", country: "GRC" }],
-      errors: [{ row: 3, field: "country", message: "Customer country is invalid" }],
-    };
+    service.answer({
+      "customers.getImportPreview": {
+        records: [{ row: 2, fullName: "Anna Konstantinou", email: "not-an-email", country: "GRC" }],
+        errors: [{ row: 3, field: "country", message: "Customer country is invalid" }],
+      },
+    });
     render(<ImportDialog definition={CUSTOMER_IMPORT} open onClose={vi.fn()} />);
 
     await user.upload(screen.getByLabelText("File"), FILE);
@@ -131,18 +126,17 @@ describe("customer import wizard", () => {
 
   it("reports the rows that failed while the import was written", async () => {
     const user = userEvent.setup();
-    replies["customers.getImportPreview"] = {
-      records: [{ row: 2, fullName: "Anna Konstantinou", email: "anna@example.com", country: "GRC" }],
-      errors: [],
-    };
-    replies["customers.importCustomers"] = Response.json(
-      {
-        code: "IMPORT_FAILED",
-        message: "Row 2 couldn't be saved, so nothing was imported.",
-        details: { errors: [{ row: 2, field: null, message: "This row couldn't be saved." }] },
+    service.answer({
+      "customers.getImportPreview": {
+        records: [{ row: 2, fullName: "Anna Konstantinou", email: "anna@example.com", country: "GRC" }],
+        errors: [],
       },
-      { status: 422 },
-    );
+    });
+    service.answer({
+      "customers.importCustomers": refusal("IMPORT_FAILED", "Row 2 couldn't be saved, so nothing was imported.", 422, {
+        details: { errors: [{ row: 2, field: null, message: "This row couldn't be saved." }] },
+      }),
+    });
     render(<ImportDialog definition={CUSTOMER_IMPORT} open onClose={vi.fn()} />);
 
     await user.upload(screen.getByLabelText("File"), FILE);
@@ -174,13 +168,15 @@ describe("customer import wizard", () => {
 describe("supplier import wizard", () => {
   it("adds the supplier form's own checks to the rows the local service previewed", async () => {
     const user = userEvent.setup();
-    replies["suppliers.getImportPreview"] = {
-      records: [
-        { row: 2, name: "Acme Parts", email: "orders@acme.example", country: "GRC" },
-        { row: 3, name: " ", email: "not-an-email" },
-      ],
-      errors: [{ row: 4, field: "country", message: "Supplier country is invalid" }],
-    };
+    service.answer({
+      "suppliers.getImportPreview": {
+        records: [
+          { row: 2, name: "Acme Parts", email: "orders@acme.example", country: "GRC" },
+          { row: 3, name: " ", email: "not-an-email" },
+        ],
+        errors: [{ row: 4, field: "country", message: "Supplier country is invalid" }],
+      },
+    });
     render(<ImportDialog definition={SUPPLIER_IMPORT} open onClose={vi.fn()} />);
 
     await user.upload(
@@ -210,18 +206,20 @@ describe("catalog import wizard", () => {
 
   it("asks for one type for the whole file when no column holds it, and sends that choice", async () => {
     const user = userEvent.setup();
-    replies["catalog.getImportPreview"] = {
-      records: [{ row: 2, name: "Brake pads", itemType: "service", defaultPrice: 35, locationName: "Central Warehouse" }],
-      errors: [],
-    };
-    replies["catalog.importCatalogItems"] = { imported: 1, publicIds: ["PSV-1"] };
+    service.answer({
+      "catalog.getImportPreview": {
+        records: [{ row: 2, name: "Brake pads", itemType: "service", defaultPrice: 35, locationName: "Central Warehouse" }],
+        errors: [],
+      },
+    });
+    service.answer({ "catalog.importCatalogItems": { imported: 1, publicIds: ["PSV-1"] } });
     render(<ImportDialog definition={CATALOG_IMPORT} open onClose={vi.fn()} />);
 
     await user.upload(screen.getByLabelText("File"), CATALOG_FILE);
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Price" })).toHaveTextContent("Price"));
     await user.click(screen.getByRole("button", { name: "Preview" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Choose product or service");
-    expect(sent).toEqual([]);
+    expect(service.calls()).toEqual([]);
 
     await user.click(screen.getByRole("combobox", { name: "Type of every item *" }));
     await user.click(screen.getByRole("option", { name: "Service" }));
@@ -253,11 +251,13 @@ describe("opening stock import wizard", () => {
   it("needs a SKU and a quantity column, previews each item at its location and imports it", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    replies["inventory.getOpeningStockImportPreview"] = {
-      records: [{ row: 2, sku: "BOLT-1", name: "Bolt", quantity: 120, locationName: "Downtown Store" }],
-      errors: [],
-    };
-    replies["inventory.importOpeningStock"] = { imported: 1, publicIds: ["ITM-1"] };
+    service.answer({
+      "inventory.getOpeningStockImportPreview": {
+        records: [{ row: 2, sku: "BOLT-1", name: "Bolt", quantity: 120, locationName: "Downtown Store" }],
+        errors: [],
+      },
+    });
+    service.answer({ "inventory.importOpeningStock": { imported: 1, publicIds: ["ITM-1"] } });
     render(<ImportDialog definition={OPENING_STOCK_IMPORT} open onClose={onClose} />);
 
     await user.upload(
@@ -267,7 +267,7 @@ describe("opening stock import wizard", () => {
     await waitFor(() => expect(screen.getByRole("combobox", { name: "SKU *" })).toHaveTextContent("SKU"));
     await user.click(screen.getByRole("button", { name: "Preview" }));
     expect(screen.getByText("Choose a column.")).toBeInTheDocument();
-    expect(sent).toEqual([]);
+    expect(service.calls()).toEqual([]);
     await chooseColumn(user, "Quantity *", "Qty");
     await user.click(screen.getByRole("button", { name: "Preview" }));
 

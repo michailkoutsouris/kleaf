@@ -1,20 +1,19 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
-import { businessWrapper } from "@/test/business";
 
 import { NotificationCenter } from "@/components/notifications/NotificationCenter";
 import type { NotificationRecord } from "@/lib/notifications-storage";
-import { queryClient } from "@/lib/query-client";
+import type { RpcName } from "@/lib/rpc-api";
+import { renderInApp } from "@/test/render";
+import { refusal, serveRpc } from "@/test/service";
 
-/** The local service: notifications.list answers with `list` (or `listReply`), every other RPC with {}; `sent` records each call. */
+/** The local service: notifications.list answers with `list` (or `listReply`); `sentTo` reads each call, without its clientMutationId. */
 let list: NotificationRecord[] = [];
 let listReply: (() => Response) | null = null;
-const sent: Array<[string, Record<string, unknown>]> = [];
-const sentTo = (rpc: string) =>
-  sent.filter(([name]) => name === rpc).map(([, { clientMutationId: _, ...args }]) => args);
+let service: ReturnType<typeof serveRpc>;
+const sentTo = (rpc: RpcName) => service.sent(rpc).map(({ clientMutationId: _, ...args }) => args);
 
 const HOUR = 3_600_000;
 const row = (over: Partial<NotificationRecord>): NotificationRecord => ({
@@ -38,42 +37,30 @@ function Where() {
 
 const onClose = vi.fn();
 const renderCenter = () =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={["/dashboard"]}>
-        <Routes>
-          <Route
-            path="*"
-            element={
-              <>
-                <NotificationCenter open onClose={onClose} />
-                <Where />
-              </>
-            }
-          />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
+  renderInApp(
+    <MemoryRouter initialEntries={["/dashboard"]}>
+      <Routes>
+        <Route
+          path="*"
+          element={
+            <>
+              <NotificationCenter open onClose={onClose} />
+              <Where />
+            </>
+          }
+        />
+      </Routes>
+    </MemoryRouter>,
   );
 
 beforeEach(() => {
   list = [];
   listReply = null;
-  sent.length = 0;
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      const name = url.slice("/api/rpc/".length);
-      sent.push([name, JSON.parse(String(init.body))]);
-      if (name !== "notifications.list") return Response.json({});
-      return listReply ? listReply() : Response.json(list);
-    }),
-  );
+  service = serveRpc({ "notifications.list": () => listReply?.() ?? list });
 });
 
 const computerZone = process.env.TZ;
 afterEach(() => {
-  queryClient.clear();
   vi.useRealTimers();
   process.env.TZ = computerZone;
 });
@@ -109,13 +96,11 @@ describe("the notification center", () => {
       row({ id: "a", createdAt: Date.parse("2026-12-03T11:20:00Z"), title: "After midnight there" }),
       row({ id: "b", createdAt: Date.parse("2026-12-03T10:50:00Z"), title: "Before midnight there" }),
     ];
-    render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
-          <NotificationCenter open onClose={onClose} />
-        </MemoryRouter>
-      </QueryClientProvider>,
-      { wrapper: businessWrapper({ timeZone: "Pacific/Auckland" }) },
+    renderInApp(
+      <MemoryRouter>
+        <NotificationCenter open onClose={onClose} />
+      </MemoryRouter>,
+      { business: { timeZone: "Pacific/Auckland" } },
     );
     await screen.findByText("After midnight there");
     const center = screen.getByRole("complementary", { name: "Notifications" });
@@ -154,7 +139,7 @@ describe("the notification center", () => {
   });
 
   it("shows loading, then an error it can try again", async () => {
-    listReply = () => Response.json({ status: 500, code: "INTERNAL_ERROR", message: "Something went wrong." }, { status: 500 });
+    listReply = () => refusal("INTERNAL_ERROR", "Something went wrong.", 500);
     renderCenter();
     expect(document.querySelector("[aria-busy='true']")).not.toBeNull();
 

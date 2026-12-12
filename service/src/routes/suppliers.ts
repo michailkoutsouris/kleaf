@@ -288,7 +288,7 @@ const IMPORT_FIELDS = [
  * country is stored as its ISO alpha-3 code, phones as E.164 when they parse
  * and the email in lower case.
  */
-function importedSupplier(values: Record<string, string>, businessCountry: string) {
+function importedSupplier(values: Partial<Record<(typeof IMPORT_FIELDS)[number], string>>, businessCountry: string) {
   if (!values.name) throw new FieldError("name", "Supplier name is required");
   const country = values.country ? normalizeCountryToAlpha3(values.country) : undefined;
   if (values.country && !country) throw new FieldError("country", "Supplier country is invalid");

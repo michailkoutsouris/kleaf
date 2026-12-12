@@ -1,41 +1,34 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { getPreference } from "@/lib/preferences";
 import { preferenceKey } from "@/shared/preferences";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import Layout from "@/components/Layout";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageActionsProvider } from "@/context/PageActionsContext";
 import { NAV_MODULES } from "@/lib/modules";
 import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { serveRpc } from "@/test/service";
 
 /** The local service: the unread count is `unread`, every other read is empty. */
 let unread = 0;
 beforeEach(() => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string) =>
-      Response.json(url.endsWith("/notifications.unreadCount") ? { count: unread } : url.endsWith("/notifications.list") ? [] : {}),
-    ),
-  );
+  serveRpc({ "notifications.unreadCount": () => ({ count: unread }) });
 });
-afterEach(() => queryClient.clear());
 
 const renderShell = (path: string, page: React.ReactNode = <div>Page</div>) =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <PageActionsProvider>
-        <MemoryRouter initialEntries={[path]}>
-          <Routes>
-            <Route element={<Layout />}>
-              <Route path="*" element={page} />
-            </Route>
-          </Routes>
-        </MemoryRouter>
-      </PageActionsProvider>
-    </QueryClientProvider>,
+  renderInApp(
+    <PageActionsProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route path="*" element={page} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </PageActionsProvider>,
   );
 
 describe("the shell's sidebar", () => {

@@ -1,43 +1,34 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import SettingsPage from "./SettingsPage";
 import { queryClient } from "@/lib/query-client";
-import { businessWrapper } from "@/test/business";
+import { renderInApp } from "@/test/render";
+import { serveRpc, type RpcFixture } from "@/test/service";
 
 import presetFile from "../../../data/country-presets.json";
 
-/** The local service: settings.getSettings answers `settings`, no profile is saved yet; every request is kept in `sent`. */
-let settings: Record<string, unknown> = {};
-let sent: Array<{ url: string; args: Record<string, unknown> }> = [];
+/** The local service: settings.getSettings answers `settings`, no profile is saved yet. */
+let settings: RpcFixture<"settings.getSettings"> = {};
+let service: ReturnType<typeof serveRpc>;
 beforeEach(() => {
-  sent = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      sent.push({ url, args: JSON.parse(String(init.body)) });
-      return Response.json(url.endsWith("/settings.getSettings") ? settings : url.endsWith("/businessProfile.saveBusinessProfile") ? { version: 1 } : null);
-    }),
-  );
+  service = serveRpc({
+    "settings.getSettings": () => settings,
+    "businessProfile.getBusinessProfile": { version: 0 },
+    "businessProfile.saveBusinessProfile": { version: 1 },
+  });
 });
-afterEach(() => queryClient.clear());
 
 /** The settings page at `path`, for a business in `country`. */
-const renderPage = (country: string | null, path = "/settings/organization") => {
-  const Business = businessWrapper({ country });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <Business>
-        <MemoryRouter initialEntries={[path]}>
-          <SettingsPage />
-        </MemoryRouter>
-      </Business>
-    </QueryClientProvider>,
+const renderPage = (country: string | null, path = "/settings/organization") =>
+  renderInApp(
+    <MemoryRouter initialEntries={[path]}>
+      <SettingsPage />
+    </MemoryRouter>,
+    { business: { country } },
   );
-};
 
 describe("Business profile settings", () => {
   it("has no tax-number lookup and saves every issuer field exactly as typed", async () => {
@@ -72,12 +63,12 @@ describe("Business profile settings", () => {
 
     // A profile saved for the first time names no version; nothing is looked up anywhere but the local service.
     await waitFor(() =>
-      expect(sent.find(({ url }) => url === "/api/rpc/businessProfile.saveBusinessProfile")?.args).toEqual({
+      expect(service.sent("businessProfile.saveBusinessProfile")[0]).toEqual({
         ...Object.fromEntries(Object.entries(typed).map(([field, [, value]]) => [field, value])),
         clientMutationId: expect.any(String),
       }),
     );
-    expect(sent.every(({ url }) => url.startsWith("/api/rpc/"))).toBe(true);
+    expect(service.fetch.mock.calls.every(([url]) => url.startsWith("/api/rpc/"))).toBe(true);
   });
 
   it("asks for registry fields only where the business file's settings name a registry, in their wording", async () => {

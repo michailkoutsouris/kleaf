@@ -1,45 +1,37 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import SupplierDialog from "./SupplierDialog";
-import { queryClient } from "@/lib/query-client";
-import { businessWrapper } from "@/test/business";
+import { renderInApp } from "@/test/render";
+import { serveRpc } from "@/test/service";
 
-/** The business currency (none chosen yet: null); every request to the local service is kept in `sent`. */
+/** The business currency (none chosen yet: null). */
 let currency: string | null = "GBP";
-let sent: Array<{ url: string; args: Record<string, unknown> }> = [];
+let service: ReturnType<typeof serveRpc>;
 beforeEach(() => {
   currency = "GBP";
-  sent = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      sent.push({ url, args: JSON.parse(String(init.body)) });
-      return Response.json(url.includes(".list") ? [] : { id: "SUP-NEW" });
-    }),
-  );
+  service = serveRpc({ "suppliers.upsertSupplier": { id: "SUP-NEW" } });
 });
-afterEach(() => queryClient.clear());
 
 /** A new supplier's dialog, for a business in `country` that keeps its books in `currency`. */
 const renderDialog = async (country: string, onClose = vi.fn()) => {
-  const Business = businessWrapper({ country, currency });
-  render(
-    <QueryClientProvider client={queryClient}>
-      <Business>
-        <MemoryRouter>
-          <SupplierDialog open onClose={onClose} onSaved={vi.fn()} />
-        </MemoryRouter>
-      </Business>
-    </QueryClientProvider>,
+  renderInApp(
+    <MemoryRouter>
+      <SupplierDialog open onClose={onClose} onSaved={vi.fn()} />
+    </MemoryRouter>,
+    { business: { country, currency } },
   );
 };
 
 /** The supplier write, once it is sent. */
-const savedSupplier = () => waitFor(() => sent.find(({ url }) => url === "/api/rpc/suppliers.upsertSupplier")!.args);
+const savedSupplier = () =>
+  waitFor(() => {
+    const [args] = service.sent("suppliers.upsertSupplier");
+    if (!args) throw new Error("suppliers.upsertSupplier not sent yet");
+    return args;
+  });
 
 describe("SupplierDialog", () => {
   it("starts a new supplier in the business country", async () => {
@@ -60,7 +52,7 @@ describe("SupplierDialog", () => {
 
     expect(await screen.findByText("Supplier name is required")).toBeInTheDocument();
     expect(screen.getByLabelText(/supplier name/i)).toHaveAttribute("aria-invalid", "true");
-    expect(sent.map(({ url }) => url)).not.toContain("/api/rpc/suppliers.upsertSupplier");
+    expect(service.calls()).not.toContain("suppliers.upsertSupplier");
   });
 
   it("saves an address typed by hand exactly as typed, with no suggestions", async () => {
@@ -82,7 +74,7 @@ describe("SupplierDialog", () => {
       country: "GRC",
     });
     // Nothing is looked up anywhere but the local service.
-    expect(sent.every(({ url }) => url.startsWith("/api/rpc/"))).toBe(true);
+    expect(service.fetch.mock.calls.every(([url]) => url.startsWith("/api/rpc/"))).toBe(true);
   });
 
   // Regression: with no business currency chosen yet, the form fell back to that
