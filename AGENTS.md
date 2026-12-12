@@ -93,11 +93,12 @@ Read before you change anything:
   argument schema takes the stricter rule and its message, unless the
   service itself accepts records without it (an agent, an import, the sample
   business): then the rule stays in the form with a comment saying so (the
-  17-character VIN shape, the note for a cash drawer off by 1 or more, a
-  quote line with nothing to sell or no price). A rule across fields that
+  17-character VIN shape, a customer for a customer's vehicle, a rental's
+  return strictly after its pickup, the note for a cash drawer off by 1 or
+  more, a quote line with nothing to sell or no price). A rule across fields that
   both apply is one exported refinement in `rpc-schemas`, spread into both:
   `.refine(...inOrder("startDate", "endDate", msg))` (`{ strictly: true }`
-  for a strict order), `discountWithinLine`, `salesAddUp`, `customerOwned`,
+  for a strict order), `discountWithinLine`, `salesAddUp`,
   `repairLineNamed`. An id the owner picks takes `pickedId(msg)`. Every
   message in either file is a translation key (`validation.test.ts`).
   A form reads its inputs' `maxLength` from its schema

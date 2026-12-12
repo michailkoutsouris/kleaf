@@ -9,12 +9,6 @@ const mileage = z.number().min(0, "Mileage cannot be negative").max(MILEAGE_MAX,
 // A model year runs at most two years ahead of the calendar.
 const LATEST_MODEL_YEAR = new Date().getUTCFullYear() + 2;
 
-/** A vehicle owned by a customer names the customer. */
-export const customerOwned: [(vehicle: { ownership?: string | null; customerId?: string | null }) => boolean, { message: string; path: string[] }] = [
-  (vehicle) => vehicle.ownership !== "customer" || Boolean(vehicle.customerId),
-  { message: "Customer is required", path: ["customerId"] },
-];
-
 const upsertVehicle = z
   .object({
     ...mutationBase,
@@ -55,8 +49,7 @@ const upsertVehicle = z
     insuranceExpiryDate: calendarDate.optional().nullable(),
     notes: notesText.optional().nullable(),
   })
-  .passthrough()
-  .refine(...customerOwned);
+  .passthrough();
 
 export const vehiclesSchemas = {
   "vehicles.listVehicles": z

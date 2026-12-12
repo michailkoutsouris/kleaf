@@ -33,7 +33,8 @@ const upsertRentalAgreement = z
     notes: notesText.optional().nullable(),
   })
   .passthrough()
-  .refine(...inOrder("pickupAt", "expectedReturnAt", "Expected return must be after pickup", { strictly: true }));
+  // The window asks for a return after the pickup (validation.ts); the service takes one at the same moment.
+  .refine(...inOrder("pickupAt", "expectedReturnAt", "Expected return must be after pickup"));
 
 export const rentalAgreementsSchemas = {
   "rentalAgreements.listRentalAgreements": z

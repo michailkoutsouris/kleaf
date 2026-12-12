@@ -12,7 +12,6 @@ import { itemSupplierLink } from "../shared/rpc-schemas/inventory";
 import { orderLineItem, receiveItem } from "../shared/rpc-schemas/purchaseOrders";
 import { supplierContact } from "../shared/rpc-schemas/suppliers";
 import { REPAIR_ORDER_LINES_MAX, repairLineNamed, repairOrderLineItem } from "../shared/rpc-schemas/repairOrders";
-import { customerOwned } from "../shared/rpc-schemas/vehicles";
 import { quoteLine } from "../shared/rpc-schemas/quotes";
 import { taxCodeSettings, taxGroupSettings } from "../shared/country-presets";
 import { normalizeCountryToAlpha3 } from "../shared/country";
@@ -123,7 +122,6 @@ const currencyCodeSchema = z
     return normalized;
   });
 
-
 /**
  * Each string field's longest length in a form schema, for its input's
  * maxLength, so a form states a limit only in its schema.
@@ -191,7 +189,6 @@ const regionField = z.string().trim().max(ADDRESS_MAX.region).optional();
 const withEmailShape = <S extends z.ZodTypeAny>(field: S) =>
   field.refine((value: unknown) => !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value)), "Invalid email format");
 
-
 export const customerSchema = argsOf("customers.upsertCustomer")
   .pick({
     customerType: true,
@@ -218,7 +215,6 @@ export const customerSchema = argsOf("customers.upsertCustomer")
     const phone = normalizeOptionalPhoneField(data.phone ?? undefined, { country: data.country, businessCountry: data.businessCountry }, ctx, ["phone"]);
     return phone === z.NEVER ? z.NEVER : { ...data, phone };
   });
-
 
 const bookingArgs = argsOf("bookings.upsertBooking");
 export const bookingSchema = bookingArgs
@@ -253,11 +249,9 @@ export const bookingSchema = bookingArgs
     return guestPhone === z.NEVER ? z.NEVER : { ...data, guestPhone };
   });
 
-
 export const inventoryCategorySchema = argsOf("inventory.upsertInventoryCategory").pick({ name: true, description: true, parentId: true, sortOrder: true });
 
 const inventoryItemSupplierSchema = formObject(itemSupplierLink).pick({ supplierId: true, supplierSku: true, costPrice: true, leadTimeDays: true, minimumOrderQty: true, isPreferred: true });
-export type InventoryItemSupplierInput = z.input<typeof inventoryItemSupplierSchema>;
 export const SUPPLIER_LINK_MAX = maxLengths(inventoryItemSupplierSchema);
 
 const inventoryItemArgs = argsOf("inventory.upsertInventoryItem");
@@ -287,7 +281,6 @@ export const inventoryItemSchema = inventoryItemArgs
     suppliers: z.array(inventoryItemSupplierSchema).max(50).optional(),
   });
 
-
 const purchaseOrderArgs = argsOf("purchaseOrders.upsertPurchaseOrder");
 const orderLineForm = formObject(orderLineItem);
 export const purchaseOrderSchema = purchaseOrderArgs
@@ -313,7 +306,6 @@ export const purchaseOrderSchema = purchaseOrderArgs
       .min(1, "Please add at least one item"),
   });
 
-
 const receiveItemForm = formObject(receiveItem);
 export const purchaseOrderReceiptSchema = z.object({
   receiptNotes: argsOf("purchaseOrders.receivePurchaseOrder").shape.notes,
@@ -321,7 +313,6 @@ export const purchaseOrderReceiptSchema = z.object({
     .array(receiveItemForm.pick({ orderItemId: true, notes: true }).extend({ quantityReceived: receiveItemForm.shape.quantityReceived.unwrap() }))
     .min(1, "Please enter quantities to receive"),
 });
-
 
 const supplierArgs = argsOf("suppliers.upsertSupplier");
 const supplierContactForm = formObject(supplierContact);
@@ -376,7 +367,6 @@ export const inventorySupplierProfileSchema = supplierArgs
     return { ...data, phone, mobile, contacts };
   });
 
-
 const customerSaleArgs = argsOf("customerSales.upsertCustomerSale");
 const saleLineForm = formObject(saleItem);
 export const customerSaleSchema = customerSaleArgs.pick({ date: true, paymentMethod: true, notes: true }).extend({
@@ -395,7 +385,6 @@ export const customerSaleSchema = customerSaleArgs.pick({ date: true, paymentMet
     )
     .min(1, "Add at least one product or service"),
 });
-
 
 const catalogItemArgs = argsOf("catalog.upsertCatalogItem");
 export const catalogItemSchema = catalogItemArgs.pick({ customName: true, notes: true }).extend({
@@ -460,8 +449,6 @@ export const registerClosureSchema = closureArgs
     { message: "Add a note explaining the cash drawer difference", path: ["notes"] },
   );
 
-export type RegisterClosureInput = z.infer<typeof registerClosureSchema>;
-
 const stockMovementArgs = argsOf("inventory.createStockMovement");
 /** A stock adjustment as the owner states it: an amount to add, remove or count to; the dialog turns it into a movement. */
 export const stockAdjustmentSchema = stockMovementArgs.pick({ batchNumber: true, notes: true }).extend({
@@ -474,8 +461,6 @@ export const stockAdjustmentSchema = stockMovementArgs.pick({ batchNumber: true,
   ),
   movementType: z.enum(STOCK_ADJUSTMENT_REASONS),
 });
-
-export type StockAdjustmentInput = z.infer<typeof stockAdjustmentSchema>;
 
 // Business profile (Settings): the issuer details, every one optional.
 export const businessProfileSchema = argsOf("businessProfile.saveBusinessProfile").omit({ clientMutationId: true, expectedVersion: true });
@@ -511,7 +496,8 @@ export const vehicleSchema = vehicleArgs
     // A dealer or fleet vehicle names no customer.
     customerId: vehicleArgs.shape.customerId.nullable(),
   })
-  .refine(...customerOwned);
+  // The window's rule only: the service files a customer's vehicle without one (an agent may add the customer later).
+  .refine((vehicle) => vehicle.ownership !== "customer" || Boolean(vehicle.customerId), { message: "Customer is required", path: ["customerId"] });
 
 const repairOrderArgs = argsOf("repairOrders.upsertRepairOrder");
 const repairLineForm = formObject(repairOrderLineItem);
@@ -586,7 +572,6 @@ export const rentalAgreementCloseSchema = rentalInvoiceArgs.pick({ returnMileage
   actualReturnAt: requiredDate(rentalInvoiceArgs.shape.actualReturnAt.unwrap(), "Return time is required"),
 });
 
-
 const personnelArgs = argsOf("personnel.upsertPersonnel");
 export const personnelSchema = personnelArgs
   .pick({
@@ -616,8 +601,6 @@ export const personnelSchema = personnelArgs
   })
   .extend({ email: withEmailShape(personnelArgs.shape.email) })
   .refine(...inOrder("startDate", "endDate", "End date must be after start date"));
-
-
 
 // Settings → Tax codes and tax groups: a name in the business language; the rest are picked.
 // A tax code or group as the owner types it: its name and note in the language being edited

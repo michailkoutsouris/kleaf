@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { RpcResult } from "../../service/src/routes/registry";
-import type { RpcArgsOf } from "../../service/src/validation";
+import type { RpcArgsOf } from "../../src/shared/rpc-schemas";
 import { DESKTOP_GLOBAL, type DesktopCall, type DesktopCalls } from "../../src/shared/desktop-contract";
 import { preferenceKey, type PreferenceName, type PreferenceValue } from "../../src/shared/preferences";
 import type { RpcName } from "../../src/shared/rpc-catalogue";

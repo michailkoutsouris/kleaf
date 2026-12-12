@@ -9,14 +9,14 @@ import type { RpcArgs, RpcName, RpcResult } from "@/lib/rpc-api";
 import type { ErrorBody, ErrorCode } from "@/shared/errors";
 
 /** A test's stand-in for what an RPC returns: any part of it. */
-export type Fixture<T> = T extends readonly (infer Item)[] ? Fixture<Item>[] : T extends object ? { [K in keyof T]?: Fixture<T[K]> } : T;
+type Fixture<T> = T extends readonly (infer Item)[] ? Fixture<Item>[] : T extends object ? { [K in keyof T]?: Fixture<T[K]> } : T;
 
 /** What the window sent: the RPC's arguments, its clientMutationId on a write, and anything a passthrough schema lets by. */
 export type SentArgs<N extends RpcName> = RpcArgs<N> & { clientMutationId?: string } & Record<string, unknown>;
 
 type Answer<N extends RpcName> = Fixture<RpcResult<N>> | Response;
 /** An RPC's answer: a fixed value, or one worked out from the call (a Response for a refusal). */
-export type RpcAnswer<N extends RpcName> = Answer<N> | ((args: SentArgs<N>) => Answer<N> | Promise<Answer<N>>);
+type RpcAnswer<N extends RpcName> = Answer<N> | ((args: SentArgs<N>) => Answer<N> | Promise<Answer<N>>);
 export type RpcAnswers = { [N in RpcName]?: RpcAnswer<N> };
 
 /** The service refusing a call, as rpc-client reads it (src/shared/errors.ts). */
