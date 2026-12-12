@@ -12,6 +12,8 @@ import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { DAY_MS, computerTimeZone, dateInTimeZone } from "../../../src/shared/business-dates";
 import { customerDisplayName } from "../../../src/shared/customer-name";
+import { FREEING_BOOKING_STATUSES } from "../../../src/shared/vocabularies";
+import { hasStatus } from "../../../src/shared/vocabulary";
 import type { Link } from "../../../src/shared/links";
 import { BUILT_IN_CALENDARS, DEFAULT_CALENDAR_COLOR, DEFAULT_EVENT_MS, type CalendarId, type CalendarRecordTable } from "../../../src/shared/calendar";
 import { findByPublicId, findForUpsert, requireRecord, softDelete, updateVersioned, recordNotFound } from "../local/entity-store";
@@ -192,7 +194,8 @@ const listCalendarPageData = defineHandler("calendar.listCalendarPageData", asyn
   for (const closure of closureRows.filter(activeRow)) {
     pushEvent(events, { id: `register-closure:${closure.publicId}`, calendarId: "register-closure", label: "Register closure", title: "", start: closure.date, allDay: true, editable: false, source: "operation", recordId: closure.publicId, recordTable: "registerClosures", link: { to: "registerClosures" }, amount: closure.totalSales });
   }
-  for (const booking of bookingRows.filter(activeRow)) {
+  // A cancelled booking no longer holds its dates.
+  for (const booking of bookingRows.filter((row) => activeRow(row) && !hasStatus(FREEING_BOOKING_STATUSES, row.bookingStatus))) {
     pushEvent(events, { id: `booking:${booking.publicId}`, calendarId: "accommodation", label: "Booking", title: booking.guestName ?? "", start: booking.checkInDate ?? "", end: booking.checkOutDate ?? undefined, allDay: true, editable: false, source: "operation", recordId: booking.publicId, recordTable: "bookings", link: { to: "bookings" }, status: booking.bookingStatus ?? undefined, description: booking.propertyName ?? undefined, amount: booking.totalPrice ?? undefined });
   }
   const vehicleByPublicId = new Map(vehicleRows.filter(activeRow).map((v) => [v.publicId, v] as const));

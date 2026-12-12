@@ -14,8 +14,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { BOOKING_PLATFORM, DEFAULT_BOOKING_PLATFORM } from "./booking-ui";
-import type { BookingPlatform } from "@/shared/vocabularies";
+import { BOOKING_PLATFORM, BOOKING_STATUS, DEFAULT_BOOKING_PLATFORM } from "./booking-ui";
+import { DEFAULT_BOOKING_STATUS, type BookingPlatform, type BookingStatus } from "@/shared/vocabularies";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, dateValueOf, NUMERIC_DATE, parseDateValue } from "@/lib/formats";
 import { daysBetween } from "@/shared/business-dates";
@@ -52,6 +52,7 @@ const BookingDialog = ({
   const [propertyName, setPropertyName] = useState("");
   const [platformBookingId, setPlatformBookingId] = useState("");
   const [platform, setPlatform] = useState<BookingPlatform>(DEFAULT_BOOKING_PLATFORM);
+  const [bookingStatus, setBookingStatus] = useState<BookingStatus>(DEFAULT_BOOKING_STATUS);
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
@@ -79,6 +80,7 @@ const BookingDialog = ({
       setPropertyName(booking.propertyName || "");
       setPlatformBookingId(booking.platformBookingId || "");
       setPlatform(booking.platform || DEFAULT_BOOKING_PLATFORM);
+      setBookingStatus(booking.bookingStatus);
       setGuestName(booking.guestName || "");
       setGuestEmail(booking.guestEmail || "");
       setGuestPhone(booking.guestPhone || "");
@@ -102,6 +104,7 @@ const BookingDialog = ({
       setPropertyName("");
       setPlatformBookingId("");
       setPlatform(DEFAULT_BOOKING_PLATFORM);
+      setBookingStatus(DEFAULT_BOOKING_STATUS);
       setGuestName("");
       setGuestEmail("");
       setGuestPhone("");
@@ -161,6 +164,7 @@ const BookingDialog = ({
       const payload = {
         platform: data.platform ?? DEFAULT_BOOKING_PLATFORM,
         platformBookingId: data.platformBookingId || "",
+        bookingStatus,
         propertyName: data.propertyName,
         guestName: data.guestName,
         guestEmail: data.guestEmail || "",
@@ -445,6 +449,7 @@ const BookingDialog = ({
               </Field>
             </FieldRow>
 
+            <FieldRow>
             <Field>
               <FieldLabel htmlFor={`${uid}-bookingId`}>{t("Booking ID")}</FieldLabel>
               <Input
@@ -455,6 +460,18 @@ const BookingDialog = ({
                 maxLength={MAX.platformBookingId}
               />
             </Field>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-status`}>{t("Status")}</FieldLabel>
+              <Select value={bookingStatus} onValueChange={(value: BookingStatus) => setBookingStatus(value)}>
+                <SelectTrigger id={`${uid}-status`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectOptions options={BOOKING_STATUS.options()} />
+                </SelectContent>
+              </Select>
+            </Field>
+            </FieldRow>
         </FieldSection>
 
         <FormDialogFooter cancel="Cancel" busy={saving}>

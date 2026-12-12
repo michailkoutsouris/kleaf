@@ -571,6 +571,18 @@ export type BookingPlatform = EnumValue<typeof BOOKING_PLATFORMS>;
 /** A new booking's platform: the service stores it for a booking saved without one, and reads an older one stored without one as it. */
 export const DEFAULT_BOOKING_PLATFORM: BookingPlatform = "direct";
 
+/** A booking's status, set by the owner. A cancelled booking no longer holds its dates. */
+export const BOOKING_STATUSES = defineEnum({
+  confirmed: { label: "Confirmed", tone: "success" },
+  cancelled: { label: "Cancelled", tone: "danger" },
+  no_show: { label: "No Show", tone: "warning" },
+});
+export type BookingStatus = EnumValue<typeof BOOKING_STATUSES>;
+/** A new booking's status. */
+export const DEFAULT_BOOKING_STATUS: BookingStatus = "confirmed";
+/** A booking that no longer holds its dates. */
+export const FREEING_BOOKING_STATUSES: readonly BookingStatus[] = ["cancelled"];
+
 /**
  * How long an open sale has been due, by days since its sale date: each bucket
  * holds the ages from its `from` up to the next bucket's. The last one is

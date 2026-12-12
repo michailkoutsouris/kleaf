@@ -1,8 +1,8 @@
 // The guest name is required here; the handler keeps its own errors for the
 // check-in/out dates, country and phone.
-import { amount, calendarDate, deleteArgs, emailArg, inOrder, mutationBase, noArgs, optionalIdArg, phoneArg, shortText, z } from "./common";
+import { amount, calendarDate, deleteArgs, emailArg, inOrder, mutationBase, noArgs, optionalIdArg, phoneArg, z } from "./common";
 import type { RpcTable } from "../rpc-catalogue";
-import { BOOKING_PLATFORMS } from "../vocabularies";
+import { BOOKING_PLATFORMS, BOOKING_STATUSES } from "../vocabularies";
 import { BOOKING_MAX, COUNTRY_MAX, CURRENCY_MAX, TAX_IDENTITY_MAX } from "../field-limits";
 
 const upsertBooking = z
@@ -32,7 +32,7 @@ const upsertBooking = z
     guestServiceFee: amount.optional().nullable(),
     hostServiceFee: amount.optional().nullable(),
     grossRevenue: amount.optional().nullable(),
-    bookingStatus: shortText.optional().nullable(),
+    bookingStatus: z.enum(BOOKING_STATUSES.values).optional().nullable(),
   })
   .passthrough()
   .refine(...inOrder("checkInDate", "checkOutDate", "Check-out date must be after check-in date"));

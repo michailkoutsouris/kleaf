@@ -34,6 +34,7 @@ import type {
   ActivityAction,
   AttentionFacts,
   BookingPlatform,
+  BookingStatus,
   ContactMethod,
   FiscalDocumentChannel,
   InvoiceSourceType,
@@ -1202,7 +1203,7 @@ export const bookings = sqliteTable(
     guestServiceFee: money(),
     hostServiceFee: money(),
     grossRevenue: money(),
-    bookingStatus: text(),
+    bookingStatus: text().$type<BookingStatus>(),
     bookingDate: text(),
   },
   (t) => [

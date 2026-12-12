@@ -153,6 +153,8 @@ describe("the projection of other modules", () => {
     await write(service, "bookings.upsertBooking", { ...stay, id: "BKG-CAL00001" });
     await write(service, "bookings.upsertBooking", { ...stay, id: "BKG-CAL00002" });
     await write(service, "bookings.deleteBooking", { id: "BKG-CAL00002" });
+    // A cancelled booking no longer holds its dates; a no-show still does.
+    await write(service, "bookings.upsertBooking", { ...stay, id: "BKG-CAL00003", bookingStatus: "cancelled" });
 
     expect((await page(service)).events.filter((e) => e.calendarId === "accommodation")).toEqual([
       expect.objectContaining({

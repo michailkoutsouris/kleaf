@@ -6,7 +6,7 @@ import { isNull } from "drizzle-orm";
 
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
-import { DEFAULT_BOOKING_PLATFORM } from "../../../src/shared/vocabularies";
+import { DEFAULT_BOOKING_PLATFORM, DEFAULT_BOOKING_STATUS } from "../../../src/shared/vocabularies";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { logEntityActivity } from "../local/activity";
 import { findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
@@ -30,7 +30,7 @@ const bookingResponse = (r: Booking) => ({
   totalPrice: r.totalPrice ?? 0,
   netAmount: r.netAmount ?? r.totalPrice ?? 0,
   touristTax: r.touristTax ?? 0,
-  bookingStatus: r.bookingStatus ?? "confirmed",
+  bookingStatus: r.bookingStatus ?? DEFAULT_BOOKING_STATUS,
 });
 
 function toOptionalAlpha3Country(value: unknown) {
@@ -75,7 +75,7 @@ function buildPayload(args: RpcParsedArgs<"bookings.upsertBooking">, businessCou
     guestServiceFee: args.guestServiceFee ?? undefined,
     hostServiceFee: args.hostServiceFee ?? undefined,
     grossRevenue: args.grossRevenue ?? undefined,
-    bookingStatus: toOptionalString(args.bookingStatus),
+    bookingStatus: args.bookingStatus ?? undefined,
     bookingDate: toOptionalString(args.bookingDate),
   };
 }
@@ -99,7 +99,7 @@ const upsertBooking = defineHandler("bookings.upsertBooking", async ({ pool, ses
     // So does its platform; a new one saved without one is direct, the platform it then reads as.
     const platform = payload.platform ?? existing?.platform ?? DEFAULT_BOOKING_PLATFORM;
     // An edit that does not name its status or booking day keeps them; a new booking is confirmed, booked on check-in day.
-    const bookingStatus = payload.bookingStatus ?? existing?.bookingStatus ?? "confirmed";
+    const bookingStatus = payload.bookingStatus ?? existing?.bookingStatus ?? DEFAULT_BOOKING_STATUS;
     const bookingDate = payload.bookingDate ?? existing?.bookingDate ?? payload.checkInDate;
     let after: Booking;
     if (existing) {

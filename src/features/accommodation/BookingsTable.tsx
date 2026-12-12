@@ -193,10 +193,9 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
         },
       },
       {
-        // Filter-only: the Confirmed tile opens the list on it.
         id: "bookingStatus",
         accessorFn: (booking) => booking.bookingStatus,
-        enableHiding: false,
+        cell: ({ row }) => <VocabularyBadge vocabulary={BOOKING_STATUS} value={row.original.bookingStatus} />,
         filterFn: arrIncludesExact,
         meta: { label: t("Status"), variant: "multiSelect", options: BOOKING_STATUS.options() },
       },
@@ -230,7 +229,7 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
     columns,
     getRowId: (row) => row.id,
     initialState: {
-      columnVisibility: { search: false, bookingStatus: false },
+      columnVisibility: { search: false },
     },
   });
 
