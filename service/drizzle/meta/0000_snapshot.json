@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "d2545b04-0337-4cab-9450-d6b5a9575b94",
+  "id": "6c9e8c55-ed3d-46d1-b6d6-2cbeff710939",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activity_log": {
@@ -5175,13 +5175,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "vat_rate": {
-          "name": "vat_rate",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "unit_label": {
           "name": "unit_label",
           "type": "text",
@@ -5301,13 +5294,6 @@
         },
         "default_price": {
           "name": "default_price",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "vat_rate": {
-          "name": "vat_rate",
           "type": "real",
           "primaryKey": false,
           "notNull": false,

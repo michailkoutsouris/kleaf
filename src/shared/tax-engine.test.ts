@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { lineAmount, percentLineAmount, spreadDiscount } from "./tax-engine";
+import { lineAmount, lineTaxesRate, percentLineAmount, spreadDiscount, taxGroupRate, type TaxSettings } from "./tax-engine";
 
 describe("a discount on a whole document", () => {
   it("is spread over the lines in proportion to them, the largest taking the rounding remainder", () => {
@@ -25,5 +25,33 @@ describe("lineAmount", () => {
   it("takes a percent discount for a purchase order's line", () => {
     expect(percentLineAmount(3, 9.99, 10)).toBe(26.97);
     expect(percentLineAmount(3, 9.99)).toBe(29.97);
+  });
+});
+
+describe("taxGroupRate and lineTaxesRate", () => {
+  const settings: TaxSettings = {
+    taxCodes: [
+      { id: "gst", label: { en: "GST" }, rate: 5, kind: "standard", note: {}, applyOnTop: false },
+      { id: "qst", label: { en: "QST" }, rate: 9.975, kind: "standard", note: {}, applyOnTop: true },
+      { id: "exempt", label: { en: "Exempt" }, rate: 24, kind: "exempt", note: { en: "Exempt" }, applyOnTop: false },
+    ],
+    taxGroups: [
+      { id: "qc", label: { en: "QC" }, codes: ["gst", "qst"] },
+      { id: "ex", label: { en: "Exempt" }, codes: ["exempt"] },
+    ],
+    defaultTaxGroup: "qc",
+  };
+
+  it("derives the effective rate from the tax group, compounding applyOnTop and zeroing exempt codes", () => {
+    expect(taxGroupRate(settings)).toBe(15.47);
+    expect(taxGroupRate(settings, "qc")).toBe(15.47);
+    expect(taxGroupRate(settings, "ex")).toBe(0);
+    expect(taxGroupRate({})).toBe(0);
+    expect(
+      lineTaxesRate([
+        { code: "gst", label: { en: "GST" }, rate: 5, kind: "standard", note: {}, applyOnTop: false, amount: 5 },
+        { code: "qst", label: { en: "QST" }, rate: 9.975, kind: "standard", note: {}, applyOnTop: true, amount: 10.47 },
+      ]),
+    ).toBe(15.47);
   });
 });

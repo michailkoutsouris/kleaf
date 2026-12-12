@@ -4,6 +4,7 @@
 // that choice.
 import { describe, expect, it } from "vitest";
 
+import { taxGroupRate } from "../../../src/shared/tax-engine";
 import type { LocalService } from "../../src/local/service";
 import { call, freshBusinessFile, inspect, versionOf, clientOf, addLocation } from "./helpers";
 
@@ -24,7 +25,6 @@ describe("catalog items", () => {
     const args = {
       customName: "Web Dev",
       defaultPrice: 100,
-      vatRate: 24,
       unitLabel: "hour",
       itemType: "service",
       manualTemplate: { categoryCode: "62", categoryLabel: "Programming", templateName: "Web Dev" },
@@ -52,7 +52,6 @@ describe("catalog items", () => {
       templateId: created.templateId,
       customName: "Web Development",
       defaultPrice: 120,
-      vatRate: 24,
       unitLabel: "hour",
     });
     expect(updated).toMatchObject({ id: created.id, customName: "Web Development", defaultPrice: 120, version: 2 });
@@ -103,7 +102,6 @@ describe("the Greek starter catalog", () => {
       templateName: "Δραστηριότητες κομμωτηρίων και κουρείων",
       sectorCode: "S",
       itemType: "service",
-      vatRate: 24,
       unitLabel: "service",
     });
 
@@ -124,10 +122,11 @@ describe("the Greek starter catalog", () => {
     expect(await call(service, "catalog.listTemplates", { limit: 5 })).toHaveLength(5);
   });
 
-  it("gives its templates the business's own default VAT rate, never Greece's", async () => {
+  it("derives a template's displayed rate from the business's default tax group, never a stored copy", async () => {
     const rate = async (setup?: { country: string; currency?: string }) => {
       const { service } = await freshBusinessFile({}, setup);
-      return (await call(service, "catalog.listTemplates", { query: "9621" }))[0].vatRate;
+      const settings = await call(service, "settings.getSettings", {});
+      return taxGroupRate(settings);
     };
     expect(await rate({ country: "GR" })).toBe(24);
     expect(await rate({ country: "DE" })).toBe(19);
@@ -136,7 +135,7 @@ describe("the Greek starter catalog", () => {
 
   it("creates an item from a template, which keeps its classification and unit", async () => {
     const { service } = await catalogFile();
-    const item = await saveItem(service, { templateId: "TPL-NACE9621", customName: "Haircut", defaultPrice: 15, vatRate: 24 });
+    const item = await saveItem(service, { templateId: "TPL-NACE9621", customName: "Haircut", defaultPrice: 15 });
 
     expect(item).toMatchObject({
       templateId: "TPL-NACE9621",
@@ -521,7 +520,6 @@ describe("prices and costs", () => {
     const item = await saveItem(service, {
       customName: "Rounded",
       defaultPrice: 10.005,
-      vatRate: 13.00004,
       manualTemplate: { templateName: "Rounded" },
     });
     expect(item.defaultPrice).toBe(10.01);
@@ -542,7 +540,7 @@ describe("prices and costs", () => {
     });
 
     const db = await inspect(path);
-    expect(db.all("SELECT default_price, vat_rate FROM products_services")).toEqual([{ default_price: 10.01, vat_rate: 13 }]);
+    expect(db.all("SELECT default_price FROM products_services")).toEqual([{ default_price: 10.01 }]);
     expect(db.all("SELECT cost_price FROM product_service_suppliers")).toEqual([{ cost_price: 1.01 }]);
     expect(db.all("SELECT unit_cost, quantity_required, waste_percent FROM product_inventory_components")).toEqual([
       { unit_cost: 2.68, quantity_required: 1.235, waste_percent: 1.2346 },

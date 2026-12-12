@@ -11,7 +11,7 @@ import { and, eq } from "drizzle-orm";
 import { buildIssuerSnapshot, documentKindTraits, documentTitle, ISSUER_DETAILS, missingIssuerDetails, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind, type DeliveryDetails, type DocumentLine, type PartySnapshot, type SourceDetail, type InvoiceDocumentKind, type IssuerProfile } from "../../../src/shared/business-documents";
 import { documentLanguage as resolveDocumentLanguage, documentWording, lineName, type DocumentWording } from "../../../src/shared/document-wording";
 import type { Language } from "../../../src/shared/i18n-core";
-import type { LineTax } from "../../../src/shared/tax-engine";
+import { lineTaxesRate, type LineTax } from "../../../src/shared/tax-engine";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { DELIVERY_MACHINE, DELIVERY_PURPOSES, type InvoiceSourceType, type PaymentMethod, type SaleSourceType } from "../../../src/shared/vocabularies";
 import { toOptionalString } from "../lib/normalize";
@@ -47,10 +47,8 @@ type StoredTaxes = { taxGroupId: string | null; netAmount: number; taxAmount: nu
 /** A document line carrying the taxes its source line was saved with. */
 function taxedLine(line: Omit<LineSnapshot, "vatRate" | "netAmount" | "vatAmount" | "grossAmount" | "taxGroupId" | "taxes">, stored: StoredTaxes): LineSnapshot {
   const taxes = (stored.taxes as LineTax[] | null) ?? [];
-  // vatRate adds up the taxed codes' rates (approximate for an applyOnTop group): the one rate a line shows; the accountant export reads the codes themselves.
-  const vatRate = taxes.reduce((sum, tax) => sum + (tax.amount ? tax.rate : 0), 0);
   return {
-    ...line, vatRate, taxGroupId: stored.taxGroupId, taxes,
+    ...line, vatRate: lineTaxesRate(taxes), taxGroupId: stored.taxGroupId, taxes,
     netAmount: stored.netAmount, vatAmount: stored.taxAmount, grossAmount: stored.lineTotal,
   };
 }

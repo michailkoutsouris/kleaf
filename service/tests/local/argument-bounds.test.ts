@@ -82,9 +82,9 @@ describe("argument bounds", () => {
       code: "VALIDATION_ERROR",
       message: expect.stringContaining("poApprovalThreshold"),
     });
-    await expect(write(service, "catalog.upsertCatalogItem", { customName: "Oil", itemType: "product", vatRate: 101 })).rejects.toMatchObject({
+    await expect(write(service, "settings.saveTaxCode", { label: { en: "Bad" }, rate: 101, kind: "standard", note: {}, applyOnTop: false })).rejects.toMatchObject({
       code: "VALIDATION_ERROR",
-      message: expect.stringContaining("vatRate"),
+      message: expect.stringContaining("rate"),
     });
   });
 

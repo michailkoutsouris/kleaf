@@ -42,7 +42,6 @@ async function invoicingFile() {
   const consulting = await mutate(service, "catalog.upsertCatalogItem", {
     customName: "Consulting",
     defaultPrice: 100,
-    vatRate: 24,
     unitLabel: "hour",
     itemType: "service",
     manualTemplate: { templateName: "Consulting" },

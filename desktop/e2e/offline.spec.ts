@@ -490,7 +490,6 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
     const work = await mutate(page, "catalog.upsertCatalogItem", {
       customName: "Κηπουρική εργασία",
       defaultPrice: 100,
-      vatRate: 24,
       itemType: "service",
       manualTemplate: { templateName: "Κηπουρική εργασία" },
     });

@@ -48,7 +48,6 @@ export const CATALOG_IMPORT_FIELDS = [
   { field: "itemType", label: "Item type" },
   { field: "categoryCode", label: "Classification code" },
   { field: "defaultPrice", label: FIELD_LABELS.sellingPrice, aliases: ["Price"] },
-  { field: "vatRate", label: "VAT rate" },
   { field: "unit", label: "Unit" },
   { field: "location", label: "Location" },
   { field: "notes", label: "Notes" },

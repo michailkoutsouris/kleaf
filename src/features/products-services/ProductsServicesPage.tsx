@@ -56,6 +56,8 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { useBusinessCurrency } from "@/context/BusinessContext";
+import { useTaxSettings } from "@/hooks/use-tax-settings";
+import { taxGroupRate } from "@/shared/tax-engine";
 import { CATALOG_ITEM_TYPE } from "./catalog-ui";
 import { errorToast } from "@/lib/errors";
 import { RECORD_WORDING } from "@/lib/record-wording";
@@ -96,6 +98,7 @@ const ProductsServicesPage = () => {
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const { formatAmount } = useBusinessCurrency();
+  const { settings: taxSettings } = useTaxSettings();
 
   const templateFilterSections: FilterSection[] = useDisplayMemo(
     () => [
@@ -257,9 +260,9 @@ const ProductsServicesPage = () => {
       },
       {
         id: "vat",
-        accessorKey: "vatRate",
-        cell: ({ row }) => (
-          <DataTableNumericText>{formatTaxRate(row.original.vatRate)}</DataTableNumericText>
+        accessorFn: () => taxGroupRate(taxSettings),
+        cell: ({ getValue }) => (
+          <DataTableNumericText>{formatTaxRate(getValue<number>())}</DataTableNumericText>
         ),
         enableSorting: false,
         meta: { label: t("VAT"), align: "right" },
@@ -284,7 +287,7 @@ const ProductsServicesPage = () => {
     ];
 
     return defs;
-  }, [openCreateDialog]);
+  }, [openCreateDialog, taxSettings]);
 
   const templateTableInstance = useDataTable({
     data: templates,
@@ -362,9 +365,9 @@ const ProductsServicesPage = () => {
       },
       {
         id: "vat",
-        accessorKey: "vatRate",
-        cell: ({ row }) => (
-          <DataTableNumericText>{formatTaxRate(row.original.vatRate)}</DataTableNumericText>
+        accessorFn: (item) => taxGroupRate(taxSettings, item.taxGroupId),
+        cell: ({ getValue }) => (
+          <DataTableNumericText>{formatTaxRate(getValue<number>())}</DataTableNumericText>
         ),
         meta: { label: t("VAT"), align: "right" },
       },
@@ -417,7 +420,7 @@ const ProductsServicesPage = () => {
     ];
 
     return defs;
-  }, [togglingId, formatAmount, askDelete, openEditDialog]);
+  }, [togglingId, formatAmount, askDelete, openEditDialog, taxSettings]);
 
   const catalogTableInstance = useDataTable({
     data: catalog,

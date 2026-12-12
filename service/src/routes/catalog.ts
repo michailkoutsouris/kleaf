@@ -18,12 +18,11 @@ import { HttpError } from "../lib/rpc-error";
 import { catalogImportCells } from "../../../src/shared/rpc-schemas/catalog";
 import { importLocationMatcher, optionalLocation, resolveLocation } from "./locations";
 import { replaceProductSuppliers } from "./productCatalogLinks";
-import { readSettings, requireTaxGroup } from "../local/business-settings";
+import { requireTaxGroup } from "../local/business-settings";
 import { itemTrackingMode, type TrackingMode } from "../local/stock";
 import { CATALOG_ITEM_TYPES } from "../../../src/shared/vocabularies";
 import { isEnumValue, type EnumValue } from "../../../src/shared/vocabulary";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { defaultTaxRate } from "../../../src/shared/tax-engine";
 import { roundMoney } from "../../../src/shared/rounding";
 import { findForUpsert, findLive, softDelete, updateVersioned, type HistoryCtx, recordNotFound } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
@@ -39,7 +38,6 @@ type Template = Pick<
   | "templateName"
   | "sectorCode"
   | "itemType"
-  | "vatRate"
   | "unitLabel"
   | "description"
 >;
@@ -68,8 +66,6 @@ const STARTER_TEMPLATES: Template[] = starterCatalog
       templateName: row.templateName,
       sectorCode: sector,
       itemType: itemTypeOf(row.itemType),
-      // The business's own default rate, filled in when the template is read.
-      vatRate: null,
       unitLabel: row.unitLabel,
       description: null,
     };
@@ -88,7 +84,7 @@ async function getProduct(db: Db, publicId: string): Promise<Product | null> {
   return findLive(db, productsServices, publicId);
 }
 
-function mapTemplate(t: Template, businessRate: number) {
+function mapTemplate(t: Template) {
   return {
     id: t.publicId,
     categoryCode: t.categoryCode,
@@ -96,7 +92,6 @@ function mapTemplate(t: Template, businessRate: number) {
     templateName: t.templateName,
     sectorCode: t.sectorCode ?? null,
     itemType: itemTypeOf(t.itemType),
-    vatRate: t.vatRate ?? businessRate,
     unitLabel: t.unitLabel ?? DEFAULT_UNIT,
     description: t.description ?? undefined,
   };
@@ -121,7 +116,6 @@ function productResponse(item: Product, links: ProductLinks) {
     customName: item.customName,
     defaultPrice: item.defaultPrice ?? 0,
     costPrice: links.costPrice,
-    vatRate: item.vatRate ?? 0,
     taxGroupId: item.taxGroupId ?? null,
     itemType,
     unitLabel: item.unitLabel ?? DEFAULT_UNIT,
@@ -218,7 +212,6 @@ async function createManualTemplate(db: Db, mt: Record<string, any>): Promise<Te
     templateName,
     sectorCode: sector,
     itemType: itemTypeOf(mt.itemType),
-    vatRate: money(mt.vatRate, defaultTaxRate((await readSettings(db)).tax)),
     unitLabel: toOptionalString(mt.unitLabel) ?? DEFAULT_UNIT,
     description: toOptionalString(mt.description),
     ...createStamp(now),
@@ -232,7 +225,6 @@ function catalogFields(args: Record<string, any>, template: Template, itemType: 
     templateId: template.publicId,
     customName: String(args.customName ?? "").trim(),
     defaultPrice: money(args.defaultPrice, 0),
-    vatRate: money(args.vatRate, 0),
     itemType,
     unitLabel: toOptionalString(args.unitLabel) ?? template.unitLabel ?? DEFAULT_UNIT,
     isActive: args.isActive === undefined ? true : Boolean(args.isActive),
@@ -248,8 +240,7 @@ function catalogFields(args: Record<string, any>, template: Template, itemType: 
   };
 }
 
-const listTemplates = defineHandler("catalog.listTemplates", async ({ db, args }) => {
-  const businessRate = defaultTaxRate((await readSettings(db)).tax);
+const listTemplates = defineHandler("catalog.listTemplates", async ({ args }) => {
   const q = searchKey(args.query ?? "");
   // A type or a sector is one value or several (the page's multi-select filters); none means all.
   const types = [args.type ?? []].flat() as string[];
@@ -261,7 +252,7 @@ const listTemplates = defineHandler("catalog.listTemplates", async ({ db, args }
       (!q || searchKey([t.templateName, t.categoryLabel, t.categoryCode].join(" ")).includes(q)),
   )
     .slice(0, args.limit ?? RECENT_LIST_DEFAULT.templates)
-    .map((t) => mapTemplate(t, businessRate));
+    .map(mapTemplate);
 });
 
 export const listCatalogItems = defineHandler("catalog.listCatalogItems", async ({ db }) => {
@@ -391,7 +382,7 @@ const deleteCatalogItem = defineHandler("catalog.deleteCatalogItem", async ({ se
     return { result: { success: true } };
   }));
 
-const IMPORT_FIELDS = ["name", "itemType", "categoryCode", "defaultPrice", "vatRate", "unit", "location", "notes"] as const;
+const IMPORT_FIELDS = ["name", "itemType", "categoryCode", "defaultPrice", "unit", "location", "notes"] as const;
 
 /**
  * Checks every row as a manual catalog item save: a name, and the type from
@@ -414,7 +405,6 @@ async function checkCatalogImport(db: Db, args: Record<string, any>) {
       itemType,
       categoryCode: values.categoryCode ?? null,
       defaultPrice: importAmount(values, "defaultPrice", "Price must be a number of 0 or more") ?? 0,
-      vatRate: importAmount(values, "vatRate", "VAT rate must be a number of 0 or more") ?? 0,
       unitLabel: values.unit ?? null,
       notes: values.notes ?? null,
       ...location(values.location),

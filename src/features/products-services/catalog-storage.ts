@@ -24,7 +24,6 @@ const EDIT_FIELDS = [
   "templateId",
   "customName",
   "defaultPrice",
-  "vatRate",
   "taxGroupId",
   "itemType",
   "unitLabel",

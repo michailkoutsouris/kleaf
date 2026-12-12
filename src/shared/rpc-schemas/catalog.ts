@@ -1,7 +1,7 @@
 // Types and bounds only; the handler keeps its own template lookup/inactive
 // errors, duplicate-template guard, and manual-template dedup. The item type is
 // the owner's choice; the classification code is optional.
-import { deleteArgs, importSchemas, supplierLinkFields, mutationBase, noArgs, notesText, optionalIdArg, pageSize, percent, shortText, taxGroupId, z } from "./common";
+import { deleteArgs, importSchemas, supplierLinkFields, mutationBase, noArgs, notesText, optionalIdArg, pageSize, shortText, taxGroupId, z } from "./common";
 import { MONEY_MAX } from "../currency";
 import { APPOINTMENT_MINUTES } from "../schedule";
 import { CATALOG_ITEM_TYPES } from "../vocabularies";
@@ -30,7 +30,6 @@ export const manualTemplate = z
     categoryLabel: z.string().trim().max(CATALOG_ITEM_MAX.categoryLabel).optional().nullable(),
     templateName: z.string().trim().min(1, "Template name is required").max(CATALOG_ITEM_MAX.templateName),
     itemType: itemType.optional().nullable(),
-    vatRate: percent.optional().nullable(),
     unitLabel: unitLabel.optional().nullable(),
     description: z.string().trim().max(CATALOG_ITEM_MAX.templateDescription).optional().nullable(),
   });
@@ -50,7 +49,6 @@ const upsertCatalogItem = z
       .max(MONEY_MAX, "Default price too large")
       .optional()
       .nullable(),
-    vatRate: percent.optional().nullable(),
     // The item's default tax group (an id from settings); null clears it, left out keeps it.
     taxGroupId,
     unitLabel: unitLabel.optional().nullable(),

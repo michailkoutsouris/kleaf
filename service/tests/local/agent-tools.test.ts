@@ -29,7 +29,6 @@ async function catalogFile() {
     mutate(file.service, "catalog.upsertCatalogItem", {
       customName,
       defaultPrice: 12.5,
-      vatRate: 24,
       itemType: "product",
       manualTemplate: { templateName: customName },
       ...extra,

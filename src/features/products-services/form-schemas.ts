@@ -6,7 +6,6 @@ import { manualTemplate } from "@/shared/rpc-schemas/catalog";
 const catalogItemArgs = argsOf("catalog.upsertCatalogItem");
 export const catalogItemSchema = catalogItemArgs.pick({ customName: true, notes: true }).extend({
   defaultPrice: numberString(catalogItemArgs.shape.defaultPrice.unwrap()),
-  vatRate: catalogItemArgs.shape.vatRate.unwrap(),
   unitLabel: catalogItemArgs.shape.unitLabel.unwrap(),
 });
 

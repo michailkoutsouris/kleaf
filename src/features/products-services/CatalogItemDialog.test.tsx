@@ -40,7 +40,6 @@ const templateFixture: ProductServiceTemplate = {
   categoryLabel: "Zeta",
   templateName: "Zulu Template",
   itemType: "product",
-  vatRate: 24,
   unitLabel: "pcs",
   description: "Template description from AADE",
   sectorCode: "A",
@@ -54,7 +53,6 @@ const catalogItemFixture = {
   templateName: "Zulu Template",
   customName: "Zulu Product",
   defaultPrice: 12,
-  vatRate: 24,
   unitLabel: "pcs",
   itemType: "product",
   isActive: true,
@@ -197,8 +195,8 @@ describe("CatalogItemDialog", () => {
     await user.click(screen.getByRole("option", { name: "VAT 13%" }));
     await user.click(screen.getByRole("button", { name: "Add catalog item" }));
 
-    // vatRate follows the group for the catalog table; no document reads it.
-    expect(await saved()).toMatchObject({ taxGroupId: "vat-13", vatRate: 13 });
+    expect(await saved()).toMatchObject({ taxGroupId: "vat-13" });
+    expect(await saved()).not.toHaveProperty("vatRate");
   });
 
   it("shows an item's own tax group when editing it", async () => {

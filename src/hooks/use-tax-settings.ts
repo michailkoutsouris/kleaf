@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+
 import { t, useLanguage } from "@/lib/i18n";
 import { computeLineTaxes, lineTaxGroupId, pickWording, type TaxSettings, type Wording } from "@/shared/tax-engine";
 import { roundMoney } from "@/shared/rounding";
@@ -11,11 +13,14 @@ import { useSettings } from "@/context/BusinessContext";
 export function useTaxSettings() {
   const language = useLanguage();
   const { data } = useSettings();
-  const settings: TaxSettings = {
-    taxCodes: data?.taxCodes ?? [],
-    taxGroups: data?.taxGroups ?? [],
-    defaultTaxGroup: data?.defaultTaxGroup ?? null,
-  };
+  const settings: TaxSettings = useMemo(
+    () => ({
+      taxCodes: data?.taxCodes ?? [],
+      taxGroups: data?.taxGroups ?? [],
+      defaultTaxGroup: data?.defaultTaxGroup ?? null,
+    }),
+    [data?.taxCodes, data?.taxGroups, data?.defaultTaxGroup],
+  );
   const wording = (text: Wording | null | undefined) => pickWording(text, language);
   return {
     settings,

@@ -10,7 +10,6 @@ const existing = {
   templateId: "TPL-AAAA0001",
   customName: "Oil change",
   defaultPrice: 40,
-  vatRate: 24,
   taxGroupId: null,
   itemType: "service",
   unitLabel: "pcs",

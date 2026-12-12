@@ -602,7 +602,6 @@ export const productServiceTemplates = sqliteTable(
     templateName: text().notNull(),
     sectorCode: text(),
     itemType: text().$type<V<typeof CATALOG_ITEM_TYPES>>(),
-    vatRate: rate(),
     unitLabel: text(),
     description: text(),
     ...timestamps(),
@@ -625,7 +624,6 @@ export const productsServices = sqliteTable(
     templateId: text().notNull(),
     customName: text().notNull(),
     defaultPrice: money(),
-    vatRate: rate(),
     taxGroupId: text(), // the item's default tax group (an id from settings); none means the business default
     itemType: text().$type<V<typeof CATALOG_ITEM_TYPES>>(), // chosen by the owner
     unitLabel: text(), // a unit code ("pcs", "hour", …) the UI shows in its language

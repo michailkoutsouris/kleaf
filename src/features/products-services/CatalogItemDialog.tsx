@@ -46,7 +46,6 @@ import { useLocationPicker } from "@/features/locations/location-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
-import { computeLineTaxes } from "@/shared/tax-engine";
 import { inventoryItemQuickAdd } from "@/features/inventory/inventory-picker";
 import { SupplierLinksEditor, linksToSave, supplierLinkRows, useSupplierLinkChoices, type SupplierLinkRow } from "@/features/suppliers/SupplierLinkCard";
 import { LinesSkeleton } from "@/components/ui/skeleton";
@@ -217,14 +216,10 @@ const CatalogItemDialog = ({
 
   const handleSubmit = async () => {
     const taxGroupId = formState.taxGroupId || taxSettings.defaultTaxGroup || null;
-    // The group's tax on a net of 100: the rate the catalog table shows, kept
-    // in step with the item's tax group. No document reads it.
-    const numericVat = computeLineTaxes(taxSettings, { amount: 100, pricesIncludeTax: false, taxGroupId }).tax;
 
     const data = form.check(catalogItemSchema, {
       customName: formState.customName,
       defaultPrice: formState.defaultPrice || 0,
-      vatRate: roundMoney(numericVat),
       unitLabel:
         formState.unitLabel.trim() ||
         template?.unitLabel ||
@@ -237,7 +232,6 @@ const CatalogItemDialog = ({
     const payload: CatalogItemArgs = {
       customName: data.customName,
       defaultPrice: roundMoney(data.defaultPrice),
-      vatRate: data.vatRate,
       taxGroupId,
       unitLabel: data.unitLabel,
       itemType,
@@ -264,7 +258,6 @@ const CatalogItemDialog = ({
         categoryLabel: manual.categoryLabel,
         templateName: manual.templateName,
         itemType,
-        vatRate: payload.vatRate,
         unitLabel: payload.unitLabel,
         description: manual.description,
       };

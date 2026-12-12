@@ -54,7 +54,17 @@ export const findTaxGroup = (settings: TaxSettings, id: string | null | undefine
   (settings.taxGroups ?? []).find((group) => group.id === id) ?? null;
 
 /** Exempt and reverse-charge codes carry their note and no tax, whatever rate they hold. */
-const taxRate = (code: TaxCode) => (code.kind === "exempt" || code.kind === "reverse-charge" ? 0 : code.rate / 100);
+const taxRate = (code: Pick<TaxCode, "rate" | "kind">) => (code.kind === "exempt" || code.kind === "reverse-charge" ? 0 : code.rate / 100);
+
+/** Effective combined rate as a fraction (e.g. 0.24) of an ordered list of tax codes, with applyOnTop compounding. */
+const effectiveFraction = (codes: readonly Pick<TaxCode, "rate" | "kind" | "applyOnTop">[]): number => {
+  let total = 0;
+  for (const code of codes) {
+    const r = taxRate(code);
+    total += r * (1 + (code.applyOnTop ? total : 0));
+  }
+  return total;
+};
 
 /**
  * The taxes on one line of `amount` (quantity × price − discount) under the
@@ -100,9 +110,17 @@ export function computeLineTaxes(
   return { taxGroupId: group?.id ?? null, net: roundMoney(gross - tax), tax, gross, taxes };
 }
 
-/** The business default tax group's rate in percent (a new item's VAT rate); 0 when the business file has no tax setup. */
-export const defaultTaxRate = (settings: TaxSettings): number =>
-  computeLineTaxes(settings, { amount: 100, pricesIncludeTax: false, taxGroupId: settings.defaultTaxGroup ?? null }).tax;
+/** A tax group's effective rate in percent (or the business default group when none is given); 0 with no tax setup. */
+export function taxGroupRate(settings: TaxSettings, taxGroupId?: string | null): number {
+  const byId = new Map((settings.taxCodes ?? []).map((code) => [code.id, code]));
+  const group = findTaxGroup(settings, lineTaxGroupId(settings, taxGroupId));
+  const codes = (group?.codes ?? []).flatMap((id) => byId.get(id) ?? []);
+  return roundMoney(effectiveFraction(codes) * 100);
+}
+
+/** The effective percentage rate of a document line's snapshotted taxes, matching taxGroupRate. */
+export const lineTaxesRate = (taxes: readonly LineTax[] | null | undefined): number =>
+  roundMoney(effectiveFraction(taxes ?? []) * 100);
 
 /** A document line's amount before tax: quantity × unit price less its discount, in money, never below zero. */
 export const lineAmount = (quantity: number, unitPrice: number, discountAmount = 0): number =>
