@@ -18,9 +18,10 @@ export function assertStatusChange<S extends string>(
   throw new HttpError(
     409,
     move === "action"
-      ? `A ${record} becomes ${to} only through its ${machine.actions[to as S]} action`
+      ? "A {{record}} becomes {{to}} only through its {{action}} action"
       : from === null
-        ? `A new ${record} cannot start as ${to}`
-        : `A ${record} cannot move from ${from} to ${to}`,
+        ? "A new {{record}} cannot start as {{to}}"
+        : "A {{record}} cannot move from {{from}} to {{to}}",
+    { record, to, from: from ?? "", action: (move === "action" && machine.actions[to as S]) || "" },
   );
 }

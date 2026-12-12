@@ -109,7 +109,12 @@ describe("CustomerSaleDialog", () => {
       },
     ]);
     saleReply = Response.json(
-      { code: "HTTP_ERROR", message: "Insufficient stock for sale: Olive Oil: 0.000 available, 1.000 required" },
+      {
+        code: "HTTP_ERROR",
+        message: "Not enough stock for this sale (in stock / needed): Olive Oil (0 / 1)",
+        key: "Not enough stock for this sale (in stock / needed): {{items}}",
+        params: { items: "Olive Oil (0 / 1)" },
+      },
       { status: 409 },
     );
 
@@ -126,8 +131,7 @@ describe("CustomerSaleDialog", () => {
     await waitFor(() => {
       expect(toast).toHaveBeenCalledWith(
         expect.objectContaining({
-          description:
-            "Insufficient stock for sale: Olive Oil: 0.000 available, 1.000 required",
+          description: "Not enough stock for this sale (in stock / needed): Olive Oil (0 / 1)",
           variant: "destructive",
         }),
       );

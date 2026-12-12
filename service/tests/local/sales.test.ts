@@ -147,7 +147,7 @@ describe("stock", () => {
     const { service, path, customer, widget, stock } = await salesFile();
     await expect(
       mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 1000)),
-    ).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/^Insufficient stock for sale: Steel/) });
+    ).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/^Not enough stock for this sale \(in stock \/ needed\): Steel/) });
     expect(await stock()).toBe(100);
     const db = await inspect(path);
     expect(db.all("SELECT count(*) AS n FROM customer_sales")).toEqual([{ n: 0 }]);

@@ -184,7 +184,7 @@ function listTool(def: {
       }
       const query = String(input.query ?? "");
       if (query.length > QUERY_MAX) {
-        throw new RpcError({ status: 400, code: "VALIDATION_ERROR", message: `query must be at most ${QUERY_MAX} characters.` });
+        throw new RpcError({ status: 400, code: "VALIDATION_ERROR", message: "query must be at most {{max}} characters.", params: { max: QUERY_MAX } });
       }
       const rows = await def.read((name, args = {}) => service.dispatch(name, args, grant.changeSource), query);
       // One row more than asked for tells whether there were more.

@@ -97,7 +97,8 @@ export const versionConflict = (row: Versioned | null, expectedVersion?: number)
   });
 
 /** A record a call names that never existed (a deleted one is a VERSION_CONFLICT). */
-const recordNotFound = (what: string) => new RpcError({ status: 404, code: "RECORD_NOT_FOUND", message: `${what} not found` });
+const recordNotFound = (what: string) =>
+  new RpcError({ status: 404, code: "RECORD_NOT_FOUND", message: "{{record}} not found", params: { record: what } });
 
 /** What a conflict shows of the current record. */
 const currentSummary = (row: Versioned) => ({

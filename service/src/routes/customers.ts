@@ -38,11 +38,11 @@ function customerResponse(row: Customer) {
   };
 }
 
-function toRequiredAlpha3Country(value: string | undefined, label: string) {
+function toRequiredAlpha3Country(value: string | undefined) {
   const next = value?.trim() ?? "";
-  if (!next) throw new FieldError("country", `${label} is required`);
+  if (!next) throw new FieldError("country", "Customer country is required");
   const normalized = normalizeCountryToAlpha3(next);
-  if (!normalized) throw new FieldError("country", `${label} is invalid`);
+  if (!normalized) throw new FieldError("country", "Customer country is invalid");
   return normalized;
 }
 
@@ -71,7 +71,7 @@ export function customerFields(
     city: args.city?.trim() || null,
     postalCode: args.postalCode?.trim() || null,
     // A converted lead takes the business country, which a business may not have.
-    country: countryRequired ? toRequiredAlpha3Country(args.country, "Customer country") : normalizeCountryToAlpha3(args.country ?? "") ?? null,
+    country: countryRequired ? toRequiredAlpha3Country(args.country) : normalizeCountryToAlpha3(args.country ?? "") ?? null,
     customerSegment: args.customerSegment ?? CUSTOMER_DEFAULTS.customerSegment,
     preferredContactMethod: args.preferredContactMethod ?? CUSTOMER_DEFAULTS.preferredContactMethod,
     marketingConsent: Boolean(args.marketingConsent),

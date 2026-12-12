@@ -93,8 +93,8 @@ describe("serials", () => {
     const receive = (args: Record<string, unknown>) =>
       mutate(service, "inventory.createStockMovement", { itemId: item.id, movementType: "in", ...args });
 
-    await expect(receive({ quantity: 3 })).rejects.toMatchObject(refusal(400, "provide exactly 3 serial"));
-    await expect(receive({ quantity: 3, serials: ["B1", "B2"] })).rejects.toMatchObject(refusal(400, "provide exactly 3"));
+    await expect(receive({ quantity: 3 })).rejects.toMatchObject(refusal(400, "give 3 serial numbers"));
+    await expect(receive({ quantity: 3, serials: ["B1", "B2"] })).rejects.toMatchObject(refusal(400, "give 3 serial numbers (2 given)"));
     await expect(receive({ quantity: 1.5, serials: ["B1"] })).rejects.toMatchObject(refusal(400, "whole units"));
     await expect(receive({ quantity: 1, serials: ["A1"] })).rejects.toMatchObject(refusal(409, "already in stock"));
 
@@ -131,17 +131,17 @@ describe("lots", () => {
     const move = (args: Record<string, unknown>) =>
       mutate(service, "inventory.createStockMovement", { itemId: item.id, ...args });
 
-    await expect(move({ movementType: "in", quantity: 10 })).rejects.toMatchObject(refusal(400, "lot allocations totalling 10"));
+    await expect(move({ movementType: "in", quantity: 10 })).rejects.toMatchObject(refusal(400, "lot allocations must total 10"));
     await expect(
       move({ movementType: "in", quantity: 10, lots: [{ lotNumber: "L-1", quantity: 4 }] }),
-    ).rejects.toMatchObject(refusal(400, "totalling 10 (got 4)"));
+    ).rejects.toMatchObject(refusal(400, "must total 10 (4 given)"));
     await move({ movementType: "in", quantity: 5, lots: [{ lotNumber: "L-AUG", quantity: 5, expiryDate: "2026-08-01" }] });
     await move({ movementType: "in", quantity: 10, lots: [{ lotNumber: "L-SEP", quantity: 10, expiryDate: "2026-09-15" }] });
 
-    await expect(move({ movementType: "out", quantity: 2 })).rejects.toMatchObject(refusal(400, "allocate 2 across lots"));
+    await expect(move({ movementType: "out", quantity: 2 })).rejects.toMatchObject(refusal(400, "allocate 2 across its lots"));
     await expect(
       move({ movementType: "out", quantity: 6, lots: [{ lotNumber: "L-AUG", quantity: 6 }] }),
-    ).rejects.toMatchObject(refusal(409, "has only 5 remaining"));
+    ).rejects.toMatchObject(refusal(409, "has only 5 left"));
     expect(await move({ movementType: "out", quantity: 5, lots: [{ lotNumber: "L-AUG", quantity: 5 }] })).toMatchObject({
       stockAfter: 10,
     });
@@ -339,7 +339,7 @@ describe("a movement on a tracked item", () => {
     // Undoing the first intake needs all 10 units of L-1 back, though the item holds enough in other lots.
     await move({ movementType: "out", quantity: 1, lots: [{ lotNumber: "L-1", quantity: 1 }] });
     await move({ movementType: "in", quantity: 5, lots: [{ lotNumber: "L-3", quantity: 5 }] });
-    await expect(undo(service, received1.id)).rejects.toMatchObject(refusal(409, "Lot L-1 has only 9 remaining"));
+    await expect(undo(service, received1.id)).rejects.toMatchObject(refusal(409, "Lot L-1 has only 9 left"));
     expect(await call(service, "tracking.listLots", { itemId: item.id })).toEqual([
       expect.objectContaining({ lotNumber: "L-1", quantityRemaining: 9 }),
       expect.objectContaining({ lotNumber: "L-3", quantityRemaining: 5 }),
@@ -434,9 +434,9 @@ describe("a customer sale of tracked items", () => {
 
     await expect(save({ catalogItemId: cameraProduct, serials: ["ZZ-9"] })).rejects.toMatchObject(refusal(409, "Serial ZZ-9 is not in stock"));
     await expect(save({ catalogItemId: oilProduct, quantity: 6, lots: [{ lotNumber: "L-AUG", quantity: 6 }] })).rejects.toMatchObject(
-      refusal(409, "Lot L-AUG has only 5 remaining"),
+      refusal(409, "Lot L-AUG has only 5 left"),
     );
-    await expect(save({ catalogItemId: cameraProduct, quantity: 2, serials: ["A1"] })).rejects.toMatchObject(refusal(400, "exactly 2 serial"));
+    await expect(save({ catalogItemId: cameraProduct, quantity: 2, serials: ["A1"] })).rejects.toMatchObject(refusal(400, "Give 2 serial numbers (1 given)"));
 
     expect(serials()).toEqual({ A1: "in_stock", A2: "in_stock", A3: "in_stock" });
     expect(lots()).toEqual({ "L-AUG": 5, "L-SEP": 10 });

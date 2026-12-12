@@ -115,12 +115,12 @@ const upsertPriceList = defineHandler("priceLists.upsertPriceList", async ({ poo
       const seen = new Set<string>();
       const tiers = rawItems.map((item: any) => {
         const catalogItemId = normalizePublicId(String(item.catalogItemId ?? ""));
-        if (!known.has(catalogItemId)) throw new HttpError(404, `Catalog item not found: ${catalogItemId}`);
+        if (!known.has(catalogItemId)) throw new HttpError(404, "Catalog item not found: {{item}}", { item: catalogItemId });
         const minQuantity = Math.max(1, Number(item.minQuantity) || 1);
         const unitPrice = money(item.unitPrice);
-        if (!Number.isFinite(unitPrice) || unitPrice < 0) throw new HttpError(400, "Tier price must be ≥ 0");
+        if (!Number.isFinite(unitPrice) || unitPrice < 0) throw new HttpError(400, "A tier price must be zero or more");
         const key = `${catalogItemId}|${minQuantity}`;
-        if (seen.has(key)) throw new HttpError(400, `Duplicate tier for ${catalogItemId} at quantity ${minQuantity}`);
+        if (seen.has(key)) throw new HttpError(400, "Item {{item}} has two tiers from quantity {{quantity}}", { item: catalogItemId, quantity: minQuantity });
         seen.add(key);
         return { catalogItemId, minQuantity, unitPrice };
       });

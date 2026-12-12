@@ -29,21 +29,23 @@ const bumpProductParent = (db: Db, product: Product) => updateVersioned(db, prod
 type LinkKind<T extends EntityTable> = {
   table: T;
   what: string;
+  /** The refusal when a call names a link that is not the item's. */
+  notFound: string;
   entityType: EntityType;
   idTable: PublicIdTable;
   owner: (row: T["$inferSelect"]) => string;
 };
 
 const COMPONENT: LinkKind<typeof productInventoryComponents> = {
-  table: productInventoryComponents, what: "Component", entityType: "product_component",
+  table: productInventoryComponents, what: "Component", notFound: "Component not found", entityType: "product_component",
   idTable: "productInventoryComponents", owner: (row) => row.productServiceId,
 };
 const BUNDLE_ITEM: LinkKind<typeof productServiceBundleComponents> = {
-  table: productServiceBundleComponents, what: "Bundle item", entityType: "bundle_component",
+  table: productServiceBundleComponents, what: "Bundle item", notFound: "Bundle item not found", entityType: "bundle_component",
   idTable: "productServiceBundleComponents", owner: (row) => row.parentProductServiceId,
 };
 const SUPPLIER_LINK: LinkKind<typeof productServiceSuppliers> = {
-  table: productServiceSuppliers, what: "Supplier link", entityType: "product_supplier",
+  table: productServiceSuppliers, what: "Supplier link", notFound: "Supplier link not found", entityType: "product_supplier",
   idTable: "productServiceSuppliers", owner: (row) => row.productServiceId,
 };
 
@@ -52,7 +54,7 @@ async function findLink<T extends EntityTable>(db: Db, kind: LinkKind<T>, produc
   const row = id
     ? await findByPublicId(db, kind.table, id)
     : ((await db.select().from(kind.table as SQLiteTable)) as T["$inferSelect"][]).find((r) => r.deletedAt == null && kind.owner(r) === product.publicId && match?.(r)) ?? null;
-  if (row && kind.owner(row) !== product.publicId) throw new HttpError(404, `${kind.what} not found`);
+  if (row && kind.owner(row) !== product.publicId) throw new HttpError(404, kind.notFound);
   return row as (T["$inferSelect"] & { publicId: string; version: number; deletedAt: number | null }) | null;
 }
 
@@ -77,7 +79,7 @@ async function saveLink<T extends EntityTable>(
 
 /** Deletes a link of `product` through the store (a repeated delete succeeds), bumping the item when it did. */
 async function deleteLink<T extends EntityTable>(ctx: HistoryCtx, kind: LinkKind<T>, product: Product, id: unknown, expectedVersion: number | undefined) {
-  if (!(await findLink(ctx.db, kind, product, id))) throw new HttpError(404, `${kind.what} not found`);
+  if (!(await findLink(ctx.db, kind, product, id))) throw new HttpError(404, kind.notFound);
   const { deleted } = await softDelete(ctx, kind.table, { id, expectedVersion, what: kind.what, entityType: kind.entityType });
   if (deleted) await bumpProductParent(ctx.db, product);
   return { success: true };

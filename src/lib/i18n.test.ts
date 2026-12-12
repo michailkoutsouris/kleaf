@@ -222,6 +222,59 @@ describe("translation keys", () => {
     expect(replaced).toEqual([]);
   });
 
+  // The window shows a service refusal by translating its message (src/lib/errors.ts), so
+  // every message is a fixed English key whose values go in `params`: an inline value would
+  // make a sentence no key can match. Codes only an agent or a programming error meets are
+  // worded for that reader and never reach the window.
+  it("cover every message the service refuses with, as a fixed template", () => {
+    const NOT_FOR_THE_WINDOW = new Set([
+      "RPC_NOT_FOUND", "MUTATION_IDENTITY_REQUIRED", "MUTATION_WITHOUT_RECEIPT", "INVALID_CHANGE_SOURCE", "READ_CANNOT_WRITE",
+      "AGENT_NOT_ALLOWED", "AGENT_GRANT_REFUSED", "RATE_LIMITED", "TOOL_NOT_FOUND",
+    ]);
+    const problems: string[] = [];
+    for (const path of sources.filter((source) => source.startsWith("service/src/"))) {
+      const file = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true);
+      const where = (node: ts.Node) => `${path}:${file.getLineAndCharacterOfPosition(node.getStart()).line + 1}`;
+      const constants = new Map<string, ts.Expression>();
+      const collect = (node: ts.Node) => {
+        if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) constants.set(node.name.text, node.initializer);
+        ts.forEachChild(node, collect);
+      };
+      collect(file);
+      const check = (message: ts.Expression | undefined): void => {
+        if (!message) return;
+        if (isText(message)) {
+          if (!(message.text in english)) problems.push(`${where(message)} not a key: ${message.text}`);
+        } else if (ts.isTemplateExpression(message)) {
+          problems.push(`${where(message)} values written into the text: ${message.getText()}`);
+        } else if (ts.isConditionalExpression(message)) {
+          check(message.whenTrue);
+          check(message.whenFalse);
+        } else if (ts.isParenthesizedExpression(message)) {
+          check(message.expression);
+        } else if (ts.isIdentifier(message) && constants.has(message.text)) {
+          check(constants.get(message.text));
+        }
+      };
+      const visit = (node: ts.Node) => {
+        if (ts.isNewExpression(node) && ts.isIdentifier(node.expression)) {
+          const [first, second] = node.arguments ?? [];
+          if (node.expression.text === "HttpError" || node.expression.text === "FieldError") check(second);
+          if (node.expression.text === "RpcError" && first && ts.isObjectLiteralExpression(first)) {
+            const value = (name: string) =>
+              first.properties.find((property): property is ts.PropertyAssignment => ts.isPropertyAssignment(property) && property.name.getText() === name)
+                ?.initializer;
+            const code = value("code");
+            if (!(code && isText(code) && NOT_FOR_THE_WINDOW.has(code.text))) check(value("message"));
+          }
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(file);
+    }
+    expect(problems).toEqual([]);
+  });
+
   it("are all used by the code", () => {
     expect(Object.keys(english).filter((key) => !shown.has(key.replace(/\|\w+$/, "")))).toEqual([]);
   });

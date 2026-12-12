@@ -55,7 +55,8 @@ const pipeRefused = (why: string) =>
   new RpcError({
     status: 409,
     code: "CONNECTOR_PIPE_REFUSED",
-    message: `kleaf could not open a private connection for agents on this computer, so the local connector stays off. ${why}`.trim(),
+    message: "kleaf could not open a private connection for agents on this computer, so the local connector stays off. {{reason}}",
+    params: { reason: why },
   });
 
 interface Listening {
@@ -253,7 +254,8 @@ export function createConnector(
       throw new RpcError({
         status: 409,
         code: "CONNECTOR_FOLDER_UNSAFE",
-        message: `The local connector's folder (${dir}) must be a folder of this user account.`,
+        message: "The local connector's folder ({{folder}}) must be a folder of this user account.",
+        params: { folder: dir },
       });
     }
     if ((folder.mode & 0o777) !== 0o700) await chmod(dir, 0o700);

@@ -86,9 +86,9 @@ async function resolveProductImpacts(
     const impacts: Array<Omit<ResolvedStockImpact, "customerSaleItemId">> = [];
     for (const component of components) {
       const child = await findLive(db, productsServices, component.childProductServiceId);
-      if (!child) throw new HttpError(409, `Bundle component is missing for "${product.customName}"`);
+      if (!child) throw new HttpError(409, 'A component of "{{product}}" is missing', { product: product.customName });
       if (child.itemType === "bundle") {
-        throw new HttpError(409, `Nested bundles are not supported yet ("${product.customName}" -> "${child.customName}")`);
+        throw new HttpError(409, 'A bundle cannot hold another bundle ("{{product}}" holds "{{child}}")', { product: product.customName, child: child.customName });
       }
       const childImpacts = await resolveProductImpacts(db, {
         product: child,
@@ -167,7 +167,7 @@ export async function resolveCustomerSaleStockImpacts(db: Db, inputs: SaleStockI
         if (itemTrackingMode((await findLive(db, inventoryItems, impact.inventoryItemId)) ?? {})) tracked.push(impact);
       }
       if (tracked.length !== 1) {
-        throw new HttpError(400, `Serials or lots can only be chosen for a line that takes one tracked item ("${input.product.customName}")`);
+        throw new HttpError(400, 'Serials or lots can only be chosen for a line that takes one tracked item ("{{product}}")', { product: input.product.customName });
       }
       tracked[0].trackingDetail = input.detail;
     }
@@ -188,14 +188,14 @@ export async function assertCustomerSaleStockAvailability(db: Db, impacts: Resol
   const shortages: string[] = [];
   for (const [publicId, total] of aggregate(impacts)) {
     const item = await findLive(db, inventoryItems, publicId);
-    if (!item) throw new HttpError(409, `A required inventory item is missing: ${publicId}`);
+    if (!item) throw new HttpError(409, "A required inventory item is missing: {{item}}", { item: publicId });
     if (mayGoNegative(item)) continue;
     const available = Number(item.currentStock ?? 0);
     if (available < total.quantityConsumed) {
-      shortages.push(`${item.name}: ${available.toFixed(3)} available, ${total.quantityConsumed.toFixed(3)} required`);
+      shortages.push(`${item.name} (${roundQuantity(available)} / ${roundQuantity(total.quantityConsumed)})`);
     }
   }
-  if (shortages.length) throw new HttpError(409, `Insufficient stock for sale: ${shortages.join("; ")}`);
+  if (shortages.length) throw new HttpError(409, "Not enough stock for this sale (in stock / needed): {{items}}", { items: shortages.join("; ") });
 }
 
 /** Takes the impacts out of stock (or puts them back with `reverse`), one `sale` movement per inventory item. */
@@ -212,7 +212,7 @@ export async function applyCustomerSaleStockImpacts(
 ) {
   for (const [publicId, total] of aggregate<StockImpact>(args.impacts)) {
     const item = await findLive(db, inventoryItems, publicId);
-    if (!item) throw new HttpError(409, `A required inventory item is missing: ${publicId}`);
+    if (!item) throw new HttpError(409, "A required inventory item is missing: {{item}}", { item: publicId });
     const stockDelta = args.reverse ? total.quantityConsumed : -total.quantityConsumed;
     // Refused before any serial or lot is given up.
     if (!args.reverse) assertStockAvailable(item, qty(Number(item.currentStock ?? 0) + stockDelta));

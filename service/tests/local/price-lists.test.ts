@@ -122,7 +122,7 @@ describe("price lists", () => {
           { catalogItemId: widget.id, minQuantity: 1, unitPrice: 6 },
         ],
       }),
-    ).rejects.toMatchObject({ status: 400, message: expect.stringMatching(/^Duplicate tier/) });
+    ).rejects.toMatchObject({ status: 400, message: expect.stringMatching(/has two tiers from quantity/) });
     expect((await call(service, "priceLists.listPriceLists")).map((l: PriceList) => l.name)).toEqual(["Wholesale v2"]);
   });
 

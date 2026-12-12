@@ -121,7 +121,8 @@ export async function runImport<T>(
           throw new RpcError({
             status: 500,
             code: "IMPORT_FAILED",
-            message: `Row ${row} couldn't be saved, so nothing was imported.`,
+            message: "Row {{row}} couldn't be saved, so nothing was imported.",
+            params: { row },
             details: { errors: [{ row, field: null, message: "This row couldn't be saved." }] },
             cause: error,
           });

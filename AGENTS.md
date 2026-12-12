@@ -428,13 +428,17 @@ later browser view are thin adapters over it. Its interface is
   `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `DELETE_BLOCKED` (a delete
   refused by dependents; `details` is the `DeleteAnalysis` the delete dialog
   renders), `RECORD_NOT_FOUND` (a record a call changes or deletes never
-  existed: the entity store's "<What> not found"), `HTTP_ERROR` (a handler's
+  existed: the entity store's "{{record}} not found"), `HTTP_ERROR` (a handler's
   own `HttpError`, a subclass of `RpcError` in `service/src/lib/rpc-error.ts`),
   `INTERNAL_ERROR` (also for an unmapped unique or foreign-key violation).
   A message with values in it is a template: `new HttpError(409, "Lot
-  {{lot}} has no remaining stock", { lot })` sends the filled English as
+  {{lot}} has no stock left", { lot })` sends the filled English as
   `message` (what an agent reads) and the template as `key` with `params`,
-  so the window translates the template, never the filled text. Business files and backups:
+  so the window translates the template, never the filled text. Never write
+  a value into the message itself (a template literal): every message is a
+  key in each translation file, which `src/lib/i18n.test.ts` checks for
+  every `HttpError`, `FieldError` and `RpcError` under `service/src` (codes
+  only an agent or a programming error meets excepted). Business files and backups:
   `BUSINESS_FILE_EXISTS` (creating one in a folder that is not new or empty),
   `NO_BUSINESS_FILE` (none open), `PASSPHRASE_REQUIRED`, `NO_BACKUP_FOLDER`,
   `BACKUP_FOLDER_UNAVAILABLE` (the chosen folder doesn't exist),

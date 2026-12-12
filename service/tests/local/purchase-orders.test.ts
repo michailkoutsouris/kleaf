@@ -83,7 +83,7 @@ describe("purchase orders", () => {
         receiptId: "RCT-BBBB2222",
         items: [{ orderItemId, quantityReceived: 5 }],
       }),
-    ).rejects.toMatchObject({ status: 409, message: expect.stringContaining("more than ordered") });
+    ).rejects.toMatchObject({ status: 409, message: expect.stringContaining("more than was ordered") });
 
     expect(
       await mutate(service, "purchaseOrders.receivePurchaseOrder", {
@@ -184,7 +184,7 @@ describe("receiving", () => {
     // So the 3 already received can't come in a second time.
     await expect(
       mutate(service, "purchaseOrders.receivePurchaseOrder", { id: order.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", order.id), items: [{ orderItemId: line, quantityReceived: 5 }] }),
-    ).rejects.toMatchObject({ status: 409, message: expect.stringContaining("more than ordered") });
+    ).rejects.toMatchObject({ status: 409, message: expect.stringContaining("more than was ordered") });
     expect(await stockOf(service, item.id)).toBe(13);
     const db = await inspect(path);
     expect(db.all("SELECT movement_type, quantity, reference_type, reference_id FROM inventory_stock_movements ORDER BY rowid")).toEqual([
@@ -615,11 +615,11 @@ describe("tracked items", () => {
 
     await expect(receive([{ orderItemId: line("ITM-SERIAL01"), quantityReceived: 2 }])).rejects.toMatchObject({
       status: 400,
-      message: expect.stringContaining("provide exactly 2 serial"),
+      message: expect.stringContaining("give 2 serial numbers"),
     });
     await expect(receive([{ orderItemId: line("ITM-LOTLOT01"), quantityReceived: 10 }])).rejects.toMatchObject({
       status: 400,
-      message: expect.stringContaining("lot allocations totalling 10"),
+      message: expect.stringContaining("lot allocations must total 10"),
     });
     expect(db.all("SELECT count(*) AS n FROM purchase_order_receipts")).toEqual([{ n: 0 }]);
 

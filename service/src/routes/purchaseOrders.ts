@@ -194,7 +194,7 @@ async function replaceOrderItems(
   let total = 0;
   for (const it of items) {
     const inv = await findLive(db, inventoryItems, String(it.itemId));
-    if (!inv) throw new HttpError(404, `Inventory item ${it.itemId} not found`);
+    if (!inv) throw new HttpError(404, "Inventory item {{item}} not found", { item: String(it.itemId) });
     const quantityOrdered = qty(it.quantityOrdered, 0);
     const unitPrice = money(it.unitPrice, 0);
     const discountPercent = money(it.discountPercent ?? 0, 0);
@@ -647,7 +647,7 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
         const orderItemId = safeNormalizePublicId(input.orderItemId) ??
           String(input.orderItemId);
         if (receivedOrderItemIds.has(orderItemId)) {
-          throw new HttpError(400, `Duplicate receipt item ${input.orderItemId}`);
+          throw new HttpError(400, "Order line {{line}} appears more than once", { line: String(input.orderItemId) });
         }
         receivedOrderItemIds.add(orderItemId);
         if (qty(input.quantityReceived, 0) <= 0) {
@@ -668,14 +668,14 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
 
       for (const input of inputItems) {
         const oi = byPublic.get(safeNormalizePublicId(input.orderItemId) ?? "");
-        if (!oi) throw new HttpError(404, `Order item ${input.orderItemId} not found`);
+        if (!oi) throw new HttpError(404, "Order line {{line}} not found", { line: String(input.orderItemId) });
         const inv = await findLive(tx, inventoryItems, oi.inventoryItemId);
         if (!inv) throw new HttpError(404, "Inventory item not found");
         const receivedSoFar = Number(oi.quantityReceived ?? 0);
         const toReceive = qty(input.quantityReceived, 0);
         const nextReceived = qty(receivedSoFar + toReceive);
         if (nextReceived > Number(oi.quantityOrdered ?? 0)) {
-          throw new HttpError(409, `Cannot receive more than ordered for item ${input.orderItemId}`);
+          throw new HttpError(409, "Order line {{line}} cannot receive more than was ordered", { line: String(input.orderItemId) });
         }
         await tx.update(purchaseOrderItems).set({
           quantityReceived: nextReceived,

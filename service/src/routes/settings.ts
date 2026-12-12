@@ -314,11 +314,11 @@ function requireTaxGroupCodes(data: {
   for (const group of data.taxGroups ?? []) {
     const missing = group.codes.filter((id) => !codes.has(id));
     if (missing.length) {
-      throw new HttpError(400, `Tax group ${group.id} names a tax code that does not exist: ${missing.join(", ")}`);
+      throw new HttpError(400, "Tax group {{group}} names a tax code that does not exist: {{codes}}", { group: group.id, codes: missing.join(", ") });
     }
   }
   if (data.defaultTaxGroup != null && !(data.taxGroups ?? []).some((group) => group.id === data.defaultTaxGroup)) {
-    throw new HttpError(400, `The default tax group does not exist: ${data.defaultTaxGroup}`);
+    throw new HttpError(400, "The default tax group does not exist: {{group}}", { group: data.defaultTaxGroup });
   }
 }
 

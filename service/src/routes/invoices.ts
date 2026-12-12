@@ -224,7 +224,8 @@ async function requireIssuer(db: Db) {
     throw new RpcError({
       status: 409,
       code: "BUSINESS_PROFILE_INCOMPLETE",
-      message: `Fill in the business profile before issuing: ${missing.map((field) => ISSUER_DETAILS[field]).join(", ")}`,
+      message: "Fill in the business profile before issuing: {{fields}}",
+      params: { fields: missing.map((field) => ISSUER_DETAILS[field]).join(", ") },
       details: { missing },
     });
   }

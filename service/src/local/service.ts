@@ -653,7 +653,8 @@ export function createLocalService(
         throw new RpcError({
           status: 400,
           code: "VALIDATION_ERROR",
-          message: `Invalid arguments: ${formatArgsError(parsed.error)}`,
+          message: "Invalid arguments: {{problems}}",
+          params: { problems: formatArgsError(parsed.error) },
         });
       }
       const validArgs = parsed.data as Record<string, any>;

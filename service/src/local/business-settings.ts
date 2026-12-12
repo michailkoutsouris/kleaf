@@ -90,7 +90,7 @@ export async function readSettings(db: Db) {
  */
 export function taxLine(settings: TaxSettings, amount: number, pricesIncludeTax: boolean, ...groups: Array<string | null | undefined>) {
   const groupId = lineTaxGroupId(settings, ...groups);
-  if (groupId && !findTaxGroup(settings, groupId)) throw new HttpError(400, `The tax group does not exist: ${groupId}`);
+  if (groupId && !findTaxGroup(settings, groupId)) throw new HttpError(400, "The tax group does not exist: {{group}}", { group: groupId });
   const { taxGroupId, net, tax, gross, taxes } = computeLineTaxes(settings, { amount, pricesIncludeTax, taxGroupId: groupId });
   return { taxGroupId, netAmount: net, taxAmount: tax, gross, taxes };
 }
@@ -100,7 +100,7 @@ export type TaxedLine = ReturnType<typeof taxLine>;
 export async function requireTaxGroup(db: Db, id: unknown): Promise<string | null> {
   if (id == null || String(id).trim() === "") return null;
   const group = findTaxGroup((await readSettings(db)).tax, String(id));
-  if (!group) throw new HttpError(400, `The tax group does not exist: ${String(id)}`);
+  if (!group) throw new HttpError(400, "The tax group does not exist: {{group}}", { group: String(id) });
   return group.id;
 }
 

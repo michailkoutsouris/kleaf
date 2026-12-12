@@ -33,11 +33,11 @@ const bookingResponse = (r: Booking) => ({
   bookingStatus: r.bookingStatus ?? "confirmed",
 });
 
-function toOptionalAlpha3Country(value: unknown, label: string) {
+function toOptionalAlpha3Country(value: unknown) {
   const next = toOptionalString(value);
   if (!next) return undefined;
   const normalized = normalizeCountryToAlpha3(next);
-  if (!normalized) throw new HttpError(400, `${label} is invalid`);
+  if (!normalized) throw new HttpError(400, "Guest country is invalid");
   return normalized;
 }
 
@@ -54,7 +54,7 @@ function buildPayload(args: RpcParsedArgs<"bookings.upsertBooking">, businessCou
   const checkInDate = toOptionalString(args.checkInDate);
   const checkOutDate = toOptionalString(args.checkOutDate);
   if (!checkInDate || !checkOutDate) throw new HttpError(400, "Check-in and check-out dates are required");
-  const guestCountry = toOptionalAlpha3Country(args.guestCountry, "Guest country");
+  const guestCountry = toOptionalAlpha3Country(args.guestCountry);
   return {
     platform: args.platform ?? undefined,
     platformBookingId: toOptionalString(args.platformBookingId),

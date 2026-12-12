@@ -38,9 +38,11 @@ type CalendarEventProjection = {
 const CALENDAR_SOURCES: CalendarSource[] = BUILT_IN_CALENDARS.map((calendar) => ({ ...calendar }));
 const BUILT_IN_CALENDAR_SOURCE_IDS = new Set<string>(CALENDAR_SOURCES.map((s) => s.id));
 
-function normalizeDateInput(value: string, fieldLabel: string) {
+function normalizeDateInput(value: string, which: "start" | "end") {
   const next = value.trim();
-  if (!next || Number.isNaN(new Date(next).getTime())) throw new HttpError(400, `${fieldLabel} is invalid`);
+  if (!next || Number.isNaN(new Date(next).getTime())) {
+    throw new HttpError(400, which === "start" ? "Start date is invalid" : "End date is invalid");
+  }
   return next;
 }
 function normalizeColor(value: unknown) {
@@ -236,8 +238,8 @@ const listCalendarPageData = defineHandler("calendar.listCalendarPageData", asyn
 
 const upsertCalendarEvent = defineHandler("calendar.upsertCalendarEvent", async ({ pool, session, args }) => {
   const title: string = args.title;
-  const startAt = normalizeDateInput(String(args.startAt ?? ""), "Start date");
-  const endAt = args.endAt ? normalizeDateInput(String(args.endAt), "End date") : undefined;
+  const startAt = normalizeDateInput(String(args.startAt ?? ""), "start");
+  const endAt = args.endAt ? normalizeDateInput(String(args.endAt), "end") : undefined;
   if (endAt && new Date(endAt).getTime() < new Date(startAt).getTime()) throw new HttpError(400, "End date must be after start date");
   const recurrence = eventRecurrence(args.recurrence, startAt);
 

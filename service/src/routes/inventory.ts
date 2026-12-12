@@ -375,7 +375,7 @@ const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async
           throw new HttpError(409, "Tracking mode can only change while the item's stock is 0");
         }
         if (itemTrackingMode(existing) && payload.currentStock !== stock) {
-          throw new HttpError(409, `"${existing.name}" is serial/lot-tracked — change its stock with a movement carrying serial/lot detail`);
+          throw new HttpError(409, '"{{item}}" is serial/lot-tracked: change its stock with a movement carrying serial/lot detail', { item: existing.name });
         }
       }
       const publicId =
@@ -744,9 +744,9 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
         const itemId = safeNormalizePublicId(input.itemId) ?? String(input.itemId);
         const countItemId = String(input.countItemId);
         const movementId = input.movementId ? String(input.movementId) : null;
-        if (countedItemIds.has(itemId)) throw new HttpError(400, `Item ${input.itemId} appears more than once`);
-        if (countItemIds.has(countItemId)) throw new HttpError(400, `Duplicate count item ${countItemId}`);
-        if (movementId && movementIds.has(movementId)) throw new HttpError(400, `Duplicate stock movement ${movementId}`);
+        if (countedItemIds.has(itemId)) throw new HttpError(400, "Item {{item}} appears more than once", { item: String(input.itemId) });
+        if (countItemIds.has(countItemId)) throw new HttpError(400, "Count line {{line}} appears more than once", { line: countItemId });
+        if (movementId && movementIds.has(movementId)) throw new HttpError(400, "Stock movement {{movement}} appears more than once", { movement: movementId });
         countedItemIds.add(itemId);
         countItemIds.add(countItemId);
         if (movementId) movementIds.add(movementId);
@@ -756,10 +756,9 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
         const item = await findLive(tx, inventoryItems, String(input.itemId));
         if (!item) throw new HttpError(404, "Item not found");
         if (itemTrackingMode(item)) {
-          throw new HttpError(
-            409,
-            `"${item.name}" is serial/lot-tracked — adjust it with a stock movement carrying serial/lot detail, not a count`,
-          );
+          throw new HttpError(409, '"{{item}}" is serial/lot-tracked: adjust it with a stock movement carrying serial/lot detail, not a count', {
+            item: item.name,
+          });
         }
         prepared.push({ input, item });
       }
