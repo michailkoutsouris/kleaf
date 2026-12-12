@@ -22,12 +22,13 @@ interface HarnessProps {
   value: string;
   onChange: (id: string) => void;
   excludeId?: string;
+  inherited?: string[];
   /** Opens the quick-add pane, which is modal and hides the picker. */
   quickAdd?: boolean;
 }
 
-function Harness({ value, onChange, excludeId, quickAdd }: HarnessProps) {
-  const picker = useLocationPicker({ value, onChange, excludeId });
+function Harness({ value, onChange, excludeId, inherited, quickAdd }: HarnessProps) {
+  const picker = useLocationPicker({ value, onChange, excludeId, inherited });
   return (
     <>
       <EntityPicker {...picker.picker} aria-label="Location" />
@@ -50,6 +51,15 @@ describe("useLocationPicker", () => {
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Location" })).toHaveTextContent("Downtown Store"));
     expect(defaultShown()).toHaveTextContent("LOC-BBBB0002");
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("shows the location the service inherits for an empty value, not the default", async () => {
+    locations = [location("LOC-AAAA0001", "Central Warehouse", false), location("LOC-BBBB0002", "Downtown Store", true)];
+
+    render(<Harness value="" onChange={vi.fn()} inherited={["", "LOC-AAAA0001"]} />);
+
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Location" })).toHaveTextContent("Central Warehouse"));
+    expect(defaultShown()).toHaveTextContent("LOC-AAAA0001");
   });
 
   it("neither offers nor defaults to the location it is told to leave out (a transfer's own source)", async () => {

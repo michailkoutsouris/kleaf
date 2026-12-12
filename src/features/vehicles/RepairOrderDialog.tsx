@@ -190,7 +190,12 @@ const RepairOrderDialog = ({
   const allVehicles = vehicle.records;
   const allCustomers = customer.records;
   const technician = useStaffPicker({ value: technicianId, onChange: setTechnicianId });
-  const location = useLocationPicker({ value: locationId, onChange: setLocationId });
+  // With none picked the service takes the vehicle's location.
+  const location = useLocationPicker({
+    value: locationId,
+    onChange: setLocationId,
+    inherited: [vehicle.records.find((record) => record.publicId === vehicleId)?.locationId],
+  });
   const serviceItems = useMemo(
     () =>
       allProducts.map((item) => catalogPickerItem(item, currencyCode)),

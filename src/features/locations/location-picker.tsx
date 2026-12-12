@@ -17,22 +17,30 @@ interface LocationPickerArgs {
   onChange: (id: string, record?: LocationRecord) => void;
   /** A location that can't be chosen here (a transfer's own source): left out, and never the default shown. */
   excludeId?: string;
+  /**
+   * The locations the service falls back to for an empty value, in its order (resolveLocation's
+   * `inherited`): a repair order's vehicle's, an appointment's staff member's then vehicle's.
+   */
+  inherited?: ReadonlyArray<string | null | undefined>;
 }
 
 /**
  * THE location picker, for the location every record must have. With nothing
- * picked it shows the business file's default location as its placeholder but
- * writes nothing: the server takes the default (or the vehicle's or the staff
- * member's location) for an empty value. `defaultId` is that default, for a
- * form that must send an explicit location.
+ * picked it shows, as its placeholder, the location the service will take for
+ * an empty value (the first `inherited` one, else the business file's
+ * default) but writes nothing. `defaultId` is that location, for a form that
+ * must send an explicit one or check that there is one.
  */
-export function useLocationPicker({ value, onChange, excludeId }: LocationPickerArgs): DomainPicker<LocationRecord> & {
+export function useLocationPicker({ value, onChange, excludeId, inherited = [] }: LocationPickerArgs): DomainPicker<LocationRecord> & {
   defaultId: string | undefined;
 } {
   const { data } = useRpcQuery(api.locations.listLocations);
   const [merged, add] = useAddedRecords(data, (location) => location.publicId);
   const all = useMemo(() => merged.filter((location) => location.publicId !== excludeId), [merged, excludeId]);
-  const fallback = all.find((location) => location.isDefault);
+  const inheritedId = inherited.find((id) => id);
+  const fallback = inheritedId
+    ? all.find((location) => location.publicId === inheritedId)
+    : all.find((location) => location.isDefault);
   const options = useMemo(() => all.map((location) => ({ value: location.publicId, label: locationLabel(location) })), [all]);
   return {
     records: all,

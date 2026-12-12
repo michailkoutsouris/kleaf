@@ -127,14 +127,6 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
     // Only those who can do the service picked (or anything, when they list none).
     filter: (person) => !serviceId || staffOffersTopic(person, serviceId),
   });
-  const location = useLocationPicker({
-    value: locationId,
-    onChange: (id) => {
-      setLocationId(id);
-      form.clear("location");
-    },
-  });
-
   const { data: catalog } = useRpcQuery(api.catalog.listCatalogItems, {}, { enabled: open });
   const services = useMemo(() => catalog ?? [], [catalog]);
   const eligibleServices = useMemo(
@@ -142,6 +134,15 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
     [services],
   );
   const selectedPerson = staff.records.find((person) => person.id === personnelId);
+  const location = useLocationPicker({
+    value: locationId,
+    onChange: (id) => {
+      setLocationId(id);
+      form.clear("location");
+    },
+    // With none picked the service takes the staff member's, then the vehicle's location.
+    inherited: [selectedPerson?.locationId, vehicle.records.find((record) => record.publicId === vehicleId)?.locationId],
+  });
   // The record's own topic stays shown even once it is deactivated or no longer bookable, as a line keeps its item.
   const selectedService = services.find((service) => service.id === serviceId);
   const selected = selectedService ? topicForStaff(selectedService, selectedPerson) : undefined;
@@ -182,12 +183,6 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
     setNotes(appointment?.notes ?? "");
     form.reset();
   });
-
-  // The staff member's location, when none is picked yet.
-  useEffect(() => {
-    if (locationId || !selectedPerson?.locationId) return;
-    setLocationId(selectedPerson.locationId);
-  }, [locationId, selectedPerson?.locationId]);
 
   // A new appointment ends when its service does.
   useEffect(() => {
