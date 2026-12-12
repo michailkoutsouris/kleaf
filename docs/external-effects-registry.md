@@ -13,8 +13,11 @@ This registry lists every external effect the hosted web app had, where it
 lived in the code, and what the offline app does instead, naming the ticket
 that removed it or gave it an offline replacement. The hosted backend itself
 was deleted with #38, so none of that code remains.
-`service/tests/external-effects-registry.test.ts` fails when an RPC or a
-custom endpoint has no row in the audits below.
+
+The rule: nothing in the local service or the window reaches outside the
+computer. The desktop shell's network policy refuses every other request and
+the blocked-egress release gate checks it; a change that needs an outside
+effect is a decision recorded here first, with its ticket.
 
 ## External effects
 
@@ -57,64 +60,3 @@ print (#26); the invoice PDF email, which became a PDF the owner saves through
 a native save dialog, prints, or sends from their own mail app: the window
 saves the PDF, opens a `mailto:` draft to the customer and reveals the file to
 attach (#27).
-
-## RPC audit
-
-Every registered RPC (`localRpcHandlers` in
-`service/src/routes/registry.ts`), by module. "None" means the RPC reads or
-writes only the database.
-
-| Module | RPCs | External effect |
-| --- | --- | --- |
-| `accountant` | `getExport` | None (local service): the window writes the CSV files and saves them through native save dialogs; the export email is removed (#48) |
-| `activity` | `list`, `reverse`, `reverseAnalyze` | None (local service) |
-| `agentGrants` | `createGrant`, `listGrants`, `revokeGrant`, `updateGrant` | None (local service): a grant lets an agent the person runs read through the local connector, a Unix socket on this computer; nothing leaves the computer through kleaf |
-| `bookings` | `deleteBooking`, `getBooking`, `listBookings`, `upsertBooking` | None (local service): the myDATA submission flags (`setMyDataStatus`) went with the tax-submission tables (#34) |
-| `businessProfile` | `getBusinessProfile`, `saveBusinessProfile` | None (local service) |
-| `calendar` | `deleteCalendar`, `deleteCalendarEvent`, `listCalendarPageData`, `upsertCalendar`, `upsertCalendarEvent` | None |
-| `catalog` | `deleteCatalogItem`, `getCatalogItem`, `getImportPreview`, `importCatalogItems`, `listCatalogItems`, `listTemplates`, `upsertCatalogItem` | None (local service): the starter templates ship with the app; an import receives rows the window read from a file the person picked |
-| `checkInLog` | `addEntry`, `closeEntry`, `deleteEntry`, `listEntries` | None (local service): the vehicle check-in log records arrivals and departures and never transmits them |
-| `crm` | `addActivity`, `convertLead`, `deleteLead`, `listActivities`, `listDueFollowUps`, `listLeads`, `updateLeadStage`, `upsertLead` | None |
-| `customerSales` | `deleteCustomerSale`, `listCustomerSales`, `upsertCustomerSale` | None (local service) |
-| `customers` | `deleteCustomer`, `getCreditStatus`, `getCustomer`, `getImportPreview`, `importCustomers`, `listCustomers`, `updateCustomerAvatar`, `upsertCustomer` | None (local service): a replaced avatar's row is deleted in the business file; an import receives rows the window read from a file the person picked |
-| `entities` | `deleteAnalyze` | None (local service) |
-| `files` | `getFile` | None (local service): reads an attachment from the business file |
-| `fiscalDocuments` | `deleteFiscalDocument`, `listFiscalDocuments`, `upsertFiscalDocument` | None (local service): the owner enters a tax document issued elsewhere; nothing is sent or verified |
-| `inventory` | `createStockMovement`, `deleteInventoryCategory`, `deleteInventoryItem`, `getInventoryItem`, `getOpeningStockImportPreview`, `importOpeningStock`, `listCountDueItems`, `listInventoryCategories`, `listInventoryItems`, `listLowStockItems`, `listStockCounts`, `listStockMovements`, `reconcileStockCount`, `transferStock`, `upsertInventoryCategory`, `upsertInventoryItem` | None. All run on the local service; an import receives rows the window read from a file the person picked |
-| `invoices` | `createCreditNote`, `createCustomerSaleInvoice`, `createDeliveryNote`, `createRepairOrderInvoice`, `createVehicleRentalInvoice`, `createVehicleSaleInvoice`, `deleteInvoice`, `getInvoice`, `issueInvoice`, `listInvoices`, `updateDeliveryStatus`, `updateInvoiceLanguage` | None (local service) |
-| `locations` | `deleteLocation`, `getLocation`, `listLocations`, `upsertLocation` | None (local service) |
-| `notifications` | `clear`, `dismiss`, `list`, `markRead`, `record`, `syncAttention`, `unreadCount` | None (local service): the notification center's history, kept in the business file; nothing is sent or shown outside the window |
-| `pageData` | `getAccommodationPageData`, `getAppointmentsPageData`, `getDashboardPageData`, `getExpensesPageData`, `getProcurementPageData`, `getRegisterClosurePageData`, `getPersonnelPageData`, `getReportsPageData`, `getVehiclesPageData`, `getVehicleDetailPageData`, `searchRecords` | None (local service) |
-| `personnel` | `deletePersonnel`, `listPersonnel`, `upsertPersonnel` | None |
-| `priceLists` | `deletePriceList`, `getResolvedPrices`, `listPriceLists`, `upsertPriceList` | None (local service) |
-| `productBundles` | `deleteBundleComponent`, `listBundleComponents`, `upsertBundleComponent` | None (local service) |
-| `productComponents` | `deleteProductComponent`, `listProductComponents`, `upsertProductComponent` | None (local service) |
-| `productSuppliers` | `deleteProductSupplier`, `listProductSuppliers`, `listSupplierProducts`, `upsertProductSupplier` | None (local service) |
-| `purchaseOrders` | `approvePurchaseOrder`, `createReplenishmentDraft`, `deletePurchaseOrder`, `getPurchaseOrder`, `listPurchaseOrders`, `receivePurchaseOrder`, `updatePurchaseOrderStatus`, `upsertPurchaseOrder` | None (local service) |
-| `quotes` | `convertToSale`, `deleteQuote`, `getQuote`, `listQuotes`, `updateQuoteStatus`, `upsertQuote` | None (local service): the quote's PDF, email draft and print are made in the window, and nothing is sent |
-| `receivables` | `getAging`, `getReminder` | None (local service): `getReminder` prepares the reminder's text and writes nothing; the window hands it to the person's mail app as a `mailto:` draft or prints it |
-| `recurringExpenses` | `deleteRecurringExpense`, `generateRecurringExpenseBill`, `listRecurringExpenses`, `upsertRecurringExpense` | None (local service): posting is by hand and only writes the business file |
-| `registerClosures` | `deleteRegisterClosure`, `listRegisterClosures`, `upsertRegisterClosure` | None (local service) |
-| `reminders` | `listReminders` | None (local service): computed when read; the desktop shell's one notification at start is a local OS notification |
-| `rentalAgreements` | `deleteRentalAgreement`, `getRentalAgreement`, `listRentalAgreements`, `updateRentalAgreementStatus`, `upsertRentalAgreement` | None (local service) |
-| `repairOrders` | `completeRepairOrder`, `deleteRepairOrder`, `getRepairOrder`, `listRepairOrders`, `updateRepairOrderStatus`, `upsertRepairOrder` | None (local service) |
-| `reports` | `deleteReport`, `getFilterOptions`, `getReport`, `getReportData`, `getReportSchema`, `listReports`, `saveReport` | None (local service): the PDF and CSV exports are made in the window and saved where the person chooses in the native save dialog |
-| `serviceAppointments` | `convertAppointmentToRepairOrder`, `deleteServiceAppointment`, `getAvailableSlots`, `getServiceAppointment`, `listServiceAppointments`, `updateServiceAppointmentStatus`, `upsertServiceAppointment` | None (local service) |
-| `settings` | `getSettings`, `saveDocumentSeries`, `saveTaxCode`, `saveTaxGroup`, `updateCountrySettings`, `updatePaymentSettings`, `updateProcurementSettings`, `updateScheduleSettings`, `updateSettings`, `updateTimeZone` | None (local service) |
-| `shifts` | `deleteShift`, `listShifts`, `upsertShift` | None |
-| `staffAvailability` | `deleteStaffAvailability`, `listOverlappingAppointments`, `listStaffAvailability`, `upsertStaffAvailability` | None |
-| `suppliers` | `deleteSupplier`, `getImportPreview`, `getSupplier`, `importSuppliers`, `listSuppliers`, `updateSupplierAvatar`, `upsertSupplier` | None. A replaced supplier avatar's row is deleted in the business file; an import receives rows the window read from a file the person picked |
-| `tracking` | `listLots`, `listSerials`, `lookupSerial`, `updateSerial` | None |
-| `vehicleSalesListings` | `deleteVehicleSalesListing`, `getVehicleSalesListing`, `listVehicleSalesListings`, `updateVehicleSalesListingStatus`, `upsertVehicleSalesListing` | None (local service) |
-| `vehicles` | `deleteVehicle`, `getVehicle`, `listVehicles`, `updateVehicleMileage`, `upsertVehicle` | None (local service) |
-
-## Endpoint audit
-
-Every custom endpoint the local service's UI adapters (`handleApiRequest` in
-`service/src/local/http-adapter.ts`) and the desktop shell serve.
-
-| Endpoint | External effect |
-| --- | --- |
-| `POST /api/rpc/<name>` | None itself; each RPC is audited above. Served through `handleApiRequest` by the dev HTTP adapter and the desktop app protocol |
-| `GET /api/files/<id>` (local service: `http-adapter.ts` and the app protocol) | None: a stored file's bytes, read from the business file through `files.getFile` |
-| `app://kleaf/*` (desktop shell) | None: serves `dist/` and forwards `/api/*` to the local service in-process; the session cancels every other address |

@@ -50,10 +50,10 @@ Read before you change anything:
   `/core` page, error reporting (Sentry), a bot challenge (Turnstile), the
   web-era version poll, a persisted query cache, the realtime hub or the feedback
   forms. `tools/repo-hygiene.test.ts` keeps their packages and code out.
-- Anything that would reach outside the computer goes in
-  `docs/external-effects-registry.md` with the ticket that removes or replaces
-  it; `service/tests/external-effects-registry.test.ts` fails for an RPC or
-  endpoint with no audit row.
+- Nothing reaches outside the computer except the update check: the desktop
+  shell's network policy and the blocked-egress release gate enforce it. An
+  outside effect is a decision recorded in `docs/external-effects-registry.md`
+  first, with its ticket (there is no per-RPC audit table).
 
 ## Architecture
 
