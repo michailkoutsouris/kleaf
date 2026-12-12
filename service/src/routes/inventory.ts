@@ -175,7 +175,6 @@ function itemBase(
     reorderQuantity: item.reorderQuantity ?? 1,
     primarySupplierId: sup?.publicId ?? undefined,
     primarySupplierName: sup?.name ?? undefined,
-    warehouseLocation: item.warehouseLocation ?? undefined,
     weightKg: item.weightKg ?? undefined,
     status: item.isActive === false ? ("inactive" as const) : ("active" as const),
     trackStock: item.trackStock !== false,
@@ -311,7 +310,6 @@ function itemFields(args: Record<string, any>, existing: Item | null) {
     currentStock: args.currentStock ?? 0,
     minimumStock: args.minimumStock ?? 0,
     reorderQuantity: args.reorderQuantity ?? 1,
-    warehouseLocation: toOptionalString(args.warehouseLocation),
     weightKg: args.weightKg ?? null,
     trackStock: args.trackStock !== false,
     allowNegativeStock: Boolean(args.allowNegativeStock),
@@ -577,10 +575,10 @@ const transferStock = defineHandler("inventory.transferStock", async ({ session,
       const notes = toOptionalString(args.notes);
       const outMovementId = allocatePublicId(tx, "inventoryStockMovements");
       // A destination without the item gets a copy of it, minus what belongs to the source's place
-      // (bin, storage notes), holding what the transfer brings.
+      // (its storage notes), holding what the transfer brings.
       const {
         id: _id, publicId: _publicId, createdAt: _createdAt, updatedAt: _updatedAt, version: _version, deletedAt: _deletedAt,
-        warehouseLocation: _bin, notes: _notes, ...copy
+        notes: _notes, ...copy
       } = source;
       const now = Date.now();
       const destination = existingDestination ?? (await tx.insert(inventoryItems).values({

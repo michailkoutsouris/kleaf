@@ -82,7 +82,7 @@ describe("a stock transfer", () => {
     });
     const db = await inspect(path, { writable: true });
     db.run(
-      "UPDATE inventory_items SET tax_group_id = ?, warehouse_location = 'Aisle 3', notes = 'Keep dry' WHERE public_id = ?",
+      "UPDATE inventory_items SET tax_group_id = ?, notes = 'Keep dry' WHERE public_id = ?",
       taxGroupId,
       item.id,
     );
@@ -91,7 +91,6 @@ describe("a stock transfer", () => {
 
     const destination = await call(service, "inventory.getInventoryItem", { id: result.destinationItemId });
     expect(destination).toMatchObject({ taxGroupId });
-    expect(destination.warehouseLocation).toBeUndefined();
     expect(destination.notes).toBeUndefined();
   });
 

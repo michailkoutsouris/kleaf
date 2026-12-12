@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "b92cc841-4253-4fca-bb8c-a23efb37a75a",
+  "id": "a9dafefe-ca8a-41f7-9e16-ac30ca0f10c0",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activity_log": {
@@ -2163,13 +2163,6 @@
         "reorder_quantity": {
           "name": "reorder_quantity",
           "type": "real",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "warehouse_location": {
-          "name": "warehouse_location",
-          "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false

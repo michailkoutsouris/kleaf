@@ -318,7 +318,6 @@ CREATE TABLE `inventory_items` (
 	`current_stock` real,
 	`minimum_stock` real,
 	`reorder_quantity` real,
-	`warehouse_location` text,
 	`weight_kg` real,
 	`track_stock` integer,
 	`allow_negative_stock` integer,

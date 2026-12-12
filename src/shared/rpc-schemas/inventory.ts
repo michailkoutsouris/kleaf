@@ -35,7 +35,6 @@ const upsertInventoryItem = z
     minimumStock: stockLevel.optional().nullable(),
     // None (0) orders just the shortfall (purchaseOrders.createReplenishmentDraft).
     reorderQuantity: stockLevel.optional().nullable(),
-    warehouseLocation: z.string().trim().max(INVENTORY_ITEM_MAX.warehouseLocation).optional().nullable(),
     weightKg: z.number().min(0).max(100_000).optional().nullable(),
     trackStock: z.boolean().optional(),
     allowNegativeStock: z.boolean().optional(),

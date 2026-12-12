@@ -62,7 +62,6 @@ export const saveInventoryItem = async (
       minimumStock: item.minimumStock,
       reorderQuantity: item.reorderQuantity,
       primarySupplierId: item.primarySupplierId,
-      warehouseLocation: item.warehouseLocation,
       locationId: item.locationId ?? undefined,
       weightKg: item.weightKg,
       status: item.status,

@@ -773,7 +773,6 @@ export const inventoryItems = sqliteTable(
     currentStock: quantity(),
     minimumStock: quantity(),
     reorderQuantity: quantity(),
-    warehouseLocation: text(),
     weightKg: real(),
     trackStock: bool(),
     allowNegativeStock: bool(),

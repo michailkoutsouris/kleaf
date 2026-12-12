@@ -22,7 +22,6 @@ export const inventoryItemSchema = inventoryItemArgs
     description: true,
     categoryId: true,
     status: true,
-    warehouseLocation: true,
     weightKg: true,
     notes: true,
     sellingPrice: true,
