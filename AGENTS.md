@@ -113,7 +113,11 @@ Read before you change anything:
   notes on any record use `CONTACT_MAX` and `NOTES_MAX`, a document line
   `LINE_MAX`; the other shared bounds live there too (`NAME_MIN`,
   `SEARCH_QUERY_LIMITS`, `LIST_MAX` for list reads' page caps,
-  `PRICE_LIST_MAX.adjustment`). Text no one types (an id, a key, a code, a
+  `PRICE_LIST_MAX.adjustment`). A list read with no `limit` returns every
+  live row (page data, pickers, search and their totals count them all);
+  only "most recent" lists (History, stock movements, stock counts, catalog
+  templates) have a default, `RECENT_LIST_DEFAULT`, and no handler writes its
+  own `?? <number>`. Text no one types (an id, a key, a code, a
   colour, a reference) takes `idArg`, `keyText` or `referenceText` from
   `rpc-schemas/common.ts`. `service/tests/field-limits.test.ts` fails on a
   `z.string().max(<number>)` in any argument schema outside `common.ts`, and

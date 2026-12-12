@@ -2,6 +2,7 @@
 // owner decides whether an item is a product, a service or a bundle: the
 // classification code is optional and never overrides that choice. Units are
 // stored as unit codes ("pcs", "hour", …) that the UI shows in its language.
+import { RECENT_LIST_DEFAULT } from "../../../src/shared/field-limits";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import starterCatalog from "../../../data/greek-starter-catalog.json";
@@ -257,7 +258,7 @@ const listTemplates = defineHandler("catalog.listTemplates", async ({ db, args }
       (sectors.length === 0 || sectors.some((code) => code === t.sectorCode)) &&
       (!q || searchKey([t.templateName, t.categoryLabel, t.categoryCode].join(" ")).includes(q)),
   )
-    .slice(0, args.limit ?? 100)
+    .slice(0, args.limit ?? RECENT_LIST_DEFAULT.templates)
     .map((t) => mapTemplate(t, businessRate));
 });
 

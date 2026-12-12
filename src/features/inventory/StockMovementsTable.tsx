@@ -65,10 +65,7 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
     isPending: isLoading,
     error: serverError,
     refetch,
-  } = useRpcQuery(api.inventory.listStockMovements, {
-    itemId,
-    limit: 100,
-  });
+  } = useRpcQuery(api.inventory.listStockMovements, { itemId });
   // The server filters to the item and sends the latest first.
   const movements = useMemo(() => movementsData ?? [], [movementsData]);
 

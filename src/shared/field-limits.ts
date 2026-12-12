@@ -36,6 +36,18 @@ export const LIST_MAX = {
   reportRows: 1000,
 } as const;
 
+/**
+ * How many rows a "most recent" list returns when the caller names no limit.
+ * Every other list read (records, pickers, page data, search) returns every
+ * live row unless the caller asks for fewer.
+ */
+export const RECENT_LIST_DEFAULT = {
+  activity: 200,
+  stockMovements: 100,
+  stockCounts: 100,
+  templates: 100,
+} as const;
+
 /** A country as typed or picked, before it becomes its code. */
 export const COUNTRY_MAX = 100;
 

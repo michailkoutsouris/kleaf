@@ -117,7 +117,8 @@ async function liveSuppliers(db: LocalDb) {
 
 export const listSuppliers = defineHandler("suppliers.listSuppliers", async ({ db, args }) => {
   const q = searchKey(String(args.q ?? ""));
-  const limit = args.limit ?? 500;
+  // A whole list: every live supplier unless the caller asks for fewer.
+  const limit = args.limit;
   let suppliers = await liveSuppliers(db);
   if (args.status) {
     const wantActive = isActiveStatus(args.status);

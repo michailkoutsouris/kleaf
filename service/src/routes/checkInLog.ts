@@ -78,9 +78,9 @@ export async function closeCheckInFor(db: Db, related: RelatedRecord) {
 const listEntries = defineHandler("checkInLog.listEntries", async ({ db, args }) => {
   const rows = await db.select().from(vehicleCheckIns)
     .where(and(isNull(vehicleCheckIns.deletedAt)))
-    .orderBy(desc(vehicleCheckIns.checkedInAt))
-    .limit(args.limit ?? 500);
-  return rows.map(withId);
+    .orderBy(desc(vehicleCheckIns.checkedInAt));
+  // A register: every entry unless the caller asks for fewer.
+  return rows.slice(0, args.limit).map(withId);
 });
 
 /** A walk-in (a wash, parking, anything else) or a missed automatic entry. */

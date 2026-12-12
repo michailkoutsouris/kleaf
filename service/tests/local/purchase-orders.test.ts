@@ -647,3 +647,23 @@ describe("tracked items", () => {
     ]);
   });
 });
+
+describe("whole-list reads", () => {
+  it("count every live order: the procurement totals and the order list are not cut at a page size", async () => {
+    const { service, path } = await freshBusinessFile();
+    const db = await inspect(path, { writable: true });
+    for (let n = 0; n < 250; n += 1) {
+      db.run(
+        `INSERT INTO purchase_orders (id, created_at, updated_at, public_id, supplier_id, order_date, total_amount, status)
+         VALUES (?, 0, 0, ?, 'SUP-WHOLE001', '2026-06-01', 1, 'ordered')`,
+        crypto.randomUUID(), `POR-W${String(n).padStart(7, "0")}`,
+      );
+    }
+    db.close();
+
+    const page = await call(service, "pageData.getProcurementPageData");
+    expect(page.orders).toHaveLength(250);
+    expect(page.metrics).toMatchObject({ totalOrders: 250, activeOrders: 250 });
+    expect(await call(service, "purchaseOrders.listPurchaseOrders", { limit: 10 })).toHaveLength(10);
+  });
+});

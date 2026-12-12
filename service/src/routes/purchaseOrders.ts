@@ -245,7 +245,8 @@ async function replaceOrderItems(
 }
 
 export const listPurchaseOrders = defineHandler("purchaseOrders.listPurchaseOrders", async ({ db, args }) => {
-  const limit = args.limit ?? 200;
+  // A whole list: every live order unless the caller asks for fewer (the procurement totals count them all).
+  const limit = args.limit;
   const q = searchKey(String(args.q ?? ""));
   const supplier = args.supplierId ? await findLive(db, inventorySuppliers, String(args.supplierId)) : null;
 

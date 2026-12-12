@@ -137,10 +137,8 @@ const changeSourceLabel = (source: string | null) => {
 };
 
 const HistoryPage = () => {
-  const { data, isPending, error, refetch } = useRpcQuery(
-    api.activity.list,
-    { limit: 200 },
-  );
+  // The most recent entries (RECENT_LIST_DEFAULT.activity, the service's default).
+  const { data, isPending, error, refetch } = useRpcQuery(api.activity.list, {});
 
   const hasResolvedOnce = data !== undefined;
   const entries = useMemo(() => data?.entries ?? [], [data]);

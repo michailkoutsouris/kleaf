@@ -2,6 +2,7 @@
 // suppliers and mandatory location, stock movements (with the serial or lot
 // detail of tracked items, ./tracking.ts), transfers between locations, the
 // low-stock list, stock counts and the count-due list.
+import { RECENT_LIST_DEFAULT } from "../../../src/shared/field-limits";
 import { roundQuantity } from "../../../src/shared/rounding";
 import { and, eq, isNull } from "drizzle-orm";
 
@@ -245,7 +246,8 @@ async function mapInventoryItem(db: Db, item: Item, opts?: { includeSuppliers?: 
 
 
 export const listInventoryItems = defineHandler("inventory.listInventoryItems", async ({ db, args }) => {
-  const limit = args.limit ?? 500;
+  // A whole list: every live item unless the caller asks for fewer.
+  const limit = args.limit;
   const q = searchKey(String(args.q ?? ""));
 
   const [allItems, cats, sups] = await Promise.all([
@@ -443,7 +445,7 @@ const deleteInventoryItem = defineHandler("inventory.deleteInventoryItem", async
   }));
 
 const listStockMovements = defineHandler("inventory.listStockMovements", async ({ db, args }) => {
-  const limit = args.limit ?? 100;
+  const limit = args.limit ?? RECENT_LIST_DEFAULT.stockMovements;
   let itemFilter: ReturnType<typeof eq> | undefined;
   if (args.itemId) {
     const item = await findLive(db, inventoryItems, String(args.itemId));
@@ -665,7 +667,7 @@ async function mapStockCount(db: Db, count: Count) {
 }
 
 const listStockCounts = defineHandler("inventory.listStockCounts", async ({ db, args }) => {
-  const limit = args.limit ?? 100;
+  const limit = args.limit ?? RECENT_LIST_DEFAULT.stockCounts;
   const counts = await db
     .select()
     .from(inventoryStockCounts)
