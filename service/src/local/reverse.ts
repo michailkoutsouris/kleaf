@@ -19,6 +19,7 @@ import type { ChangeSource } from "../routes/types";
 import { HttpError } from "../lib/rpc-error";
 import type { LocalDb } from "./database";
 import { NEXT_VERSION } from "./mutations";
+import { changedSections, restoredSections } from "./business-settings";
 import { deleteOwnedChildren } from "./entity-store";
 import { customers } from "./schema";
 import { assertStockAvailable } from "./stock";
@@ -273,6 +274,15 @@ function restoreFields(db: LocalDb, table: string, entity: Row, before: Row, aft
   }
   if (sets.length === 0) return;
   db.run(sql`UPDATE ${sql.identifier(table)} SET ${list([...sets, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
+}
+
+/** Puts back the settings sections an edit changed, marked as written now. */
+function restoreSettingsSections(db: LocalDb, table: string, entity: Row, before: Row, after: Row | null, now: number) {
+  const sections = changedSections(before, after);
+  if (sections.length === 0) return;
+  const restored = restoredSections(entity, before, sections, Number(entity.version) + 1);
+  const sets = Object.entries(restored).map(([column, value]) => sql`${sql.identifier(column)} = ${bindable(value)}`);
+  db.run(sql`UPDATE ${sql.identifier(table)} SET ${list([...sets, ...touched(columnsOf(db, table), now)])} WHERE "id" = ${entity.id}`);
 }
 
 /** Puts back the children listed before an edit, unless the edit left their content as it was. */
@@ -601,6 +611,8 @@ function applyInverse(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescript
     }
   } else if (entry.action === "create") {
     if (entityBefore && entityBefore.deleted_at == null) softDelete(tx, desc, entityBefore, now);
+  } else if (desc.undo === "sections" && entry.action === "update") {
+    if (entityBefore && entry.before) restoreSettingsSections(tx, desc.table, entityBefore, entry.before, entry.after, now);
   } else if (entry.action === "update") {
     if (entityBefore && entry.before) {
       const { before, after } =

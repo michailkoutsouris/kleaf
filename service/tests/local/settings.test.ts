@@ -130,6 +130,22 @@ describe("business file settings", () => {
     });
   });
 
+  it("undo one section's change and keep a later change to another section", async () => {
+    const { service } = await freshBusinessFile();
+    await changeSettings(service, "settings.updatePaymentSettings", PAYMENT);
+    const [entry] = (await call(service, "activity.list")).entries as Array<{ id: string }>;
+    await changeSettings(service, "settings.updateProcurementSettings", { poApprovalThreshold: 900 });
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 40, currency: "EUR" });
+    await mutate(service, "activity.reverse", { id: entry.id });
+
+    expect(await call(service, "settings.getSettings")).toMatchObject({
+      baseRegisterAmount: 40,
+      payment: { iban: null },
+      procurement: { poApprovalThreshold: 900 },
+      version: 5,
+    });
+  });
+
   it("refuse an invalid IBAN or one without a beneficiary, and clear the payment details with an empty IBAN", async () => {
     const { service } = await freshBusinessFile();
     await expect(

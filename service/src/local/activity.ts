@@ -129,9 +129,10 @@ export interface EntityDescriptor {
    * How History undoes it when restoring its row is not enough (./reverse.ts):
    * `sale` takes its lines, stock and the customer's totals along; `numbered`
    * cancels a numbered document instead of removing it (its creation or issue);
-   * `compensateStock` puts an edit's stock back by a movement, never an overwrite.
+   * `compensateStock` puts an edit's stock back by a movement, never an overwrite;
+   * `sections` (settings) puts back only the sections an edit changed.
    */
-  undo?: "sale" | "numbered" | "compensateStock";
+  undo?: "sale" | "numbered" | "compensateStock" | "sections";
   /** Its handler's own check, run on the record an undo leaves live (throwing rolls the undo back). */
   recheck?: (db: LocalDb, row: Record<string, any>) => void;
   /** A unique index an undo can break (its "table.column"), refused as its handler refuses a second one. */
@@ -892,8 +893,10 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     type: "settings",
     table: "settings",
     // The one settings row (no publicId): the engine reads it as the
-    // table's only row, so update entries field-restore normally.
+    // table's only row. Its sections are independent, so an undo puts back
+    // only the ones the entry changed.
     reversible: true,
+    undo: "sections",
     label: () => "Organization settings",
     blockRefs: [],
     cascadeRefs: [],

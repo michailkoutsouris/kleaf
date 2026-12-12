@@ -10,6 +10,8 @@ import { COUNTRY_SETTINGS } from "../../../src/shared/country-presets";
 import {
   findSettingsRow,
   readCountrySettings,
+  sectionVersion,
+  stampSections,
   readPaymentSettings,
   readProcurementSettings,
   readSeries,
@@ -19,8 +21,7 @@ import {
 } from "../local/business-settings";
 import { runMutation, type LocalMutationExecutionContext } from "../local/mutations";
 import { updateSingleton, versionConflict } from "../local/entity-store";
-import { eq } from "drizzle-orm";
-import { activityLog, settings, type Settings } from "../local/schema";
+import { settings, type Settings } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
@@ -28,34 +29,14 @@ import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, ty
 
 const getSettings = defineHandler("settings.getSettings", async ({ db }) => settingsView(await findSettingsRow(db)));
 
-/** A settings row as History keeps it: snake_case columns, `data` as stored. */
-type SettingsSnapshot = { version?: number; base_register_amount?: unknown; currency?: unknown; data?: unknown };
-
-/** One section's content: a data key, or "general" (the base register amount and the currency). */
-function sectionOf(row: SettingsSnapshot, section: string) {
-  if (section === "general") return JSON.stringify([Number(row.base_register_amount), row.currency ?? null]);
-  const data = (typeof row.data === "string" ? JSON.parse(row.data) : row.data) as Record<string, unknown> | null;
-  return JSON.stringify(data?.[section] ?? null);
-}
-
-/** The settings row as it was at `version`, from History's snapshots of every settings change; null when none holds it. */
-async function settingsAt(tx: LocalMutationExecutionContext["tx"], version: number): Promise<SettingsSnapshot | null> {
-  const entries = await tx
-    .select({ before: activityLog.before, after: activityLog.after })
-    .from(activityLog)
-    .where(eq(activityLog.entityType, "settings"));
-  const snapshots = entries.flatMap(({ before, after }) => [before, after]) as Array<SettingsSnapshot | null>;
-  return snapshots.find((row) => row?.version === version) ?? null;
-}
-
 /**
  * One settings write, run inside runMutation, recorded in History. Sections
  * are independent: a caller that read an older version (expectedVersion) is
- * refused as a conflict only when one of its own `sections` changed since,
- * so two windows saving different sections both apply. A section is the data
- * key the write sets ("general" for the base register amount and the
- * currency). `change` gives the columns to set from the current row;
- * `result` shapes the reply.
+ * refused as a conflict only when one of its own `sections` was written since
+ * (the row's section versions), so two windows saving different sections both
+ * apply. A section is the data key the write sets ("general" for the base
+ * register amount and the currency). `change` gives the columns to set from
+ * the current row; `result` shapes the reply.
  */
 const writeSettings =
   (
@@ -66,15 +47,18 @@ const writeSettings =
   ) =>
   async ({ tx, expectedVersion }: LocalMutationExecutionContext) => {
     const existing = await findSettingsRow(tx);
-    if (expectedVersion == null || expectedVersion > existing.version) throw versionConflict(existing, expectedVersion);
-    if (expectedVersion < existing.version) {
-      const read = await settingsAt(tx, expectedVersion);
-      const now: SettingsSnapshot = { base_register_amount: existing.baseRegisterAmount, currency: existing.currency, data: existing.data };
-      if (!read || sections.some((section) => sectionOf(read, section) !== sectionOf(now, section))) {
-        throw versionConflict(existing, expectedVersion);
-      }
+    if (
+      expectedVersion == null ||
+      expectedVersion > existing.version ||
+      sections.some((section) => sectionVersion(existing, section) > expectedVersion)
+    ) {
+      throw versionConflict(existing, expectedVersion);
     }
-    await updateSingleton(tx, settings, existing, existing.version, change(existing));
+    const set = change(existing);
+    await updateSingleton(tx, settings, existing, existing.version, {
+      ...set,
+      data: stampSections(set.data ?? existing.data, sections, existing.version + 1),
+    });
     const after = await findSettingsRow(tx);
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "settings", before: existing, after });
     return {

@@ -48,6 +48,61 @@ export const readPaymentSettings = (row: Row): PaymentSettings => {
 export const readSeries = (row: Row) =>
   readDocumentSeries((row.data as { documentSeries?: unknown } | null)?.documentSeries);
 
+/**
+ * Settings sections: each is a key of `data`, or "general" for the base
+ * register amount and the currency (columns). Sections are independent, so
+ * the row keeps the version each one was last written at under
+ * `data.sectionVersions`; a section never written counts as 0.
+ */
+export const GENERAL_SECTION = "general";
+const SECTION_VERSIONS = "sectionVersions";
+
+type SettingsData = Record<string, unknown>;
+const dataOf = (row: Row): SettingsData =>
+  ((typeof row.data === "string" ? JSON.parse(row.data) : row.data) as SettingsData | null) ?? {};
+
+/** The row version `section` was last written at. */
+export const sectionVersion = (row: Row, section: string): number =>
+  Number((dataOf(row)[SECTION_VERSIONS] as Record<string, unknown> | undefined)?.[section] ?? 0);
+
+/** `data` with `sections` marked as written at `version`. */
+export const stampSections = (data: unknown, sections: readonly string[], version: number): SettingsData => {
+  const current = dataOf({ data });
+  const stamps = (current[SECTION_VERSIONS] as Record<string, number> | undefined) ?? {};
+  return { ...current, [SECTION_VERSIONS]: { ...stamps, ...Object.fromEntries(sections.map((section) => [section, version])) } };
+};
+
+/** A settings row as History keeps it: snake_case columns, `data` as stored. */
+type SettingsSnapshot = Row & { base_register_amount?: unknown; currency?: unknown };
+
+/** The sections a History entry changed, between its two snapshots. */
+export function changedSections(before: SettingsSnapshot, after: SettingsSnapshot | null): string[] {
+  const [b, a] = [dataOf(before), dataOf(after ?? {})];
+  const keys = [...new Set([...Object.keys(b), ...Object.keys(a)])].filter((key) => key !== SECTION_VERSIONS);
+  const general =
+    Number(before.base_register_amount) !== Number(after?.base_register_amount) || (before.currency ?? null) !== (after?.currency ?? null);
+  return [...(general ? [GENERAL_SECTION] : []), ...keys.filter((key) => JSON.stringify(b[key]) !== JSON.stringify(a[key]))];
+}
+
+/**
+ * What undoing a settings change writes over `current` (a raw row): only the
+ * sections the change touched go back to `before`, stamped at `version`, so
+ * later changes to other sections stay.
+ */
+export function restoredSections(current: SettingsSnapshot, before: SettingsSnapshot, sections: readonly string[], version: number) {
+  const [now, old] = [dataOf(current), dataOf(before)];
+  const data: SettingsData = { ...now };
+  for (const key of sections) {
+    if (key === GENERAL_SECTION) continue;
+    if (Object.hasOwn(old, key)) data[key] = old[key];
+    else delete data[key];
+  }
+  return {
+    data: stampSections(data, sections, version),
+    ...(sections.includes(GENERAL_SECTION) ? { base_register_amount: before.base_register_amount, currency: before.currency } : {}),
+  };
+}
+
 /** The settings as `settings.getSettings` returns them: the defaults for anything not saved. */
 export function settingsView(row: Settings) {
   return {
