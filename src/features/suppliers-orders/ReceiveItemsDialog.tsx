@@ -19,7 +19,8 @@ import { CheckCircleIcon, CheckIcon } from "@/components/ui/phosphor-icons";
 import { labelValue, t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { parseLots, parseSerials } from "@/features/inventory/tracking-entry";
+import { parseSerials } from "@/features/inventory/tracking-entry";
+import { LotRows, lotsFromRows, type LotDraft } from "@/features/inventory/LotRows";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { receivePurchaseOrder, type PurchaseOrder } from "./purchase-orders-storage";
@@ -54,8 +55,10 @@ interface ReceiveLineItem {
   notes: string;
   /** Unit tracking (strict): 'serial' | 'lot' when the inventory item is tracked. */
   trackingMode?: TrackingMode | null;
-  /** Serial-per-line or "LOT x qty"-per-line free text, parsed on submit. */
+  /** A serial-tracked line's serials, one per line or comma-separated, parsed on submit. */
   trackingText: string;
+  /** A lot-tracked line's lots, each with its expiry date. */
+  lots: LotDraft[];
 }
 
 const ReceiveItemsDialog = ({
@@ -100,6 +103,7 @@ const ReceiveItemsDialog = ({
         // Tracked items must receive with serial/lot detail (strict).
         trackingMode: item.trackingMode ?? null,
         trackingText: "",
+        lots: [],
       })),
     );
   });
@@ -180,7 +184,7 @@ const ReceiveItemsDialog = ({
 
       type LineDetail = {
         serials?: string[];
-        lots?: Array<{ lotNumber: string; quantity: number }>;
+        lots?: ReturnType<typeof lotsFromRows>;
       };
       const detailByOrderItem = new Map<string, LineDetail>(
         itemsWithQuantity.map((line): [string, LineDetail] => {
@@ -189,7 +193,7 @@ const ReceiveItemsDialog = ({
             return [line.orderItemId, serials.length ? { serials } : {}];
           }
           if (line.trackingMode === "lot") {
-            const lots = parseLots(line.trackingText, line.quantityToReceive);
+            const lots = lotsFromRows(line.lots);
             return [line.orderItemId, lots.length ? { lots } : {}];
           }
           return [line.orderItemId, {}];
@@ -227,8 +231,7 @@ const ReceiveItemsDialog = ({
     }
   };
 
-  const trackingLabel = (mode: TrackingMode) =>
-    mode === "serial" ? t("Serials (comma-separated)") : t("Lots: number x qty, comma-separated");
+  const serialsLabel = t("Serials (comma-separated)");
 
   return (
     <FormDialogShell
@@ -309,10 +312,21 @@ const ReceiveItemsDialog = ({
                       <TableRow>
                         <TableCell colSpan={5} className="pt-0">
                           <div className="grid gap-2 grid-cols-2">
-                            {item.trackingMode ? (
+                            {item.trackingMode === "lot" ? (
+                              <div className="col-span-2">
+                                <LotRows
+                                  id={`${uid}-lots-${item.orderItemId}`}
+                                  rows={item.lots}
+                                  onChange={(lots) => setItems((cur) => cur.map((line) => (line.itemId === item.itemId ? { ...line, lots } : line)))}
+                                  newQuantity={String(item.quantityToReceive || "")}
+                                  expiry
+                                />
+                              </div>
+                            ) : null}
+                            {item.trackingMode === "serial" ? (
                               <Input
-                                aria-label={labelValue(trackingLabel(item.trackingMode), item.itemName)}
-                                placeholder={trackingLabel(item.trackingMode)}
+                                aria-label={labelValue(serialsLabel, item.itemName)}
+                                placeholder={serialsLabel}
                                 value={item.trackingText}
                                 onChange={(e) =>
                                   setItems((cur) =>

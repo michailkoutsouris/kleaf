@@ -70,4 +70,25 @@ describe("ReceiveItemsDialog", () => {
       }),
     ]);
   });
+
+  it("receives a lot-tracked line's lots with their expiry dates", async () => {
+    const user = userEvent.setup();
+    const tracked = { ...purchaseOrderFixture, items: [{ ...purchaseOrderFixture.items![0], trackingMode: "lot" }] } as PurchaseOrder;
+    service.answer({ "purchaseOrders.getPurchaseOrder": () => tracked });
+    renderInApp(<ReceiveItemsDialog open order={tracked} onClose={vi.fn()} onSaved={vi.fn()} />, { business: { currency: "EUR" } });
+
+    await user.click(await screen.findByRole("button", { name: "Add lot" }));
+    await user.type(screen.getByRole("textbox", { name: "Lot number" }), "LOT-7");
+    await user.click(screen.getByRole("button", { name: /Expiry date/ }));
+    await user.click(screen.getByRole("button", { name: "Today" }));
+    await user.click(screen.getByRole("button", { name: "Receive items" }));
+
+    await waitFor(() =>
+      expect(service.sent("purchaseOrders.receivePurchaseOrder")).toEqual([
+        expect.objectContaining({
+          items: [expect.objectContaining({ lots: [{ lotNumber: "LOT-7", quantity: 2, expiryDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }] })],
+        }),
+      ]),
+    );
+  });
 });

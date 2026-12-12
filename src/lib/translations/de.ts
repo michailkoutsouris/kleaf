@@ -1731,7 +1731,6 @@ export const de: Record<string, string> = {
   "PO approvals are off.": "Bestellgenehmigungen sind deaktiviert.",
   "Orders at or over the threshold now require approval.": "Bestellungen ab der Genehmigungsgrenze erfordern jetzt eine Genehmigung.",
   "Serials (comma-separated)": "Seriennummern (kommagetrennt)",
-  "Lots: number x qty, comma-separated": "Chargen: Nummer x Menge, kommagetrennt",
   "Accountant export": "Export für den Steuerberater",
   "Download CSVs": "CSV-Dateien herunterladen",
   "Sales journal, expenses journal, tax summary and staff hours as CSV files for your accountant's software. You choose where each file is saved; nothing is sent.": "Umsatzjournal, Ausgabenjournal, Steuerübersicht und Arbeitsstunden als CSV-Dateien für die Software Ihres Steuerberaters. Sie wählen, wo jede Datei gespeichert wird; nichts wird gesendet.",

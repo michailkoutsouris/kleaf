@@ -1730,7 +1730,6 @@ export const el: Record<string, string> = {
   "PO approvals are off.": "Οι εγκρίσεις παραγγελιών είναι ανενεργές.",
   "Orders at or over the threshold now require approval.": "Οι παραγγελίες στο ή πάνω από το όριο απαιτούν πλέον έγκριση.",
   "Serials (comma-separated)": "Σειριακοί (με κόμματα)",
-  "Lots: number x qty, comma-separated": "Παρτίδες: αριθμός x ποσ., με κόμματα",
   "Accountant export": "Εξαγωγή για λογιστή",
   "Download CSVs": "Λήψη CSV",
   "Sales journal, expenses journal, tax summary and staff hours as CSV files for your accountant's software. You choose where each file is saved; nothing is sent.": "Ημερολόγιο πωλήσεων, ημερολόγιο εξόδων, σύνοψη φόρων και ώρες προσωπικού σε αρχεία CSV για το λογισμικό του λογιστή σας. Εσείς επιλέγετε πού αποθηκεύεται κάθε αρχείο· τίποτα δεν αποστέλλεται.",

@@ -1731,7 +1731,6 @@ export const en: Record<string, string> = {
   "PO approvals are off.": "PO approvals are off.",
   "Orders at or over the threshold now require approval.": "Orders at or over the threshold now require approval.",
   "Serials (comma-separated)": "Serials (comma-separated)",
-  "Lots: number x qty, comma-separated": "Lots: number x qty, comma-separated",
   "Accountant export": "Accountant export",
   "Download CSVs": "Download CSVs",
   "Sales journal, expenses journal, tax summary and staff hours as CSV files for your accountant's software. You choose where each file is saved; nothing is sent.": "Sales journal, expenses journal, tax summary and staff hours as CSV files for your accountant's software. You choose where each file is saved; nothing is sent.",
