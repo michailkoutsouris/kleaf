@@ -5,6 +5,7 @@ import { BOOKING_STATUS } from "@/features/accommodation/booking-ui";
 import { CUSTOMER_SEGMENT } from "@/features/customers/customer-ui";
 import { LISTING_STATUS, RENTAL_STATUS } from "@/features/vehicles/vehicle-ui";
 import type { CalendarEventRecord, CalendarSourceId, CalendarSourceRecord } from "./calendar-events";
+import { toDateValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import type { Vocabulary } from "@/lib/vocabulary";
 import type { CalendarView } from "@/shared/preferences";
@@ -33,13 +34,7 @@ export function toDateInputValue(value: Date | string | undefined) {
     return "";
   }
   const date = typeof value === "string" ? new Date(value) : value;
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return Number.isNaN(date.getTime()) ? "" : toDateValue(date);
 }
 
 // An operation event's status is its record's own status (a customer's is its

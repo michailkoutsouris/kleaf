@@ -20,7 +20,7 @@ import { EmptyState, ErrorState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness, useSettings } from "@/context/BusinessContext";
-import { businessToday, formatDate, formatDuration, formatNumber, toDateValue, weekStartsOn } from "@/lib/formats";
+import { addLocalDays, businessToday, formatDate, formatDuration, formatNumber, startOfLocalWeek, toDateValue } from "@/lib/formats";
 import { businessDayHours, readScheduleSettings, SHIFT_BREAK_MINUTES } from "@/shared/schedule";
 import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -36,11 +36,8 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 
 /** The week containing `anchor`, starting on the format locale's first day. */
 function weekOf(anchor: Date): { from: string; to: string } {
-  const first = new Date(anchor);
-  first.setDate(anchor.getDate() - ((anchor.getDay() - weekStartsOn() + 7) % 7));
-  const last = new Date(first);
-  last.setDate(first.getDate() + 6);
-  return { from: toDateValue(first), to: toDateValue(last) };
+  const first = startOfLocalWeek(anchor);
+  return { from: toDateValue(first), to: toDateValue(addLocalDays(first, 6)) };
 }
 
 interface DialogState {

@@ -277,6 +277,23 @@ const pad2 = (n: number) => String(n).padStart(2, "0");
 /** A local Date's day as a date value, "YYYY-MM-DD". */
 export const toDateValue = (date: Date): string => `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
 
+/** A local Date's midnight. */
+export const startOfLocalDay = (date: Date): Date => {
+  const day = new Date(date);
+  day.setHours(0, 0, 0, 0);
+  return day;
+};
+
+/** The local midnight `days` calendar days from `date`'s day (a DST change never shifts it off midnight). */
+export const addLocalDays = (date: Date, days: number): Date => {
+  const day = startOfLocalDay(date);
+  day.setDate(day.getDate() + days);
+  return day;
+};
+
+/** The local midnight starting the week that holds `date`, on the format locale's first day (weekStartsOn). */
+export const startOfLocalWeek = (date: Date): Date => addLocalDays(date, -((date.getDay() - weekStartsOn() + 7) % 7));
+
 /** A date value's local midnight, or undefined for "" or a malformed value. */
 export const parseDateValue = (value: string | null | undefined): Date | undefined =>
   value && DATE_ONLY.test(value) ? new Date(`${value}T00:00:00`) : undefined;

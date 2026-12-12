@@ -1,4 +1,5 @@
 import type { DailySale } from "@/features/register-closure/register-closures-storage";
+import { parseDateValue } from "@/lib/formats";
 
 export type SeasonTimeframe = "spring" | "summer" | "fall" | "winter";
 
@@ -15,11 +16,6 @@ export const SEASON_MONTHS: Record<SeasonTimeframe, number[]> = {
   winter: [12, 1, 2],
 };
 
-const parseDateKey = (value: string) => {
-  const [year, month, day] = value.split("-").map(Number);
-  return new Date(year, (month || 1) - 1, day || 1);
-};
-
 const clampMoney = (value: number) => (Number.isFinite(value) ? value : 0);
 
 export function buildSeasonalWeekdaySeries(
@@ -31,7 +27,8 @@ export function buildSeasonalWeekdaySeries(
   const seasonMonths = SEASON_MONTHS[season];
 
   sales.forEach((sale) => {
-    const saleDate = parseDateKey(sale.date);
+    const saleDate = parseDateValue(sale.date);
+    if (!saleDate) return;
     const saleMonth = saleDate.getMonth() + 1;
     if (!seasonMonths.includes(saleMonth)) return;
     const weekdayIndex = saleDate.getDay();

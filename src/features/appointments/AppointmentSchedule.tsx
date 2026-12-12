@@ -23,7 +23,7 @@ import { useBusinessCurrency } from "@/context/BusinessContext";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { normalizeSlotMinutes, type ScheduleInteractionMode } from "./appointment-scheduling";
-import { formatDate, weekStartsOn } from "@/lib/formats";
+import { addLocalDays, formatDate, startOfLocalDay, startOfLocalWeek, toDateTimeValue, toDateValue } from "@/lib/formats";
 import { getLanguage, t, useLanguage } from "@/lib/i18n";
 import type { LocationRecord } from "@/features/locations/locations-storage";
 import type { Personnel } from "@/features/personnel/personnel-storage";
@@ -43,6 +43,7 @@ import {
   isBookableTopic,
   staffDay,
   staffOffersTopic,
+  toHHMM,
   toMin,
   topicForStaff,
   type ClosedTime,
@@ -137,35 +138,6 @@ const DRAG_THRESHOLD_PX = 5;
 const DEFAULT_START = 8 * 60;
 const DEFAULT_END = 18 * 60;
 
-function startOfDay(date: Date): Date {
-  const next = new Date(date);
-  next.setHours(0, 0, 0, 0);
-  return next;
-}
-
-function addDays(date: Date, amount: number): Date {
-  const next = new Date(date);
-  next.setDate(next.getDate() + amount);
-  return startOfDay(next);
-}
-
-function startOfWeek(date: Date): Date {
-  const next = startOfDay(date);
-  return addDays(next, -((next.getDay() - weekStartsOn() + 7) % 7));
-}
-
-function dateKey(date: Date): string {
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
-    date.getDate(),
-  )}`;
-}
-
-function dateTime(date: Date): string {
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${dateKey(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
 function minutesOfDay(date: Date): number {
   return date.getHours() * 60 + date.getMinutes();
 }
@@ -185,16 +157,10 @@ function daySchedule(
   schedule: ScheduleSettings,
   entries: readonly StaffAvailabilityRecord[],
 ): DaySchedule {
-  const day = staffDay({ date: dateKey(date), schedule, weekly: person.workingHours, entries });
+  const day = staffDay({ date: toDateValue(date), schedule, weekly: person.workingHours, entries });
   return { enabled: day.hours.open, start: toMin(day.hours.from), end: toMin(day.hours.to), breakTime: day.breakTime, closed: day.closed };
 }
 
-function formatTime(minutes: number): string {
-  const normalized = Math.max(0, Math.min(24 * 60, minutes));
-  return `${String(Math.floor(normalized / 60)).padStart(2, "0")}:${String(
-    normalized % 60,
-  ).padStart(2, "0")}`;
-}
 
 
 function appointmentEnd(appointment: ServiceAppointmentRecord): Date {
@@ -238,7 +204,7 @@ function blockedBy(schedule: DaySchedule, startMinute: number, endMinute: number
 }
 
 function isSameDay(left: Date, right: Date): boolean {
-  return dateKey(left) === dateKey(right);
+  return toDateValue(left) === toDateValue(right);
 }
 
 
@@ -305,12 +271,12 @@ function AppointmentCard({
         touchAction: isDragging ? "none" : "manipulation",
       } as React.CSSProperties}
       data-compact={height < COMPACT_EVENT_HEIGHT || undefined}
-      aria-label={`${appointment.customerName || t("Appointment")} ${formatTime(
+      aria-label={`${appointment.customerName || t("Appointment")} ${toHHMM(
         minutesOfDay(start),
       )}`}
     >
       <span className="kleaf-schedule-event__time">
-        {formatTime(minutesOfDay(start))}–{formatTime(minutesOfDay(end))}
+        {toHHMM(minutesOfDay(start))}–{toHHMM(minutesOfDay(end))}
       </span>
       <span className="kleaf-schedule-event__customer">
         {appointment.customerName || t("Appointment")}
@@ -609,8 +575,8 @@ function ScheduleGrid({
           ...appointmentSaveFields(appointment),
           personnelId: column.person.id,
           locationId: column.locationId ?? appointment.locationId ?? null,
-          scheduledStart: dateTime(start),
-          scheduledEnd: dateTime(end),
+          scheduledStart: toDateTimeValue(start),
+          scheduledEnd: toDateTimeValue(end),
         },
         {
           id: appointment.publicId,
@@ -716,7 +682,7 @@ function ScheduleGrid({
       return;
     }
     const currentStart = new Date(state.appointment.scheduledStart);
-    const currentColumnKey = `${state.appointment.personnelPublicId}:${dateKey(
+    const currentColumnKey = `${state.appointment.personnelPublicId}:${toDateValue(
       currentStart,
     )}`;
     if (
@@ -921,7 +887,7 @@ function ScheduleGrid({
                     (minute - range.start) * PIXELS_PER_MINUTE,
                 }}
               >
-                {formatTime(minute)}
+                {toHHMM(minute)}
               </span>
             ))}
           </div>
@@ -1100,8 +1066,8 @@ function ScheduleGrid({
                     }}
                     aria-hidden="true"
                   >
-                    {formatTime(dragState.target.startMinute)}–
-                    {formatTime(dragState.target.endMinute)}
+                    {toHHMM(dragState.target.startMinute)}–
+                    {toHHMM(dragState.target.endMinute)}
                   </span>
                 ) : null}
                 {quickCreateTarget?.columnKey === column.key &&
@@ -1149,12 +1115,12 @@ function ScheduleGrid({
                         column.locationId,
                       );
                     }}
-                    aria-label={t("New appointment {{time}}", { time: formatTime(quickCreateTarget.startMinute) })}
+                    aria-label={t("New appointment {{time}}", { time: toHHMM(quickCreateTarget.startMinute) })}
                   >
                     <PlusIcon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                     <span>
-                      {formatTime(quickCreateTarget.startMinute)}–
-                      {formatTime(quickCreateTarget.endMinute)}
+                      {toHHMM(quickCreateTarget.startMinute)}–
+                      {toHHMM(quickCreateTarget.endMinute)}
                     </span>
                   </button>
                 ) : null}
@@ -1179,14 +1145,14 @@ function ScheduleGrid({
                     }}
                     aria-hidden="true"
                   >
-                    {formatTime(
+                    {toHHMM(
                       Math.min(
                         closureDraft.startMinute,
                         closureDraft.endMinute,
                       ),
                     )}
                     –
-                    {formatTime(
+                    {toHHMM(
                       Math.max(
                         closureDraft.startMinute,
                         closureDraft.endMinute,
@@ -1214,10 +1180,10 @@ function ScheduleGrid({
                         event.stopPropagation();
                         onEditClosure(entry);
                       }}
-                      aria-label={`${entry.notes || t("Closure")} ${formatTime(from)}`}
+                      aria-label={`${entry.notes || t("Closure")} ${toHHMM(from)}`}
                     >
                       <span className="kleaf-schedule-event__time">
-                        {formatTime(from)}–{formatTime(to)}
+                        {toHHMM(from)}–{toHHMM(to)}
                       </span>
                       <span className="kleaf-schedule-event__customer">{entry.notes || t("Closure")}</span>
                       <span className="kleaf-schedule-event__service">{t("Unavailable")}</span>
@@ -1286,7 +1252,7 @@ export function AppointmentSchedule({
   // The schedule's last state on this computer; each field is checked against what it offers.
   const preferences = useMemo(() => getPreference("appointmentSchedule"), []);
   const [view, setView] = useState<ScheduleView>(isScheduleView(preferences.view) ? preferences.view : "day");
-  const [date, setDate] = useState(() => startOfDay(new Date()));
+  const [date, setDate] = useState(() => startOfLocalDay(new Date()));
   const [locationId, setLocationId] = useState(preferences.locationId ?? "all");
   const visiblePersonnel = useMemo(
     () =>
@@ -1339,14 +1305,14 @@ export function AppointmentSchedule({
     selectedPeople[0];
   // A column is one person on one day, wherever the schedule shows them.
   const column = (person: Personnel, columnDate: Date): ScheduleColumn => ({
-    key: `${person.id}:${dateKey(columnDate)}`,
+    key: `${person.id}:${toDateValue(columnDate)}`,
     date: columnDate,
     person,
     locationId: locationId === "all" ? person.locationId ?? undefined : locationId,
   });
   const columns: ScheduleColumn[] =
     view === "week" && weekPerson
-      ? Array.from({ length: 7 }, (_, index) => column(weekPerson, addDays(startOfWeek(date), index)))
+      ? Array.from({ length: 7 }, (_, index) => column(weekPerson, addLocalDays(startOfLocalWeek(date), index)))
       : selectedPeople.map((person) => column(person, date));
   const visibleAppointments =
     locationId === "all"
@@ -1368,8 +1334,8 @@ export function AppointmentSchedule({
 
   const dateLabel =
     view === "week"
-      ? `${formatDate(startOfWeek(date), { day: "numeric", month: "short" })} – ${formatDate(
-          addDays(startOfWeek(date), 6),
+      ? `${formatDate(startOfLocalWeek(date), { day: "numeric", month: "short" })} – ${formatDate(
+          addLocalDays(startOfLocalWeek(date), 6),
           { day: "numeric", month: "short", year: "numeric" },
         )}`
       : formatDate(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -1381,8 +1347,8 @@ export function AppointmentSchedule({
           <DateNavigator
             date={date}
             label={dateLabel}
-            onStep={(direction) => setDate((current) => addDays(current, direction * (view === "week" ? 7 : 1)))}
-            onDateChange={(next) => setDate(startOfDay(next))}
+            onStep={(direction) => setDate((current) => addLocalDays(current, direction * (view === "week" ? 7 : 1)))}
+            onDateChange={(next) => setDate(startOfLocalDay(next))}
           />
         </div>
 

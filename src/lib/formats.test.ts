@@ -77,6 +77,16 @@ describe("the first day of the week", () => {
     us.setFormatOverride("de-DE");
     expect(us.weekStartsOn()).toBe(1);
   });
+
+  it("starts the week holding a day on that first day, at local midnight", async () => {
+    const de = await formatsOn("de-DE");
+    // 25 November 2026 is a Wednesday: its week starts on Monday the 23rd, ends on Sunday the 29th.
+    expect(de.toDateValue(de.startOfLocalWeek(NOV_25))).toBe("2026-11-23");
+    expect(de.toDateValue(de.addLocalDays(de.startOfLocalWeek(NOV_25), 6))).toBe("2026-11-29");
+    expect(de.startOfLocalWeek(NOV_25).getHours()).toBe(0);
+    const us = await formatsOn("en-US");
+    expect(us.toDateValue(us.startOfLocalWeek(NOV_25))).toBe("2026-11-22");
+  });
 });
 
 describe("durations", () => {

@@ -222,7 +222,10 @@ Read before you change anything:
   locale, an `Intl` formatter or `toLocale*String` anywhere else in `src/`
   (`tools/formats-lint.test.ts`); machine dates use `toDateValue` /
   `toDateTimeValue` (and `parseDateValue` / `parseDateTimeValue` back) from
-  the same file.
+  the same file, and local Date arithmetic `startOfLocalDay`, `addLocalDays`
+  and `startOfLocalWeek` (on `weekStartsOn`); "HH:mm" from minutes is
+  `toHHMM` (`src/shared/schedule.ts`). A feature never writes its own
+  pad/date-key/week helper.
 - **Business time zone:** one IANA zone per business file, in its settings
   (`settings.getSettings` returns `timeZone`, `settings.updateTimeZone` sets
   it, Settings > Business time zone). A new business file starts with the
