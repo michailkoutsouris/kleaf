@@ -305,7 +305,6 @@ const VehicleDialog = ({
               }}
               placeholder={t("Pick a make")}
               searchPlaceholder={t("Search makes")}
-              emptyLabel={t("No matches")}
             />
             <Field name="model" invalid={Boolean(errors.model)}>
               <FieldLabel htmlFor={`${uid}-vehicle-model`} required>
@@ -337,7 +336,6 @@ const VehicleDialog = ({
                   }}
                   placeholder={!make ? t("Pick a make first") : t("Pick a model")}
                   searchPlaceholder={t("Search models")}
-                  emptyLabel={t("No matches")}
                   disabled={!make}
                 />
               )}
@@ -371,9 +369,6 @@ const VehicleDialog = ({
               value={color}
               onChange={setColor}
               clearable
-              placeholder={t("Select")}
-              searchPlaceholder={t("Search")}
-              emptyLabel={t("No matches")}
             />
           </FieldRow>
           <div className="grid gap-4 grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -508,7 +503,6 @@ const VehicleDialog = ({
               label={t("Next Service Due")}
               value={nextServiceDueDate}
               onChange={setNextServiceDueDate}
-              placeholder={t("Pick a date")}
             />
             <Field>
               <FieldLabel htmlFor={`${uid}-vehicle-next-service-mileage`}>{t("Next Service Mileage")}</FieldLabel>
@@ -523,19 +517,16 @@ const VehicleDialog = ({
               label={t("Inspection due")}
               value={inspectionDueDate}
               onChange={setInspectionDueDate}
-              placeholder={t("Pick a date")}
             />
             <DatePickerField
               label={t("Insurance Expiry")}
               value={insuranceExpiryDate}
               onChange={setInsuranceExpiryDate}
-              placeholder={t("Pick a date")}
             />
             <DatePickerField
               label={t("First Registration")}
               value={firstRegistrationDate}
               onChange={setFirstRegistrationDate}
-              placeholder={t("Pick a date")}
             />
           </FieldRow>
         </FieldSection>

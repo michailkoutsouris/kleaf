@@ -250,8 +250,6 @@ export function CalendarEventDialog({
             options={allCalendars.map((calendar) => ({ value: calendar.id, label: sourceTitle(calendar) }))}
             value={values.calendarId ?? resolvedDefaultCalendarId}
             onChange={(value) => updateValue("calendarId", value as CalendarSourceId)}
-            searchPlaceholder={t("Search")}
-            emptyLabel={t("No matches")}
           />
         </FieldSection>
 
@@ -278,7 +276,6 @@ export function CalendarEventDialog({
                 error={errors.startAt}
                 value={localValueOf(values.startAt)}
                 onChange={(value) => updateValue("startAt", instantOf(value))}
-                placeholder={t("Pick date & time")}
               />
             )}
             {values.allDay ? (
@@ -294,7 +291,6 @@ export function CalendarEventDialog({
                 clearable
                 value={localValueOf(values.endAt)}
                 onChange={(value) => updateValue("endAt", instantOf(value))}
-                placeholder={t("Pick date & time")}
               />
             )}
           </FieldRow>

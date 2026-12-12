@@ -39,8 +39,6 @@ export function ProductPicker({ items, placeholder, ...props }: ProductPickerPro
       {...props}
       options={options}
       placeholder={placeholder ?? t("Select item")}
-      searchPlaceholder={t("Search")}
-      emptyLabel={t("No matches")}
     />
   );
 }

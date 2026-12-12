@@ -242,7 +242,6 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
             />
             <DatePickerField
               label={t("Valid until")}
-              placeholder={t("Pick a date")}
               displayFormat={NUMERIC_DATE}
               value={validUntil}
               onChange={setValidUntil}

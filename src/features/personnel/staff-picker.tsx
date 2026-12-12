@@ -9,6 +9,7 @@ import { MODULES } from "@/lib/modules";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { Personnel } from "./personnel-storage";
+import { pickerWording } from "@/lib/record-wording";
 
 /** The one meaning of "can be picked for new work": employed now. */
 export const isActiveStaff = (person: Personnel) => person.employmentStatus === "active";
@@ -55,9 +56,7 @@ export function useStaffPicker({ value, onChange, filter }: StaffPickerArgs): Do
       options,
       value: typeof value === "string" ? value : undefined,
       onChange: (id) => onChange(id, all.find((person) => person.id === id)),
-      placeholder: t("Pick a staff member"),
-      searchPlaceholder: t("Search"),
-      emptyLabel: t("No matches"),
+      ...pickerWording("personnel", listed.length > 0),
     },
     quickAdd: {
       id: "personnel",

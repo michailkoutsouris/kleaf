@@ -19,6 +19,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
 import { SUPPLIER_LINK_MAX } from "@/shared/field-limits";
 import type { InventorySupplier } from "./suppliers-storage";
+import { pickerWording } from "@/lib/record-wording";
 
 /** One supplier an inventory item or a catalog entry is bought from, as both save it (supplierLinkFields). */
 export type SupplierLinkDraft = {
@@ -180,7 +181,7 @@ function SupplierLinkCard({
           options={suppliers.map(supplierOption)}
           value={link.supplierId || ""}
           onChange={(supplierId) => onChange({ supplierId })}
-          placeholder={t("Select supplier")}
+          {...pickerWording("inventory_supplier", suppliers.length > 0)}
         />
         <Field>
           <FieldLabel htmlFor={`${uid}-sku`}>{t("Supplier SKU")}</FieldLabel>

@@ -326,13 +326,11 @@ const PersonnelDialog = ({
               label={t("Start Date")}
               value={startDate}
               onChange={setStartDate}
-              placeholder={t("Pick a date")}
             />
             <DatePickerField
               label={t("End Date")}
               value={endDate}
               onChange={setEndDate}
-              placeholder={t("Pick a date")}
             />
           </FieldRow>
         </FieldSection>

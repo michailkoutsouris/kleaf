@@ -8,11 +8,14 @@ import { MODULES } from "@/lib/modules";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { InventorySupplier } from "./suppliers-storage";
+import { pickerWording } from "@/lib/record-wording";
+import { SEARCH_FIELDS } from "@/shared/search";
 
 /** What the picker needs of a supplier; a bill's and an order's supplier rows both have it. */
 export interface SupplierLike {
-  id: string | number;
+  id: string;
   name: string;
+  legalName?: string | null;
   taxId?: string | null;
   email?: string | null;
   phone?: string | null;
@@ -20,10 +23,10 @@ export interface SupplierLike {
 
 /** A supplier as a picker option; a list of supplier links (one picker per row) uses it directly. */
 export const supplierOption = (supplier: SupplierLike) => ({
-  value: String(supplier.id),
+  value: supplier.id,
   label: supplier.name,
   description: supplier.taxId || undefined,
-  keywords: [supplier.taxId, supplier.email, supplier.phone].filter((entry): entry is string => Boolean(entry)),
+  keywords: SEARCH_FIELDS.supplier(supplier).filter((entry): entry is string => Boolean(entry)),
 });
 
 interface SupplierPickerArgs {
@@ -35,17 +38,15 @@ interface SupplierPickerArgs {
 /** THE supplier picker: every dialog that picks a supplier lists, searches and quick-adds them alike. */
 export function useSupplierPicker({ value, onChange }: SupplierPickerArgs): DomainPicker<SupplierLike> {
   const { data } = useRpcQuery(api.suppliers.listSuppliers, {});
-  const [all, add] = useAddedRecords<SupplierLike>(data, (supplier) => String(supplier.id));
+  const [all, add] = useAddedRecords<SupplierLike>(data, (supplier) => supplier.id);
   const options = useMemo(() => all.map(supplierOption), [all]);
   return {
     records: all,
     picker: {
       options,
       value,
-      onChange: (id) => onChange(id, all.find((supplier) => String(supplier.id) === id)),
-      placeholder: t("Select supplier"),
-      searchPlaceholder: t("Search"),
-      emptyLabel: t("No matches"),
+      onChange: (id) => onChange(id, all.find((supplier) => supplier.id === id)),
+      ...pickerWording("inventory_supplier", all.length > 0),
     },
     quickAdd: supplierQuickAdd((created) => {
       add(created);

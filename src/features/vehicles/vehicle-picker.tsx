@@ -9,6 +9,8 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { VehicleRecord } from "./vehicles-storage";
 import type { VehicleOwnership } from "@/shared/vocabularies";
+import { pickerWording } from "@/lib/record-wording";
+import { SEARCH_FIELDS } from "@/shared/search";
 
 interface VehiclePickerArgs {
   value: string;
@@ -33,9 +35,7 @@ export function useVehiclePicker({ value, onChange, ownership }: VehiclePickerAr
         value: vehicle.publicId,
         label: vehicleHeadline(vehicle) || vehicle.publicId,
         description: [vehicle.licensePlate, vehicle.vin].filter(Boolean).join(" · "),
-        keywords: [vehicle.make, vehicle.model, vehicle.licensePlate, vehicle.vin, vehicle.year ? String(vehicle.year) : ""].filter(
-          (entry): entry is string => Boolean(entry),
-        ),
+        keywords: SEARCH_FIELDS.vehicle(vehicle).filter((entry): entry is string => Boolean(entry)),
       })),
     [all],
   );
@@ -45,9 +45,7 @@ export function useVehiclePicker({ value, onChange, ownership }: VehiclePickerAr
       options,
       value,
       onChange: (id) => onChange(id, all.find((vehicle) => vehicle.publicId === id)),
-      placeholder: t("Pick a vehicle"),
-      searchPlaceholder: t("Search vehicles"),
-      emptyLabel: t("No vehicles found"),
+      ...pickerWording("vehicle", all.length > 0),
     },
     quickAdd: {
       id: "vehicle",

@@ -8,6 +8,7 @@ import { t } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import { pickerWording } from "@/lib/record-wording";
 
 /** THE inventory category picker: the categories in their order, "No category" to clear, and a New category quick-add. */
 export function useCategoryPicker({ value, onChange, enabled = true }: { value: string; onChange: (id: string) => void; enabled?: boolean }): DomainPicker<InventoryCategory> {
@@ -21,9 +22,7 @@ export function useCategoryPicker({ value, onChange, enabled = true }: { value: 
       options,
       value,
       onChange,
-      placeholder: t("No category"),
-      searchPlaceholder: t("Search"),
-      emptyLabel: records.length ? t("No matches") : t("No categories yet"),
+      ...pickerWording("inventory_category", records.length > 0),
     },
     quickAdd: {
       id: "category",

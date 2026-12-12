@@ -314,8 +314,6 @@ const CustomerDialog = ({
               clearable
               noneLabel={t("Default prices")}
               placeholder={t("Default prices")}
-              searchPlaceholder={t("Search")}
-              emptyLabel={t("No matches")}
             />
             <Field>
               <FieldLabel htmlFor={`${uid}-creditLimit`}>{t("Credit limit")}</FieldLabel>

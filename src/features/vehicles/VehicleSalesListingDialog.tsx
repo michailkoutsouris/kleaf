@@ -257,7 +257,6 @@ const VehicleSalesListingDialog = ({
               label={t("Acquisition Date")}
               value={acquisitionDate}
               onChange={setAcquisitionDate}
-              placeholder={t("Pick a date")}
             />
             <Field>
               <FieldLabel htmlFor={`${uid}-listing-acquisition-source`}>{t("Acquisition Source")}</FieldLabel>

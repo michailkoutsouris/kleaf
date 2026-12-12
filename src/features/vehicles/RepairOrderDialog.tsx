@@ -458,7 +458,6 @@ const RepairOrderDialog = ({
               label={t("Opened")}
               value={openedAt}
               onChange={setOpenedAt}
-              placeholder={t("Pick a date")}
             />
             <Field>
               <FieldLabel htmlFor={`${uid}-repair-order-mileage`}>{t("Mileage")}</FieldLabel>

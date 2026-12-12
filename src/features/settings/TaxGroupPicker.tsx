@@ -29,8 +29,6 @@ export function TaxGroupPicker({ inheritLabel, ...props }: TaxGroupPickerProps) 
       clearable={inheritLabel !== undefined}
       noneLabel={inheritLabel}
       placeholder={inheritLabel ?? t("Tax group")}
-      searchPlaceholder={t("Search")}
-      emptyLabel={t("No matches")}
     />
   );
 }

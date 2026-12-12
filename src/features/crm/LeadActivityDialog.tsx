@@ -88,7 +88,6 @@ export function LeadActivityDialog({
               required
               value={happenedAt}
               onChange={setHappenedAt}
-              placeholder={t("Pick date & time")}
             />
             <Button
               type="button"

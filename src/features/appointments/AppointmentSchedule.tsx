@@ -1184,8 +1184,6 @@ export function AppointmentSchedule({
               clearable
               noneLabel={t("All locations")}
               placeholder={t("All locations")}
-              searchPlaceholder={t("Search")}
-              emptyLabel={t("No matches")}
             />
           </div>
           {view !== "list" ? (

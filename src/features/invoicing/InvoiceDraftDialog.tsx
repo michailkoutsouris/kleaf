@@ -197,8 +197,8 @@ const InvoiceDraftDialog = ({
                 <FieldLabel>{t("Invoice language")}</FieldLabel>
                 <DocumentLanguageSelect value={language} onChange={setLanguage} />
               </Field>
-              <DatePickerField label={t("Issue date")} value={issueDate} onChange={setIssueDate} required placeholder={t("Pick a date")} />
-              <DatePickerField label={t("Due date")} value={dueDate} onChange={setDueDate} placeholder={t("Pick a date")} />
+              <DatePickerField label={t("Issue date")} value={issueDate} onChange={setIssueDate} required />
+              <DatePickerField label={t("Due date")} value={dueDate} onChange={setDueDate} />
               {paymentMethod ? (
                 <Field>
                   <FieldLabel>{t("Payment method")}</FieldLabel>

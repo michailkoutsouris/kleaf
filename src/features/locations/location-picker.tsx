@@ -7,6 +7,7 @@ import type { LocationRecord } from "./locations-storage";
 import { MODULES } from "@/lib/modules";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import { pickerWording } from "@/lib/record-wording";
 
 export const locationLabel = (location: Pick<LocationRecord, "name" | "code">) =>
   location.code ? `${location.name} · ${location.code}` : location.name;
@@ -49,9 +50,8 @@ export function useLocationPicker({ value, onChange, excludeId, inherited = [] }
       options,
       value,
       onChange: (id) => onChange(id, all.find((location) => location.publicId === id)),
-      placeholder: fallback ? locationLabel(fallback) : t("Select location"),
-      searchPlaceholder: t("Search"),
-      emptyLabel: all.length ? t("No matches") : t("No locations yet"),
+      ...pickerWording("location", all.length > 0),
+      ...(fallback ? { placeholder: locationLabel(fallback) } : {}),
     },
     quickAdd: {
       id: "location",

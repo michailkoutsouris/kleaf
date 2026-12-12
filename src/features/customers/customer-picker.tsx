@@ -7,6 +7,8 @@ import { MODULES } from "@/lib/modules";
 import type { Customer } from "./customers-storage";
 import { useCustomers } from "./customer-data";
 import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
+import { pickerWording } from "@/lib/record-wording";
+import { SEARCH_FIELDS } from "@/shared/search";
 
 interface CustomerPickerArgs {
   value: string;
@@ -24,7 +26,7 @@ export function useCustomerPicker({ value, onChange }: CustomerPickerArgs): Doma
         value: customer.id,
         label: customerDisplayName(customer),
         description: [customerOtherName(customer), customer.phone, customer.email].filter(Boolean).join(" · "),
-        keywords: [customer.fullName, customer.companyName, customer.phone, customer.email, customer.taxId].filter((entry): entry is string => Boolean(entry)),
+        keywords: SEARCH_FIELDS.customer(customer).filter((entry): entry is string => Boolean(entry)),
       })),
     [all],
   );
@@ -34,9 +36,7 @@ export function useCustomerPicker({ value, onChange }: CustomerPickerArgs): Doma
       options,
       value,
       onChange: (id) => onChange(id, all.find((customer) => customer.id === id)),
-      placeholder: t("Pick a customer"),
-      searchPlaceholder: t("Search customers"),
-      emptyLabel: t("No customers found"),
+      ...pickerWording("customer", all.length > 0),
     },
     quickAdd: {
       id: "customer",
