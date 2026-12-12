@@ -56,6 +56,7 @@ import { MONEY_MAX } from "@/shared/currency";
 import { profitMargin } from "@/shared/margin";
 import { MarginFigure } from "@/features/products-services/MarginFigure";
 import { errorText, errorToast } from "@/lib/errors";
+import { WARRANTY_MONTHS_MAX } from "@/shared/field-limits";
 
 const MAX = maxLengths(inventoryItemSchema);
 
@@ -637,7 +638,7 @@ const InventoryItemDialog = ({
                 <NumberInput
                   id={`${uid}-warrantyMonths`}
                   min={0}
-                  max={240}
+                  max={WARRANTY_MONTHS_MAX}
                   value={warrantyMonths}
                   onChange={(e) => setWarrantyMonths(e.target.value)}
                   placeholder={t("No warranty")}

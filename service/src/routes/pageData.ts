@@ -4,7 +4,7 @@
 import { addDays, addMonths, dateInTimeZone } from "../../../src/shared/business-dates";
 import { DATE_RE, dueThisWeek } from "../../../src/shared/schedule";
 import type { ClosureWarning } from "../../../src/shared/register-closure";
-import { roundMoney as r2 } from "../../../src/shared/tax-engine";
+import { roundMoney } from "../../../src/shared/rounding";
 import { ACTIVE_PURCHASE_ORDER_STATUSES } from "../../../src/shared/vocabularies";
 import { owed, totalsByCurrency } from "../../../src/shared/balances";
 import { readSettings } from "../local/business-settings";
@@ -49,7 +49,7 @@ function unpaidAmounts(bills: Expense[], businessCurrency: string | null) {
 function dashboardMetrics(bills: Expense[], sales: DaySale[], today: string, businessCurrency: string | null) {
   const month = today.slice(0, 7);
   const lastMonth = addMonths(`${month}-01`, -1).slice(0, 7);
-  const sum = (rows: DaySale[]) => r2(rows.reduce((s, x) => s + x.totalSales, 0));
+  const sum = (rows: DaySale[]) => roundMoney(rows.reduce((s, x) => s + x.totalSales, 0));
   return {
     totalBills: bills.length,
     unpaidAmounts: unpaidAmounts(bills, businessCurrency),
@@ -102,16 +102,16 @@ function vatQuarters(sales: QuarterSale[], year: string) {
   }
   return quarters.map(({ days, ...q }) => ({
     ...q,
-    net: r2(q.net),
-    vat: r2(q.vat),
-    gross: r2(q.gross),
-    days: [...days].sort(([a], [b]) => a.localeCompare(b)).map(([date, total]) => ({ date, total: r2(total) })),
+    net: roundMoney(q.net),
+    vat: roundMoney(q.vat),
+    gross: roundMoney(q.gross),
+    days: [...days].sort(([a], [b]) => a.localeCompare(b)).map(([date, total]) => ({ date, total: roundMoney(total) })),
   }));
 }
 
 const getReportsPageData = defineHandler("pageData.getReportsPageData", async (ctx) => {
   const [customers, sales] = await Promise.all([all(listCustomers, ctx), all(listCustomerSales, ctx)]);
-  const totalRevenue = r2(sales.reduce((sum, sale) => sum + sale.amount, 0));
+  const totalRevenue = roundMoney(sales.reduce((sum, sale) => sum + sale.amount, 0));
   const totalTransactions = sales.length;
   const vatYear = ctx.session.today.slice(0, 4);
   return {
@@ -122,7 +122,7 @@ const getReportsPageData = defineHandler("pageData.getReportsPageData", async (c
       customersWithSales: new Set(sales.filter((s) => s.customerId != null).map((s) => s.customerId)).size,
       totalRevenue,
       totalTransactions,
-      averageTransaction: totalTransactions > 0 ? r2(totalRevenue / totalTransactions) : 0,
+      averageTransaction: totalTransactions > 0 ? roundMoney(totalRevenue / totalTransactions) : 0,
     },
   };
 });
@@ -163,10 +163,10 @@ const getRegisterClosurePageData = defineHandler("pageData.getRegisterClosurePag
     baseRegisterAmount: settings.baseRegisterAmount,
     currency: settings.currency,
     metrics: {
-      totalCashSales: r2(items.reduce((sum, c) => sum + c.cashSales, 0)),
-      totalDeclaredSales: r2(items.reduce((sum, c) => sum + c.totalSales, 0)),
-      totalCardSales: r2(items.reduce((sum, c) => sum + c.cardSales, 0)),
-      totalCashMismatch: r2(items.reduce((sum, c) => sum + cashMismatch(c.warnings), 0)),
+      totalCashSales: roundMoney(items.reduce((sum, c) => sum + c.cashSales, 0)),
+      totalDeclaredSales: roundMoney(items.reduce((sum, c) => sum + c.totalSales, 0)),
+      totalCardSales: roundMoney(items.reduce((sum, c) => sum + c.cardSales, 0)),
+      totalCashMismatch: roundMoney(items.reduce((sum, c) => sum + cashMismatch(c.warnings), 0)),
     },
   };
 });

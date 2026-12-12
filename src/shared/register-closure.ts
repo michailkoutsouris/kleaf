@@ -7,7 +7,7 @@
 //   totals vs the day's expected sales) while each drawer is checked against
 //   its OWN arithmetic (closing vs opening + its DECLARED cash), as sales
 //   carry no location and the whole business's expected cash would flag every register.
-import { roundMoney as r2 } from "./tax-engine";
+import { roundMoney } from "./rounding";
 
 export const RECONCILIATION_EPSILON = 0.01;
 
@@ -48,16 +48,16 @@ export function computeClosureWarnings(
    *  being edited). Their presence switches the day into multi-closure mode. */
   otherClosuresOnDate: Array<{ totalSales: number; cardSales: number }> = [],
 ): ClosureWarning[] {
-  const expectedTotalSales = r2(expected.totalSales);
-  const expectedCashSales = r2(expected.cashSales);
-  const expectedCardSales = r2(expectedTotalSales - expectedCashSales);
+  const expectedTotalSales = roundMoney(expected.totalSales);
+  const expectedCashSales = roundMoney(expected.cashSales);
+  const expectedCardSales = roundMoney(expectedTotalSales - expectedCashSales);
   const warnings: ClosureWarning[] = [];
 
   if (otherClosuresOnDate.length > 0) {
-    const aggTotal = r2(
+    const aggTotal = roundMoney(
       otherClosuresOnDate.reduce((sum, c) => sum + c.totalSales, declared.totalSales),
     );
-    const aggCard = r2(
+    const aggCard = roundMoney(
       otherClosuresOnDate.reduce((sum, c) => sum + c.cardSales, declared.cardSales),
     );
     if (Math.abs(aggTotal - expectedTotalSales) >= RECONCILIATION_EPSILON) {
@@ -65,7 +65,7 @@ export function computeClosureWarnings(
         type: "sales_total_mismatch",
         declared: aggTotal,
         expected: expectedTotalSales,
-        variance: r2(aggTotal - expectedTotalSales),
+        variance: roundMoney(aggTotal - expectedTotalSales),
       });
     }
     if (Math.abs(aggCard - expectedCardSales) >= RECONCILIATION_EPSILON) {
@@ -73,11 +73,11 @@ export function computeClosureWarnings(
         type: "card_sales_mismatch",
         declared: aggCard,
         expected: expectedCardSales,
-        variance: r2(aggCard - expectedCardSales),
+        variance: roundMoney(aggCard - expectedCardSales),
       });
     }
     // Drawer arithmetic against the register's OWN declared cash.
-    const expectedClosingCash = r2(declared.openingCash + declared.cashSales);
+    const expectedClosingCash = roundMoney(declared.openingCash + declared.cashSales);
     if (
       Math.abs(declared.closingCash - expectedClosingCash) >=
       RECONCILIATION_EPSILON
@@ -86,11 +86,11 @@ export function computeClosureWarnings(
         type: "cash_total_mismatch",
         declared: declared.closingCash,
         expected: expectedClosingCash,
-        variance: r2(declared.closingCash - expectedClosingCash),
+        variance: roundMoney(declared.closingCash - expectedClosingCash),
       });
     }
   } else {
-    const expectedClosingCash = r2(declared.openingCash + expectedCashSales);
+    const expectedClosingCash = roundMoney(declared.openingCash + expectedCashSales);
     if (
       Math.abs(declared.totalSales - expectedTotalSales) >=
       RECONCILIATION_EPSILON
@@ -99,7 +99,7 @@ export function computeClosureWarnings(
         type: "sales_total_mismatch",
         declared: declared.totalSales,
         expected: expectedTotalSales,
-        variance: r2(declared.totalSales - expectedTotalSales),
+        variance: roundMoney(declared.totalSales - expectedTotalSales),
       });
     }
     if (
@@ -109,7 +109,7 @@ export function computeClosureWarnings(
         type: "card_sales_mismatch",
         declared: declared.cardSales,
         expected: expectedCardSales,
-        variance: r2(declared.cardSales - expectedCardSales),
+        variance: roundMoney(declared.cardSales - expectedCardSales),
       });
     }
     if (
@@ -120,7 +120,7 @@ export function computeClosureWarnings(
         type: "cash_total_mismatch",
         declared: declared.closingCash,
         expected: expectedClosingCash,
-        variance: r2(declared.closingCash - expectedClosingCash),
+        variance: roundMoney(declared.closingCash - expectedClosingCash),
       });
     }
   }

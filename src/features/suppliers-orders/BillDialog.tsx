@@ -23,7 +23,7 @@ import { billSchema } from "@/lib/validation";
 import { useBusiness } from "@/context/BusinessContext";
 import { afterBusinessToday, businessToday, dateValueOf } from "@/lib/formats";
 import { errorToast } from "@/lib/errors";
-import { roundMoney } from "@/shared/tax-engine";
+import { roundMoney } from "@/shared/rounding";
 
 interface BillDialogProps {
   open: boolean;

@@ -28,6 +28,7 @@ import {
   type PriceListRecord,
 } from "./price-lists-storage";
 import { errorToast } from "@/lib/errors";
+import { PRICE_LIST_MAX } from "@/shared/field-limits";
 
 interface TierRow {
   catalogItemId: string;
@@ -172,6 +173,7 @@ export function PriceListsDialog({
                   value={editor.name}
                   onChange={(e) => patch({ name: e.target.value })}
                   placeholder={t("e.g. Wholesale")}
+                  maxLength={PRICE_LIST_MAX.name}
                 />
               </Field>
               <Field>

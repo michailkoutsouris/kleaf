@@ -3,11 +3,7 @@
 import { calendarDate, deleteArgs, idArg, importColumn, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, quantity, shortText, z } from "./common";
 import { INVENTORY_ITEM_STATUSES, STOCK_MOVEMENT_TYPES, STOCK_REFERENCE_TYPES, TRACKING_MODES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
-import {
-  BATCH_NUMBER_MAX,
-  INVENTORY_CATEGORY_MAX,
-  INVENTORY_ITEM_MAX,
-} from "../../../src/shared/field-limits";
+import { BATCH_NUMBER_MAX, INVENTORY_CATEGORY_MAX, INVENTORY_ITEM_MAX, TRACKING_CODE_MAX, WARRANTY_MONTHS_MAX } from "../../../src/shared/field-limits";
 
 // Items and suppliers are active or inactive (their isActive column).
 export const activeStatus = z.enum(INVENTORY_ITEM_STATUSES.values).optional().nullable();
@@ -46,7 +42,7 @@ const upsertInventoryItem = z
     trackStock: z.boolean().optional(),
     allowNegativeStock: z.boolean().optional(),
     trackingMode: z.enum(TRACKING_MODES).optional().nullable(),
-    warrantyMonths: z.number().int().min(0).max(240).optional().nullable(),
+    warrantyMonths: z.number().int().min(0).max(WARRANTY_MONTHS_MAX).optional().nullable(),
     taxGroupId: z.string().max(64).optional().nullable(), // the item's default tax group; left out keeps it
     notes: notesText.optional().nullable(),
     status: activeStatus,
@@ -80,11 +76,11 @@ const createStockMovement = z
     referenceId: z.union([z.string().max(200), z.number()]).optional().nullable(),
     batchNumber: z.string().max(BATCH_NUMBER_MAX).optional().nullable(),
     expiryDate: calendarDate.optional().nullable(),
-    serials: z.array(z.string().max(120)).max(2000).optional().nullable(),
+    serials: z.array(z.string().max(TRACKING_CODE_MAX)).max(2000).optional().nullable(),
     lots: z
       .array(
         z.object({
-          lotNumber: z.string().min(1).max(120),
+          lotNumber: z.string().min(1).max(TRACKING_CODE_MAX),
           quantity: z.number(),
           expiryDate: calendarDate.optional().nullable(),
         }).passthrough(),
@@ -164,11 +160,11 @@ export const inventorySchemas = {
       itemId: idArg,
       toLocationId: idArg,
       quantity: quantity,
-    serials: z.array(z.string().max(120)).max(2000).optional().nullable(),
+    serials: z.array(z.string().max(TRACKING_CODE_MAX)).max(2000).optional().nullable(),
     lots: z
       .array(
         z.object({
-          lotNumber: z.string().min(1).max(120),
+          lotNumber: z.string().min(1).max(TRACKING_CODE_MAX),
           quantity: z.number(),
           expiryDate: calendarDate.optional().nullable(),
         }).passthrough(),

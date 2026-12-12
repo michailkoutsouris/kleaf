@@ -3,7 +3,7 @@
 import { calendarDate, deleteArgs, idArg, lineText, money, mutationBase, notesText, optionalIdArg, pageSize, percent, quantity, shortText, taxGroupId, z } from "./common";
 import { PAYMENT_METHODS, PAYMENT_STATUSES, PURCHASE_ORDER_KINDS, PURCHASE_ORDER_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
-import { CURRENCY_MAX, PURCHASE_ORDER_MAX } from "../../../src/shared/field-limits";
+import { CURRENCY_MAX, PURCHASE_ORDER_MAX, TRACKING_CODE_MAX } from "../../../src/shared/field-limits";
 
 const status = z.enum(PURCHASE_ORDER_STATUSES.values).optional().nullable();
 
@@ -64,11 +64,11 @@ const receiveItem = z
     quantityReceived: quantity.optional().nullable(),
     receiptItemId: optionalIdArg,
     // Unit tracking (strict): serial numbers / lot allocations for tracked items.
-    serials: z.array(z.string().max(120)).max(2000).optional().nullable(),
+    serials: z.array(z.string().max(TRACKING_CODE_MAX)).max(2000).optional().nullable(),
     lots: z
       .array(
         z.object({
-          lotNumber: z.string().min(1).max(120),
+          lotNumber: z.string().min(1).max(TRACKING_CODE_MAX),
           quantity: z.number(),
           expiryDate: calendarDate.optional().nullable(),
         }).passthrough(),

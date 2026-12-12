@@ -30,7 +30,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, t
 import type { RpcParsedArgs } from "../validation";
 import { sellListing } from "./vehicleSalesListings";
 import { vehicleHeadline } from "../../../src/shared/vehicle-label";
-import { roundMoney as roundCents } from "../../../src/shared/tax-engine";
+import { roundMoney } from "../../../src/shared/rounding";
 import { assertVersion, findByPublicId, findLive, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 import { customerDisplayName, isBusinessCustomer } from "../../../src/shared/customer-name";
@@ -52,7 +52,8 @@ function taxedLine(line: Omit<LineSnapshot, "vatRate" | "netAmount" | "vatAmount
   };
 }
 
-const roundMoney = (v: number) => (Number.isFinite(v) ? roundCents(v) : 0);
+/** An amount to the cent; a missing or broken one counts as nothing. */
+const moneyOrZero = (v: number) => (Number.isFinite(v) ? roundMoney(v) : 0);
 /** A given date ("YYYY-MM-DD", or the date part of a date and time), else `today` in the business time zone. */
 const normalizeDate = (v: string | null | undefined, today: string) => { const n = toOptionalString(v); return n ? n.split("T")[0] || n : today; };
 
@@ -137,16 +138,16 @@ function documentDate(value: string, language: Language, timeZone: string) {
  * discount shown.
  */
 export function calculateTotals(lines: LineSnapshot[], a: { totalOverride?: number; extraDiscountAmount?: number } = {}) {
-  const lineNet = roundMoney(lines.reduce((s, l) => s + l.netAmount, 0));
-  const lineVat = roundMoney(lines.reduce((s, l) => s + l.vatAmount, 0));
-  const lineGross = roundMoney(lines.reduce((s, l) => s + l.grossAmount, 0));
-  const lineDiscount = roundMoney(lines.reduce((s, l) => s + l.discountAmount, 0));
-  const extraDiscount = roundMoney(a.extraDiscountAmount ?? 0);
-  const grossTotal = roundMoney(typeof a.totalOverride === "number" ? a.totalOverride : lineGross);
+  const lineNet = moneyOrZero(lines.reduce((s, l) => s + l.netAmount, 0));
+  const lineVat = moneyOrZero(lines.reduce((s, l) => s + l.vatAmount, 0));
+  const lineGross = moneyOrZero(lines.reduce((s, l) => s + l.grossAmount, 0));
+  const lineDiscount = moneyOrZero(lines.reduce((s, l) => s + l.discountAmount, 0));
+  const extraDiscount = moneyOrZero(a.extraDiscountAmount ?? 0);
+  const grossTotal = moneyOrZero(typeof a.totalOverride === "number" ? a.totalOverride : lineGross);
   return {
     netAmount: lineNet,
     vatAmount: lineVat,
-    discountAmount: roundMoney(lineDiscount + extraDiscount),
+    discountAmount: moneyOrZero(lineDiscount + extraDiscount),
     grossAmount: grossTotal,
     payableAmount: grossTotal,
   };
@@ -347,7 +348,7 @@ export function saleDocumentLines(items: CustomerSaleItem[], language: Language)
   return items.map((item) => taxedLine({
     id: item.publicId, description: saleLineDescription(language, item),
     quantity: Math.max(1, Number(item.quantity ?? 1)), unit: item.unitLabel ?? DEFAULT_UNIT,
-    unitPrice: roundMoney(Number(item.unitPrice ?? 0)), discountAmount: roundMoney(Number(item.discountAmount ?? 0)),
+    unitPrice: moneyOrZero(Number(item.unitPrice ?? 0)), discountAmount: moneyOrZero(Number(item.discountAmount ?? 0)),
     notes: item.notes ?? undefined,
   }, item));
 }
@@ -536,7 +537,7 @@ const createVehicleSaleInvoice = sourceInvoice(
       if (!buyer) throw new HttpError(404, "Customer not found");
       listing = await sellListing(tx, session, args, {
         listing, vehicle, customer: buyer, paymentMethod,
-        soldPrice: roundMoney(args.soldPrice), soldAt: normalizeDate(args.soldAt ?? args.issueDate, session.today),
+        soldPrice: moneyOrZero(args.soldPrice), soldAt: normalizeDate(args.soldAt ?? args.issueDate, session.today),
       });
     }
     const customer = listing.soldToCustomerId ? await findLive(tx, customers, listing.soldToCustomerId) : null;
@@ -597,7 +598,7 @@ const createVehicleRentalInvoice = sourceInvoice(
       lineItems: [{
         ...rented.line, id: rental.publicId, description: `${w.rental} · ${vehicleHeadline(vehicle) || vehicle?.licensePlate || w.vehicle}`,
         quantity: rentalDays, unit: "day",
-        unitPrice: roundMoney(rented.line.unitPrice / rentalDays), notes: rental.damageNotes ?? undefined,
+        unitPrice: moneyOrZero(rented.line.unitPrice / rentalDays), notes: rental.damageNotes ?? undefined,
       }],
       sourceMetadata: [
         { label: w.rentalId, value: rental.publicId },

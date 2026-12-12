@@ -5,7 +5,8 @@
 // check-in entry and completing it closes it (./checkInLog.ts).
 import { and, eq } from "drizzle-orm";
 
-import { roundMoney, spreadDiscount } from "../../../src/shared/tax-engine";
+import { spreadDiscount } from "../../../src/shared/tax-engine";
+import { roundMoney } from "../../../src/shared/rounding";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 
@@ -319,7 +320,7 @@ const upsertRepairOrder = defineHandler("repairOrders.upsertRepairOrder", async 
       isWarrantyWork: Boolean(args.isWarrantyWork),
       notes: toOptionalString(args.notes),
     };
-    const discountAmount = Number(args.discountAmount ?? 0);
+    const discountAmount = args.discountAmount ?? 0;
     let savedRo: RepairOrder;
     if (existing) {
       const before = await withItems(tx, existing);

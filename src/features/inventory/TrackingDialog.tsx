@@ -22,6 +22,7 @@ import {
 } from "./tracking-storage";
 import { errorToast } from "@/lib/errors";
 import { itemTitle } from "./inventory-ui";
+import { TRACKING_CODE_MAX } from "@/shared/field-limits";
 
 /** A serial unit's status. */
 const SERIAL_STATUS = defineVocabulary({
@@ -104,6 +105,7 @@ export function TrackingDialog({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t("Look up any serial number (warranty check)")}
+                maxLength={TRACKING_CODE_MAX}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();

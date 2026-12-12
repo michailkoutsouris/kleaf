@@ -5,7 +5,8 @@ import { t } from "@/lib/i18n";
 import { getResolvedPrices } from "./price-lists-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { lineTaxGroupId, roundMoney } from "@/shared/tax-engine";
+import { lineTaxGroupId } from "@/shared/tax-engine";
+import { roundMoney } from "@/shared/rounding";
 import { errorToast } from "@/lib/errors";
 
 /** A document line as a form holds it: numbers stay text until read. */

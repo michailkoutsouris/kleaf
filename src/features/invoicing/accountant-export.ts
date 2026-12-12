@@ -11,7 +11,7 @@ import { buildCsvContent, type CsvCell, type CsvFormat } from "@/lib/csv-export"
 import type { FiscalDocumentChannel } from "@/shared/vocabularies";
 import { FISCAL_DOCUMENT_CHANNELS } from "./fiscal-documents-storage";
 import { getLanguage, t } from "@/lib/i18n";
-import { roundMoney as r2 } from "@/shared/tax-engine";
+import { roundMoney } from "@/shared/rounding";
 
 export interface CsvFile {
   filename: string;
@@ -85,7 +85,7 @@ export function accountantCsvFiles(
         ...s.sales.map((column) => [s.currency, t("Sales (output)"), taxColumnName(column), column.net, column.vat]),
         [s.currency, t("Sales total"), "", s.salesTotals.net, s.salesTotals.vat],
         [s.currency, t("Purchases (input)"), "", s.purchases.net, s.purchases.vat],
-        [s.currency, t("VAT balance"), "", r2(s.salesTotals.net - s.purchases.net), r2(s.salesTotals.vat - s.purchases.vat)],
+        [s.currency, t("VAT balance"), "", roundMoney(s.salesTotals.net - s.purchases.net), roundMoney(s.salesTotals.vat - s.purchases.vat)],
       ]),
     ),
   ];

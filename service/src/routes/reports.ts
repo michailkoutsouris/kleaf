@@ -23,7 +23,8 @@ import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../l
 import { addDays, startOfDayInTimeZone } from "../../../src/shared/business-dates";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
-import { customers, inventorySuppliers, personnel, roundTo, savedReports, type SavedReport, createStamp } from "../local/schema";
+import { customers, inventorySuppliers, personnel, savedReports, type SavedReport, createStamp } from "../local/schema";
+import { roundTo } from "../../../src/shared/rounding";
 import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";

@@ -15,7 +15,7 @@ import { HttpError } from "../lib/rpc-error";
 import { customersSchemas } from "../validation/customers";
 import { requireTaxGroup } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { roundMoney } from "../../../src/shared/tax-engine";
+import { roundMoney } from "../../../src/shared/rounding";
 import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";
 import { saleBalance } from "../../../src/shared/balances";
 import { toOptionalPhone } from "../lib/normalize";
@@ -76,10 +76,7 @@ export function customerFields(
     preferredContactMethod: args.preferredContactMethod ?? CUSTOMER_DEFAULTS.preferredContactMethod,
     marketingConsent: Boolean(args.marketingConsent),
     notes: args.notes?.trim() || null,
-    creditLimit:
-      args.creditLimit == null || args.creditLimit === ""
-        ? null
-        : Number(args.creditLimit),
+    creditLimit: args.creditLimit ?? null,
   };
 }
 

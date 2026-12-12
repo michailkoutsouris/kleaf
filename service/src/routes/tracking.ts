@@ -107,7 +107,7 @@ const updateSerial = defineHandler("tracking.updateSerial", async ({ pool, sessi
       const existing = await requireRecord(tx, inventorySerials, id, "Serial", expectedVersion);
       const current = await updateVersioned(tx, inventorySerials, existing, expectedVersion, {
         ...(args.warrantyMonths !== undefined
-          ? { warrantyMonths: args.warrantyMonths == null ? null : Math.max(0, Math.trunc(Number(args.warrantyMonths))) }
+          ? { warrantyMonths: args.warrantyMonths }
           : {}),
         ...(args.warrantyUntil !== undefined
           ? { warrantyUntil: args.warrantyUntil ? String(args.warrantyUntil).slice(0, 10) : null }

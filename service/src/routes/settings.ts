@@ -184,7 +184,7 @@ const updateScheduleSettings = defineHandler("settings.updateScheduleSettings", 
       };
     }
     return {
-      slotMinutes: args.slotMinutes ? normalizeSlotMinutes(Number(args.slotMinutes)) : current.slotMinutes,
+      slotMinutes: args.slotMinutes ? normalizeSlotMinutes(args.slotMinutes) : current.slotMinutes,
       bufferMinutes: args.bufferMinutes ?? current.bufferMinutes,
       backToBack: args.backToBack ?? current.backToBack,
       durationMode: args.durationMode ?? current.durationMode,

@@ -242,10 +242,7 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
         personnelPublicId: assignedPerson?.publicId ?? null,
         servicePublicId: service?.publicId ?? null,
         durationMinutes,
-        totalPrice:
-          args.totalPrice !== undefined && args.totalPrice !== null
-            ? Number(args.totalPrice)
-            : service?.defaultPrice ?? null,
+        totalPrice: args.totalPrice ?? service?.defaultPrice ?? null,
         source,
         scheduledStart,
         scheduledEnd: toOptionalString(args.scheduledEnd),

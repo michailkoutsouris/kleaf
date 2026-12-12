@@ -11,6 +11,7 @@
 // each line, the line's tax is the sum of those, and a document's totals are
 // the sums of its rounded lines. A tax-included price stays the line's gross:
 // its tax is backed out and the net is the gross minus that tax.
+import { roundMoney } from "./rounding";
 
 export type TaxKind = "standard" | "reduced" | "zero" | "exempt" | "reverse-charge";
 /** Each tax kind's name, a translation key for t(). */
@@ -42,13 +43,6 @@ export type LineTax = {
   amount: number;
 };
 export type LineTaxes = { taxGroupId: string | null; net: number; tax: number; gross: number; taxes: LineTax[] };
-
-/** Round half away from zero to 2 decimals, on the decimal digits a number prints as (1.005 → 1.01). */
-export function roundMoney(value: number): number {
-  const [mantissa, exponent = "0"] = String(Math.abs(value)).split("e");
-  const shifted = Math.round(Number(`${mantissa}e${Number(exponent) + 2}`));
-  return shifted === 0 ? 0 : Math.sign(value) * Number(`${shifted}e-2`);
-}
 
 /** The line's tax group: the first one given (line, customer, item), else the business default. */
 export function lineTaxGroupId(settings: TaxSettings, ...overrides: Array<string | null | undefined>): string | null {

@@ -9,13 +9,8 @@ import presets from "../../../data/country-presets.json";
 import { addDays, dateInTimeZone } from "../../../src/shared/business-dates";
 import { openConnection } from "../../src/local/database";
 import { ARGON2_FLOOR, parseEnvelope, unwrapWithPassphrase } from "../../src/local/envelope";
-import {
-  generateSampleBusiness,
-  SAMPLE_PASSPHRASE,
-  SAMPLE_RECOVERY_KEY,
-  SAMPLE_TIME_ZONE,
-  SAMPLE_TODAY,
-} from "../../src/local/sample-business";
+import { generateSampleBusiness, SAMPLE_RECOVERY_KEY, SAMPLE_TIME_ZONE, SAMPLE_TODAY } from "../../src/local/sample-business";
+import { SAMPLE_PASSPHRASE } from "../../src/local/sample-passphrase";
 import { BUSINESS_FILE } from "../../../src/shared/business-file";
 import { createLocalService, type LocalService } from "../../src/local/service";
 import { call, tempFolder } from "./helpers";

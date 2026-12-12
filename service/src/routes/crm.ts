@@ -128,8 +128,8 @@ const listActivities = defineHandler("crm.listActivities", async ({ db, args }) 
 
 const upsertLead = defineHandler("crm.upsertLead", async ({ pool, session, args }) => {
   const title: string = args.title;
-  const value = args.valueEstimate == null ? null : Number(args.valueEstimate);
-  if (value != null && (!Number.isFinite(value) || value < 0)) {
+  const value = args.valueEstimate ?? null;
+  if (value != null && value < 0) {
     throw new HttpError(400, "The value estimate must be zero or a positive amount");
   }
   const customerPublicId = args.customerId
@@ -236,7 +236,7 @@ const addActivity = defineHandler("crm.addActivity", async ({ pool, session, arg
         lead.publicId,
         kind,
         body,
-        Number(args.happenedAt) || now,
+        args.happenedAt || now,
       );
       await logEntityActivity(
         { db: tx, session, args },

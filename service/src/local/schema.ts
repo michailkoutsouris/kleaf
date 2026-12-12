@@ -1,4 +1,6 @@
 import { sql } from "drizzle-orm";
+
+import { roundTo } from "../../../src/shared/rounding";
 import {
   blob,
   customType,
@@ -86,22 +88,14 @@ import type { EnumValue as V } from "../../../src/shared/vocabulary";
  * Column names are snake_case through `casing: "snake_case"`.
  */
 
-/** Round half away from zero to `decimals` places, on the decimal digits a number prints as. */
-export function roundTo(value: number, decimals: number): number {
-  if (!Number.isFinite(value)) {
-    throw new TypeError(`Cannot store a non-finite number (${value}) in a rounded column`);
-  }
-  // Shift through the exponent rather than multiplying, so 1.005 rounds to 1.01.
-  const [mantissa, exponent = "0"] = String(Math.abs(value)).split("e");
-  const shifted = Math.round(Number(`${mantissa}e${Number(exponent) + decimals}`));
-  if (shifted === 0) return 0;
-  return Math.sign(value) * Number(`${shifted}e-${decimals}`);
-}
-
 const roundedReal = (decimals: number) =>
   customType<{ data: number; driverData: number }>({
     dataType: () => "real",
-    toDriver: (value) => roundTo(Number(value), decimals),
+    toDriver: (value) => {
+      const number = Number(value);
+      if (!Number.isFinite(number)) throw new TypeError(`Cannot store a non-finite number (${value}) in a rounded column`);
+      return roundTo(number, decimals);
+    },
   });
 
 export const money = roundedReal(2);

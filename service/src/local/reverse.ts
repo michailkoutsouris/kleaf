@@ -18,7 +18,8 @@ import type { ChangeSource } from "../routes/types";
 import { HttpError } from "../lib/rpc-error";
 import type { LocalDb } from "./database";
 import { NEXT_VERSION } from "./mutations";
-import { customers, roundTo } from "./schema";
+import { customers } from "./schema";
+import { roundTo } from "../../../src/shared/rounding";
 import { assertStockAvailable } from "./stock";
 
 type Row = Record<string, any>;

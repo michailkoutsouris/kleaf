@@ -4,7 +4,7 @@
 import { calendarDate, deleteArgs, idArg, lineText, money, mutationBase, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
 import { REPAIR_ORDER_LINE_TYPES, REPAIR_ORDER_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
-import { REPAIR_ORDER_MAX } from "../../../src/shared/field-limits";
+import { REPAIR_ORDER_MAX, TRACKING_CODE_MAX } from "../../../src/shared/field-limits";
 
 const repairOrderLineItem = z
   .object({
@@ -35,7 +35,7 @@ const upsertRepairOrder = z
     diagnosis: z.string().max(REPAIR_ORDER_MAX.diagnosis).optional().nullable(),
     recommendation: z.string().max(REPAIR_ORDER_MAX.recommendation).optional().nullable(),
     technicianId: optionalIdArg,
-    serialNumber: z.string().max(120).optional().nullable(),
+    serialNumber: z.string().max(TRACKING_CODE_MAX).optional().nullable(),
     isWarrantyWork: z.boolean().optional(),
     notes: notesText.optional().nullable(),
     discountAmount: money.optional().nullable(),

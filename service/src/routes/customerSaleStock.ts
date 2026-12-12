@@ -19,7 +19,8 @@ import {
 } from "../local/stock";
 import { HttpError } from "../lib/rpc-error";
 import type { LocalDb as Db } from "../local/database";
-import { customerSaleItemStockImpacts, inventoryItems, inventoryStockMovements, productInventoryComponents, productServiceBundleComponents, productsServices, roundTo, type CustomerSaleItemStockImpact, createStamp } from "../local/schema";
+import { customerSaleItemStockImpacts, inventoryItems, inventoryStockMovements, productInventoryComponents, productServiceBundleComponents, productsServices, type CustomerSaleItemStockImpact, createStamp } from "../local/schema";
+import { roundTo } from "../../../src/shared/rounding";
 import { findLive } from "../local/entity-store";
 import { assertStockAvailable, mayGoNegative, moveStock } from "../local/stock";
 

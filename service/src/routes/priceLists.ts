@@ -17,7 +17,7 @@ import { customers, priceListItems, priceLists, productsServices, type PriceList
 import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
-import { roundMoney } from "../../../src/shared/tax-engine";
+import { roundMoney } from "../../../src/shared/rounding";
 import { findByPublicId, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 
 const money = (v: unknown): number => roundMoney(Number(v));

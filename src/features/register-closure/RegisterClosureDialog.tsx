@@ -29,7 +29,7 @@ import {
 } from "@/shared/register-closure";
 import { registerClosureSchema } from "@/lib/validation";
 import { Figure } from "@/components/ui/figure";
-import { roundMoney as r2 } from "@/shared/tax-engine";
+import { roundMoney } from "@/shared/rounding";
 import { errorToast } from "@/lib/errors";
 import type { RpcResult } from "@/lib/rpc-api";
 
@@ -152,7 +152,7 @@ const RegisterClosureDialog = ({
   const declaredClosing = Number.parseFloat(closingCash) || 0;
 
   const computedTotal = useMemo(
-    () => r2(declaredCash + declaredCard),
+    () => roundMoney(declaredCash + declaredCard),
     [declaredCash, declaredCard],
   );
 
@@ -169,10 +169,10 @@ const RegisterClosureDialog = ({
   const handleTotalBlur = () => {
     if (declaredTotal <= 0) return;
     if (hasCash && !hasCard) {
-      const derived = Math.max(0, r2(declaredTotal - declaredCash));
+      const derived = Math.max(0, roundMoney(declaredTotal - declaredCash));
       setValue("cardSales", String(derived));
     } else if (!hasCash && hasCard) {
-      const derived = Math.max(0, r2(declaredTotal - declaredCard));
+      const derived = Math.max(0, roundMoney(declaredTotal - declaredCard));
       setValue("cashSales", String(derived));
     }
   };
@@ -186,7 +186,7 @@ const RegisterClosureDialog = ({
   const measuredIncome = Number.parseFloat(measuredIncomeInput) || 0;
   useEffect(() => {
     if (measuredIncome <= 0 || !hasCard) return;
-    const derived = Math.max(0, r2(declaredOpening + measuredIncome - declaredCard));
+    const derived = Math.max(0, roundMoney(declaredOpening + measuredIncome - declaredCard));
     setValue("closingCash", String(derived));
   }, [measuredIncome, hasCard, declaredOpening, declaredCard]);
 
@@ -203,9 +203,9 @@ const RegisterClosureDialog = ({
   // Drawer arithmetic is per-register: expected = opening float + declared
   // cash sales. (The saved warning additionally checks against business-wide
   // expected cash on single-closure days — computeClosureWarnings covers it.)
-  const expectedDrawer = r2(declaredOpening + declaredCash);
-  const drawerVariance = hasClosing ? r2(declaredClosing - expectedDrawer) : null;
-  const toBank = r2(declaredClosing - declaredOpening);
+  const expectedDrawer = roundMoney(declaredOpening + declaredCash);
+  const drawerVariance = hasClosing ? roundMoney(declaredClosing - expectedDrawer) : null;
+  const toBank = roundMoney(declaredClosing - declaredOpening);
 
   const liveWarnings = useMemo(() => {
     if (isMultiLocation) return [];
@@ -345,7 +345,7 @@ const RegisterClosureDialog = ({
                 <ReconciliationHint
                   expected={expectedDay.cashSales}
                   variance={
-                    hasCash ? r2(declaredCash - expectedDay.cashSales) : null
+                    hasCash ? roundMoney(declaredCash - expectedDay.cashSales) : null
                   }
                   currencyCode={organizationCurrency}
                 />
@@ -369,7 +369,7 @@ const RegisterClosureDialog = ({
                 <ReconciliationHint
                   expected={expectedDay.cardSales}
                   variance={
-                    hasCard ? r2(declaredCard - expectedDay.cardSales) : null
+                    hasCard ? roundMoney(declaredCard - expectedDay.cardSales) : null
                   }
                   currencyCode={organizationCurrency}
                 />
@@ -393,7 +393,7 @@ const RegisterClosureDialog = ({
                 <ReconciliationHint
                   expected={expectedDay.totalSales}
                   variance={
-                    hasTotal ? r2(declaredTotal - expectedDay.totalSales) : null
+                    hasTotal ? roundMoney(declaredTotal - expectedDay.totalSales) : null
                   }
                   currencyCode={organizationCurrency}
                 />

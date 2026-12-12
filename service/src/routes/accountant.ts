@@ -38,7 +38,7 @@ import { buildCustomerSnapshot, calculateTotals, documentLanguage, saleDocumentL
 import { readSettings } from "../local/business-settings";
 import { listShiftsInRange } from "./shifts";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { roundMoney as round } from "../../../src/shared/tax-engine";
+import { roundMoney } from "../../../src/shared/rounding";
 
 
 interface LineItem {
@@ -273,12 +273,12 @@ async function computeExport(db: Db, from: string, to: string) {
       const net = sign * Number(line.netAmount ?? 0);
       for (const { vat, ...column } of taxColumns(line)) {
         const cell = breakdown[column.key] ?? { net: 0, vat: 0 };
-        cell.net = round(cell.net + net);
-        cell.vat = round(cell.vat + sign * vat);
+        cell.net = roundMoney(cell.net + net);
+        cell.vat = roundMoney(cell.vat + sign * vat);
         breakdown[column.key] = cell;
         const agg = rates.get(column.key) ?? { ...column, net: 0, vat: 0 };
-        agg.net = round(agg.net + net);
-        agg.vat = round(agg.vat + sign * vat);
+        agg.net = roundMoney(agg.net + net);
+        agg.vat = roundMoney(agg.vat + sign * vat);
         rates.set(column.key, agg);
       }
     }
@@ -286,9 +286,9 @@ async function computeExport(db: Db, from: string, to: string) {
     const net = sign * Number(totals.netAmount ?? 0);
     const vat = sign * Number(totals.vatAmount ?? 0);
     const gross = sign * Number(totals.grossAmount ?? 0);
-    summary.salesTotals.net = round(summary.salesTotals.net + net);
-    summary.salesTotals.vat = round(summary.salesTotals.vat + vat);
-    summary.salesTotals.gross = round(summary.salesTotals.gross + gross);
+    summary.salesTotals.net = roundMoney(summary.salesTotals.net + net);
+    summary.salesTotals.vat = roundMoney(summary.salesTotals.vat + vat);
+    summary.salesTotals.gross = roundMoney(summary.salesTotals.gross + gross);
 
     salesRows.push({
       issueDate: entry.issueDate,
@@ -297,9 +297,9 @@ async function computeExport(db: Db, from: string, to: string) {
       customerName: customer.name ?? "",
       customerTaxId: customer.taxId ?? "",
       vatBreakdown: breakdown,
-      netAmount: round(net),
-      vatAmount: round(vat),
-      grossAmount: round(gross),
+      netAmount: roundMoney(net),
+      vatAmount: roundMoney(vat),
+      grossAmount: roundMoney(gross),
       currency: entry.currency,
       fiscalDocuments: entry.fiscalDocuments,
     });
@@ -315,20 +315,20 @@ async function computeExport(db: Db, from: string, to: string) {
     const tax = Number(order.taxAmount ?? 0);
     const total = Number(order.totalAmount ?? 0);
     const { purchases } = summaryFor(currency).summary;
-    purchases.net = round(purchases.net + subtotal);
-    purchases.vat = round(purchases.vat + tax);
-    purchases.total = round(purchases.total + total);
+    purchases.net = roundMoney(purchases.net + subtotal);
+    purchases.vat = roundMoney(purchases.vat + tax);
+    purchases.total = roundMoney(purchases.total + total);
     purchases.count += 1;
     expenseRows.push({
       orderDate: order.orderDate ?? "",
       reference: order.publicId,
       supplierName: sup?.companyName ?? order.supplierId,
       supplierTaxId: sup?.taxId ?? "",
-      subtotal: round(subtotal),
-      taxAmount: round(tax),
-      shippingCost: round(Number(order.shippingCost ?? 0)),
-      discountAmount: round(Number(order.discountAmount ?? 0)),
-      totalAmount: round(total),
+      subtotal: roundMoney(subtotal),
+      taxAmount: roundMoney(tax),
+      shippingCost: roundMoney(Number(order.shippingCost ?? 0)),
+      discountAmount: roundMoney(Number(order.discountAmount ?? 0)),
+      totalAmount: roundMoney(total),
       currency,
       paymentStatus: order.paymentStatus ?? "",
       status: order.status ?? "",
@@ -347,7 +347,7 @@ async function computeExport(db: Db, from: string, to: string) {
   for (const shift of shifts) {
     const cur = hoursByPerson.get(shift.personnelId) ?? { personName: shift.personName ?? shift.personnelId, shifts: 0, hours: 0 };
     cur.shifts += 1;
-    cur.hours = round(cur.hours + shift.hours);
+    cur.hours = roundMoney(cur.hours + shift.hours);
     hoursByPerson.set(shift.personnelId, cur);
   }
   const hoursRows = [...hoursByPerson.values()].sort((a, b) => a.personName.localeCompare(b.personName));

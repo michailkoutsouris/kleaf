@@ -17,8 +17,6 @@ import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { toOptionalPhone, toOptionalString } from "../lib/normalize";
 
-const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : undefined);
-const optNum = (v: unknown) => (v === undefined || v === null ? undefined : num(v));
 /** A booking as every read and save returns it: the publicId is its id, the amounts and labels never null. */
 const bookingResponse = (r: Booking) => ({
   ...r,
@@ -69,15 +67,15 @@ function buildPayload(args: RpcParsedArgs<"bookings.upsertBooking">, businessCou
     guestTaxId: toOptionalString(args.guestTaxId),
     checkInDate,
     checkOutDate,
-    numNights: num(args.numNights) ?? 0,
-    numGuests: num(args.numGuests) ?? 0,
-    totalPrice: num(args.totalPrice) ?? 0,
+    numNights: args.numNights ?? 0,
+    numGuests: args.numGuests ?? 0,
+    totalPrice: args.totalPrice ?? 0,
     currency: normalizeCurrencyCode(args.currency),
-    netAmount: optNum(args.netAmount),
-    touristTax: num(args.touristTax) ?? 0,
-    guestServiceFee: optNum(args.guestServiceFee),
-    hostServiceFee: optNum(args.hostServiceFee),
-    grossRevenue: optNum(args.grossRevenue),
+    netAmount: args.netAmount ?? undefined,
+    touristTax: args.touristTax ?? 0,
+    guestServiceFee: args.guestServiceFee ?? undefined,
+    hostServiceFee: args.hostServiceFee ?? undefined,
+    grossRevenue: args.grossRevenue ?? undefined,
     bookingStatus: toOptionalString(args.bookingStatus),
     bookingDate: toOptionalString(args.bookingDate),
   };

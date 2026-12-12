@@ -20,7 +20,7 @@ import { type TaxedLine, readSettings, requireTaxGroup, taxLine } from "../local
 import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { vehicleHeadline } from "../../../src/shared/vehicle-label";
-import { roundMoney as round } from "../../../src/shared/tax-engine";
+import { roundMoney } from "../../../src/shared/rounding";
 import { zonedDateTimeToUtc } from "../../../src/shared/business-dates";
 import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
 
@@ -49,7 +49,7 @@ export function dayCount(pickup: string, expectedReturn: string) {
  */
 const rentalTaxes = async (db: Db, amount: number, taxGroupId: string | null, customer: Customer) => {
   const { tax, taxIncluded } = await readSettings(db);
-  return taxLine(tax, round(amount), taxIncluded, taxGroupId, customer.taxGroupId);
+  return taxLine(tax, roundMoney(amount), taxIncluded, taxGroupId, customer.taxGroupId);
 };
 
 /** What the rental keeps: its own tax group (null follows the customer), the gross as its total, and the taxes. */
@@ -74,7 +74,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
   const salePublicId = await recordSale(db, {
     customerId: customer.publicId, saleDate: returnDate, amount: gross, currency: existing.currency,
     paymentMethod: a.paymentMethod, source: { type: "rental_agreement", id: existing.publicId },
-    lines: [{ quantity: 1, unitPrice: round(amount), discountAmount: 0, lineTotal: gross, ...line, name: vehicleHeadline(vehicle) || null, notes: existing.publicId }],
+    lines: [{ quantity: 1, unitPrice: roundMoney(amount), discountAmount: 0, lineTotal: gross, ...line, name: vehicleHeadline(vehicle) || null, notes: existing.publicId }],
   });
   if (typeof a.returnMileage === "number") {
     await updateVersioned(db, vehicles, vehicle, undefined, { mileage: a.returnMileage, mileageUpdatedAt: returnDate });
@@ -116,7 +116,7 @@ const upsertRentalAgreement = defineHandler("rentalAgreements.upsertRentalAgreem
 
     const pickupAt = String(args.pickupAt ?? "");
     const expectedReturnAt = String(args.expectedReturnAt ?? "");
-    const dailyRate = Number(args.dailyRate ?? 0);
+    const dailyRate = args.dailyRate ?? 0;
     const existing = requestedPublicId ? await findForUpsert(tx, rentalAgreements, requestedPublicId, expectedVersion) : null;
     const currentStatus = existing?.agreementStatus ?? null;
     if (currentStatus === "completed") throw new HttpError(409, "Completed rentals cannot be edited");

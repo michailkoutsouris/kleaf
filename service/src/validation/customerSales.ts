@@ -4,6 +4,7 @@
 import { calendarDate, deleteArgs, idArg, lineText, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
 import { PAYMENT_STATUSES, PAYMENT_METHODS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
+import { TRACKING_CODE_MAX } from "../../../src/shared/field-limits";
 
 const saleItem = z
   .object({
@@ -15,9 +16,9 @@ const saleItem = z
     taxGroupId,
     notes: lineText.notes.optional().nullable(),
     // The serials or lots the line takes of the one tracked item it sells.
-    serials: z.array(z.string().max(120)).max(2000).optional().nullable(),
+    serials: z.array(z.string().max(TRACKING_CODE_MAX)).max(2000).optional().nullable(),
     lots: z
-      .array(z.object({ lotNumber: z.string().min(1).max(120), quantity: z.number() }).passthrough())
+      .array(z.object({ lotNumber: z.string().min(1).max(TRACKING_CODE_MAX), quantity: z.number() }).passthrough())
       .max(500)
       .optional()
       .nullable(),

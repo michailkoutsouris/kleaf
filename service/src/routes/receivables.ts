@@ -9,7 +9,8 @@ import { customerDisplayName } from "../../../src/shared/customer-name";
 import { documentWording } from "../../../src/shared/document-wording";
 import type { Language } from "../../../src/shared/i18n-core";
 
-import { customers, customerSales, roundTo } from "../local/schema";
+import { customers, customerSales } from "../local/schema";
+import { roundMoney } from "../../../src/shared/rounding";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { agingBucketOf } from "../../../src/shared/vocabularies";
@@ -17,7 +18,6 @@ import { daysOpen, saleBalance, totalsByCurrency } from "../../../src/shared/bal
 import { readSettings } from "../local/business-settings";
 import { findLive } from "../local/entity-store";
 
-const round = (v: number) => roundTo(v, 2);
 
 type SaleRow = {
   customerId: string | null;
@@ -79,14 +79,14 @@ export function agingOf(sales: SaleRow[], customerRows: CustomerRow[], today: st
       oldestDays: 0,
       openCount: 0,
     };
-    row.outstanding = round(row.outstanding + outstanding);
-    row[bucket] = round(row[bucket] + outstanding);
+    row.outstanding = roundMoney(row.outstanding + outstanding);
+    row[bucket] = roundMoney(row[bucket] + outstanding);
     row.oldestDays = Math.max(row.oldestDays, age);
     row.openCount += 1;
     byCustomer.set(key, row);
     const total = totals.get(currency) ?? { currency, outstanding: 0, current: 0, d30: 0, d60: 0, d90: 0 };
-    total.outstanding = round(total.outstanding + outstanding);
-    total[bucket] = round(total[bucket] + outstanding);
+    total.outstanding = roundMoney(total.outstanding + outstanding);
+    total[bucket] = roundMoney(total[bucket] + outstanding);
     totals.set(currency, total);
   }
   return {

@@ -137,7 +137,7 @@ const upsertProductComponent = defineHandler("productComponents.upsertProductCom
       const inv = await findLive(tx, inventoryItems, String(args.inventoryItemId));
       if (!inv) throw new HttpError(404, "Inventory item not found");
       const target = await findLink(tx, COMPONENT, product, args.id, (row) => row.inventoryItemId === inv.publicId);
-      const payload = { inventoryItemId: inv.publicId, quantityRequired: Number(args.quantityRequired ?? 0), unitCost: args.unitCost ?? Number(inv.costPrice ?? 0), wastagePercent: args.wastePercent ?? 0, notes: toOptionalString(args.notes) };
+      const payload = { inventoryItemId: inv.publicId, quantityRequired: args.quantityRequired ?? 0, unitCost: args.unitCost ?? Number(inv.costPrice ?? 0), wastagePercent: args.wastePercent ?? 0, notes: toOptionalString(args.notes) };
       const saved = await saveLink({ db: tx, session, args }, COMPONENT, product, target, expectedVersion, { ...payload, productServiceId: product.publicId });
       const result = mapComponent(saved, inv);
       return { result};
@@ -179,8 +179,8 @@ const listBundleComponents = defineHandler("productBundles.listBundleComponents"
 });
 
 const upsertBundleComponent = defineHandler("productBundles.upsertBundleComponent", async ({ pool, session, args }) => {
-  const quantityRequired = Number(args.quantityRequired ?? 0);
-  if (!Number.isFinite(quantityRequired) || quantityRequired <= 0) {
+  const quantityRequired = args.quantityRequired ?? 0;
+  if (quantityRequired <= 0) {
     throw new HttpError(400, "Bundle item quantity must be greater than zero");
   }
   return runMutation({ pool, args },

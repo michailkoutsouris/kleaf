@@ -1,5 +1,6 @@
 import { t, useLanguage } from "@/lib/i18n";
-import { computeLineTaxes, lineTaxGroupId, pickWording, roundMoney, type TaxSettings, type Wording } from "@/shared/tax-engine";
+import { computeLineTaxes, lineTaxGroupId, pickWording, type TaxSettings, type Wording } from "@/shared/tax-engine";
+import { roundMoney } from "@/shared/rounding";
 import { useSettings } from "@/context/BusinessContext";
 
 /**

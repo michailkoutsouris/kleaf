@@ -1,7 +1,8 @@
 // Argument schemas for service/src/routes/priceLists.ts. The name is required
 // here; the handler enforces referential checks (catalog items exist, tier
 // uniqueness, delete blocked while assigned to customers).
-import { deleteArgs, idArg, money, mutationBase, noArgs, optionalIdArg, quantity, z } from "./common";
+import { deleteArgs, idArg, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, z } from "./common";
+import { PRICE_LIST_MAX } from "../../../src/shared/field-limits";
 import type { RpcTable } from "../routes/types";
 
 const tier = z
@@ -26,11 +27,11 @@ export const priceListsSchemas = {
     .object({
       ...mutationBase,
       id: optionalIdArg,
-      name: z.string().max(200).trim().min(1, "Price list name is required"),
+      name: z.string().max(PRICE_LIST_MAX.name).trim().min(1, "Price list name is required"),
       adjustmentPercent: z.number().min(-100).max(1000).optional().nullable(),
       // Left out, a new list takes the business default and an edit keeps the list's.
       pricesIncludeTax: z.boolean().optional(),
-      notes: z.string().max(2000).optional().nullable(),
+      notes: notesText.optional().nullable(),
       items: z.array(tier).max(2000).optional().nullable(),
     })
     .passthrough(),

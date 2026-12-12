@@ -32,7 +32,8 @@ import { HttpError } from "../lib/rpc-error";
 import type { LocalDb } from "./database";
 import { updateVersioned } from "./entity-store";
 import { NEXT_VERSION } from "./mutations";
-import { inventoryItems, inventoryLots, inventorySerials, inventoryStockMovements, roundTo, createStamp, type InventoryLot, type InventorySerial } from "./schema";
+import { inventoryItems, inventoryLots, inventorySerials, inventoryStockMovements, createStamp, type InventoryLot, type InventorySerial } from "./schema";
+import { roundTo } from "../../../src/shared/rounding";
 
 type StockItem = {
   itemName?: string | null;

@@ -8,7 +8,8 @@ import { customerDisplayName, customerOtherName } from "../../../src/shared/cust
 import { and, eq, sql } from "drizzle-orm";
 
 import { deriveCustomerSegment } from "../../../src/shared/customer-segments";
-import { roundMoney, type LineTax } from "../../../src/shared/tax-engine";
+import { type LineTax } from "../../../src/shared/tax-engine";
+import { roundMoney } from "../../../src/shared/rounding";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { logEntityActivity } from "../local/activity";
@@ -23,7 +24,8 @@ import {
 import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 
-import { customers, customerSaleItems, customerSaleItemStockImpacts, customerSales, productsServices, roundTo, type Customer, type CustomerSale as Sale, type CustomerSaleItem as SaleItem, type CustomerSaleItemStockImpact, createStamp } from "../local/schema";
+import { customers, customerSaleItems, customerSaleItemStockImpacts, customerSales, productsServices, type Customer, type CustomerSale as Sale, type CustomerSaleItem as SaleItem, type CustomerSaleItemStockImpact, createStamp } from "../local/schema";
+import { roundTo } from "../../../src/shared/rounding";
 import { HttpError } from "../lib/rpc-error";
 import { resolveCustomerPrices } from "./priceLists";
 import { readSettings, taxLine } from "../local/business-settings";

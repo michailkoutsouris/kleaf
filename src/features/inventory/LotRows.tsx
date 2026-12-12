@@ -7,6 +7,7 @@ import { FieldHint, FieldLabel } from "@/components/ui/field";
 import { Input, NumberInput } from "@/components/ui/input";
 import { PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
+import { TRACKING_CODE_MAX } from "@/shared/field-limits";
 
 /** A lot as typed: the quantity stays text until the save reads it. */
 export type LotDraft = { lotNumber: string; quantity: string; expiryDate?: string };
@@ -53,6 +54,7 @@ export function LotRows({
             onChange={(e) => set(index, { lotNumber: e.target.value })}
             placeholder={t("Lot number")}
             aria-label={t("Lot number")}
+            maxLength={TRACKING_CODE_MAX}
           />
           <NumberInput
             min={0}

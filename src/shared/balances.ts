@@ -2,7 +2,7 @@
 // payment status leaves paid, the open balance of a sale or bill, when a sale
 // is overdue, and per-currency totals. The service's saves, receivables,
 // reminders, credit check and dashboard, and the window's tables, use these.
-import { roundMoney } from "./tax-engine";
+import { roundMoney } from "./rounding";
 import { agingBucketOf, DEFAULT_BILL_PAYMENT_STATUS, DEFAULT_SALE_PAYMENT_STATUS } from "./vocabularies";
 
 const amountOf = (value: unknown, fallback = 0) => {

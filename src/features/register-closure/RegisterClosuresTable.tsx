@@ -29,7 +29,7 @@ import {
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
 import type { RegisterClosureRecord } from "./RegisterClosureDialog";
-import { roundMoney as roundAmount } from "@/shared/tax-engine";
+import { roundMoney } from "@/shared/rounding";
 import type { RpcResult } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
@@ -62,7 +62,7 @@ const warningCount = (count: number) => t("{{count}} warnings", { count });
 const getExpectedCardBankSales = (
   totalSales: number,
   expectedCashSales: number,
-) => roundAmount(totalSales - expectedCashSales);
+) => roundMoney(totalSales - expectedCashSales);
 
 const formatDateDisplay = (stored: string) => {
   const date = parseDateValue(dateValueOf(stored));
@@ -111,7 +111,7 @@ const RegisterClosuresTable = ({
         cashSales: suggestion.cashSales,
         cardSales: suggestion.cardSales,
         totalSales: suggestion.totalSales,
-        closingCash: roundAmount(baseRegisterAmount + suggestion.cashSales),
+        closingCash: roundMoney(baseRegisterAmount + suggestion.cashSales),
         expectedTotalSales: suggestion.totalSales,
         expectedCashSales: suggestion.cashSales,
         expectedCardSales: getExpectedCardBankSales(suggestion.totalSales, suggestion.cashSales),
@@ -136,7 +136,7 @@ const RegisterClosuresTable = ({
   const handleAcceptSuggestion = useEventCallback(async (suggestion: ClosureSuggestion) => {
     setAcceptingDate(suggestion.date);
     try {
-      const closingCash = roundAmount(baseRegisterAmount + suggestion.cashSales);
+      const closingCash = roundMoney(baseRegisterAmount + suggestion.cashSales);
       await saveRegisterClosure({
         date: suggestion.date,
         openingCash: baseRegisterAmount,
@@ -268,7 +268,7 @@ const RegisterClosuresTable = ({
           "register",
           t("Register"),
           (c) => Number(c.closingCash || 0),
-          (c) => roundAmount(Number(c.openingCash || 0) + c.cashSales),
+          (c) => roundMoney(Number(c.openingCash || 0) + c.cashSales),
           "cash_total_mismatch",
         ),
         filterFn: undefined,

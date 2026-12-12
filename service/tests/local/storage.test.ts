@@ -4,7 +4,8 @@ import { integer, sqliteTable } from "drizzle-orm/sqlite-core";
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import { openConnection, withWriteTransaction } from "../../src/local/database";
-import { money, quantity, rate, roundTo } from "../../src/local/schema";
+import { money, quantity, rate } from "../../src/local/schema";
+import { roundTo } from "../../../src/shared/rounding";
 import { tempFolder } from "./helpers";
 
 const amounts = sqliteTable("amounts", {
@@ -36,6 +37,11 @@ describe("money, rate and quantity columns", () => {
     ]);
   });
 
+  it("refuse a non-finite number", async () => {
+    const conn = await scratchDatabase();
+    await expect(async () => conn.db.insert(amounts).values({ id: 1, money: Number.NaN })).rejects.toThrow(TypeError);
+  });
+
   it("round half away from zero on the printed digits", () => {
     expect(roundTo(1.005, 2)).toBe(1.01);
     expect(roundTo(2.675, 2)).toBe(2.68);
@@ -43,7 +49,6 @@ describe("money, rate and quantity columns", () => {
     expect(roundTo(0.1 + 0.2, 2)).toBe(0.3);
     expect(roundTo(123456789.125, 2)).toBe(123456789.13);
     expect(roundTo(-0.0001, 2)).toBe(0);
-    expect(() => roundTo(Number.NaN, 2)).toThrow(TypeError);
   });
 });
 

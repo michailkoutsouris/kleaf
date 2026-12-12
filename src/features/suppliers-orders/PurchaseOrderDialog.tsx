@@ -43,7 +43,7 @@ import type { InventoryItem, InventoryCategory } from "@/features/inventory/inve
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
-import { roundMoney } from "@/shared/tax-engine";
+import { roundMoney } from "@/shared/rounding";
 import { maxLengths, purchaseOrderSchema } from "@/lib/validation";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatMoney } from "@/lib/formats";

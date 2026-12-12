@@ -53,8 +53,10 @@ import { ProductPicker } from "@/components/ui/product-picker";
 import { REPAIR_ORDER_STATUS } from "./vehicle-ui";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatMoney, useDisplayMemo } from "@/lib/formats";
-import { lineTaxGroupId, roundMoney, spreadDiscount } from "@/shared/tax-engine";
+import { lineTaxGroupId, spreadDiscount } from "@/shared/tax-engine";
+import { roundMoney } from "@/shared/rounding";
 import { errorToast } from "@/lib/errors";
+import { TRACKING_CODE_MAX } from "@/shared/field-limits";
 
 const MAX = maxLengths(repairOrderSchema);
 
@@ -790,6 +792,7 @@ const RepairOrderDialog = ({
               }}
               onBlur={() => void checkWarranty()}
               placeholder={t("Optional — checks the serial register")}
+              maxLength={TRACKING_CODE_MAX}
             />
             {warrantyInfo ? <FieldHint>{warrantyInfo}</FieldHint> : null}
           </Field>

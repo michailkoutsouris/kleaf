@@ -12,7 +12,8 @@ import type { LocalDb as Db } from "../local/database";
 import { checkImportRows as checkRows, FieldError, importAmount, runImport, type ImportRequest } from "../local/imports";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { assertStockAvailable, isLowStock, movementDelta, moveStock, recordOpeningStock } from "../local/stock";
-import { inventoryCategories, inventoryItems, inventoryItemSuppliers, inventoryStockCountItems, inventoryStockCounts, inventoryStockMovements, inventorySuppliers, roundTo, type InventoryItem as Item, type InventoryStockMovement as Movement, createStamp } from "../local/schema";
+import { inventoryCategories, inventoryItems, inventoryItemSuppliers, inventoryStockCountItems, inventoryStockCounts, inventoryStockMovements, inventorySuppliers, type InventoryItem as Item, type InventoryStockMovement as Movement, createStamp } from "../local/schema";
+import { roundTo } from "../../../src/shared/rounding";
 import { COUNT_DUE_DAYS, isActiveStatus } from "../../../src/shared/vocabularies";
 import { HttpError } from "../lib/rpc-error";
 import { openingStockCells } from "../validation/inventory";
@@ -87,7 +88,7 @@ const upsertInventoryCategory = defineHandler("inventory.upsertInventoryCategory
         name,
         description: toOptionalString(args.description),
         parentCategoryId: parent?.publicId ?? null,
-        sortOrder: Number(args.sortOrder ?? 0),
+        sortOrder: args.sortOrder ?? 0,
       };
       const existingCategory = requestedId ? await findForUpsert(tx, inventoryCategories, requestedId, expectedVersion) : null;
       const publicId =
@@ -325,11 +326,7 @@ function itemFields(args: Record<string, any>, existing: Item | null) {
     // An edit without a tracking mode keeps the item's.
     trackingMode: itemTrackingMode(args.trackingMode === undefined ? (existing ?? {}) : args),
     warrantyMonths:
-      args.warrantyMonths === undefined
-        ? (existing?.warrantyMonths ?? null)
-        : args.warrantyMonths == null
-          ? null
-          : Math.max(0, Math.trunc(Number(args.warrantyMonths))),
+      args.warrantyMonths === undefined ? (existing?.warrantyMonths ?? null) : args.warrantyMonths,
   };
 }
 
@@ -489,7 +486,7 @@ const createStockMovement = defineHandler("inventory.createStockMovement", async
       if (!item) throw new HttpError(404, "Item not found");
       const movementType = args.movementType;
       const stockBefore = Number(item.currentStock ?? 0);
-      const stockChange = movementDelta(movementType, Number(args.quantity ?? 0));
+      const stockChange = movementDelta(movementType, args.quantity ?? 0);
       const stockAfter = sanitizeQuantity(stockBefore + stockChange);
       assertStockAvailable(item, stockAfter);
       const referenceType = args.referenceType ?? "manual";
@@ -560,8 +557,8 @@ const listLowStockItems = defineHandler("inventory.listLowStockItems", async ({ 
  * transfer_in movements (referenceId = the out-movement id), in one transaction.
  */
 const transferStock = defineHandler("inventory.transferStock", async ({ session, args, pool }) => {
-  const quantity = Math.abs(Number(args.quantity ?? 0));
-  if (!Number.isFinite(quantity) || quantity <= 0) {
+  const { quantity } = args;
+  if (quantity <= 0) {
     throw new HttpError(400, "Quantity must be a positive number");
   }
   return await runMutation({ pool, args },

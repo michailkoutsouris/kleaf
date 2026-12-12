@@ -51,7 +51,7 @@ import {
   getUnitSelectOptions,
   normalizeCatalogUnitValue,
 } from "@/lib/unit-options";
-import { roundMoney } from "@/shared/tax-engine";
+import { roundMoney } from "@/shared/rounding";
 import { DEFAULT_UNIT } from "@/shared/units";
 import { errorToast } from "@/lib/errors";
 

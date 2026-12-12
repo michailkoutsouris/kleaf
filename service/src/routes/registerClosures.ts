@@ -12,7 +12,7 @@ import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { computeClosureWarnings } from "../../../src/shared/register-closure";
-import { roundMoney as r2 } from "../../../src/shared/tax-engine";
+import { roundMoney } from "../../../src/shared/rounding";
 import type { PaymentMethod } from "../../../src/shared/vocabularies";
 import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
 
@@ -60,14 +60,14 @@ function buildRegisterClosureViews(
   const closureDates = new Set(active.map((c) => c.date));
   const suggestions = [...salesByDate.entries()]
     .filter(([date]) => !closureDates.has(date))
-    .map(([date, s]) => ({ date, cashSales: r2(s.cashSales), cardSales: r2(s.cardSales), totalSales: r2(s.totalSales) }))
+    .map(([date, s]) => ({ date, cashSales: roundMoney(s.cashSales), cardSales: roundMoney(s.cardSales), totalSales: roundMoney(s.totalSales) }))
     .sort((a, b) => b.date.localeCompare(a.date));
 
   const items = [...active].sort((a, b) => b.date.localeCompare(a.date)).map((closure) => {
     const recorded = salesByDate.get(closure.date) ?? { totalSales: 0, cashSales: 0, cardSales: 0 };
-    const expectedTotalSales = r2(recorded.totalSales);
-    const expectedCashSales = r2(recorded.cashSales);
-    const expectedCardSales = r2(expectedTotalSales - expectedCashSales);
+    const expectedTotalSales = roundMoney(recorded.totalSales);
+    const expectedCashSales = roundMoney(recorded.cashSales);
+    const expectedCardSales = roundMoney(expectedTotalSales - expectedCashSales);
     const totalSales = Number(closure.totalSales ?? 0);
     const cashSales = Number(closure.cashSales ?? 0);
     const cardSales = Number(closure.cardSales ?? 0);

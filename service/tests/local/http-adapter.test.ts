@@ -6,7 +6,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { unlockForDev } from "../../src/local/dev-unlock";
 import { createHttpAdapter } from "../../src/local/http-adapter";
-import { SAMPLE_PASSPHRASE } from "../../src/local/sample-business";
+import { SAMPLE_PASSPHRASE } from "../../src/local/sample-passphrase";
 import { createLocalService } from "../../src/local/service";
 import { freshBusinessFile, inspect, PASSPHRASE, SETUP, tempFolder } from "./helpers";
 

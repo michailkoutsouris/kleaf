@@ -16,7 +16,8 @@ import { allocatePublicId, PUBLIC_ID_PREFIXES, rePrefixPublicId, safeNormalizePu
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
-import { customers, productsServices, quoteItems, quotes, roundTo, type Customer, type Quote, type QuoteItem, createStamp } from "../local/schema";
+import { customers, productsServices, quoteItems, quotes, type Customer, type Quote, type QuoteItem, createStamp } from "../local/schema";
+import { roundTo } from "../../../src/shared/rounding";
 import { HttpError } from "../lib/rpc-error";
 import { assertStatusChange } from "../lib/status-change";
 import { QUOTE_MACHINE } from "../../../src/shared/vocabularies";
