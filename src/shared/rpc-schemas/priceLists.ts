@@ -1,7 +1,7 @@
 // Argument schemas for service/src/routes/priceLists.ts. The name is required
 // here; the handler enforces referential checks (catalog items exist, tier
 // uniqueness, delete blocked while assigned to customers).
-import { deleteArgs, idArg, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, z } from "./common";
+import { deleteArgs, idArg, mutationBase, noArgs, notesText, optionalIdArg, quantity, linePrice, z } from "./common";
 import { PRICE_LIST_MAX } from "../field-limits";
 import type { RpcTable } from "../rpc-catalogue";
 
@@ -9,7 +9,7 @@ const tier = z
   .object({
     catalogItemId: idArg,
     minQuantity: quantity.optional(),
-    unitPrice: money,
+    unitPrice: linePrice,
   })
   .passthrough();
 

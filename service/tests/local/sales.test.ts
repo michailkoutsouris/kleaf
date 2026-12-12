@@ -128,6 +128,27 @@ const movements = async (service: LocalService, itemId: string) =>
     .reverse()
     .map((m) => [m.quantity, m.stockAfter]);
 
+describe("a line's price", () => {
+  it("may be zero (a free item) but never negative, on a sale as on every document line", async () => {
+    const { service, customer, consulting } = await salesFile();
+    const sale = (unitPrice: number) =>
+      mutate(service, "customerSales.upsertCustomerSale", {
+        customerId: customer.publicId,
+        date: "2026-02-01",
+        paymentMethod: "cash",
+        items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 50 }, { catalogItemId: consulting.id, quantity: 1, unitPrice }],
+      });
+
+    await sale(0);
+    const [saved] = await call(service, "customerSales.listCustomerSales");
+    expect(saved.items[1]).toMatchObject({ unitPrice: 0, lineTotal: 0 });
+    await expect(sale(-5)).rejects.toThrow("Unit price cannot be negative");
+    await expect(
+      mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: -5 }] }),
+    ).rejects.toThrow("Unit price cannot be negative");
+  });
+});
+
 describe("a repeated client mutation id", () => {
   it("returns the same sale and writes no second line, stock impact or stock movement", async () => {
     const { service, path, customer, widget, steel, stock } = await salesFile();

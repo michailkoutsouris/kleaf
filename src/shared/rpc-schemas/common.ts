@@ -77,6 +77,12 @@ export const emailArg = z.string().trim().toLowerCase().max(CONTACT_MAX.email).o
 export const money = z.number().finite().min(-MONEY_MAX, "Amount too large").max(MONEY_MAX, "Amount too large");
 /** An amount that can't be negative (a price, a limit, a threshold). */
 export const amount = money.min(0, "Amount cannot be negative");
+/** A document line's unit price, on every kind of line: 0 or more (a refund is a credit note, never a negative line). */
+export const linePrice = z
+  .number({ invalid_type_error: "Unit price must be valid" })
+  .finite()
+  .min(0, "Unit price cannot be negative")
+  .max(MONEY_MAX, "Unit price is too large");
 /**
  * A quantity, a count or a total the window computed from typed amounts:
  * wider than one typed amount, since many lines add up past it.

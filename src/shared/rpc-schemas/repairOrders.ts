@@ -1,7 +1,7 @@
 // Types and bounds only; the handler keeps its own errors
 // (vehicle/customer/product/inventory lookup, invoiced-state guards, stock
 // checks) and status-value semantics.
-import { calendarDate, deleteArgs, discountWithinLine, idArg, lineQuantity, lineText, mutationBase, notesText, optionalIdArg, taxGroupId, pickedId, z } from "./common";
+import { calendarDate, deleteArgs, discountWithinLine, idArg, lineQuantity, lineText, mutationBase, notesText, optionalIdArg, taxGroupId, pickedId, linePrice, z } from "./common";
 import { MONEY_MAX } from "../currency";
 import { MILEAGE_MAX } from "../field-limits";
 import { REPAIR_ORDER_LINE_TYPES, REPAIR_ORDER_STATUSES } from "../vocabularies";
@@ -33,7 +33,7 @@ export const repairOrderLineItem = z
     inventoryItemId: optionalIdArg,
     description: lineText.description.optional().nullable(),
     quantity: lineQuantity.optional().nullable(),
-    unitPrice: z.number().min(0, "Unit price cannot be negative").max(MONEY_MAX, "Unit price is too large").optional().nullable(),
+    unitPrice: linePrice.optional().nullable(),
     discountAmount: z.number().min(0, "Discount cannot be negative").max(MONEY_MAX, "Discount is too large").optional().nullable(),
     taxGroupId,
     notes: lineText.notes.optional().nullable(),

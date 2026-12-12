@@ -1,6 +1,6 @@
 // Types and bounds only; the handlers keep their own required-field errors
 // (supplier, items/subtotal, order lookup).
-import { amount, calendarDate, deleteArgs, idArg, lineQuantity, lineText, money, mutationBase, notesText, optionalIdArg, pageSize, percent, shortText, taxGroupId, z } from "./common";
+import { amount, calendarDate, deleteArgs, idArg, lineQuantity, lineText, money, mutationBase, notesText, optionalIdArg, pageSize, percent, shortText, taxGroupId, linePrice, z } from "./common";
 import { PAYMENT_METHODS, PAYMENT_STATUSES, PURCHASE_ORDER_KINDS, PURCHASE_ORDER_STATUSES } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
 import { CURRENCY_MAX, PURCHASE_ORDER_MAX, TRACKING_CODE_MAX, LIST_MAX } from "../field-limits";
@@ -24,7 +24,7 @@ export const orderLineItem = z
     itemId: idArg, // handler 404s on unknown inventory items
     description: lineText.description.optional().nullable(),
     quantityOrdered: lineQuantity.optional().nullable(),
-    unitPrice: amount.optional().nullable(),
+    unitPrice: linePrice.optional().nullable(),
     discountPercent: percent.optional().nullable(),
     taxGroupId,
     notes: lineText.notes.optional().nullable(),

@@ -1,5 +1,5 @@
 import { LANGUAGE_CODES } from "../i18n-core";
-import { calendarDate, deleteArgs, idArg, lineText, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, taxGroupId, pickedId, z } from "./common";
+import { calendarDate, deleteArgs, idArg, lineText, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, taxGroupId, pickedId, linePrice, z } from "./common";
 import { QUOTE_STATUSES, PAYMENT_METHODS } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
 import { CURRENCY_MAX } from "../field-limits";
@@ -10,7 +10,7 @@ export const quoteLine = z
     catalogItemId: pickedId("Select a catalog item"), // conversion needs a catalog link
     name: lineText.description.optional().nullable(),
     quantity,
-    unitPrice: money.optional().nullable(),
+    unitPrice: linePrice.optional().nullable(),
     discountAmount: money.optional().nullable(),
     taxGroupId,
     notes: lineText.notes.optional().nullable(),
