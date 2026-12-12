@@ -302,31 +302,6 @@ export const listCatalogItems = defineHandler("catalog.listCatalogItems", async 
   );
 });
 
-/**
- * Searches the catalog by name or classification, active items first. This is
- * what an agent grant reads (spec story 131), so it never returns a cost or
- * selling price.
- */
-const searchCatalog = defineHandler("catalog.searchCatalog", async ({ db, args }) => {
-  const query = searchKey(String(args.query ?? ""));
-  const items = await db
-    .select()
-    .from(productsServices)
-    .where(and(isNull(productsServices.deletedAt)));
-  return items
-    .filter((item) => !query || searchKey([item.customName, item.templateName, item.categoryLabel, item.categoryCode].join(" ")).includes(query))
-    .sort((l, r) => Number(r.isActive !== false) - Number(l.isActive !== false) || l.customName.localeCompare(r.customName))
-    .slice(0, args.limit ?? 20)
-    .map((item) => ({
-      id: item.publicId,
-      name: item.customName,
-      itemType: itemTypeOf(item.itemType),
-      unit: item.unitLabel ?? DEFAULT_UNIT,
-      category: item.categoryCode || item.categoryLabel ? { code: item.categoryCode || null, label: item.categoryLabel || null } : null,
-      isActive: item.isActive !== false,
-    }));
-});
-
 const getCatalogItem = defineHandler("catalog.getCatalogItem", async ({ db, args }) => {
   const item = await getProduct(db, String(args.id));
   return item ? mapProduct(db, item) : null;
@@ -478,7 +453,6 @@ export const catalogHandlers = {
   "catalog.listTemplates": listTemplates,
   "catalog.listCatalogItems": listCatalogItems,
   "catalog.getCatalogItem": getCatalogItem,
-  "catalog.searchCatalog": searchCatalog,
   "catalog.upsertCatalogItem": upsertCatalogItem,
   "catalog.deleteCatalogItem": deleteCatalogItem,
   "catalog.getImportPreview": getImportPreview,

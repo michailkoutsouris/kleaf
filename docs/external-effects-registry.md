@@ -72,7 +72,7 @@ writes only the database.
 | `bookings` | `deleteBooking`, `getBooking`, `listBookings`, `upsertBooking` | None (local service): the myDATA submission flags (`setMyDataStatus`) went with the tax-submission tables (#34) |
 | `businessProfile` | `getBusinessProfile`, `saveBusinessProfile` | None (local service) |
 | `calendar` | `deleteCalendar`, `deleteCalendarEvent`, `listCalendarPageData`, `upsertCalendar`, `upsertCalendarEvent` | None |
-| `catalog` | `deleteCatalogItem`, `getCatalogItem`, `getImportPreview`, `importCatalogItems`, `listCatalogItems`, `listTemplates`, `searchCatalog`, `upsertCatalogItem` | None (local service): the starter templates ship with the app; an import receives rows the window read from a file the person picked |
+| `catalog` | `deleteCatalogItem`, `getCatalogItem`, `getImportPreview`, `importCatalogItems`, `listCatalogItems`, `listTemplates`, `upsertCatalogItem` | None (local service): the starter templates ship with the app; an import receives rows the window read from a file the person picked |
 | `checkInLog` | `addEntry`, `closeEntry`, `deleteEntry`, `listEntries` | None (local service): the vehicle check-in log records arrivals and departures and never transmits them |
 | `crm` | `addActivity`, `convertLead`, `deleteLead`, `listActivities`, `listDueFollowUps`, `listLeads`, `updateLeadStage`, `upsertLead` | None |
 | `customerSales` | `deleteCustomerSale`, `listCustomerSales`, `upsertCustomerSale` | None (local service) |
@@ -80,7 +80,7 @@ writes only the database.
 | `entities` | `deleteAnalyze` | None (local service) |
 | `files` | `getFile` | None (local service): reads an attachment from the business file |
 | `fiscalDocuments` | `deleteFiscalDocument`, `listFiscalDocuments`, `upsertFiscalDocument` | None (local service): the owner enters a tax document issued elsewhere; nothing is sent or verified |
-| `inventory` | `createStockMovement`, `deleteInventoryCategory`, `deleteInventoryItem`, `getInventoryItem`, `getOpeningStockImportPreview`, `importOpeningStock`, `listCountDueItems`, `listInventoryCategories`, `listInventoryItems`, `listLowStockItems`, `listStockCounts`, `listStockLevels`, `listStockMovements`, `reconcileStockCount`, `transferStock`, `upsertInventoryCategory`, `upsertInventoryItem` | None. All run on the local service; an import receives rows the window read from a file the person picked |
+| `inventory` | `createStockMovement`, `deleteInventoryCategory`, `deleteInventoryItem`, `getInventoryItem`, `getOpeningStockImportPreview`, `importOpeningStock`, `listCountDueItems`, `listInventoryCategories`, `listInventoryItems`, `listLowStockItems`, `listStockCounts`, `listStockMovements`, `reconcileStockCount`, `transferStock`, `upsertInventoryCategory`, `upsertInventoryItem` | None. All run on the local service; an import receives rows the window read from a file the person picked |
 | `invoices` | `createCreditNote`, `createCustomerSaleInvoice`, `createDeliveryNote`, `createRepairOrderInvoice`, `createVehicleRentalInvoice`, `createVehicleSaleInvoice`, `deleteInvoice`, `getInvoice`, `issueInvoice`, `listInvoices`, `updateDeliveryStatus`, `updateInvoiceLanguage` | None (local service) |
 | `locations` | `deleteLocation`, `getLocation`, `listLocations`, `upsertLocation` | None (local service) |
 | `notifications` | `clear`, `dismiss`, `list`, `markRead`, `record`, `syncAttention`, `unreadCount` | None (local service): the notification center's history, kept in the business file; nothing is sent or shown outside the window |

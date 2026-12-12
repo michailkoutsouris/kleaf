@@ -83,13 +83,6 @@ export const catalogSchemas = {
   "catalog.listTemplates": z.object(templateSearch).passthrough(),
   "catalog.listCatalogItems": noArgs,
   "catalog.getCatalogItem": z.object({ id: optionalIdArg }).passthrough(),
-  // An agent grant's catalog search; agent-tools.ts caps its rows per call.
-  "catalog.searchCatalog": z
-    .object({
-      query: z.string().max(200).optional().nullable(),
-      limit: pageSize(500),
-    })
-    .passthrough(),
   "catalog.upsertCatalogItem": upsertCatalogItem,
   "catalog.getImportPreview": catalogImport.preview,
   "catalog.importCatalogItems": catalogImport.import,

@@ -10,7 +10,9 @@ import { toSnakeCase } from "drizzle-orm/casing";
 import { randomUUID } from "node:crypto";
 
 import { isRpcError, RpcError } from "../lib/rpc-error";
+import type { RpcResult } from "../routes/registry";
 import type { ChangeSource } from "../routes/types";
+import { searchKey } from "../../../src/shared/search";
 import { rpcSchemas } from "../validation";
 import { rpcEntry, RPC_NAMES, type RpcName } from "../../../src/shared/rpc-catalogue";
 import {
@@ -63,6 +65,8 @@ export const MCP_SERVER_INFO = { name: APP_NAME, version: packageJson.version };
 /** The most rows a tool returns in one call; a larger `limit` is clamped to it. */
 export const AGENT_ROW_CAP = 50;
 const DEFAULT_ROWS = 20;
+/** The longest search a list tool takes. */
+const QUERY_MAX = 200;
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 // A change may overwrite what a record held: the agent's client is told so, and may ask its person first.
@@ -154,18 +158,25 @@ function asSaved(operation: string, args: Record<string, unknown>) {
 }
 
 /**
- * A tool that lists one RPC's rows for a search: at most `limit` of them
- * (default DEFAULT_ROWS, never over AGENT_ROW_CAP), cut by capRows, with
- * `truncated` saying whether more matched. Neither list RPC returns a price.
+ * A tool that lists the window's list RPC's rows for a search, through an
+ * allow-list projection (`read`), so no price leaves it: at most `limit` of
+ * them (default DEFAULT_ROWS, never over AGENT_ROW_CAP), cut by capRows, with
+ * `truncated` saying whether more matched.
  */
-function listTool(def: { name: string; description: string; query: string; rpc: string }): AgentToolDef {
+function listTool(def: {
+  name: string;
+  description: string;
+  query: string;
+  rpc: RpcName;
+  read: (dispatch: (name: RpcName, args?: Record<string, unknown>) => Promise<any>, query: string) => Promise<Record<string, unknown>[]>;
+}): AgentToolDef {
   return {
     name: def.name,
     description: `${def.description} \`truncated\` is true when more items match than were returned.`,
     input_schema: {
       type: "object",
       properties: {
-        query: { type: "string", maxLength: 200, description: def.query },
+        query: { type: "string", maxLength: QUERY_MAX, description: def.query },
         limit: { type: "integer", minimum: 1, description: `Most items to return (default ${DEFAULT_ROWS}, at most ${AGENT_ROW_CAP}).` },
       },
       additionalProperties: false,
@@ -178,9 +189,13 @@ function listTool(def: { name: string; description: string; query: string; rpc: 
       if (!Number.isInteger(limit) || limit < 1) {
         throw new RpcError({ status: 400, code: "VALIDATION_ERROR", message: "limit must be a whole number of at least 1." });
       }
+      const query = String(input.query ?? "");
+      if (query.length > QUERY_MAX) {
+        throw new RpcError({ status: 400, code: "VALIDATION_ERROR", message: `query must be at most ${QUERY_MAX} characters.` });
+      }
+      const rows = await def.read((name, args = {}) => service.dispatch(name, args, grant.changeSource), query);
       // One row more than asked for tells whether there were more.
-      const rows = await service.dispatch(def.rpc, { query: input.query ?? "", limit: limit + 1 }, grant.changeSource);
-      const { value, truncated } = capRows(rows, limit);
+      const { value, truncated } = capRows(rows.slice(0, limit + 1), limit);
       return { items: value, truncated };
     },
   };
@@ -215,7 +230,22 @@ export const AGENT_TOOLS: AgentToolDef[] = [
       "Search the business's catalog of products, services and bundles by name or classification. " +
       "Returns each item's id, name, type, unit, classification and whether it is active. Prices are not included.",
     query: "Words to look for. Leave empty to list items.",
-    rpc: "catalog.searchCatalog",
+    rpc: "catalog.listCatalogItems",
+    // The catalog list comes active first, then by name.
+    read: async (dispatch, query) => {
+      const key = searchKey(query);
+      const items: RpcResult<"catalog.listCatalogItems"> = await dispatch("catalog.listCatalogItems");
+      return items
+        .filter((item) => !key || searchKey([item.customName, item.templateName, item.categoryLabel, item.categoryCode].join(" ")).includes(key))
+        .map((item) => ({
+          id: item.id,
+          name: item.customName,
+          itemType: item.itemType,
+          unit: item.unitLabel,
+          category: item.categoryCode || item.categoryLabel ? { code: item.categoryCode || null, label: item.categoryLabel || null } : null,
+          isActive: item.isActive,
+        }));
+    },
   }),
   listTool({
     name: "stock_summary",
@@ -223,7 +253,24 @@ export const AGENT_TOOLS: AgentToolDef[] = [
       "List stock levels: each inventory item's id, SKU, name and unit, its location and the quantity on hand, " +
       "by name and then location. Cost and selling prices are not included.",
     query: "Words in the item's name, SKU or barcode. Leave empty to list items.",
-    rpc: "inventory.listStockLevels",
+    rpc: "inventory.listInventoryItems",
+    read: async (dispatch, query) => {
+      const [items, places]: [RpcResult<"inventory.listInventoryItems">, RpcResult<"locations.listLocations">] = await Promise.all([
+        dispatch("inventory.listInventoryItems", { q: query }),
+        dispatch("locations.listLocations"),
+      ]);
+      const placeName = new Map(places.map((place) => [place.id, place.name]));
+      return items
+        .map((item) => ({
+          id: item.id,
+          sku: item.sku,
+          name: item.name,
+          unit: item.unit,
+          location: item.locationId ? { id: item.locationId, name: placeName.get(item.locationId) ?? null } : null,
+          quantityOnHand: item.currentStock,
+        }))
+        .sort((l, r) => l.name.localeCompare(r.name) || (l.location?.name ?? "").localeCompare(r.location?.name ?? ""));
+    },
   }),
   {
     name: "list_operations",

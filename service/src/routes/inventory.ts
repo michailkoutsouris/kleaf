@@ -12,7 +12,7 @@ import type { LocalDb as Db } from "../local/database";
 import { checkImportRows as checkRows, FieldError, importAmount, runImport, type ImportRequest } from "../local/imports";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { assertStockAvailable, isLowStock, movementDelta, moveStock, recordOpeningStock } from "../local/stock";
-import { inventoryCategories, inventoryItems, inventoryItemSuppliers, inventoryStockCountItems, inventoryStockCounts, inventoryStockMovements, inventorySuppliers, locations, roundTo, type InventoryItem as Item, type InventoryStockMovement as Movement, createStamp } from "../local/schema";
+import { inventoryCategories, inventoryItems, inventoryItemSuppliers, inventoryStockCountItems, inventoryStockCounts, inventoryStockMovements, inventorySuppliers, roundTo, type InventoryItem as Item, type InventoryStockMovement as Movement, createStamp } from "../local/schema";
 import { COUNT_DUE_DAYS, isActiveStatus } from "../../../src/shared/vocabularies";
 import { HttpError } from "../lib/rpc-error";
 import { openingStockCells } from "../validation/inventory";
@@ -291,31 +291,6 @@ export const listInventoryItems = defineHandler("inventory.listInventoryItems", 
     });
 
   return mapped;
-});
-
-/**
- * Stock levels per item and location, for an agent grant (spec story 131): the
- * inventory list's quantities with an allow-list of fields, so no cost, selling
- * or other price leaves it. By name, then location.
- */
-const listStockLevels = defineHandler("inventory.listStockLevels", async (ctx) => {
-  const { db, args } = ctx;
-  const [items, places] = await Promise.all([
-    listInventoryItems({ ...ctx, args: { q: args.query } }) as Promise<ReturnType<typeof itemBase>[]>,
-    db.select().from(locations),
-  ]);
-  const placeName = new Map(places.map((p) => [p.publicId, p.name]));
-  return items
-    .map((item) => ({
-      id: item.id,
-      sku: item.sku,
-      name: item.name,
-      unit: item.unit,
-      location: item.locationId ? { id: item.locationId, name: placeName.get(item.locationId) ?? null } : null,
-      quantityOnHand: item.currentStock,
-    }))
-    .sort((l, r) => l.name.localeCompare(r.name) || (l.location?.name ?? "").localeCompare(r.location?.name ?? ""))
-    .slice(0, args.limit ?? 20);
 });
 
 const getInventoryItem = defineHandler("inventory.getInventoryItem", async ({ db, args }) => {
@@ -1036,7 +1011,6 @@ export const inventoryHandlers = {
   "inventory.listStockCounts": listStockCounts,
   "inventory.reconcileStockCount": reconcileStockCount,
   "inventory.listCountDueItems": listCountDueItems,
-  "inventory.listStockLevels": listStockLevels,
   "inventory.getOpeningStockImportPreview": getOpeningStockImportPreview,
   "inventory.importOpeningStock": importOpeningStock,
 } satisfies RpcTable<RpcHandler>;

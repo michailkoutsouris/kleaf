@@ -476,7 +476,7 @@ describe("an agent's read beside the window", () => {
     const { changeSource } = await service.authorizeAgent(token);
 
     // The read starts, then the lock comes before its query has run.
-    const read = service.dispatch("catalog.searchCatalog", { query: "coffee" }, changeSource);
+    const read = service.dispatch("catalog.listCatalogItems", {}, changeSource);
     const locking = service.lock();
 
     await expect(read).rejects.toMatchObject({ code: "LOCKED", status: 423 });

@@ -185,8 +185,4 @@ export const inventorySchemas = {
     .passthrough(),
   "inventory.reconcileStockCount": reconcileStockCount,
   "inventory.listLowStockItems": noArgs,
-  // An agent grant's stock summary; agent-tools.ts caps its rows per call.
-  "inventory.listStockLevels": z
-    .object({ query: z.string().max(200).optional().nullable(), limit: pageSize(500) })
-    .passthrough(),
 } satisfies RpcTable<z.ZodTypeAny>;

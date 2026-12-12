@@ -1233,10 +1233,12 @@ anything in the product itself:
   tool's `run`, which reaches records only through `dispatch` with the grant's
   change source, so validation, the read/mutation classification and History
   attribution apply. Every list is cut by `capRows`. The two read-only list
-  tools come from `listTool` (one `rpc`, a query and a limit): `search_catalog` over `catalog.searchCatalog`, and
-  `stock_summary` over `inventory.listStockLevels`, an allow-list projection
-  of the inventory list (item id, SKU, name, unit, location, quantity on hand).
-  Neither ever returns a price. Each returns `{ items, truncated }` with
+  tools come from `listTool`: each reads the window's own list RPC
+  (`search_catalog` over `catalog.listCatalogItems`, `stock_summary` over
+  `inventory.listInventoryItems` plus the location names) and returns an
+  allow-list projection of its rows (catalog: id, name, type, unit,
+  classification, active; stock: item id, SKU, name, unit, location, quantity
+  on hand). There are no agent-only list RPCs. Neither ever returns a price. Each returns `{ items, truncated }` with
   at most `AGENT_ROW_CAP` (50) rows: a larger `limit` is clamped, and
   `truncated` says more matched. Each grant may make `AGENT_CALLS_PER_MINUTE`
   (60) calls in any minute; `authorizeAgent` keeps that in memory and refuses
