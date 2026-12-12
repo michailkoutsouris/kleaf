@@ -17,7 +17,6 @@ class TestPointerEvent extends MouseEvent {
     this.pointerId = init.pointerId ?? 0;
   }
 }
-window.PointerEvent = TestPointerEvent as typeof PointerEvent;
 
 function Harness() {
   const shellRef = useRef<HTMLDivElement | null>(null);
@@ -40,6 +39,7 @@ describe("calendar layout", () => {
   beforeEach(() => {
     localStorage.clear();
     updateSize.mockClear();
+    vi.stubGlobal("PointerEvent", TestPointerEvent);
   });
 
   it("sets the day columns' width by dragging a divider, keeps it per view, and resets it on double-click", () => {

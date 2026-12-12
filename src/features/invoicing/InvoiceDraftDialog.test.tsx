@@ -6,16 +6,36 @@ import { describe, expect, it, vi } from "vitest";
 import InvoiceDraftDialog from "./InvoiceDraftDialog";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 import { RpcError } from "@/lib/rpc-client";
+import { documentWording } from "@/shared/document-wording";
+import type { InvoiceRecord } from "./invoices-storage";
 
 const toastMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastMock(...args) }));
-vi.mock("@/components/documents/DocumentSheet", () => ({ DocumentSheet: () => null }));
-vi.mock("./invoice-document", async (actual) => ({
-  ...(await actual<typeof import("./invoice-document")>()),
-  invoiceDocument: () => ({}),
-}));
 
-const document = { publicId: "INV-1", documentNumber: "INV-00001" } as never;
+const ENGLISH = documentWording("en");
+
+// The invoice the service answers with once it is issued.
+const document = {
+  id: "INV-AAAABBBB",
+  publicId: "INV-AAAABBBB",
+  documentNumber: "INV-00001",
+  sourceType: "customer_sale",
+  documentKind: "invoice",
+  status: "issued",
+  language: "en",
+  issueDate: "2026-11-25",
+  currency: "EUR",
+  paymentMethod: "card",
+  issuerSnapshot: { name: "Example Workshop Ltd" },
+  customerSnapshot: { name: "Example Customer Ltd" },
+  lineItems: [
+    { id: "SLI-AAAABBBB", description: "Service", quantity: 1, unitPrice: 124, discountAmount: 0, vatRate: 24, netAmount: 100, vatAmount: 24, grossAmount: 124 },
+  ],
+  totals: { netAmount: 100, vatAmount: 24, discountAmount: 0, grossAmount: 124, payableAmount: 124, currency: "EUR" },
+  labels: { title: "Invoice", ...ENGLISH.labels, paymentMethods: ENGLISH.paymentMethods },
+  sourceMetadata: [],
+  createdAt: 1_764_028_800_000,
+} as unknown as InvoiceRecord;
 
 function open(props: Partial<Parameters<typeof InvoiceDraftDialog>[0]> = {}) {
   const onConfirm = vi.fn().mockResolvedValue(document);
@@ -85,6 +105,9 @@ describe("the invoicing dialog", () => {
     await holdToConfirm(screen.getByRole("button", { name: "Hold to issue" }));
 
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: "card", draft: false }));
+    // The issued invoice shows, ready to open.
+    expect(await screen.findByRole("article", { name: /INV-00001/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "View invoice" })).toBeInTheDocument();
   });
 
   it("does nothing more when the source's own answers stop it", async () => {

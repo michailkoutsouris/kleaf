@@ -1,22 +1,23 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { queryClient } from "@/lib/query-client";
 import CustomersTable from "./CustomersTable";
 import type { Customer } from "./customers-storage";
 
-vi.mock("@/components/DeleteConfirmDialog", () => ({
-  default: () => null,
-}));
-
-vi.mock("./PurchaseHistory", () => ({
-  default: () => null,
-}));
-
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
-vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
+// The local service: a business in euros; nothing else is read.
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => Response.json(url === "/api/rpc/settings.getSettings" ? { currency: "EUR" } : [])),
+  );
+});
+afterEach(() => queryClient.clear());
 
 const customers = [
   {
@@ -75,12 +76,11 @@ const customers = [
 
 const renderCustomersTable = () =>
   render(
-    <MemoryRouter>
-      <CustomersTable
-        customers={customers}
-        onEdit={vi.fn()}
-      />
-    </MemoryRouter>,
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <CustomersTable customers={customers} onEdit={vi.fn()} />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 
 describe("CustomersTable", () => {
@@ -112,7 +112,7 @@ describe("CustomersTable", () => {
 
   it("leads a business with its company and a private customer with their name", () => {
     renderCustomersTable();
-    const business = screen.getByText("Example Travel Office").closest("tr")!;
+    const business = screen.getByRole("row", { name: /Example Travel Office/ });
     // The company is the row's name; the person behind it follows.
     expect(within(business).getAllByText(/Example Travel Office|Manager One/).map((node) => node.textContent)).toEqual([
       "Example Travel Office",
