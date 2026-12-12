@@ -28,7 +28,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { ServiceAppointmentRecord } from "./appointments-storage";
 import type { StaffAvailabilityRecord } from "./staff-availability-storage";
-import { readScheduleSettings } from "@/shared/schedule";
+import { isBookableTopic, readScheduleSettings } from "@/shared/schedule";
 import { api } from "@/lib/rpc-api";
 import { PageSkeleton } from "@/components/ui/skeleton";
 
@@ -78,9 +78,7 @@ const AppointmentsPage = () => {
   const locations = useMemo(() => locationRows ?? [], [locationRows]);
   const { timeZone } = useBusiness();
   const week = useMemo(() => thisWeekBars(appointments, timeZone), [appointments, timeZone]);
-  const topicCount = catalog.filter(
-    (item) => item.isAppointmentTopic !== false,
-  ).length;
+  const topicCount = catalog.filter(isBookableTopic).length;
 
   // Each dialog: an entry to edit, or where a new one starts (a slot drawn on the schedule).
   const appointmentDialog = useDialogTarget<{

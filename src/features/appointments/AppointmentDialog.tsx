@@ -142,23 +142,22 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
     [services],
   );
   const selectedPerson = staff.records.find((person) => person.id === personnelId);
-  const selectedService = eligibleServices.find((service) => service.id === serviceId);
+  // The record's own topic stays shown even once it is deactivated or no longer bookable, as a line keeps its item.
+  const selectedService = services.find((service) => service.id === serviceId);
   const selected = selectedService ? topicForStaff(selectedService, selectedPerson) : undefined;
   const selectedDuration = selected?.durationMinutes ?? DEFAULT_APPOINTMENT_MINUTES;
   const selectedPrice = selected?.price ?? 0;
 
-  const serviceOptions = useDisplayMemo(
-    () =>
-      eligibleServices
-        .filter((service) => !selectedPerson || staffOffersTopic(selectedPerson, service.id))
-        .map((service) => ({
-          value: service.id,
-          label: service.customName,
-          description: formatDuration(topicForStaff(service, selectedPerson).durationMinutes),
-          keywords: [service.customName, service.categoryLabel],
-        })),
-    [eligibleServices, selectedPerson],
-  );
+  const serviceOptions = useDisplayMemo(() => {
+    const offered = eligibleServices.filter((service) => !selectedPerson || staffOffersTopic(selectedPerson, service.id));
+    const shown = selectedService && !offered.includes(selectedService) ? [...offered, selectedService] : offered;
+    return shown.map((service) => ({
+      value: service.id,
+      label: service.customName,
+      description: formatDuration(topicForStaff(service, selectedPerson).durationMinutes),
+      keywords: [service.customName, service.categoryLabel],
+    }));
+  }, [eligibleServices, selectedPerson, selectedService]);
 
   useFormFill(open, [appointment?.publicId, initial?.start], () => {
     const newWorkshopVisit = workshop && !appointment && !initial?.start;

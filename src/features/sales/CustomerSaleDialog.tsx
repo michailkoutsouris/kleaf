@@ -1,6 +1,6 @@
 import { useState, useMemo, useId } from "react";
 import { useLineRows } from "@/hooks/use-line-rows";
-import { catalogPickerItem, catalogQuickAdd } from "@/features/products-services/catalog-picker";
+import { catalogPickerItem, catalogQuickAdd, hasPickableCatalogItems } from "@/features/products-services/catalog-picker";
 import { EmptyLine } from "@/components/ui/state";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -268,7 +268,7 @@ const CustomerSaleDialog = ({
     }
   };
 
-  const hasCatalogItems = catalogItems.length > 0;
+  const hasCatalogItems = hasPickableCatalogItems(catalogItems);
 
   const handleAddItem = () => {
     if (!hasCatalogItems) return;

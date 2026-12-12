@@ -4,7 +4,7 @@ import { useLineRows } from "@/hooks/use-line-rows";
 import { EmptyLine } from "@/components/ui/state";
 import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { catalogPickerItem, catalogQuickAdd } from "@/features/products-services/catalog-picker";
+import { catalogPickerItem, catalogQuickAdd, hasPickableCatalogItems } from "@/features/products-services/catalog-picker";
 import { Button } from "@/components/ui/button";
 import {
   type SidecarAction,
@@ -119,7 +119,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
     catalog.forEach((c) => m.set(c.id, c));
     return m;
   }, [catalog]);
-  const hasCatalog = catalog.some((c) => c.isActive !== false);
+  const hasCatalog = hasPickableCatalogItems(catalog);
 
   useFormFill(open, [quote], () => {
     form.reset();
