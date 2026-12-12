@@ -54,8 +54,8 @@ interface RegisterClosureDialogProps {
   closure?: RegisterClosureRecord;
   baseRegisterAmount?: number;
   reconciliation?: RegisterClosureReconciliationData;
-  /** Recorded sales carry no location, so "expected" is org-wide per day.
-   *  In a multi-location org that comparison is misleading beside one
+  /** Recorded sales carry no location, so "expected" is business-wide per day.
+   *  With several locations that comparison is misleading beside one
    *  register's declaration — the host page sets this to hide it (drawer
    *  arithmetic stays, it is per-register). */
   isMultiLocation?: boolean;
@@ -191,7 +191,7 @@ const RegisterClosureDialog = ({
     setValue("closingCash", String(derived));
   }, [measuredIncome, hasCard, declaredOpening, declaredCard]);
 
-  // ── Live reconciliation (mirrors the server's post-save warnings) ──
+  // Live reconciliation: the same rules as the server's post-save warnings.
   const expectedDay = reconciliation?.expectedByDate[date] ?? NO_EXPECTED;
   const otherClosuresOnDate = useMemo(
     () =>
@@ -202,7 +202,7 @@ const RegisterClosureDialog = ({
   );
 
   // Drawer arithmetic is per-register: expected = opening float + declared
-  // cash sales. (The saved warning additionally checks against org-wide
+  // cash sales. (The saved warning additionally checks against business-wide
   // expected cash on single-closure days — computeClosureWarnings covers it.)
   const expectedDrawer = r2(declaredOpening + declaredCash);
   const drawerVariance = hasClosing ? r2(declaredClosing - expectedDrawer) : null;

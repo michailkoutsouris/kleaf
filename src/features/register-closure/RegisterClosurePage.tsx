@@ -42,7 +42,6 @@ const RegisterClosurePage = () => {
     closure?: RegisterClosureRecord;
   }>({ open: false });
 
-  // ── Server data (stale-while-revalidate) ────────────────────────────
   const {
     data: pageData,
     isPending: registerClosureInitialLoading,
@@ -58,8 +57,7 @@ const RegisterClosurePage = () => {
     [pageData?.closures],
   );
 
-  // Location names for the line under each closure's date (one closure per
-  // location per day, so the location is part of the row's identity).
+  // Location names for the closures' Location column.
   const { data: locations } = useRpcQuery(api.locations.listLocations, {});
   const locationNames = useMemo(() => {
     const map: Record<string, string> = {};
@@ -73,11 +71,8 @@ const RegisterClosurePage = () => {
     [pageData?.suggestions],
   );
 
-  // Per-date reconciliation context for the dialog's live Expected/Variance
-  // columns — derived from data this page already holds (closures carry the
-  // server-computed expected* for their date; suggestions cover dates with
-  // recorded sales but no closure yet). Keyed by date because the user can
-  // change the date inside the dialog.
+  // Closures carry the server's expected* for their date; suggestions cover
+  // dates with recorded sales but no closure yet.
   const reconciliation = useMemo<RegisterClosureReconciliationData>(() => {
     const expectedByDate: RegisterClosureReconciliationData["expectedByDate"] =
       {};

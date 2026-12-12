@@ -8,7 +8,6 @@ import { MODULES } from "@/lib/modules";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 
-/** How a location reads in a list: its name, then its code. */
 export const locationLabel = (location: Pick<LocationRecord, "name" | "code">) =>
   location.code ? `${location.name} · ${location.code}` : location.name;
 

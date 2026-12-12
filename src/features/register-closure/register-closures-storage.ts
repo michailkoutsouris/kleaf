@@ -2,7 +2,7 @@ import { rpcMutation } from "@/lib/rpc-client";
 import { publicIdWith } from "@/shared/public-ids";
 import { api } from "@/lib/rpc-api";
 
-/** A day's takings on the dashboard: a register closure, as registerClosures.list returns it. */
+/** A day's takings on the dashboard: a register closure, as registerClosures.listRegisterClosures returns it. */
 export interface DailySale {
   id: string;
   date: string;

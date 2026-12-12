@@ -131,8 +131,7 @@ const CatalogItemDialog = ({
   const headerTitle =
     mode === "create" ? t("Add to catalog") : t("Edit catalog item");
 
-  // What used to be tabs are sections of the one page. The parts that link
-  // other records (components, bundle items, suppliers) need a saved item.
+  // The parts that link other records (components, bundle items, suppliers) need a saved item.
   const showProduction = itemType === "product";
   const showSuppliers = mode === "edit" && Boolean(item);
   const showBundleItems = showSuppliers && item?.itemType === "bundle";

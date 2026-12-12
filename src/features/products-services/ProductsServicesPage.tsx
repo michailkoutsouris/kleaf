@@ -481,7 +481,7 @@ const ProductsServicesPage = () => {
     </>,
   );
 
-  // The list recipe (DESIGN.md) on a page with two lists: the store catalog
+  // DESIGN.md, "List page", on a page with two lists: the store catalog
   // first, the template library it is filled from second. Each state has one
   // home: the shell draws loading and a failed first load, a zero state invites
   // the first record, and each table owns its "no match" line.

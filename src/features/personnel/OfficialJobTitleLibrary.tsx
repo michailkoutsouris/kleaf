@@ -72,8 +72,7 @@ const OfficialJobTitleLibrary = ({
         meta: { label: t("ESCO code") },
       },
       {
-        // Filter-only column (ISCO major group) — hidden via
-        // initialState.columnVisibility, surfaced through the toolbar.
+        // Filter-only: the ISCO major group filter needs a column to read.
         id: "majorGroup",
         accessorFn: (title) => title.iscoCode.slice(0, 1),
         filterFn: arrIncludesExact,

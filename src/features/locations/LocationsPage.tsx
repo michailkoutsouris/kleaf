@@ -27,7 +27,6 @@ const LocationsPage = () => {
     location?: LocationRecord;
   }>({ open: false });
 
-  // ── Server data (stale-while-revalidate) ────────────────────────────
   const {
     data,
     isPending: isLoading,
@@ -85,7 +84,7 @@ const LocationsPage = () => {
   // A tile's click filters the table below (each request is a new array).
   const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
 
-  // The list recipe (DESIGN.md): each state has one home. The shell draws
+  // DESIGN.md, "List page": each state has one home. The shell draws
   // loading and a failed first load, the zero state invites the first
   // location, and the table owns "no match".
   return (

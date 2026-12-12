@@ -31,7 +31,7 @@ import { Figure } from "@/components/ui/figure";
 import { isLowMargin, profitMargin } from "@/shared/margin";
 import { errorToast } from "@/lib/errors";
 
-/** A component's cost with its waste, as the local service computes it (productCatalogLinks.ts). */
+/** A component's cost with its waste, as the service computes it (service/src/routes/productCatalogLinks.ts). */
 const componentCost = (component: Pick<ProductInventoryComponent, "quantityRequired" | "unitCost" | "wastePercent">) =>
   component.quantityRequired * component.unitCost * (1 + (component.wastePercent || 0) / 100);
 
@@ -63,7 +63,6 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
 
   const { formatAmount: formatCurrency } = useOrganizationCurrency();
 
-  // Filter available inventory items (not already added as components)
   const availableItems = useMemo(() => {
     const addedItemIds = new Set(components.map((c) => c.inventoryItemId));
     return inventoryItems.filter((item) => !addedItemIds.has(item.id));
@@ -310,7 +309,6 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
         </Button>
       </div>
 
-      {/* Delete Confirmation */}
       <ConfirmDialog
         open={deleteDialog.open}
         onClose={() => setDeleteDialog({ open: false, component: null })}

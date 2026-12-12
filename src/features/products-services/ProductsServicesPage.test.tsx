@@ -447,8 +447,7 @@ describe("/operations/products-services", () => {
 
     expect(await screen.findByText(/Showing 12 of 12/)).toBeInTheDocument();
 
-    // Search now lives in the toolbar's expandable field, which sits ABOVE
-    // the control row rather than inside it — scope via the toolbar root.
+    // The search field unfolds above the control row, not inside it: scope via the toolbar root.
     const templateSearch = screen.getByPlaceholderText(
       /Search by name, category or code/i,
     );
@@ -456,7 +455,6 @@ describe("/operations/products-services", () => {
       templateSearch.closest("div.flex.w-full.flex-col") as HTMLElement,
     ).getByRole("toolbar");
 
-    // Type and Sector are now separate faceted filter popovers.
     await user.click(within(templateToolbar).getByRole("button", { name: /^Type/ }));
     await user.click(
       within(await screen.findByRole("dialog")).getByText("Services"),

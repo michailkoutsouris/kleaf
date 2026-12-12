@@ -1,6 +1,3 @@
-// Locations domain — client storage functions (server-authoritative writes via
-// rpcMutation + fresh clientMutationId; reads via
-// useRpcQuery(api.locations.listLocations) on the pages).
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { LOCATION_TYPES } from "@/shared/vocabularies";
@@ -8,7 +5,6 @@ import { api, type RpcResult } from "@/lib/rpc-api";
 
 export type LocationType = EnumValue<typeof LOCATION_TYPES>;
 
-/** A location as locations.listLocations returns it. */
 export type LocationRecord = RpcResult<"locations.listLocations">[number];
 
 export interface LocationSavePayload {

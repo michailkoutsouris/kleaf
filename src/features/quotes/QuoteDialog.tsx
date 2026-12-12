@@ -98,8 +98,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
   const form = useFormErrors<"catalogItemId" | "quantity" | "unitPrice">();
   const { fields, errors } = form;
 
-  // Editing: listQuotes omits line items, so fetch the full quote to load its
-  // lines (without this, editing an existing quote showed an empty line grid).
+  // Editing: listQuotes omits line items, so fetch the full quote to load its lines.
   const { data: fullQuote } = useRpcQuery(
     api.quotes.getQuote,
     { id: quote?.id },
@@ -144,7 +143,6 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
     }
   });
 
-  // Populate line rows once the full quote (with its items) resolves.
   useFormFill(open, [quote, fullQuote], () => {
     const items = fullQuote?.items;
     if (!quote || !items) return;
@@ -167,9 +165,8 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
 
   const onPickCatalog = (index: number, value: string) => {
     const cat = catalogById.get(value);
-    // Always adopt the newly-picked product's sell price — a customer price
-    // list (pricing.customerPrice) then overrides it. Keeping the previous price
-    // when switching products was the "price stuck" bug.
+    // Always take the newly picked product's sell price, even over a typed one;
+    // a customer price list (pricing.customerPrice) then overrides it.
     updateRow(index, {
       catalogItemId: value,
       unitPrice: cat?.defaultPrice != null ? String(cat.defaultPrice) : "",
@@ -235,8 +232,6 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
     }
   };
 
-  // Sidecar quick-add — mirrors the Customer Sale dialog so quotes speak the
-  // same workflow language (create a missing customer or catalog item inline).
   const handleCatalogCreated = (created: { id: string; defaultPrice?: number }) => {
     setRows((cur) => {
       const firstEmpty = cur.findIndex((r) => !r.catalogItemId);

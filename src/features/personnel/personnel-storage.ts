@@ -19,7 +19,6 @@ export type PersonnelAppointmentTopicOverrides = Record<
   PersonnelAppointmentTopicOverride
 >;
 
-/** A staff member as personnel.listPersonnel returns it. */
 export type Personnel = RpcResult<"personnel.listPersonnel">[number];
 
 /** The fields one official job title fills: they are set and cleared together. */

@@ -81,7 +81,7 @@ const PersonnelPage = () => {
     </Button>,
   );
 
-  // The list recipe (DESIGN.md) on a tabbed page: the team is the page's list;
+  // DESIGN.md, "List page", on a tabbed page: the team is the page's list;
   // what each person can be booked for, the hours they worked and the job
   // title library are one tab away.
   return (

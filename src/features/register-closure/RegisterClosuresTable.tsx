@@ -35,8 +35,6 @@ import type { RpcResult } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
 
-/* ── Types ─────────────────────────────────────────────────────────── */
-
 /** A day with sales and no closure yet, as registerClosures.listRegisterClosures suggests it. */
 export type ClosureSuggestion = RpcResult<"registerClosures.listRegisterClosures">["suggestions"][number];
 
@@ -58,10 +56,6 @@ interface RegisterClosuresTableProps {
   /** The table, for the page's CSV export (DataTable `instanceRef`). */
   instanceRef?: Ref<Table<ClosureRow>>;
 }
-
-/* ── Helpers ───────────────────────────────────────────────────────── */
-
-
 
 const warningCount = (count: number) => (count === 1 ? t("1 warning") : t("{{count}} warnings", { count }));
 
@@ -95,8 +89,6 @@ function getTimeSpanCutoff(span: string, timeZone: string): string | null {
   }
 }
 
-/* ── Main table ────────────────────────────────────────────────────── */
-
 const RegisterClosuresTable = ({
   closures,
   suggestions,
@@ -124,7 +116,6 @@ const RegisterClosuresTable = ({
     closure: RegisterClosureRecord | null;
   }>({ open: false, closure: null });
 
-  // ── Rows: the closures, then the suggestions still showing ────────
   // A suggestion is a row like any other, so it sorts, filters and follows
   // the visible columns with the closures.
   const rows = useMemo<ClosureRow[]>(() => {
@@ -154,7 +145,6 @@ const RegisterClosuresTable = ({
     return [...closures, ...suggested];
   }, [closures, suggestions, showSuggestions, dismissedSuggestions, baseRegisterAmount]);
 
-  // ── Handlers ─────────────────────────────────────────────────────
   // A closure that is off opens its warnings first (they lead on to editing); any other opens its edit.
   const handleRowClick = (closure: ClosureRow) => {
     if (closure.warnings.length > 0) setWarningDialog({ open: true, closure });
@@ -382,9 +372,8 @@ const RegisterClosuresTable = ({
     getRowId: (row) => String(row.id),
     initialState: {
       sorting: [{ id: "date", desc: true }],
-      // Filter-only column — never rendered as a table column.
       columnVisibility: {
-        period: false,
+        period: false, // filter-only: never drawn as a column
         // What the sales and the float say is a click away, under Columns.
         expectedTotalSales: false,
         expectedCardSales: false,

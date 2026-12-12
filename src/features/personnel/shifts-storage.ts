@@ -1,6 +1,3 @@
-// Worked shifts: server-authoritative writes (rpcMutation with a fresh client
-// mutation id per submit). The Staff page reads them with
-// useRpcQuery(api.shifts.listShifts, { from, to }).
 import { rpcMutation } from "@/lib/rpc-client";
 import { api, type RpcResult } from "@/lib/rpc-api";
 

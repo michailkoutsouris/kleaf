@@ -54,8 +54,7 @@ interface DialogState {
   notes: string;
 }
 
-/** Personnel hours capture (Tier 2, ΕΡΓΑΝΗ-ready): worked shifts per week with
- *  per-person totals; feeds the accountant export's hours CSV. */
+/** Worked shifts per week with per-person totals; the accountant export's hours CSV reads them. */
 export function ShiftsSection({
   personnel,
 }: {

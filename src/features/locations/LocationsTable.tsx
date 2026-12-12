@@ -20,8 +20,6 @@ import {
   type LocationRecord,
 } from "./locations-storage";
 
-/* ── Types ─────────────────────────────────────────────────────────── */
-
 interface LocationsTableProps {
   locations: LocationRecord[];
   onEdit: (location: LocationRecord) => void;
@@ -31,9 +29,8 @@ interface LocationsTableProps {
   instanceRef?: Ref<Table<LocationRecord>>;
 }
 
-/* ── Main table: the list recipe (DESIGN.md). The page owns the empty
-   dataset; this table owns search, filters and "no match". ─────────── */
-
+// DESIGN.md, "List page": the page owns the empty dataset; this table owns
+// search, filters and "no match".
 const LocationsTable = ({
   locations,
   onEdit,

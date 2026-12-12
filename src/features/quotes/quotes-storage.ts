@@ -1,5 +1,3 @@
-// Quotes domain — client storage (server-authoritative writes + reads via
-// useRpcQuery(api.quotes.listQuotes)).
 import { rpcMutation } from "@/lib/rpc-client";
 import type { Language } from "@/shared/i18n-core";
 import type { EnumValue } from "@/shared/vocabulary";
@@ -8,7 +6,7 @@ import { api, type RpcResult } from "@/lib/rpc-api";
 
 export type QuoteStatus = EnumValue<typeof QUOTE_STATUSES>;
 
-/** A quote as quotes.listQuotes returns it, with its lines and the product names for the table. */
+/** A quote as quotes.listQuotes returns it: its lines' names for the table, not the lines (quotes.getQuote adds them). */
 export type QuoteRecord = RpcResult<"quotes.listQuotes">[number];
 
 export type QuoteSavePayload = {

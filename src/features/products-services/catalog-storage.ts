@@ -9,7 +9,6 @@ export type ProductServiceItemType = EnumValue<typeof CATALOG_ITEM_TYPES>;
 /** A starter or own template as catalog.listTemplates returns it. */
 export type ProductServiceTemplate = RpcResult<"catalog.listTemplates">[number];
 
-/** A catalog item as catalog.listCatalogItems returns it. */
 export type StoreCatalogItem = RpcResult<"catalog.listCatalogItems">[number];
 
 export interface CatalogItemFormValues {
