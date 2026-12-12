@@ -59,6 +59,7 @@ import { errorText, errorToast } from "@/lib/errors";
 import { WARRANTY_MONTHS_MAX } from "@/shared/field-limits";
 import { type TrackingMode } from "@/shared/vocabularies";
 import { QUANTITY_INPUT } from "@/shared/rounding";
+import { Count } from "@/components/ui/count";
 
 const MAX = maxLengths(inventoryItemSchema);
 
@@ -647,7 +648,11 @@ const InventoryItemDialog = ({
         </FieldSection>
 
         <FieldSection
-          title={`${t("Suppliers")} (${suppliers.length})`}
+          title={
+            <>
+              {t("Suppliers")} <Count>{suppliers.length}</Count>
+            </>
+          }
           description={t("Link suppliers to this inventory item")}
         >
           {isLoadingDetails ? (

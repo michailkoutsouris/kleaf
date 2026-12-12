@@ -20,7 +20,7 @@ export function formatAttentionDetail(r: AttentionFacts, money: (amount: number 
     case "appointment":
       return t("Upcoming appointment");
     case "recurring_due":
-      return `${r.meta?.overdue ? t("Overdue") : t("Due")} ${money(r.amount)}${r.date ? ` · ${formatDate(r.date)}` : ""}`;
+      return `${labelValue(r.meta?.overdue ? t("Overdue") : t("Due"), money(r.amount))}${r.date ? ` · ${formatDate(r.date)}` : ""}`;
     case "expiring_lot":
       return `${t("Expiring lot")} · ${r.meta?.lotNumber} (${formatNumber(Number(r.meta?.quantity ?? 0))}) · ${formatDate(r.date)}`;
     case "follow_up":

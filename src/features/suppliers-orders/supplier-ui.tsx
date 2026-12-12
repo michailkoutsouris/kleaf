@@ -63,7 +63,7 @@ function SupplierRating({ rating, onChange, className }: SupplierRatingProps) {
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label={`${t("Rate")} ${value}`}
+            aria-label={t("Rate {{rating}} out of 5", { rating: value })}
             aria-pressed={value === rounded}
             onClick={() => onChange(value === rounded ? 0 : value)}
           >
@@ -81,7 +81,7 @@ function SupplierRating({ rating, onChange, className }: SupplierRatingProps) {
         <span key={value}>{star(value)}</span>
       ))}
       <span className="sr-only">
-        {rounded} / 5 {t("Stars")}
+        {t("{{rating}} out of 5 stars", { rating: rounded })}
       </span>
     </div>
   );

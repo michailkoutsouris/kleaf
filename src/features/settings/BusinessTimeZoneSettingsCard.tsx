@@ -7,6 +7,7 @@ import { DAY_HEADING, businessTodayDate, formatDate, timeZoneNames } from "@/lib
 import { t } from "@/lib/i18n";
 import { saveBusinessTimeZone } from "./settings-storage";
 import { useSave } from "@/hooks/use-save";
+import { LabelValue } from "@/components/ui/label-value";
 
 /**
  * The business file's time zone: what today, this month and a business
@@ -32,8 +33,9 @@ export function BusinessTimeZoneSettingsCard() {
           title={t("Time zone")}
           description={
             <>
-              {t("Today in this time zone:")}{" "}
-              <span className="tabular-nums">{formatDate(businessTodayDate(current), DAY_HEADING)}</span>
+              <LabelValue label={t("Today in this time zone")}>
+                <span className="tabular-nums">{formatDate(businessTodayDate(current), DAY_HEADING)}</span>
+              </LabelValue>
             </>
           }
         >

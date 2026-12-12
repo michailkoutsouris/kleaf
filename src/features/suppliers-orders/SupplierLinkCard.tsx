@@ -68,7 +68,7 @@ export function SupplierLinkCard({
   const commit = onCommit ? () => onCommit() : undefined;
 
   return (
-    <div role="group" aria-label={`${t("Supplier")} #${index + 1}`} className="kleaf-subpanel space-y-3">
+    <div role="group" aria-label={t("Supplier {{number}}", { number: index + 1 })} className="kleaf-subpanel space-y-3">
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-control font-medium text-foreground">
           {t("Supplier")} #{index + 1}

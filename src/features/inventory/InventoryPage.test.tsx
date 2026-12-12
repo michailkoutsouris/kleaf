@@ -62,7 +62,7 @@ describe("the Inventory page's low stock", () => {
     await waitFor(() => expect(tile).toHaveAccessibleDescription(/^2\b/));
     expect(tile).toHaveAccessibleDescription(/Bolt.*1 \(min 4\).*Washer.*3 \(min 5\)/);
     expect(tile).not.toHaveAccessibleDescription(/Hinge/);
-    expect(within(screen.getByRole("banner", { name: "Page head" })).getByRole("button", { name: "Replenish (2)" })).toBeInTheDocument();
+    expect(within(screen.getByRole("banner", { name: "Page head" })).getByRole("button", { name: "Replenish 2" })).toBeInTheDocument();
   });
 
   it("opens the items filtered to those the service marks low", async () => {

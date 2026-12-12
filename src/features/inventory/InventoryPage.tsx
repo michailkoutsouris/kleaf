@@ -37,6 +37,7 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
+import { Count } from "@/components/ui/count";
 
 const TabsContent = moduleTabPanel("inventory");
 
@@ -237,7 +238,7 @@ const InventoryPage = () => {
       {lowStockCount > 0 ? (
         <Button variant="ghost" onClick={handleReplenish} loading={replenishing}>
           <TruckIcon />
-          {`${t("Replenish")} (${lowStockCount})`}
+          {t("Replenish")} <Count>{lowStockCount}</Count>
         </Button>
       ) : null}
       <ExportCsvButton csv={csv} />

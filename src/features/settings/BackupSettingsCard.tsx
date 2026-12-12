@@ -17,8 +17,8 @@ function lastBackupText(last: BackupRecord | null) {
   const when = formatDate(last.at, RECORD_DATE_TIME);
   const kind = last.automatic ? t("Automatic") : t("On demand");
   return last.ok
-    ? `${t("Succeeded")} · ${when} (${kind})`
-    : `${t("Failed")} · ${when} (${kind}): ${t(last.message ?? "")}`;
+    ? t("Succeeded · {{when}} ({{kind}})", { when, kind })
+    : t("Failed · {{when}} ({{kind}}): {{reason}}", { when, kind, reason: t(last.message ?? "") });
 }
 
 function BackupSettings({ api }: { api: KleafDesktop }) {

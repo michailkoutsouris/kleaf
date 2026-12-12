@@ -27,7 +27,7 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { CHART_DAY, CHART_MONTH, DAY_HEADING, businessToday, businessTodayDate, formatDate, formatTotalsByCurrency, numberFormat, useDisplayMemo } from "@/lib/formats";
 import { addMonths, daysBetween, hourInTimeZone } from "@/shared/business-dates";
-import { t } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { dailySeries, lastDayKeys, monthlySeries } from "@/lib/metric-series";
@@ -152,7 +152,7 @@ const DashboardPage = () => {
     sellingPeriods.today = {
       ...sellingPeriods.today,
       value: formatMoney(metrics.todaySales),
-      hint: `${t("Yesterday")} ${formatMoney(metrics.yesterdaySales)}`,
+      hint: labelValue(t("Yesterday"), formatMoney(metrics.yesterdaySales)),
       change: { current: metrics.todaySales, previous: metrics.yesterdaySales },
     };
   }
@@ -232,7 +232,7 @@ const DashboardPage = () => {
                   variant="compare"
                   title={t("This month")}
                   value={formatMoney(metrics.monthSales)}
-                  hint={`${t("Last month")} ${formatMoney(metrics.lastMonthSales)}`}
+                  hint={labelValue(t("Last month"), formatMoney(metrics.lastMonthSales))}
                   // No change chip: the month so far against a whole month would read as a fall.
                   chart={<CompareBars current={metrics.monthSales} previous={metrics.lastMonthSales} labels={[t("This month"), t("Last month")]} />}
                   icon={TrendUpIcon}

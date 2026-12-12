@@ -14,7 +14,7 @@ import { Figure, Code } from "@/components/ui/figure";
 function lastCheckText(lastCheck: UpdateState["lastCheck"]) {
   if (!lastCheck) return t("Never");
   const when = formatDate(lastCheck.at, RECORD_DATE_TIME);
-  return lastCheck.ok ? when : `${t("Failed")} · ${when}`;
+  return lastCheck.ok ? when : t("Failed · {{when}}", { when });
 }
 
 /** The app version, the desktop app's update check, and where releases are published. */

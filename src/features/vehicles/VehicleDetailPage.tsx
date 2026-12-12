@@ -15,7 +15,7 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessDate, businessToday, formatDate, formatNumber, formatTimeAgo, RECORD_DATE, weekStartsOn } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { t } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
 import type {
   RentalAgreementRecord,
   RepairOrderRecord,
@@ -195,7 +195,7 @@ const VehicleDetailPage = () => {
             <MetricTile
               title={t("Repair orders")}
               value={linkedRepairOrders.length}
-              hint={`${t("Open")} ${formatNumber(openRepairOrders)}`}
+              hint={labelValue(t("Open"), formatNumber(openRepairOrders))}
               chart={<DotGrid filled={openRepairOrders} total={linkedRepairOrders.length} />}
               icon={WrenchIcon}
             />

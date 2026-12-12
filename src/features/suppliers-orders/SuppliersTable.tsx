@@ -55,11 +55,11 @@ const SuppliersTable = ({
 
   const ratingFilterOptions = useDisplayMemo<DataTableOption[]>(
     () => [
-      { value: "5", label: `5 ${t("Stars")}` },
-      { value: "4", label: `4+ ${t("Stars")}` },
-      { value: "3", label: `3+ ${t("Stars")}` },
-      { value: "2", label: `2+ ${t("Stars")}` },
-      { value: "1", label: `1+ ${t("Stars")}` },
+      { value: "5", label: t("{{rating}} stars", { rating: 5 }) },
+      { value: "4", label: t("{{rating}}+ stars", { rating: 4 }) },
+      { value: "3", label: t("{{rating}}+ stars", { rating: 3 }) },
+      { value: "2", label: t("{{rating}}+ stars", { rating: 2 }) },
+      { value: "1", label: t("{{rating}}+ stars", { rating: 1 }) },
       { value: "0", label: t("No Rating") },
     ],
     [],

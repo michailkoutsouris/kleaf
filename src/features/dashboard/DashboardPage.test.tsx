@@ -60,7 +60,7 @@ describe("the dashboard's today", () => {
     setFormatOverride("en-US");
     serve();
     renderDashboard();
-    await expect(tile("Sales")).resolves.toHaveAccessibleDescription(/£45\.00.*Yesterday £120\.00/);
+    await expect(tile("Sales")).resolves.toHaveAccessibleDescription(/£45\.00.*Yesterday: £120\.00/);
   });
 
   // A fixed clock, with the computer on UTC: the greeting follows the business clock.

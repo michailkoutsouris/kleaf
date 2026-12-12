@@ -20,6 +20,7 @@ import {
   useFormatLocale,
 } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import { LabelValue } from "@/components/ui/label-value";
 
 const FOLLOW_COMPUTER = "computer";
 const SAMPLE_DATE = new Date(2026, 10, 25);
@@ -46,7 +47,9 @@ export function FormatsSettingsCard() {
           title={t("Regional format")}
           description={
             <>
-              {t("Example:")} <span className="tabular-nums">{example}</span>
+              <LabelValue label={t("Example")}>
+                <span className="tabular-nums">{example}</span>
+              </LabelValue>
             </>
           }
         >
