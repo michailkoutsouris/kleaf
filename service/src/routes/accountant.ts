@@ -34,7 +34,7 @@ import {
 } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { documentWording } from "../../../src/shared/document-wording";
-import { buildCustomerSnapshot, calculateTotals, documentLanguage, saleDocumentLines } from "./invoices";
+import { buildCustomerSnapshot, businessDocumentLanguage, calculateTotals, saleDocumentLines } from "../local/documents";
 import { readSettings } from "../local/business-settings";
 import { listShiftsInRange } from "./shifts";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
@@ -186,10 +186,10 @@ async function undocumentedSales(
     .where(and(inArray(customers.publicId, customerIds)));
   const customerById = new Map(customerRows.map((c) => [c.publicId, c]));
   // Worded as a document issued now would be: in the business file's document language.
-  const language = await documentLanguage(db, undefined);
+  const language = await businessDocumentLanguage(db, undefined);
   return open.map((sale) => {
     const saleCurrency = sale.currency ?? currency;
-    const lines = saleDocumentLines(sale, items.filter((item) => item.customerSaleId === sale.publicId), language);
+    const lines = saleDocumentLines(sale, items.filter((item) => item.customerSaleId === sale.publicId), language, saleCurrency);
     return {
       issueDate: sale.saleDate!,
       documentNumber: sale.publicId,

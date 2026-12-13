@@ -8,10 +8,9 @@
 import { assertStatusChange } from "../lib/status-change";
 import { and, eq } from "drizzle-orm";
 
-import { buildIssuerSnapshot, documentKindTraits, documentTitle, ISSUER_DETAILS, missingIssuerDetails, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind, type DeliveryDetails, type DocumentLine, type PartySnapshot, type SourceDetail, type InvoiceDocumentKind, type IssuerProfile } from "../../../src/shared/business-documents";
-import { documentLanguage as resolveDocumentLanguage, documentWording, lineName, type DocumentWording } from "../../../src/shared/document-wording";
+import { buildIssuerSnapshot, documentKindTraits, documentTitle, ISSUER_DETAILS, missingIssuerDetails, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind, type DeliveryDetails, type PartySnapshot, type SourceDetail, type InvoiceDocumentKind, type IssuerProfile } from "../../../src/shared/business-documents";
+import { documentWording, lineName, type DocumentWording } from "../../../src/shared/document-wording";
 import type { Language } from "../../../src/shared/i18n-core";
-import { lineTaxesRate, type LineTax } from "../../../src/shared/tax-engine";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { DELIVERY_MACHINE, DELIVERY_PURPOSES, type InvoiceSourceType, type PaymentMethod, type SaleSourceType } from "../../../src/shared/vocabularies";
 import { toOptionalString } from "../lib/normalize";
@@ -20,8 +19,9 @@ import { HttpError, RpcError } from "../lib/rpc-error";
 
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
+import { buildCustomerSnapshot, businessDocumentLanguage, calculateTotals, moneyOrZero, saleDocumentLines, taxedLine, type LineSnapshot } from "../local/documents";
 import { runMutation } from "../local/mutations";
-import { customers, customerSaleItems, customerSales, invoices, repairOrders, vehicles, type Customer, type CustomerSale, type CustomerSaleItem, type Invoice, rentalAgreements, vehicleSalesListings, createStamp } from "../local/schema";
+import { customers, customerSaleItems, customerSales, invoices, repairOrders, vehicles, type Customer, type Invoice, rentalAgreements, vehicleSalesListings, createStamp } from "../local/schema";
 import { findProfile } from "./businessProfile";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { chargedDays, returnRental } from "./rentalAgreements";
@@ -35,55 +35,10 @@ import { roundMoney } from "../../../src/shared/rounding";
 import { dateInTimeZone, isCalendarDate } from "../../../src/shared/business-dates";
 import { assertVersion, findByPublicId, findLive, recordNotFound, requireRecord, softDelete, updateVersioned, withId, type RecordKind } from "../local/entity-store";
 import { DEFAULT_UNIT, type UnitCode } from "../../../src/shared/units";
-import { customerDisplayName, isBusinessCustomer } from "../../../src/shared/customer-name";
 import { formatAddress } from "../../../src/shared/address";
 
-
-type LineSnapshot = DocumentLine;
-
-/** The taxes a source line stored: the tax engine's (see src/shared/tax-engine.ts). */
-type StoredTaxes = { taxGroupId: string | null; netAmount: number; taxAmount: number; lineTotal: number; taxes: unknown };
-
-/** A document line carrying the taxes its source line was saved with. */
-function taxedLine(line: Omit<LineSnapshot, "vatRate" | "netAmount" | "vatAmount" | "grossAmount" | "taxGroupId" | "taxes">, stored: StoredTaxes): LineSnapshot {
-  const taxes = (stored.taxes as LineTax[] | null) ?? [];
-  return {
-    ...line, vatRate: lineTaxesRate(taxes), taxGroupId: stored.taxGroupId, taxes,
-    netAmount: stored.netAmount, vatAmount: stored.taxAmount, grossAmount: stored.lineTotal,
-  };
-}
-
-/** An amount in its currency's minor unit; a missing or broken one counts as nothing. */
-const moneyOrZero = (v: number, currency?: string | null) => (Number.isFinite(v) ? roundMoney(v, currency) : 0);
 /** A given date ("YYYY-MM-DD", or the date part of a date and time), else `today` in the business time zone. */
 const normalizeDate = (v: string | null | undefined, today: string) => { const n = toOptionalString(v); return n ? n.split("T")[0] || n : today; };
-
-/** The customer fields a document copies. */
-export type CustomerDetails = Pick<
-  Customer,
-  "publicId" | "customerType" | "companyName" | "fullName" | "taxId" | "taxOffice" | "address" | "city" | "postalCode" | "region" | "country" | "countryCode" | "email" | "phone"
->;
-
-/** `walkInName`: what the document calls a sale with no customer, in its language. */
-export function buildCustomerSnapshot(customer: CustomerDetails | null, walkInName: string) {
-  if (!customer) return { name: walkInName, customerType: "individual", walkIn: true as const };
-  const business = isBusinessCustomer(customer);
-  const customerType = business ? "business" : "individual";
-  return {
-    name: customerDisplayName(customer),
-    contactName: business ? customer.fullName || undefined : undefined,
-    customerType,
-    taxId: customer.taxId || undefined,
-    taxOffice: customer.taxOffice || undefined,
-    address: customer.address || undefined,
-    city: customer.city || undefined,
-    postalCode: customer.postalCode || undefined,
-    region: customer.region || undefined,
-    country: customer.country || customer.countryCode || undefined,
-    email: customer.email || undefined,
-    phone: customer.phone || undefined,
-  };
-}
 
 /** A document's fixed wording in its language, apart from the title (src/shared/document-wording.ts). */
 function documentLabels(language: Language) {
@@ -104,33 +59,6 @@ async function buildLabels(db: Db, language: Language, kind: BusinessDocumentKin
     ...documentLabels(language),
     title: documentTitle(titles, kind, language),
     ...(registry && { registryNumber: registry[language] ?? Object.values(registry)[0] }),
-  };
-}
-
-/** A document's language: one of the document languages when asked for, otherwise the business country's own. */
-export const documentLanguage = async (db: Db, value: unknown): Promise<Language> =>
-  resolveDocumentLanguage(value, (await readSettings(db)).documentLanguage);
-
-/**
- * A document's totals: the sums of its lines. `extraDiscountAmount` is a
- * discount on the whole source (a repair order's own) that its lines already
- * carry, spread over them before tax (spreadDiscount): it only adds to the
- * discount shown.
- */
-export function calculateTotals(lines: LineSnapshot[], a: { totalOverride?: number; extraDiscountAmount?: number; currency?: string | null } = {}) {
-  const { currency } = a;
-  const lineNet = moneyOrZero(lines.reduce((s, l) => s + l.netAmount, 0), currency);
-  const lineVat = moneyOrZero(lines.reduce((s, l) => s + l.vatAmount, 0), currency);
-  const lineGross = moneyOrZero(lines.reduce((s, l) => s + l.grossAmount, 0), currency);
-  const lineDiscount = moneyOrZero(lines.reduce((s, l) => s + l.discountAmount, 0), currency);
-  const extraDiscount = moneyOrZero(a.extraDiscountAmount ?? 0, currency);
-  const grossTotal = moneyOrZero(typeof a.totalOverride === "number" ? a.totalOverride : lineGross, currency);
-  return {
-    netAmount: lineNet,
-    vatAmount: lineVat,
-    discountAmount: moneyOrZero(lineDiscount + extraDiscount, currency),
-    grossAmount: grossTotal,
-    payableAmount: grossTotal,
   };
 }
 
@@ -235,7 +163,7 @@ async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
   if (existing) return withId(existing);
 
   const now = Date.now();
-  const language = await documentLanguage(db, args.language);
+  const language = await businessDocumentLanguage(db, args.language);
   const totals = {
     ...calculateTotals(args.lineItems, { totalOverride: args.totalOverride, extraDiscountAmount: args.extraDiscountAmount, currency: args.currency }),
     currency: args.currency,
@@ -311,7 +239,7 @@ const deleteInvoice = defineHandler("invoices.deleteInvoice", async ({ pool, ses
 const updateInvoiceLanguage = defineHandler("invoices.updateInvoiceLanguage", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const inv = await requireRecord(tx, invoices, args.id, "invoice", expectedVersion);
-    const language = await documentLanguage(tx, args.language);
+    const language = await businessDocumentLanguage(tx, args.language);
     const updated = await updateInvoice(tx, session, args, inv, expectedVersion, {
       language,
       labels: await buildLabels(tx, language, inv.documentKind),
@@ -323,16 +251,6 @@ const updateInvoiceLanguage = defineHandler("invoices.updateInvoiceLanguage", as
     });
     return issued(withId(updated));
   }));
-
-/** A customer sale's lines as a document shows them (also the accountant export's row for a sale with no document). */
-export function saleDocumentLines(sale: Pick<CustomerSale, "sourceType">, items: CustomerSaleItem[], language: Language): LineSnapshot[] {
-  return items.map((item) => taxedLine({
-    id: item.publicId, description: lineName([item.name, item.notes], documentWording(language), sale.sourceType),
-    quantity: Number(item.quantity), unit: item.unitLabel ?? DEFAULT_UNIT,
-    unitPrice: moneyOrZero(item.unitPrice ?? 0), discountAmount: moneyOrZero(item.discountAmount ?? 0),
-    notes: item.notes ?? undefined,
-  }, item));
-}
 
 /** Which document label names each record a sale can come from (customer_sales.source_type). */
 const SALE_SOURCE_LABEL = {
@@ -390,7 +308,7 @@ function sourceInvoice<Name extends SourceInvoiceRpc>(
     return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
       const active = await findActiveInvoiceBySource(tx, sourceType, id);
       if (active) return issued(withId(active));
-      const language = await documentLanguage(tx, shared.language);
+      const language = await businessDocumentLanguage(tx, shared.language);
       const doc = await build({ tx, session, args, id, expectedVersion, language });
       const sale = doc.salePublicId ? await findLive(tx, customerSales, doc.salePublicId) : null;
       const result = await insertInvoiceSnapshot(tx, {
@@ -594,7 +512,7 @@ const createCreditNote = defineHandler("invoices.createCreditNote", async ({ poo
     if (original.documentNumber == null) throw new HttpError(409, "Issue the document before crediting it");
     const existing = await findActiveInvoiceBySource(tx, "invoice_credit", original.publicId);
     if (existing) return issued(withId(existing));
-    const language = await documentLanguage(tx, args.language ?? original.language);
+    const language = await businessDocumentLanguage(tx, args.language ?? original.language);
     const lines = original.lineItems;
     const originalTotals = original.totals;
     const result = await insertInvoiceSnapshot(tx, {
@@ -633,7 +551,7 @@ const createDeliveryNote = defineHandler("invoices.createDeliveryNote", async ({
     const { sale, items, customer } = await loadSale(tx, saleNorm, expectedVersion);
     const currency = await loadCurrency(tx, sale.currency);
     const org: IssuerProfile = (await findProfile(tx)) ?? {};
-    const language = await documentLanguage(tx, args.language);
+    const language = await businessDocumentLanguage(tx, args.language);
     // A delivery note is unpriced: its lines carry no money and no taxes.
     const lines: LineSnapshot[] = items.map((item) => ({
       id: item.publicId,
