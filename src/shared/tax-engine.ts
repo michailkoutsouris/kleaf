@@ -13,16 +13,25 @@
 // stays the line's gross: its tax is backed out and the net is the gross minus
 // that tax.
 import { roundMoney, roundTo, type MoneyPrecision } from "./rounding";
-import { defineEnum, type EnumValue } from "./vocabulary";
+import { defineEnum, type EnumEntry, type EnumValue } from "./vocabulary";
 
-/** A tax code's kind; its label is a translation key for t(). */
+export interface TaxKindEntry extends EnumEntry {
+  /** Whether this kind puts tax on a line; false kinds charge 0% regardless of stored rate. */
+  chargesTax: boolean;
+  /** Whether this kind carries a legal note printed on documents and required on country presets. */
+  printsNote: boolean;
+  /** Whether the accountant export names the kind on the column so untaxed codes read apart. */
+  untaxedColumn: boolean;
+}
+
+/** A tax code's kind; its label is a translation key for t(), and its traits drive tax calculation, documents, presets and the editor. */
 export const TAX_KINDS = defineEnum({
-  standard: { label: "Standard" },
-  reduced: { label: "Reduced" },
-  zero: { label: "Zero-rated" },
-  exempt: { label: "Exempt" },
-  "reverse-charge": { label: "Reverse charge" },
-});
+  standard: { label: "Standard", chargesTax: true, printsNote: false, untaxedColumn: false },
+  reduced: { label: "Reduced", chargesTax: true, printsNote: false, untaxedColumn: false },
+  zero: { label: "Zero-rated", chargesTax: false, printsNote: false, untaxedColumn: true },
+  exempt: { label: "Exempt", chargesTax: false, printsNote: true, untaxedColumn: true },
+  "reverse-charge": { label: "Reverse charge", chargesTax: false, printsNote: true, untaxedColumn: true },
+} satisfies Record<string, TaxKindEntry>);
 export type TaxKind = EnumValue<typeof TAX_KINDS>;
 /** Text keyed by language code, as the country presets carry it. */
 export type Wording = Record<string, string>;
@@ -54,8 +63,8 @@ export function lineTaxGroupId(settings: TaxSettings, ...overrides: Array<string
 export const findTaxGroup = (settings: TaxSettings, id: string | null | undefined) =>
   (settings.taxGroups ?? []).find((group) => group.id === id) ?? null;
 
-/** Exempt and reverse-charge codes carry their note and no tax, whatever rate they hold. */
-const taxRate = (code: Pick<TaxCode, "rate" | "kind">) => (code.kind === "exempt" || code.kind === "reverse-charge" ? 0 : code.rate / 100);
+/** Kinds that do not charge tax put 0 on the line, whatever rate they hold. */
+const taxRate = (code: Pick<TaxCode, "rate" | "kind">) => (TAX_KINDS.entries[code.kind].chargesTax ? code.rate / 100 : 0);
 
 /** Effective combined rate as a fraction (e.g. 0.24) of an ordered list of tax codes, with applyOnTop compounding. */
 const effectiveFraction = (codes: readonly Pick<TaxCode, "rate" | "kind" | "applyOnTop">[]): number => {
@@ -170,7 +179,7 @@ export function printedTaxes(taxes: LineTax[] | null | undefined, language: stri
     })
     .join(" + ");
   const notes = (taxes ?? [])
-    .filter((tax) => tax.kind === "exempt" || tax.kind === "reverse-charge")
+    .filter((tax) => TAX_KINDS.entries[tax.kind].printsNote)
     .map((tax) => pickWording(tax.note, language))
     .filter(Boolean);
   return { label, notes };

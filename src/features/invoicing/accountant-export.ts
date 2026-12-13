@@ -28,7 +28,7 @@ const joined = (values: string[]) => values.join(" | ");
  */
 function taxColumnName({ label, rate, kind }: TaxColumn): string {
   const name = (label && pickWording(label, currentLanguage())) || `${rate}%`;
-  if (kind === "zero" || kind === "exempt" || kind === "reverse-charge") {
+  if (kind && TAX_KINDS.entries[kind].untaxedColumn) {
     const kindName = t(TAX_KINDS.entries[kind].label);
     return name === kindName ? name : `${name} (${kindName})`;
   }

@@ -97,15 +97,16 @@ export function TaxSettingsCard() {
         <SettingsPanel>
           {codes.map((entry) => {
             const label = wording(entry.label) || entry.id;
+            const traits = TAX_KINDS.entries[entry.kind];
             return (
               <SettingsRow
                 key={entry.id}
                 title={<WordingText wording={entry.label} fallback={entry.id} />}
                 description={joined([
-                  formatTaxRate(entry.rate),
+                  traits.chargesTax && formatTaxRate(entry.rate),
                   TAX_KIND.label(entry.kind),
-                  entry.applyOnTop && t("On top of earlier taxes"),
-                  wording(entry.note) && <WordingText wording={entry.note} />,
+                  traits.chargesTax && entry.applyOnTop && t("On top of earlier taxes"),
+                  traits.printsNote && wording(entry.note) && <WordingText wording={entry.note} />,
                 ])}
               >
                 <IconActionButton aria-label={t("Edit {{name}}", { name: label })} onClick={() => setCode({ record: entry })}>
@@ -185,18 +186,24 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
     });
   });
 
+  const traits = TAX_KINDS.entries[values.kind];
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const parsed = form.check(taxCodeSchema, values);
+    const parsed = form.check(taxCodeSchema, {
+      ...values,
+      rate: traits.chargesTax ? values.rate : "0",
+      note: traits.printsNote ? values.note : "",
+    });
     if (!parsed) return;
     const saved = await run(() =>
       saveTaxCode({
         id: record?.id,
         label: withWording(record?.label, language, parsed.name),
-        rate: parsed.rate,
+        rate: traits.chargesTax ? parsed.rate : 0,
         kind: values.kind,
-        note: withWording(record?.note, language, parsed.note),
-        applyOnTop: values.applyOnTop,
+        note: traits.printsNote ? withWording(record?.note, language, parsed.note) : {},
+        applyOnTop: traits.chargesTax ? values.applyOnTop : false,
       }),
     );
     if (saved) onClose();
@@ -205,7 +212,7 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
   return (
     <FormDialogShell open={editing !== null} onClose={onClose} title={record ? t("Edit tax code") : t("New tax code")} fields={form.fields}>
       <div className="space-y-4">
-        <div className="grid gap-4 grid-cols-[minmax(0,1fr)_8rem]">
+        <div className={traits.chargesTax ? "grid gap-4 grid-cols-[minmax(0,1fr)_8rem]" : undefined}>
           <Field name="name">
             <FieldLabel htmlFor={`${uid}-tax-code-name`} required>
               {t("Name")}
@@ -224,28 +231,37 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
             />
             {errors.name ? <FieldError id={`${uid}-tax-code-name-error`}>{errors.name}</FieldError> : null}
           </Field>
-          <Field name="rate">
-            <FieldLabel htmlFor={`${uid}-tax-code-rate`} required>
-              {t("Rate")}
-            </FieldLabel>
-            <PercentInput
-              id={`${uid}-tax-code-rate`}
-              step="0.0001"
-              value={values.rate}
-              onChange={(e) => {
-                setValues((values) => ({ ...values, rate: e.target.value }));
-                form.clear("rate");
-              }}
-              required
-              aria-invalid={errors.rate ? true : undefined}
-              aria-describedby={errors.rate ? `${uid}-tax-code-rate-error` : undefined}
-            />
-            {errors.rate ? <FieldError id={`${uid}-tax-code-rate-error`}>{errors.rate}</FieldError> : null}
-          </Field>
+          {traits.chargesTax ? (
+            <Field name="rate">
+              <FieldLabel htmlFor={`${uid}-tax-code-rate`} required>
+                {t("Rate")}
+              </FieldLabel>
+              <PercentInput
+                id={`${uid}-tax-code-rate`}
+                step="0.0001"
+                value={values.rate}
+                onChange={(e) => {
+                  setValues((values) => ({ ...values, rate: e.target.value }));
+                  form.clear("rate");
+                }}
+                required
+                aria-invalid={errors.rate ? true : undefined}
+                aria-describedby={errors.rate ? `${uid}-tax-code-rate-error` : undefined}
+              />
+              {errors.rate ? <FieldError id={`${uid}-tax-code-rate-error`}>{errors.rate}</FieldError> : null}
+            </Field>
+          ) : null}
         </div>
         <Field>
           <FieldLabel htmlFor={`${uid}-tax-code-kind`}>{t("Kind")}</FieldLabel>
-          <Select value={values.kind} onValueChange={(kind) => setValues((values) => ({ ...values, kind: kind as TaxKind }))}>
+          <Select
+            value={values.kind}
+            onValueChange={(kind) => {
+              const next = kind as TaxKind;
+              setValues((values) => ({ ...values, kind: next }));
+              if (!TAX_KINDS.entries[next].chargesTax) form.clear("rate");
+            }}
+          >
             <SelectTrigger id={`${uid}-tax-code-kind`}>
               <SelectValue />
             </SelectTrigger>
@@ -258,24 +274,28 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
             </SelectContent>
           </Select>
         </Field>
-        <Field>
-          <FieldLabel htmlFor={`${uid}-tax-code-note`}>{t("Note printed on documents")}</FieldLabel>
-          <Textarea
-            id={`${uid}-tax-code-note`}
-            value={values.note}
-            onChange={(e) => setValues((values) => ({ ...values, note: e.target.value }))}
-            placeholder={t("The legal wording for an exempt or reverse-charge line")}
-            maxLength={CODE_MAX.note}
-            rows={2}
-          />
-        </Field>
-        <FieldToggle htmlFor={`${uid}-tax-code-on-top`} label={t("Apply on top of earlier taxes")}>
-          <Switch
-            id={`${uid}-tax-code-on-top`}
-            checked={values.applyOnTop}
-            onCheckedChange={(applyOnTop) => setValues((values) => ({ ...values, applyOnTop }))}
-          />
-        </FieldToggle>
+        {traits.printsNote ? (
+          <Field>
+            <FieldLabel htmlFor={`${uid}-tax-code-note`}>{t("Note printed on documents")}</FieldLabel>
+            <Textarea
+              id={`${uid}-tax-code-note`}
+              value={values.note}
+              onChange={(e) => setValues((values) => ({ ...values, note: e.target.value }))}
+              placeholder={t("The legal wording for an exempt or reverse-charge line")}
+              maxLength={CODE_MAX.note}
+              rows={2}
+            />
+          </Field>
+        ) : null}
+        {traits.chargesTax ? (
+          <FieldToggle htmlFor={`${uid}-tax-code-on-top`} label={t("Apply on top of earlier taxes")}>
+            <Switch
+              id={`${uid}-tax-code-on-top`}
+              checked={values.applyOnTop}
+              onCheckedChange={(applyOnTop) => setValues((values) => ({ ...values, applyOnTop }))}
+            />
+          </FieldToggle>
+        ) : null}
       </div>
       <FormDialogFooter cancel="Cancel" busy={busy}>
         <SaveButton isNew={!record} onClick={submit} loading={busy}>

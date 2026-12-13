@@ -359,6 +359,17 @@ describe("tax codes and groups in settings", () => {
       [7, 0.69],
     ]);
   });
+
+  it("clears unused rate/applyOnTop on untaxed kinds and unused note on kinds that do not print one", async () => {
+    const { service } = await taxedFile();
+    await changeSettings(service, "settings.saveTaxCode", code("std-note", 10, { kind: "standard", note: { en: "Unused" } }));
+    await changeSettings(service, "settings.saveTaxCode", code("ex-rate", 24, { kind: "exempt", note: { en: "Exempt" }, applyOnTop: true }));
+    await changeSettings(service, "settings.saveTaxCode", code("zero-both", 5, { kind: "zero", note: { en: "Unused" }, applyOnTop: true }));
+    const { taxCodes } = await call(service, "settings.getSettings");
+    expect(taxCodes.find((c: any) => c.id === "std-note")).toMatchObject({ rate: 10, note: {}, applyOnTop: false });
+    expect(taxCodes.find((c: any) => c.id === "ex-rate")).toMatchObject({ rate: 0, note: { en: "Exempt" }, applyOnTop: false });
+    expect(taxCodes.find((c: any) => c.id === "zero-both")).toMatchObject({ rate: 0, note: {}, applyOnTop: false });
+  });
 });
 
 describe("undoing a sale edit in History", () => {

@@ -9,6 +9,7 @@ import { roundMoney } from "../../../src/shared/rounding";
 import { publicIdWith } from "../../../src/shared/public-ids";
 import { logEntityActivity } from "../local/activity";
 import { COUNTRY_SETTINGS } from "../../../src/shared/country-presets";
+import { TAX_KINDS } from "../../../src/shared/tax-engine";
 import {
   findSettingsRow,
   readCountrySettings,
@@ -260,13 +261,25 @@ const readTaxes = (row: Settings) => {
 /** Adds a tax code (named here when sent without an id), or replaces the one with its id (a rename or a new rate). Saved sales keep their snapshot. */
 const saveTaxCode = defineHandler("settings.saveTaxCode", async (ctx) => {
   const { id, label, rate, kind, note, applyOnTop } = ctx.args;
+  const traits = TAX_KINDS.entries[kind];
   return runMutation(ctx,
     writeSettings(
       ctx,
       ["taxCodes"],
       (existing) => {
         const data = (existing.data as Record<string, unknown>) ?? {};
-        return withData(existing, "taxCodes", putById(data.taxCodes, { id: id ?? newEntryId(data.taxCodes, "TAX"), label, rate, kind, note, applyOnTop }));
+        return withData(
+          existing,
+          "taxCodes",
+          putById(data.taxCodes, {
+            id: id ?? newEntryId(data.taxCodes, "TAX"),
+            label,
+            rate: traits.chargesTax ? rate : 0,
+            kind,
+            note: traits.printsNote ? note : {},
+            applyOnTop: traits.chargesTax ? applyOnTop : false,
+          }),
+        );
       },
       readTaxes,
     ),

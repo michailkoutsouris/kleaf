@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { computeLineTaxes, lineAmount, lineTaxesRate, percentLineAmount, spreadDiscount, taxGroupRate, type TaxSettings } from "./tax-engine";
+import {
+  computeLineTaxes,
+  lineAmount,
+  lineTaxesRate,
+  percentLineAmount,
+  printedTaxes,
+  spreadDiscount,
+  TAX_KINDS,
+  taxGroupRate,
+  type TaxSettings,
+} from "./tax-engine";
 import { moneyStep, roundMoney } from "./rounding";
 
 describe("a discount on a whole document", () => {
@@ -82,5 +92,34 @@ describe("taxGroupRate and lineTaxesRate", () => {
       tax: 0.124,
       gross: 1.359,
     });
+  });
+
+  it("uses TAX_KINDS traits for zero-rate charging and printed notes", () => {
+    const zeroAndStandard: TaxSettings = {
+      taxCodes: [
+        { id: "zero", label: { en: "Zero" }, rate: 20, kind: "zero", note: { en: "Ignored note" }, applyOnTop: false },
+        { id: "std", label: { en: "VAT" }, rate: 20, kind: "standard", note: { en: "Ignored standard note" }, applyOnTop: false },
+        { id: "rc", label: { en: "Reverse charge" }, rate: 20, kind: "reverse-charge", note: { en: "Customer accounts for VAT" }, applyOnTop: false },
+      ],
+      taxGroups: [
+        { id: "z", label: { en: "Zero" }, codes: ["zero"] },
+        { id: "rc", label: { en: "RC" }, codes: ["rc"] },
+      ],
+    };
+    expect(TAX_KINDS.entries.zero).toMatchObject({ chargesTax: false, printsNote: false, untaxedColumn: true });
+    expect(TAX_KINDS.entries.exempt).toMatchObject({ chargesTax: false, printsNote: true, untaxedColumn: true });
+    expect(TAX_KINDS.entries.standard).toMatchObject({ chargesTax: true, printsNote: false, untaxedColumn: false });
+    expect(taxGroupRate(zeroAndStandard, "z")).toBe(0);
+    expect(taxGroupRate(zeroAndStandard, "rc")).toBe(0);
+    expect(
+      printedTaxes(
+        [
+          { code: "std", label: { en: "VAT" }, rate: 20, kind: "standard", note: { en: "Ignored" }, applyOnTop: false, amount: 20 },
+          { code: "zero", label: { en: "Zero" }, rate: 0, kind: "zero", note: { en: "Ignored" }, applyOnTop: false, amount: 0 },
+          { code: "rc", label: { en: "RC" }, rate: 0, kind: "reverse-charge", note: { en: "Customer accounts" }, applyOnTop: false, amount: 0 },
+        ],
+        "en",
+      ).notes,
+    ).toEqual(["Customer accounts"]);
   });
 });

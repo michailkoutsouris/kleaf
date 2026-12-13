@@ -60,7 +60,7 @@ describe("Tax codes and groups settings", () => {
     const codes = screen.getByRole("region", { name: "Tax codes" });
     expect(within(codes).getByText("GST")).toHaveAttribute("lang", "en");
     expect(within(codes).getByText("5% · Standard")).toBeInTheDocument();
-    expect(within(codes).getByText(/^0% · Exempt/)).toHaveTextContent("0% · Exempt · Exempt export");
+    expect(within(codes).getByText(/^Exempt ·/)).toHaveTextContent("Exempt · Exempt export");
     // The business file's own wording is marked with its language; the interface's is not.
     expect(within(codes).getByText("Exempt export")).toHaveAttribute("lang", "en");
     const groups = screen.getByRole("region", { name: "Tax groups" });
@@ -123,6 +123,59 @@ describe("Tax codes and groups settings", () => {
       label: { en: "Goods and services tax" },
       rate: 6,
       kind: "standard",
+      note: {},
+      applyOnTop: false,
+    });
+  });
+
+  it("shows rate and apply-on-top only for kinds that charge tax, and note only for kinds that print one", async () => {
+    const user = userEvent.setup();
+    await renderCard();
+
+    await user.click(screen.getByRole("button", { name: "Add tax code" }));
+    // Standard starts with Rate and Apply on top, no Note.
+    expect(screen.getByLabelText(/^Rate/)).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Apply on top of earlier taxes" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Note printed on documents")).not.toBeInTheDocument();
+
+    // Switching to Exempt hides Rate and Apply on top, shows Note, and saves 0%.
+    await user.click(screen.getByRole("combobox", { name: "Kind" }));
+    await user.click(screen.getByRole("option", { name: "Exempt" }));
+    expect(screen.queryByLabelText(/^Rate/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: "Apply on top of earlier taxes" })).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^Name/), "Medical");
+    await user.type(screen.getByLabelText("Note printed on documents"), "Exempt medical supply");
+    await user.click(screen.getByRole("button", { name: "Add tax code" }));
+
+    expect(await service.firstSent("settings.saveTaxCode")).toEqual({
+      clientMutationId: expect.any(String),
+      expectedVersion: 1,
+      label: { en: "Medical" },
+      rate: 0,
+      kind: "exempt",
+      note: { en: "Exempt medical supply" },
+      applyOnTop: false,
+    });
+  });
+
+  it("hides both rate and note for zero-rated codes", async () => {
+    const user = userEvent.setup();
+    await renderCard();
+
+    await user.click(screen.getByRole("button", { name: "Add tax code" }));
+    await user.click(screen.getByRole("combobox", { name: "Kind" }));
+    await user.click(screen.getByRole("option", { name: "Zero-rated" }));
+    expect(screen.queryByLabelText(/^Rate/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Note printed on documents")).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^Name/), "Zero");
+    await user.click(screen.getByRole("button", { name: "Add tax code" }));
+
+    expect(await service.firstSent("settings.saveTaxCode")).toEqual({
+      clientMutationId: expect.any(String),
+      expectedVersion: 1,
+      label: { en: "Zero" },
+      rate: 0,
+      kind: "zero",
       note: {},
       applyOnTop: false,
     });

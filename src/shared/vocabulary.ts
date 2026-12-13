@@ -17,21 +17,21 @@ export interface EnumEntry {
   tone?: Tone;
 }
 
-export interface EnumDefinition<T extends string> {
+export interface EnumDefinition<T extends string, E extends EnumEntry = EnumEntry> {
   /** Every value, in the order lists show them (a zod enum takes it as is). */
   values: readonly [T, ...T[]];
-  entries: Readonly<Record<T, EnumEntry>>;
+  entries: Readonly<Record<T, E>>;
 }
 
 /** The value type of a definition. */
-export type EnumValue<D extends EnumDefinition<string>> = D["values"][number];
+export type EnumValue<D extends EnumDefinition<string, EnumEntry>> = D["values"][number];
 
-export function defineEnum<T extends string>(entries: Record<T, EnumEntry>): EnumDefinition<T> {
+export function defineEnum<T extends string, E extends EnumEntry = EnumEntry>(entries: Record<T, E>): EnumDefinition<T, E> {
   return { values: Object.keys(entries) as [T, ...T[]], entries };
 }
 
 /** True for one of the definition's values. */
-export const isEnumValue = <T extends string>(definition: EnumDefinition<T>, value: unknown): value is T =>
+export const isEnumValue = <T extends string, E extends EnumEntry>(definition: EnumDefinition<T, E>, value: unknown): value is T =>
   typeof value === "string" && Object.prototype.hasOwnProperty.call(definition.entries, value);
 
 /** True when a stored status (a plain string column) is one of `statuses`. */

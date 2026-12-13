@@ -160,7 +160,7 @@ function crossCheck(preset: CountryPreset): string[] {
   const codeIds = new Set(preset.taxCodes.map((code) => code.id));
   for (const code of preset.taxCodes) {
     covers(`tax code ${code.id} label`, code.label);
-    if (code.kind === "exempt" || code.kind === "reverse-charge") covers(`tax code ${code.id} note`, code.note);
+    if (TAX_KINDS.entries[code.kind].printsNote) covers(`tax code ${code.id} note`, code.note);
   }
   for (const group of preset.taxGroups) {
     covers(`tax group ${group.id} label`, group.label);
