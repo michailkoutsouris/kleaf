@@ -14,7 +14,7 @@ import { clickMenu, createBusinessFile, goTo, launch, PACKAGED, recordMeasuremen
 import { SHELL_ENV } from "../env";
 import { APP_NAME, BUILD, CONNECTOR, bridgeFile } from "../layout.mjs";
 import { CONNECTOR_ENV } from "../../src/shared/connector";
-import packageJson from "../../package.json";
+import packageJson from "../../package.json" with { type: "json" };
 
 let space: Awaited<ReturnType<typeof workspace>>;
 const WINDOWS = process.platform === "win32";
