@@ -27,7 +27,7 @@ import { OrderLines } from "./order-detail";
 import { PO_STATUS, PurchaseOrderStatusBadge } from "./purchase-order-ui";
 import { PackageIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { LinesSkeleton } from "@/components/ui/skeleton";
-import { formatDate, formatMoney, useDisplayMemo } from "@/lib/formats";
+import { formatDate, formatMoney, formatNumber, useDisplayMemo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { recordNote } from "@/lib/record-source";
 import { api } from "@/lib/rpc-api";
@@ -289,7 +289,7 @@ const PurchaseOrdersTable = ({
       {
         id: "items",
         accessorFn: (order) => order.itemCount || 0,
-        cell: ({ row }) => <DataTableNumericText>{row.original.itemCount || 0}</DataTableNumericText>,
+        cell: ({ row }) => <DataTableNumericText>{formatNumber(row.original.itemCount || 0)}</DataTableNumericText>,
         meta: { label: t("Items"), align: "right" },
       },
       {

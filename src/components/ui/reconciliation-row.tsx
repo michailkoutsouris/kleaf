@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { formatMoney } from "@/lib/formats";
+import { formatMoney, formatSignedMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Figure } from "@/components/ui/figure";
@@ -36,8 +36,7 @@ function VarianceText({
         className,
       )}
     >
-      {variance > 0 ? "+" : ""}
-      {formatAmount(variance, currencyCode)}
+      {formatSignedMoney(balanced ? 0 : variance, currencyCode)}
     </span>
   );
 }

@@ -16,6 +16,7 @@ import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
 import { Switch } from "@/components/ui/switch";
 import { CheckCircleIcon, CheckIcon } from "@/components/ui/phosphor-icons";
+import { formatNumber } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -283,9 +284,9 @@ const ReceiveItemsDialog = ({
                           ) : null}
                         </span>
                       </TableCell>
-                      <TableCell numeric>{item.quantityOrdered}</TableCell>
-                      <TableCell numeric>{item.quantityReceived}</TableCell>
-                      <TableCell numeric>{item.remaining}</TableCell>
+                      <TableCell numeric>{formatNumber(item.quantityOrdered)}</TableCell>
+                      <TableCell numeric>{formatNumber(item.quantityReceived)}</TableCell>
+                      <TableCell numeric>{formatNumber(item.remaining)}</TableCell>
                       <TableCell>
                         <NumberInput
                           min="0"

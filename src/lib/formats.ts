@@ -170,6 +170,13 @@ export function formatNumber(
   return numberFormat(options, locale).format(Number.isFinite(value) ? Number(value) : 0);
 }
 
+/** A number with an explicit sign on non-zero values: "+5", "-3", "0". */
+export const formatSignedNumber = (
+  value: number | null | undefined,
+  options: Intl.NumberFormatOptions = {},
+  locale = formatLocale(),
+): string => formatNumber(value, { signDisplay: "exceptZero", ...options }, locale);
+
 /** A tax rate stored as a percentage (24, 13.5) in the format locale: "24%", "24 %", "13,5 %". */
 export const formatTaxRate = (rate: number | null | undefined): string =>
   formatNumber(Number.isFinite(rate) ? Number(rate) / 100 : 0, { style: "percent", maximumFractionDigits: 4 });
@@ -346,7 +353,11 @@ export const afterBusinessToday = (timeZone: string) => (day: Date) => day > bus
  * the business currency (useBusinessCurrency) or its record's own; with
  * none, the amount shows without a currency, never in a made-up one.
  */
-export function formatMoney(amount: number | null | undefined, currencyCode: string | null | undefined) {
+export function formatMoney(
+  amount: number | null | undefined,
+  currencyCode: string | null | undefined,
+  options: Pick<Intl.NumberFormatOptions, "signDisplay"> = {},
+) {
   const currency = getCurrencyData(currencyCode);
   const digits = currencyDecimals(currencyCode);
   // With a currency, the number formatter hides the amount itself (hiddenFormat).
@@ -356,8 +367,15 @@ export function formatMoney(amount: number | null | undefined, currencyCode: str
     ...(currency ? { style: "currency", currency: currency.code } : {}),
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
+    ...options,
   });
 }
+
+/** An amount with an explicit sign on non-zero values: "+€12.50", "-€3.00", "€0.00". */
+export const formatSignedMoney = (
+  amount: number | null | undefined,
+  currencyCode: string | null | undefined,
+): string => formatMoney(amount, currencyCode, { signDisplay: "exceptZero" });
 
 /** What a screen needs for amounts in one currency (useBusinessCurrency): its code, the amount fields' suffix and the formatter. */
 export const currencyFormat = (currencyCode: string | null) => ({

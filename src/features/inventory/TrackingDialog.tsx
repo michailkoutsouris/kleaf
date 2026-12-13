@@ -9,7 +9,7 @@ import { MagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyLine, EmptyState, ErrorState } from "@/components/ui/state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatDate } from "@/lib/formats";
+import { formatDate, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -187,8 +187,8 @@ export function TrackingDialog({
                 {lots.map((l) => (
                   <TableRow key={l.id}>
                     <TableCell className="text-xs font-medium"><Code>{l.lotNumber}</Code></TableCell>
-                    <TableCell numeric className="text-xs">{l.quantityRemaining}</TableCell>
-                    <TableCell numeric className="text-xs">{l.quantityReceived}</TableCell>
+                    <TableCell numeric className="text-xs">{formatNumber(l.quantityRemaining)}</TableCell>
+                    <TableCell numeric className="text-xs">{formatNumber(l.quantityReceived)}</TableCell>
                     <TableCell>
                       <span className="inline-flex items-center gap-2">
                         {l.expiryDate ? formatDate(l.expiryDate) : t("No expiry")}

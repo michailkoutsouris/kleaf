@@ -17,7 +17,7 @@ import {
 import { CheckCircleIcon, EnvelopeIcon } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
 import { t } from "@/lib/i18n";
-import { formatMoney, useDisplayMemo } from "@/lib/formats";
+import { formatMoney, formatNumber, useDisplayMemo } from "@/lib/formats";
 import { ZeroState } from "@/components/ui/state";
 import { Figure } from "@/components/ui/figure";
 import { AGING_BUCKETS, OVERDUE_AGING_BUCKETS } from "@/shared/vocabularies";
@@ -95,7 +95,7 @@ export function ReceivablesSection({
       id: "openCount",
       accessorKey: "openCount",
       cell: ({ row }) => (
-        <DataTableNumericText>{row.original.openCount}</DataTableNumericText>
+        <DataTableNumericText>{formatNumber(row.original.openCount)}</DataTableNumericText>
       ),
       enableSorting: false,
       meta: { label: t("Open sales"), align: "right" },
@@ -104,7 +104,7 @@ export function ReceivablesSection({
       id: "oldestDays",
       accessorKey: "oldestDays",
       cell: ({ row }) => (
-        <DataTableNumericText>{row.original.oldestDays}</DataTableNumericText>
+        <DataTableNumericText>{formatNumber(row.original.oldestDays)}</DataTableNumericText>
       ),
       enableSorting: false,
       meta: { label: t("Oldest (days)"), align: "right" },

@@ -45,9 +45,9 @@ import { maxLengths } from "@/lib/validation";
 import { inventoryItemSchema } from "./form-schemas";
 import { formatMoney } from "@/lib/formats";
 import {
+  formatQuantity,
   getInventoryUnitOptions,
   getUnitSelectOptions,
-  formatUnitLabel,
   normalizeInventoryUnitValue,
 } from "@/lib/unit-options";
 import { useLocationPicker } from "@/features/locations/location-picker";
@@ -436,7 +436,7 @@ const InventoryItemDialog = ({
               <p className="text-sm text-muted-foreground">
                 <LabelValue label={t("Current Stock")}>
                   <Figure className="font-medium text-foreground">
-                    {item.currentStock} {formatUnitLabel(item.unit)}
+                    {formatQuantity(item.currentStock, item.unit)}
                   </Figure>
                 </LabelValue>
               </p>

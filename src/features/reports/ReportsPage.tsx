@@ -229,7 +229,7 @@ function ReportChart({
             <TableRow key={`${r.key}:${r.currency ?? ""}`}>
               <TableCell className="font-medium">{r.label}</TableCell>
               <TableCell numeric>{fmt(r.value, r.currency)}</TableCell>
-              <TableCell numeric className="text-muted-foreground">{r.count}</TableCell>
+              <TableCell numeric className="text-muted-foreground">{formatNumber(r.count)}</TableCell>
             </TableRow>
           ))}
         </TableBody>

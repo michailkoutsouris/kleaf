@@ -1,6 +1,6 @@
 // An inventory item as every line and component picks it (purchase orders,
 // repair orders, catalog components).
-import { formatMoney } from "@/lib/formats";
+import { formatMoney, formatNumber } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
 import { formatUnitLabel } from "@/lib/unit-options";
 import type { InventoryItem } from "./inventory-storage";
@@ -19,7 +19,7 @@ export const inventoryPickerItem = (item: InventoryRow, price: number | null | u
   code: item.sku,
   details: [
     formatUnitLabel(item.unit),
-    typeof item.currentStock === "number" && labelValue(t("Stock"), item.currentStock),
+    typeof item.currentStock === "number" && labelValue(t("Stock"), formatNumber(item.currentStock)),
     typeof price === "number" && formatMoney(price, currency),
   ],
   inactive: item.status === "inactive",

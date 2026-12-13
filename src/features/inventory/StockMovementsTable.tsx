@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { RECORD_DATE_TIME, formatDate, formatNumber, useDisplayMemo } from "@/lib/formats";
+import { RECORD_DATE_TIME, formatDate, formatNumber, formatSignedNumber, useDisplayMemo } from "@/lib/formats";
 import type { InventoryStockMovement } from "./inventory-storage";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
@@ -125,14 +125,13 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
         cell: ({ row }) => {
           const movement = row.original;
           const direction = getMovementDirection(movement);
-          const absoluteQuantity = Math.abs(movement.quantity ?? 0);
+          const signedQuantity = (direction === "in" ? 1 : -1) * Math.abs(movement.quantity ?? 0);
           return (
             <DataTableNumericText
               // Stock that came in reads as a gain; what left is plain ink.
               className={cn("font-medium", direction === "in" ? "text-success" : "text-foreground")}
             >
-              {direction === "in" ? "+" : "-"}
-              {formatNumber(absoluteQuantity)}
+              {formatSignedNumber(signedQuantity)}
             </DataTableNumericText>
           );
         },

@@ -8,6 +8,7 @@ import { Document, Page, StyleSheet, Text, View, pdf } from "@react-pdf/renderer
 import { DOCUMENT_FONT } from "@/components/documents/pdf-fonts";
 import { PAPER } from "@/components/documents/paper";
 import { downloadBlob } from "@/lib/download";
+import { formatNumber } from "@/lib/formats";
 
 const styles = StyleSheet.create({
   page: { padding: 36, fontFamily: DOCUMENT_FONT, fontSize: 10, color: PAPER.ink },
@@ -89,7 +90,7 @@ function ReportSection(section: ReportPdfSection) {
             <View style={styles.tr} key={i} wrap={false}>
               <Text style={styles.cellGroup}>{r.label}</Text>
               <Text style={styles.cellValue}>{r.display}</Text>
-              <Text style={styles.cellCount}>{r.count}</Text>
+              <Text style={styles.cellCount}>{formatNumber(r.count)}</Text>
             </View>
           ))}
           <View style={styles.totalRow}>

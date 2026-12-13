@@ -3,7 +3,9 @@ import type { ReactNode } from "react";
 import { DataTableExpandedTable, DataTableExpandedTableHead, DataTableExpandedTableHeader } from "@/components/ui/data-table/data-table-expansion";
 import { DataTablePrimaryText, DataTableSecondaryText } from "@/components/ui/data-table-content";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import { formatQuantity } from "@/lib/unit-options";
 import { FIELD_LABELS } from "@/shared/field-labels";
 
 /** One line of a document's read-only line list, named by lineName (src/shared/document-wording.ts). */
@@ -75,11 +77,10 @@ export function DocumentLines({
               {line.detail ? <DataTableSecondaryText>{line.detail}</DataTableSecondaryText> : null}
             </TableCell>
             <TableCell numeric>
-              {line.quantity}
-              {line.unit ? ` ${line.unit}` : ""}
+              {line.unit ? formatQuantity(line.quantity, line.unit) : formatNumber(line.quantity)}
             </TableCell>
-            {columns.received ? <TableCell numeric>{line.received ?? 0}</TableCell> : null}
-            {columns.received ? <TableCell numeric>{Math.max(0, line.quantity - (line.received ?? 0))}</TableCell> : null}
+            {columns.received ? <TableCell numeric>{formatNumber(line.received ?? 0)}</TableCell> : null}
+            {columns.received ? <TableCell numeric>{formatNumber(Math.max(0, line.quantity - (line.received ?? 0)))}</TableCell> : null}
             <TableCell numeric>{money(line.unitPrice)}</TableCell>
             {columns.discount ? <TableCell numeric>{line.discountAmount ? `−${money(line.discountAmount)}` : "—"}</TableCell> : null}
             {columns.tax ? (

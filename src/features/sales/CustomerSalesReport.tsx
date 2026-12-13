@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { DocumentLines } from "@/components/documents/DocumentLines";
 import { documentWording, lineName } from "@/shared/document-wording";
-import { formatDate, formatMoney, useDisplayMemo } from "@/lib/formats";
+import { formatDate, formatMoney, formatNumber, useDisplayMemo } from "@/lib/formats";
 import type { Customer } from "@/features/customers/customers-storage";
 import type { CustomerSaleRecord } from "./sales-storage";
 import { recordNote } from "@/lib/record-source";
@@ -211,7 +211,7 @@ const CustomerSalesReport = ({
           const sale = row.original;
           return (
             <DataTableNumericText>
-              {sale.items?.length ?? 0}
+              {formatNumber(sale.items?.length ?? 0)}
             </DataTableNumericText>
           );
         },

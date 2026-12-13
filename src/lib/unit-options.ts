@@ -54,4 +54,16 @@ export const formatUnitLabel = (value: string | null | undefined) => {
 };
 
 /** An amount of a unit, as stock figures show it: "12 Pieces". */
-export const formatQuantity = (value: number, unit: string | null | undefined) => `${formatNumber(value)} ${formatUnitLabel(unit)}`;
+export const formatQuantity = (
+  value: number,
+  unit: string | null | undefined,
+  options?: Intl.NumberFormatOptions,
+) => {
+  const label = formatUnitLabel(unit);
+  const formatted = formatNumber(value, options);
+  return label ? `${formatted} ${label}` : formatted;
+};
+
+/** A signed quantity with its unit ("+5 Pieces", "-3 Pieces", "0 Pieces"), for variances. */
+export const formatSignedQuantity = (value: number, unit: string | null | undefined) =>
+  formatQuantity(value, unit, { signDisplay: "exceptZero" });

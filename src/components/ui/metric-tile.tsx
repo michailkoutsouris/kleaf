@@ -8,7 +8,7 @@ import { ArrowDownIcon, ArrowUpIcon, CheckCircleIcon, CaretRightIcon, type Phosp
 import { Skeleton } from "@/components/ui/skeleton";
 import { TONE_TEXT, TONE_TINT, type Tone } from "@/components/ui/tone";
 import { showsHiddenAmount } from "@/lib/discreet-mode";
-import { numberFormat } from "@/lib/formats";
+import { formatNumber, formatSignedNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import {
   DAY_PERIODS,
@@ -102,7 +102,7 @@ function MetricChange({ current, previous, id }: { current: number; previous: nu
       className={cn("kleaf-metric-change", TONE_TEXT[ratio > 0 ? "success" : ratio < 0 ? "danger" : "neutral"])}
     >
       <Arrow aria-hidden weight="bold" />
-      {numberFormat({ style: "percent", maximumFractionDigits: 0, signDisplay: "exceptZero" }).format(ratio)}
+      {formatSignedNumber(ratio, { style: "percent", maximumFractionDigits: 0 })}
     </span>
   );
 }
@@ -348,6 +348,6 @@ const ofTotal = (total: string) => t("of {{total}}", { total });
 
 /** "35% of the total": a part's share, for a tile whose chart does not print it. */
 const shareOfTotal = (part: number, total: number) =>
-  t("{{share}} of the total", { share: numberFormat({ style: "percent" }).format(total > 0 ? part / total : 0) });
+  t("{{share}} of the total", { share: formatNumber(total > 0 ? part / total : 0, { style: "percent" }) });
 
 export { comparedPeriod, MetricTile, ofTotal, seriesPeriods, shareOfTotal };

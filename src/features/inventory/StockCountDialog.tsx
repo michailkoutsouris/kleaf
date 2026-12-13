@@ -4,12 +4,11 @@ import { Button } from "@/components/ui/button";
 import { NumberInput } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel, NotesSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { StockFigures } from "./StockFigures";
-import { formatNumber } from "@/lib/formats";
 import { reconcileInventoryStockCount, type InventoryItem } from "./inventory-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
-import { formatQuantity, formatUnitLabel } from "@/lib/unit-options";
+import { formatQuantity, formatSignedQuantity, formatUnitLabel } from "@/lib/unit-options";
 import { itemTitle } from "./inventory-ui";
 import { CheckIcon } from "@/components/ui/phosphor-icons";
 import { errorToast } from "@/lib/errors";
@@ -107,7 +106,7 @@ const StockCountDialog = ({
                 },
                 {
                   label: t("Variance"),
-                  value: `${variance > 0 ? "+" : ""}${formatNumber(variance)} ${formatUnitLabel(item.unit)}`,
+                  value: formatSignedQuantity(variance, item.unit),
                   tone: variance < 0 ? "danger" : undefined,
                 },
               ]}

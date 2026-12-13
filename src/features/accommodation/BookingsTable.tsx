@@ -18,7 +18,7 @@ import {
 import { VocabularyBadge } from "@/components/ui/badge";
 import { BOOKING_PLATFORM, BOOKING_STATUS } from "./booking-ui";
 import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
-import { dateValueOf, formatDate, formatMoney, parseDateValue, useDisplayMemo } from "@/lib/formats";
+import { dateValueOf, formatDate, formatMoney, formatNumber, parseDateValue, useDisplayMemo } from "@/lib/formats";
 import { deleteBooking, type Booking } from "./bookings-storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useTouristTaxLabel } from "./use-tourist-tax-label";
@@ -165,7 +165,7 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
         accessorFn: (booking) => booking.numNights || 0,
         cell: ({ row }) =>
           row.original.numNights ? (
-            <DataTableNumericText>{row.original.numNights}</DataTableNumericText>
+            <DataTableNumericText>{formatNumber(row.original.numNights)}</DataTableNumericText>
           ) : (
             <DataTablePlaceholder />
           ),

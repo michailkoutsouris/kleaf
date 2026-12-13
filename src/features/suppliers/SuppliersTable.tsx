@@ -11,7 +11,7 @@ import {
 } from "./supplier-ui";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { t } from "@/lib/i18n";
-import { useDisplayMemo } from "@/lib/formats";
+import { formatNumber, useDisplayMemo } from "@/lib/formats";
 import { deleteInventorySupplier, type InventorySupplier } from "./suppliers-storage";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
@@ -131,7 +131,7 @@ const SuppliersTable = ({
         id: "openOrders",
         accessorFn: (supplier) => supplier.openOrderCount ?? 0,
         cell: ({ row }) => (
-          <DataTableNumericText>{row.original.openOrderCount ?? 0}</DataTableNumericText>
+          <DataTableNumericText>{formatNumber(row.original.openOrderCount ?? 0)}</DataTableNumericText>
         ),
         meta: { label: t("Open orders"), align: "right" },
       },
