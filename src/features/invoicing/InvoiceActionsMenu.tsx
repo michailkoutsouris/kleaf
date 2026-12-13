@@ -2,6 +2,7 @@ import { DOCUMENT_ACTIONS } from "@/components/documents/DocumentActions";
 import { ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
 import { ClipboardTextIcon, TrashIcon, TruckIcon, ArrowCounterClockwiseIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
+import { RECORD_WORDING } from "@/lib/record-wording";
 import { documentKindTraits } from "@/shared/business-documents";
 import { nextDeliveryStatus } from "@/shared/vocabularies";
 import { isCancelledInvoice, isDraftInvoice } from "./invoice-document";
@@ -94,7 +95,7 @@ export function InvoiceActionsMenu({ invoice, credited, busy = false, onAction }
       key: "remove",
       icon: TrashIcon,
       tone: "danger",
-      title: t("Remove invoice"),
+      title: t(RECORD_WORDING.invoice.delete),
       description: t("Removes the saved document. You confirm before anything is deleted."),
     },
   ];

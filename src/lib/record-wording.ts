@@ -2,47 +2,51 @@ import { t } from "@/lib/i18n";
 
 /**
  * How each kind of record is worded wherever the window searches, picks,
- * adds or edits one, declared once per kind:
+ * adds, edits or deletes one, declared once per kind:
  * - `search`: its list table's search field and its picker's search box;
  * - `pick` and `none`: a domain picker's prompt and its empty list;
  * - `add`: the page's add button, the command palette's quick create, a
  *   picker's quick-add, and the add dialog's title and save button;
- * - `edit`: the edit dialog's title (its save button reads "Save changes").
+ * - `edit`: the row edit button and the edit dialog's title (its save button reads "Save changes");
+ * - `delete`: the row delete button, actions menu entry and DeleteConfirmDialog title.
  * Full English keys per kind in sentence case, never a templated noun, so
  * every language words each kind in its own grammar. The fields a search
  * reads are declared beside the record (SEARCH_FIELDS, src/shared/search.ts);
  * a placeholder never lists them.
  */
 export const RECORD_WORDING = {
-  customer: { search: "Search customers", pick: "Pick a customer", none: "No customers yet", add: "Add customer", edit: "Edit customer" },
-  inventory_supplier: { search: "Search suppliers", pick: "Pick a supplier", none: "No suppliers yet", add: "Add supplier", edit: "Edit supplier" },
-  inventory_item: { search: "Search items", add: "Add item", edit: "Edit item" },
+  customer: { search: "Search customers", pick: "Pick a customer", none: "No customers yet", add: "Add customer", edit: "Edit customer", delete: "Delete customer" },
+  inventory_supplier: { search: "Search suppliers", pick: "Pick a supplier", none: "No suppliers yet", add: "Add supplier", edit: "Edit supplier", delete: "Delete supplier" },
+  inventory_item: { search: "Search items", add: "Add item", edit: "Edit item", delete: "Delete item" },
   stock_movement: { search: "Search stock movements" },
   // An item with no category is valid, so the unpicked field reads as that.
-  inventory_category: { search: "Search categories", pick: "No category", none: "No categories yet", add: "Add category", edit: "Edit category" },
-  product_service: { search: "Search catalog", add: "Add catalog item", edit: "Edit catalog item" },
-  vehicle: { search: "Search vehicles", pick: "Pick a vehicle", none: "No vehicles yet", add: "Add vehicle", edit: "Edit vehicle" },
-  vehicle_check_in: { search: "Search the check-in log", add: "Check in a vehicle" },
-  repair_order: { search: "Search repair orders", add: "Add repair order", edit: "Edit repair order" },
-  rental_agreement: { search: "Search rentals", add: "Add rental", edit: "Edit rental" },
-  vehicle_sales_listing: { search: "Search listings", add: "Add listing", edit: "Edit listing" },
-  purchase_order: { search: "Search orders", add: "Add purchase order", edit: "Edit purchase order" },
-  bill: { search: "Search expenses", add: "Add expense", edit: "Edit expense" },
-  recurring_expense: { add: "Add recurring expense", edit: "Edit recurring expense" },
-  customer_sale: { search: "Search sales", add: "Record a sale", edit: "Edit sale" },
-  quote: { search: "Search quotes", add: "Add quote", edit: "Edit quote" },
-  invoice: { search: "Search invoices" },
-  register_closure: { search: "Search closures", add: "Close the register", edit: "Edit register closure" },
-  location: { search: "Search locations", pick: "Pick a location", none: "No locations yet", add: "Add location", edit: "Edit location" },
-  booking: { search: "Search bookings", add: "Add booking", edit: "Edit booking" },
-  personnel: { search: "Search personnel", pick: "Pick a staff member", none: "No personnel yet", add: "Add staff member", edit: "Edit staff member" },
-  work_shift: { add: "Add shift", edit: "Edit shift" },
-  service_appointment: { search: "Search appointments", add: "Add appointment", edit: "Edit appointment" },
-  lead: { add: "Add lead", edit: "Edit lead" },
-  calendar_event: { add: "Add event", edit: "Edit event" },
-  calendar_source: { add: "Add calendar", edit: "Edit calendar" },
-  staff_availability: { add: "Add closure", edit: "Edit closure" },
-} as const satisfies Record<string, { search?: string; pick?: string; none?: string; add?: string; edit?: string }>;
+  inventory_category: { search: "Search categories", pick: "No category", none: "No categories yet", add: "Add category", edit: "Edit category", delete: "Delete category" },
+  product_service: { search: "Search catalog", add: "Add catalog item", edit: "Edit catalog item", delete: "Delete catalog item" },
+  vehicle: { search: "Search vehicles", pick: "Pick a vehicle", none: "No vehicles yet", add: "Add vehicle", edit: "Edit vehicle", delete: "Delete vehicle" },
+  vehicle_check_in: { search: "Search the check-in log", add: "Check in a vehicle", delete: "Delete entry" },
+  repair_order: { search: "Search repair orders", add: "Add repair order", edit: "Edit repair order", delete: "Delete repair order" },
+  rental_agreement: { search: "Search rentals", add: "Add rental", edit: "Edit rental", delete: "Delete rental" },
+  vehicle_sales_listing: { search: "Search listings", add: "Add listing", edit: "Edit listing", delete: "Delete listing" },
+  purchase_order: { search: "Search orders", add: "Add purchase order", edit: "Edit purchase order", delete: "Delete purchase order" },
+  bill: { search: "Search expenses", add: "Add expense", edit: "Edit expense", delete: "Delete expense" },
+  recurring_expense: { add: "Add recurring expense", edit: "Edit recurring expense", delete: "Delete recurring expense" },
+  customer_sale: { search: "Search sales", add: "Record a sale", edit: "Edit sale", delete: "Delete sale" },
+  quote: { search: "Search quotes", add: "Add quote", edit: "Edit quote", delete: "Delete quote" },
+  invoice: { search: "Search invoices", delete: "Remove invoice" },
+  fiscal_document: { add: "Record fiscal document", edit: "Edit fiscal document", delete: "Delete fiscal document" },
+  price_list: { add: "New price list", edit: "Edit price list", delete: "Delete price list" },
+  register_closure: { search: "Search closures", add: "Close the register", edit: "Edit register closure", delete: "Delete register closure" },
+  location: { search: "Search locations", pick: "Pick a location", none: "No locations yet", add: "Add location", edit: "Edit location", delete: "Delete location" },
+  booking: { search: "Search bookings", add: "Add booking", edit: "Edit booking", delete: "Delete booking" },
+  personnel: { search: "Search personnel", pick: "Pick a staff member", none: "No personnel yet", add: "Add staff member", edit: "Edit staff member", delete: "Delete staff member" },
+  work_shift: { add: "Add shift", edit: "Edit shift", delete: "Delete shift" },
+  service_appointment: { search: "Search appointments", add: "Add appointment", edit: "Edit appointment", delete: "Delete appointment" },
+  lead: { add: "Add lead", edit: "Edit lead", delete: "Delete lead" },
+  calendar_event: { add: "Add event", edit: "Edit event", delete: "Delete event" },
+  calendar_source: { add: "Add calendar", edit: "Edit calendar", delete: "Delete calendar" },
+  staff_availability: { add: "Add closure", edit: "Edit closure", delete: "Delete closure" },
+  report: { delete: "Delete report" },
+} as const satisfies Record<string, { search?: string; pick?: string; none?: string; add?: string; edit?: string; delete?: string }>;
 
 type Kind = keyof typeof RECORD_WORDING;
 type KindWith<Key extends string> = { [K in Kind]: (typeof RECORD_WORDING)[K] extends Record<Key, string> ? K : never }[Kind];

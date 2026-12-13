@@ -200,13 +200,13 @@ const VehiclesTable = ({
         (row) => (
           <>
             <IconActionButton
-              aria-label={t("Edit")}
+              aria-label={t(RECORD_WORDING.vehicle.edit)}
               onClick={() => onEdit(row)}
             >
               <PencilIcon />
             </IconActionButton>
             <IconActionButton
-              aria-label={t("Delete")}
+              aria-label={t(RECORD_WORDING.vehicle.delete)}
               tone="danger"
               onClick={() => askDelete(row)}
             >
@@ -241,7 +241,7 @@ const VehiclesTable = ({
       >
         <DataTableToolbar table={table} exportName="vehicles" />
       </DataTable>
-      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Vehicle")} />
+      <DeleteConfirmDialog {...remove.dialogProps} title={t(RECORD_WORDING.vehicle.delete)} />
     </>
   );
 };

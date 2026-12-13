@@ -28,6 +28,7 @@ import { useRowDelete } from "@/hooks/use-row-delete";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
+import { RECORD_WORDING } from "@/lib/record-wording";
 import { deleteRecurringExpense, generateRecurringExpenseBill, saveRecurringExpense, type RecurringExpenseRecord } from "./purchase-orders-storage";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatDate, useDisplayMemo } from "@/lib/formats";
@@ -208,7 +209,7 @@ export default function RecurringExpensesPanel() {
           </IconActionButton>
           <IconActionButton
             tone="danger"
-            aria-label={t("Delete")}
+            aria-label={t(RECORD_WORDING.recurring_expense.delete)}
             disabled={busyId === expense.id}
             onClick={() => askDelete(expense)}
           >
@@ -276,7 +277,7 @@ export default function RecurringExpensesPanel() {
 
       <DeleteConfirmDialog
         {...remove.dialogProps}
-        title={t("Delete recurring expense?")}
+        title={t(RECORD_WORDING.recurring_expense.delete)}
         description={t("No more bills will be created from it. The bills it already created stay in the ledger.")}
       />
 

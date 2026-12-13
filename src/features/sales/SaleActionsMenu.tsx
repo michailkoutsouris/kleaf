@@ -1,6 +1,7 @@
 import { ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
 import { ClipboardTextIcon, TrashIcon, TruckIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
+import { RECORD_WORDING } from "@/lib/record-wording";
 import type { CustomerSaleRecord } from "./sales-storage";
 
 interface SaleActionsMenuProps {
@@ -38,7 +39,7 @@ export function SaleActionsMenu({ sale, onDeliveryNote, onFiscalDocuments, onDel
       key: "delete",
       icon: TrashIcon,
       tone: "danger",
-      title: t("Delete sale"),
+      title: t(RECORD_WORDING.customer_sale.delete),
       description: t("Removes the sale from the ledger. You confirm before anything is deleted."),
       run: onDelete,
     },

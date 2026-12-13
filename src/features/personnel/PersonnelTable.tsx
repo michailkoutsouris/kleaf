@@ -212,7 +212,7 @@ const PersonnelTable = ({
             <IconActionButton
               type="button"
               tone="danger"
-              aria-label={t("Delete Personnel")}
+              aria-label={t(RECORD_WORDING.personnel.delete)}
               onClick={() => askDelete(row)}
             >
               <TrashIcon />
@@ -249,7 +249,7 @@ const PersonnelTable = ({
 
       <DeleteConfirmDialog
         {...remove.dialogProps}
-        title={t("Delete Personnel")}
+        title={t(RECORD_WORDING.personnel.delete)}
       />
     </>
   );

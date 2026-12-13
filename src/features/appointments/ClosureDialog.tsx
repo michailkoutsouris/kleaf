@@ -20,7 +20,7 @@ import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from
 import { Switch } from "@/components/ui/switch";
 import { businessToday, formatDate, parseDateTimeValue, RECORD_DATE_TIME, toDateTimeValue, toDateValue } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
-import { dialogWording } from "@/lib/record-wording";
+import { dialogWording, RECORD_WORDING } from "@/lib/record-wording";
 import {
   deleteStaffAvailability,
   listOverlappingAppointments,
@@ -348,7 +348,7 @@ export default function ClosureDialog({ open, onClose, closure, initial }: Props
         </InsetList>
       </ConfirmDialog>
 
-      <DeleteConfirmDialog title={t("Delete closure?")} {...closureDelete.dialogProps} />
+      <DeleteConfirmDialog title={t(RECORD_WORDING.staff_availability.delete)} {...closureDelete.dialogProps} />
     </>
   );
 }

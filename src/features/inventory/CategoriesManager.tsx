@@ -94,7 +94,7 @@ const CategoriesManager = ({
               onClick={() => askDelete(category)}
               disabled={hasItems}
               // Its name is also its tooltip: a category in use says why it stays.
-              aria-label={hasItems ? t("Cannot delete category with items") : t("Delete category")}
+              aria-label={hasItems ? t("Cannot delete category with items") : t(RECORD_WORDING.inventory_category.delete)}
             >
               <TrashIcon />
             </IconActionButton>
@@ -158,7 +158,7 @@ const CategoriesManager = ({
 
       <DeleteConfirmDialog
         {...remove.dialogProps}
-        title={t("Delete category")}
+        title={t(RECORD_WORDING.inventory_category.delete)}
         detail={t("Items in this category won't be affected.")}
       />
     </>

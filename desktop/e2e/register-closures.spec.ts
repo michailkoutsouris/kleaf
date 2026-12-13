@@ -78,7 +78,7 @@ test("the owner closes the register against the day's sales, edits the closure, 
   [closure] = (await rpc(page, "registerClosures.listRegisterClosures")).items;
   expect(closure).toMatchObject({ closingCash: 125, notes: "Five short at the recount", warnings: [expect.objectContaining({ type: "cash_total_mismatch", variance: -5 })] });
 
-  await row.getByRole("button", { name: "Delete" }).click();
+  await row.getByRole("button", { name: "Delete register closure" }).click();
   await holdToConfirm(page.getByRole("alertdialog").getByRole("button", { name: "Hold to delete" }));
   await expect(row).toHaveCount(0);
   // The day's sales are back on the list as a day to close.

@@ -179,7 +179,7 @@ export function LeadCard({
             draggable={false}
             tone="danger"
             onClick={onDelete}
-            aria-label={t("Delete lead")}
+            aria-label={t(RECORD_WORDING.lead.delete)}
           >
             <TrashIcon />
           </IconActionButton>

@@ -26,6 +26,7 @@ import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { convertLead, deleteLead, updateLeadStage, type LeadRecord } from "./crm-storage";
 import { businessToday, formatMoney, formatNumber } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
+import { RECORD_WORDING } from "@/lib/record-wording";
 import { useLinkedRecord } from "@/lib/modules";
 import { queryClient, rpcQueryKey } from "@/lib/query-client";
 import { api } from "@/lib/rpc-api";
@@ -290,7 +291,7 @@ export default function CrmPage() {
         <LeadDialog lead={editing.lead} onClose={() => setEditing(null)} onDelete={leadDelete.ask} />
       ) : null}
 
-      <DeleteConfirmDialog title={t("Delete lead")} {...leadDelete.dialogProps} />
+      <DeleteConfirmDialog title={t(RECORD_WORDING.lead.delete)} {...leadDelete.dialogProps} />
 
       {activityLead ? <LeadActivityDialog lead={activityLead} onClose={() => setActivityLead(null)} /> : null}
 

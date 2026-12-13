@@ -12,6 +12,7 @@ import { eventRoute, type CalendarEventRecord, type CalendarSourceRecord } from 
 import { deleteCalendarEvent } from "./calendar-storage";
 import { RECORD_DATE, RECORD_DATE_TIME, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import { RECORD_WORDING } from "@/lib/record-wording";
 import { NotesDisplay } from "@/components/ui/field";
 import { Figure } from "@/components/ui/figure";
 import { useRowDelete } from "@/hooks/use-row-delete";
@@ -120,7 +121,7 @@ export function CalendarEventDetailDialog({
         </FormDialogFooter>
       </FormDialogShell>
 
-      <DeleteConfirmDialog title={t("Delete event")} {...eventDelete.dialogProps} />
+      <DeleteConfirmDialog title={t(RECORD_WORDING.calendar_event.delete)} {...eventDelete.dialogProps} />
     </>
   );
 }

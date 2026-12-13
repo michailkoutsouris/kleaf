@@ -404,7 +404,7 @@ const ProductsServicesPage = () => {
             <IconActionButton onClick={() => openEditDialog(item)} aria-label={t(RECORD_WORDING.product_service.edit)}>
               <PencilIcon />
             </IconActionButton>
-            <IconActionButton tone="danger" onClick={() => askDelete(item)} aria-label={t("Delete item")}>
+            <IconActionButton tone="danger" onClick={() => askDelete(item)} aria-label={t(RECORD_WORDING.product_service.delete)}>
               <TrashIcon />
             </IconActionButton>
           </>
@@ -579,7 +579,7 @@ const ProductsServicesPage = () => {
 
       <DeleteConfirmDialog
         {...remove.dialogProps}
-        title={t("Delete catalog item")}
+        title={t(RECORD_WORDING.product_service.delete)}
       />
     </>
   );

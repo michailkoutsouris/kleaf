@@ -336,7 +336,7 @@ const RegisterClosuresTable = ({
             <IconActionButton aria-label={t(RECORD_WORDING.register_closure.edit)} onClick={() => onEdit(row)}>
               <PencilIcon />
             </IconActionButton>
-            <IconActionButton tone="danger" aria-label={t("Delete")} onClick={() => askDelete(row)}>
+            <IconActionButton tone="danger" aria-label={t(RECORD_WORDING.register_closure.delete)} onClick={() => askDelete(row)}>
               <TrashIcon />
             </IconActionButton>
           </>
@@ -389,7 +389,7 @@ const RegisterClosuresTable = ({
         </DataTableToolbar>
       </DataTable>
 
-      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete register closure?")} />
+      <DeleteConfirmDialog {...remove.dialogProps} title={t(RECORD_WORDING.register_closure.delete)} />
 
       <RegisterClosureWarningDialog
         open={warningDialog.open}

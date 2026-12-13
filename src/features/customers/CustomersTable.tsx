@@ -159,7 +159,7 @@ const CustomersTable = ({
             <IconActionButton onClick={() => onEdit(customer)} aria-label={t(RECORD_WORDING.customer.edit)}>
               <PencilIcon />
             </IconActionButton>
-            <IconActionButton tone="danger" onClick={() => askDelete(customer)} aria-label={t("Delete customer")}>
+            <IconActionButton tone="danger" onClick={() => askDelete(customer)} aria-label={t(RECORD_WORDING.customer.delete)}>
               <TrashIcon />
             </IconActionButton>
           </>
@@ -192,7 +192,7 @@ const CustomersTable = ({
         <DataTableToolbar table={customerTable} exportName="customers" />
       </DataTable>
 
-      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete customer")} />
+      <DeleteConfirmDialog {...remove.dialogProps} title={t(RECORD_WORDING.customer.delete)} />
 
     </>
   );

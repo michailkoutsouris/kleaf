@@ -360,7 +360,7 @@ test("an appointment confirmation is saved as a PDF, sent as an email draft and 
 
     await storePreference(page, "appointmentSchedule", { view: "list" });
     await goTo(page, "/operations/appointments");
-    await page.getByRole("button", { name: "Edit" }).first().click();
+    await page.getByRole("button", { name: "Edit appointment" }).first().click();
     const confirmation = page.getByRole("dialog", { name: "Edit appointment" }).getByRole("group", { name: "Appointment confirmation" });
 
     // Save PDF: a download, written where the native save dialog says.

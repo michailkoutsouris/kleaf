@@ -22,6 +22,7 @@ import {
 } from "./fiscal-documents-storage";
 import type { FiscalDocumentChannel } from "@/shared/vocabularies";
 import { t } from "@/lib/i18n";
+import { RECORD_WORDING } from "@/lib/record-wording";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { errorToast } from "@/lib/errors";
@@ -164,13 +165,13 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
                       </TableCell>
                       <TableCell align="right">
                         <DataTableRowActions>
-                          <IconActionButton type="button" aria-label={t("Edit fiscal document")} onClick={() => startEdit(record)}>
+                          <IconActionButton type="button" aria-label={t(RECORD_WORDING.fiscal_document.edit)} onClick={() => startEdit(record)}>
                             <PencilIcon />
                           </IconActionButton>
                           <IconActionButton
                             type="button"
                             tone="danger"
-                            aria-label={t("Delete fiscal document")}
+                            aria-label={t(RECORD_WORDING.fiscal_document.delete)}
                             onClick={() => recordDelete.ask(record)}
                           >
                             <TrashIcon />
@@ -185,7 +186,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
           )}
         </FieldSection>
 
-        <FieldSection title={editing ? t("Edit fiscal document") : t("Record fiscal document")} stacked>
+        <FieldSection title={editing ? t(RECORD_WORDING.fiscal_document.edit) : t(RECORD_WORDING.fiscal_document.add)} stacked>
           <FieldRow columns={3}>
             <Field>
               <FieldLabel htmlFor={`${uid}-fiscal-channel`}>{t("Channel")}</FieldLabel>
@@ -248,7 +249,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
         </FormDialogFooter>
       </div>
       <DeleteConfirmDialog
-        title={t("Delete fiscal document")}
+        title={t(RECORD_WORDING.fiscal_document.delete)}
         description={t("This removes the record from this business file. The document you issued is not affected.")}
         {...recordDelete.dialogProps}
       />

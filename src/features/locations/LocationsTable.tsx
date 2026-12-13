@@ -153,7 +153,7 @@ const LocationsTable = ({
             </IconActionButton>
             <IconActionButton
               tone="danger"
-              aria-label={t("Delete location")}
+              aria-label={t(RECORD_WORDING.location.delete)}
               onClick={() => askDelete(row)}
             >
               <TrashIcon />
@@ -190,7 +190,7 @@ const LocationsTable = ({
 
       <DeleteConfirmDialog
         {...remove.dialogProps}
-        title={t("Delete location?")}
+        title={t(RECORD_WORDING.location.delete)}
         description={t("Records assigned to this location must be reassigned before it can be deleted.")}
       />
     </>

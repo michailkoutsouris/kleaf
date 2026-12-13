@@ -58,7 +58,7 @@ test("the owner books a stay with its climate resilience fee, edits it, deletes 
   [booking] = await rpc(page, "bookings.listBookings");
   expect(booking).toMatchObject({ id: booking.id, touristTax: 10, totalPrice: 400 });
 
-  await row.getByRole("button", { name: "Delete Booking" }).click();
+  await row.getByRole("button", { name: "Delete booking" }).click();
   await holdToConfirm(page.getByRole("alertdialog").getByRole("button", { name: "Hold to delete" }));
   await expect(row).toHaveCount(0);
   await expect(page.getByText("No bookings available")).toBeVisible();

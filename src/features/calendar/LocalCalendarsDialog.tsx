@@ -78,7 +78,7 @@ export function LocalCalendarsDialog({
                     <IconActionButton aria-label={t(RECORD_WORDING.calendar_source.edit)} onClick={() => calendarForm.openEdit(calendar)}>
                       <PencilSimpleLineIcon />
                     </IconActionButton>
-                    <IconActionButton tone="danger" aria-label={t("Delete calendar")} onClick={() => remove.ask(calendar)}>
+                    <IconActionButton tone="danger" aria-label={t(RECORD_WORDING.calendar_source.delete)} onClick={() => remove.ask(calendar)}>
                       <TrashIcon />
                     </IconActionButton>
                   </>
@@ -98,7 +98,7 @@ export function LocalCalendarsDialog({
         onClose={calendarForm.close}
       />
 
-      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete calendar")} />
+      <DeleteConfirmDialog {...remove.dialogProps} title={t(RECORD_WORDING.calendar_source.delete)} />
     </>
   );
 }

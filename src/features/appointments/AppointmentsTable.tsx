@@ -247,10 +247,10 @@ export default function AppointmentsTable({
                   <ArrowCircleRightIcon />
                 </IconActionButton>
               ) : null}
-              <IconActionButton aria-label={t("Edit")} onClick={() => onEdit(appointment)}>
+              <IconActionButton aria-label={t(RECORD_WORDING.service_appointment.edit)} onClick={() => onEdit(appointment)}>
                 <PencilIcon />
               </IconActionButton>
-              <IconActionButton aria-label={t("Delete")} tone="danger" onClick={() => askDelete(appointment)}>
+              <IconActionButton aria-label={t(RECORD_WORDING.service_appointment.delete)} tone="danger" onClick={() => askDelete(appointment)}>
                 <TrashIcon />
               </IconActionButton>
             </>
@@ -288,7 +288,7 @@ export default function AppointmentsTable({
       </DataTable>
       <DeleteConfirmDialog
         {...remove.dialogProps}
-        title={t("Delete Appointment")}
+        title={t(RECORD_WORDING.service_appointment.delete)}
       />
     </>
   );

@@ -31,6 +31,7 @@ import {
 import { errorToast } from "@/lib/errors";
 import { PRICE_LIST_MAX } from "@/shared/field-limits";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { RECORD_WORDING } from "@/lib/record-wording";
 import { PercentInput } from "@/components/ui/percent-input";
 
 interface TierRow {
@@ -157,7 +158,7 @@ export function PriceListsDialog({
         open={open}
         onClose={() => { setEditor(null); onClose(); }}
         onBack={editor ? () => setEditor(null) : undefined}
-        title={editor ? (editor.id ? t("Edit price list") : t("New price list")) : t("Price lists")}
+        title={editor ? (editor.id ? t(RECORD_WORDING.price_list.edit) : t(RECORD_WORDING.price_list.add)) : t("Price lists")}
         description={t("Customer-specific prices: per-item quantity tiers plus a % adjustment for everything else.")}
         size="2xl"
       >
@@ -286,14 +287,14 @@ export function PriceListsDialog({
                     }
                     trailing={
                       <DataTableRowActions>
-                        <IconActionButton type="button" onClick={() => openEditor(list)} aria-label={t("Edit price list")}>
+                        <IconActionButton type="button" onClick={() => openEditor(list)} aria-label={t(RECORD_WORDING.price_list.edit)}>
                           <PencilIcon />
                         </IconActionButton>
                         <IconActionButton
                           type="button"
                           tone="danger"
                           onClick={() => askDelete(list)}
-                          aria-label={t("Delete price list")}
+                          aria-label={t(RECORD_WORDING.price_list.delete)}
                         >
                           <TrashIcon />
                         </IconActionButton>
@@ -325,7 +326,7 @@ export function PriceListsDialog({
           )}
         </FormDialogFooter>
       </FormDialogShell>
-      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete price list")} />
+      <DeleteConfirmDialog {...remove.dialogProps} title={t(RECORD_WORDING.price_list.delete)} />
     </>
   );
 }

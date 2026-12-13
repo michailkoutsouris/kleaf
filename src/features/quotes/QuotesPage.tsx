@@ -286,7 +286,7 @@ const QuotesPage = () => {
             </IconActionButton>
             <IconActionButton
               tone="danger"
-              aria-label={t("Delete quote")}
+              aria-label={t(RECORD_WORDING.quote.delete)}
               disabled={quote.status === "accepted"}
               onClick={() => askDelete(quote)}
             >
@@ -406,7 +406,7 @@ const QuotesPage = () => {
 
       <DeleteConfirmDialog
         {...remove.dialogProps}
-        title={t("Delete quote?")}
+        title={t(RECORD_WORDING.quote.delete)}
       />
     </>
   );

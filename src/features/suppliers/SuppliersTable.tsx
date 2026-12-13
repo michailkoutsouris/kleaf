@@ -164,7 +164,7 @@ const SuppliersTable = ({
             <IconActionButton onClick={() => onEdit(supplier)} aria-label={t(RECORD_WORDING.inventory_supplier.edit)}>
               <PencilIcon />
             </IconActionButton>
-            <IconActionButton tone="danger" onClick={() => askDelete(supplier)} aria-label={t("Delete supplier")}>
+            <IconActionButton tone="danger" onClick={() => askDelete(supplier)} aria-label={t(RECORD_WORDING.inventory_supplier.delete)}>
               <TrashIcon />
             </IconActionButton>
           </>
@@ -196,7 +196,7 @@ const SuppliersTable = ({
         <DataTableToolbar table={supplierTable} exportName="suppliers" />
       </DataTable>
 
-      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete supplier")} />
+      <DeleteConfirmDialog {...remove.dialogProps} title={t(RECORD_WORDING.inventory_supplier.delete)} />
     </>
   );
 };

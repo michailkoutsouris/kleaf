@@ -1,6 +1,7 @@
 import { ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
 import { ArrowsLeftRightIcon, BarcodeIcon, ClipboardTextIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
+import { RECORD_WORDING } from "@/lib/record-wording";
 import type { InventoryItem } from "./inventory-storage";
 
 interface InventoryItemActionsMenuProps {
@@ -62,7 +63,7 @@ export function InventoryItemActionsMenu({
       key: "delete",
       icon: TrashIcon,
       tone: "danger",
-      title: t("Delete item"),
+      title: t(RECORD_WORDING.inventory_item.delete),
       description: t("Removes the item with its stock history. You confirm before anything is deleted."),
       run: onDelete,
     },

@@ -211,7 +211,7 @@ export function ShiftsSection({
                       type="button"
                       tone="danger"
                       onClick={() => shiftDelete.ask(shift)}
-                      aria-label={t("Delete shift")}
+                      aria-label={t(RECORD_WORDING.work_shift.delete)}
                     >
                       <TrashIcon />
                     </IconActionButton>
@@ -305,7 +305,7 @@ export function ShiftsSection({
           </FormDialogShell>
         ) : null}
 
-      <DeleteConfirmDialog title={t("Delete shift")} {...shiftDelete.dialogProps} />
+      <DeleteConfirmDialog title={t(RECORD_WORDING.work_shift.delete)} {...shiftDelete.dialogProps} />
     </section>
   );
 }

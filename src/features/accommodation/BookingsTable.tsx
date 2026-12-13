@@ -217,7 +217,7 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
             <IconActionButton
               tone="danger"
               onClick={() => askDelete(row)}
-              aria-label={t("Delete Booking")}
+              aria-label={t(RECORD_WORDING.booking.delete)}
             >
               <TrashIcon />
             </IconActionButton>
@@ -253,7 +253,7 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
 
       <DeleteConfirmDialog
         {...remove.dialogProps}
-        title={t("Delete Booking")}
+        title={t(RECORD_WORDING.booking.delete)}
       />
 
     </>

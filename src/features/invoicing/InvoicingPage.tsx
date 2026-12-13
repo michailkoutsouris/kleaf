@@ -504,7 +504,7 @@ const InvoicingPage = () => {
 
       <DeleteConfirmDialog
         {...remove.dialogProps}
-        title={t("Remove invoice")}
+        title={t(RECORD_WORDING.invoice.delete)}
         description={t("This removes the generated invoice snapshot. The source transaction stays unchanged.")}
       />
 

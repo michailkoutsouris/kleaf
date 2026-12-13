@@ -173,11 +173,11 @@ const RentalAgreementsTable = ({
                   <InvoiceIcon />
                 </IconActionButton>
               ) : null}
-              <IconActionButton aria-label={t("Edit")} onClick={() => onEdit(rental)} disabled={closed}>
+              <IconActionButton aria-label={t(RECORD_WORDING.rental_agreement.edit)} onClick={() => onEdit(rental)} disabled={closed}>
                 <PencilIcon />
               </IconActionButton>
               <IconActionButton
-                aria-label={t("Delete")}
+                aria-label={t(RECORD_WORDING.rental_agreement.delete)}
                 tone="danger"
                 onClick={() => askDelete(rental)}
                 disabled={closed}
@@ -216,7 +216,7 @@ const RentalAgreementsTable = ({
       >
         {preset.toolbar ? <DataTableToolbar table={table} exportName="rentals" /> : null}
       </DataTable>
-      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Rental")} />
+      <DeleteConfirmDialog {...remove.dialogProps} title={t(RECORD_WORDING.rental_agreement.delete)} />
     </>
   );
 };

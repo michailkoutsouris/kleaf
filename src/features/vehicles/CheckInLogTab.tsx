@@ -225,7 +225,7 @@ export function CheckInLogTab({
           </IconActionButton>
           <IconActionButton
             tone="danger"
-            aria-label={t("Delete entry")}
+            aria-label={t(RECORD_WORDING.vehicle_check_in.delete)}
             onClick={() => askDelete(entry)}
           >
             <TrashIcon />
@@ -353,7 +353,7 @@ export function CheckInLogTab({
 
       <DeleteConfirmDialog
         {...remove.dialogProps}
-        title={t("Delete entry?")}
+        title={t(RECORD_WORDING.vehicle_check_in.delete)}
         detail={t("The entry leaves the check-in log.")}
       />
       {autoEntriesConflict}

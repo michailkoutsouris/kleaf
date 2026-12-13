@@ -264,7 +264,7 @@ const InventoryItemsTable = ({
         <DataTableToolbar table={table} exportName="inventory" />
       </DataTable>
 
-      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete item")} />
+      <DeleteConfirmDialog {...remove.dialogProps} title={t(RECORD_WORDING.inventory_item.delete)} />
     </>
   );
 };

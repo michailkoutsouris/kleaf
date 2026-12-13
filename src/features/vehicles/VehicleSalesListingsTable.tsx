@@ -155,11 +155,11 @@ const VehicleSalesListingsTable = ({
                   <InvoiceIcon />
                 </IconActionButton>
               ) : null}
-              <IconActionButton aria-label={t("Edit")} onClick={() => onEdit(listing)} disabled={closed}>
+              <IconActionButton aria-label={t(RECORD_WORDING.vehicle_sales_listing.edit)} onClick={() => onEdit(listing)} disabled={closed}>
                 <PencilIcon />
               </IconActionButton>
               <IconActionButton
-                aria-label={t("Delete")}
+                aria-label={t(RECORD_WORDING.vehicle_sales_listing.delete)}
                 tone="danger"
                 onClick={() => askDelete(listing)}
                 disabled={closed}
@@ -198,7 +198,7 @@ const VehicleSalesListingsTable = ({
       >
         {preset.toolbar ? <DataTableToolbar table={table} exportName="vehicle-listings" /> : null}
       </DataTable>
-      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Listing")} />
+      <DeleteConfirmDialog {...remove.dialogProps} title={t(RECORD_WORDING.vehicle_sales_listing.delete)} />
     </>
   );
 };

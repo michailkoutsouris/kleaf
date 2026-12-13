@@ -85,7 +85,7 @@ describe("an expense on the Orders tab", () => {
 
     await user.click(await screen.findByRole("tab", { name: "Purchase orders" }));
     const row = (await screen.findAllByRole("row")).find((candidate) => candidate.textContent?.includes("POR-EXP1"))!;
-    await user.click(within(row).getByRole("button", { name: "Edit" }));
+    await user.click(within(row).getByRole("button", { name: "Edit expense" }));
 
     const dialog = await screen.findByRole("dialog", { name: "Edit expense" });
     expect(within(dialog).getByRole("textbox", { name: "Name" })).toHaveValue("Fuel");

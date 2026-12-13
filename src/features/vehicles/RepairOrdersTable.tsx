@@ -198,11 +198,11 @@ const RepairOrdersTable = ({
                   <InvoiceIcon />
                 </IconActionButton>
               ) : null}
-              <IconActionButton aria-label={t("Edit")} onClick={() => onEdit(order)} disabled={closed}>
+              <IconActionButton aria-label={t(RECORD_WORDING.repair_order.edit)} onClick={() => onEdit(order)} disabled={closed}>
                 <PencilIcon />
               </IconActionButton>
               <IconActionButton
-                aria-label={t("Delete")}
+                aria-label={t(RECORD_WORDING.repair_order.delete)}
                 tone="danger"
                 onClick={() => askDelete(order)}
                 disabled={closed}
@@ -241,7 +241,7 @@ const RepairOrdersTable = ({
       >
         {preset.toolbar ? <DataTableToolbar table={table} exportName="repair-orders" /> : null}
       </DataTable>
-      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Repair Order")} />
+      <DeleteConfirmDialog {...remove.dialogProps} title={t(RECORD_WORDING.repair_order.delete)} />
       {/* Mounted from the first invoicing on: the draft reads the business's invoice settings. */}
       {invoiceDialog.record ? (
         <RepairOrderInvoiceDialog open={invoiceDialog.open} onClose={invoiceDialog.close} order={invoiceDialog.record} />

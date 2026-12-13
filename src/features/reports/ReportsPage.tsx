@@ -68,6 +68,7 @@ import { businessToday, formatNumber, hiddenAmount, useDiscreet, useDisplayMemo,
 import { DATE_PERIODS } from "@/lib/date-periods";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
+import { RECORD_WORDING } from "@/lib/record-wording";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import {
@@ -492,7 +493,7 @@ export default function ReportsPage() {
                   <Toggle variant="outline" size="sm" className="max-w-[16rem]" pressed={editingId === r.publicId} onClick={() => loadSaved(r)}>
                     <span className="truncate">{r.name}</span>
                   </Toggle>
-                  <IconActionButton tone="danger" onClick={() => setDeleting(r)} aria-label={t("Delete report")}>
+                  <IconActionButton tone="danger" onClick={() => setDeleting(r)} aria-label={t(RECORD_WORDING.report.delete)}>
                     <XIcon />
                   </IconActionButton>
                 </li>
@@ -652,7 +653,7 @@ export default function ReportsPage() {
       />
       <DeleteConfirmDialog
         open={deleting !== null}
-        title={t("Delete report")}
+        title={t(RECORD_WORDING.report.delete)}
         description={t("The saved report is removed. The records it reads are not touched.")}
         itemName={deleting?.name}
         isLoading={deleteBusy}

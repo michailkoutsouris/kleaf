@@ -28,6 +28,7 @@ import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { CHART_DAY, businessToday, formatDate, formatNumber, formatTotalsByCurrency } from "@/lib/formats";
 import { amountIn, inCurrency, type CurrencyTotal } from "@/shared/balances";
 import { t } from "@/lib/i18n";
+import { RECORD_WORDING } from "@/lib/record-wording";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { deleteCustomerSale, type CustomerSaleRecord } from "./sales-storage";
@@ -303,7 +304,7 @@ const SalesPage = () => {
 
       <DeleteConfirmDialog
         {...remove.dialogProps}
-        title={t("Delete sale")}
+        title={t(RECORD_WORDING.customer_sale.delete)}
         itemName={
           remove.pending ? (
             <div className="space-y-1">

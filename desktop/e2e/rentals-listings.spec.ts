@@ -74,7 +74,7 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   await dialog.getByRole("button", { name: "Add listing" }).click();
   await expect(dialog).toBeHidden();
   const listingRow = page.getByRole("row").filter({ hasText: "Audi A4" });
-  await listingRow.getByRole("button", { name: "Edit" }).click();
+  await listingRow.getByRole("button", { name: "Edit listing" }).click();
   dialog = page.getByRole("dialog", { name: "Edit listing" });
   await numberField(dialog, "Asking Price").fill("14500");
   await dialog.getByRole("button", { name: "Save changes" }).click();
@@ -104,7 +104,7 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   await pickOption(page, dialog, "Pick a vehicle", /Skoda Octavia/);
   await dialog.getByRole("button", { name: "Add listing" }).click();
   await expect(dialog).toBeHidden();
-  await page.getByRole("row").filter({ hasText: "Skoda Octavia" }).getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("row").filter({ hasText: "Skoda Octavia" }).getByRole("button", { name: "Delete listing" }).click();
   await holdToConfirm(page.getByRole("alertdialog").getByRole("button", { name: "Hold to delete" }));
   await expect(page.getByRole("row").filter({ hasText: "Skoda Octavia" })).toHaveCount(0);
 

@@ -73,7 +73,7 @@ test("the owner creates, edits, searches and deletes products and services, seei
   await setLanguage("en");
   await expect(tableRow(page, "Window cleaning")).toContainText("Hours");
 
-  await tableRow(page, "Wiper blade").getByRole("button", { name: "Delete item" }).click();
+  await tableRow(page, "Wiper blade").getByRole("button", { name: "Delete catalog item" }).click();
   await holdToConfirm(page.getByRole("alertdialog").getByRole("button", { name: "Hold to delete" }));
   await expect(tableRow(page, "Wiper blade")).toHaveCount(0);
   await expect(tableRow(page, "Window cleaning")).toBeVisible();

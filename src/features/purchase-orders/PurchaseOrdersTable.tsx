@@ -336,7 +336,11 @@ const PurchaseOrdersTable = ({
                   >
                     <PackageIcon />
                   </IconActionButton>
-                  <IconActionButton aria-label={t("Edit")} disabled={!canEdit(order)} onClick={() => onEdit?.(order)}>
+                  <IconActionButton
+                    aria-label={t(order.kind === "expense" ? RECORD_WORDING.bill.edit : RECORD_WORDING.purchase_order.edit)}
+                    disabled={!canEdit(order)}
+                    onClick={() => onEdit?.(order)}
+                  >
                     <PencilIcon />
                   </IconActionButton>
                   <PurchaseOrderActionsMenu order={order} busy={busyId !== null} {...actionOptionsFor(order)} />
@@ -395,7 +399,7 @@ const PurchaseOrdersTable = ({
 
       <DeleteConfirmDialog
         open={deletingOrder !== null}
-        title={deletingDraft ? t("Delete Purchase Order?") : t("Cancel Purchase Order?")}
+        title={deletingDraft ? t(RECORD_WORDING.purchase_order.delete) : t("Cancel Purchase Order?")}
         description={
           deletingDraft
             ? undefined

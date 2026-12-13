@@ -214,7 +214,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
             <IconActionButton onClick={() => onEdit(bill)} aria-label={t(RECORD_WORDING.bill.edit)}>
               <PencilIcon />
             </IconActionButton>
-            <IconActionButton tone="danger" onClick={() => askDelete(bill)} aria-label={t("Delete Bill")}>
+            <IconActionButton tone="danger" onClick={() => askDelete(bill)} aria-label={t(RECORD_WORDING.bill.delete)}>
               <TrashIcon />
             </IconActionButton>
           </>
@@ -258,7 +258,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
 
       <DeleteConfirmDialog
         {...remove.dialogProps}
-        title={t("Delete Bill")}
+        title={t(RECORD_WORDING.bill.delete)}
         description={t("This bill will be deleted if it is still a draft. Otherwise it will be cancelled and removed from the expense ledger.")}
       />
 
