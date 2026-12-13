@@ -1,3 +1,4 @@
+import { businessDate, businessToday } from "@/lib/formats";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { KeyIcon, StorefrontIcon, UserIcon } from "@/components/ui/phosphor-icons";
 import { ACQUISITION_SOURCES, LISTING_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_LINE_TYPES, REPAIR_ORDER_STATUSES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "@/shared/vocabularies";
@@ -21,3 +22,10 @@ export const ACQUISITION_SOURCE = defineVocabulary(ACQUISITION_SOURCES.entries);
 export const RENTAL_STATUS = defineVocabulary(RENTAL_STATUSES.entries);
 
 export const RENTAL_PAYMENT_STATUS = defineVocabulary(RENTAL_PAYMENT_STATUSES.entries);
+
+/** True when a vehicle's due date (service, inspection, insurance) is before today in the business's time zone. */
+export const isVehicleDateOverdue = (date: string | null | undefined, timeZone: string): boolean => {
+  if (!date) return false;
+  const day = businessDate(date, timeZone);
+  return Boolean(day) && day < businessToday(timeZone);
+};

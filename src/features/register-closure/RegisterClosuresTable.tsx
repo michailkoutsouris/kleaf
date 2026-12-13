@@ -32,6 +32,7 @@ import type { RpcResult } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
 import { Figure } from "@/components/ui/figure";
+import { TONE_TEXT } from "@/components/ui/tone";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { RECORD_WORDING } from "@/lib/record-wording";
 
@@ -188,7 +189,7 @@ const RegisterClosuresTable = ({
         const off = mismatch ? mismatched(row.original, mismatch) : false;
         return (
           <DataTableAmountText
-            className={off ? "text-warning-foreground" : row.original.suggestion ? "text-muted-foreground" : undefined}
+            className={off ? TONE_TEXT.warning : row.original.suggestion ? TONE_TEXT.neutral : undefined}
             title={off ? t("Expected {{amount}}", { amount: rowAmount(row.original, expected(row.original)) }) : undefined}
           >
             {rowAmount(row.original, amount(row.original))}

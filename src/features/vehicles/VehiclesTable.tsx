@@ -19,6 +19,8 @@ import {
   DataTablePlaceholder,
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
+import { TONE_TEXT } from "@/components/ui/tone";
+import { useBusiness } from "@/context/BusinessContext";
 import { formatDate, formatNumber, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import {
@@ -26,6 +28,7 @@ import {
   type VehicleRecord,
 } from "./vehicles-storage";
 import {
+  isVehicleDateOverdue,
   VEHICLE_FUEL,
   VEHICLE_OWNERSHIP,
 } from "./vehicle-ui";
@@ -51,6 +54,7 @@ const VehiclesTable = ({
   onEdit,
   filterRequest,
 }: VehiclesTableProps) => {
+  const { timeZone } = useBusiness();
   const navigate = useNavigate();
   const remove = useRowDelete<VehicleRecord>(
     vehicles,
@@ -178,7 +182,9 @@ const VehiclesTable = ({
         accessorFn: (row) => row.nextServiceDueDate ?? "",
         cell: ({ row }) =>
           row.original.nextServiceDueDate ? (
-            <DataTableDateText>
+            <DataTableDateText
+              className={isVehicleDateOverdue(row.original.nextServiceDueDate, timeZone) ? TONE_TEXT.danger : undefined}
+            >
               {formatDate(row.original.nextServiceDueDate, RECORD_DATE)}
             </DataTableDateText>
           ) : (
@@ -211,7 +217,7 @@ const VehiclesTable = ({
         { buttons: 2 },
       ),
     ],
-    [customerByPublicId, onEdit, askDelete],
+    [customerByPublicId, onEdit, askDelete, timeZone],
   );
 
   const table = useDataTable({

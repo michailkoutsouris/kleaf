@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { CheckCircleIcon, EnvelopeIcon } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
+import { TONE_TEXT } from "@/components/ui/tone";
 import { t } from "@/lib/i18n";
 import { formatMoney, formatNumber, formatTotalsByCurrency, useDisplayMemo } from "@/lib/formats";
 import { ZeroState } from "@/components/ui/state";
@@ -72,7 +73,7 @@ export function ReceivablesSection({
     accessorFn: amount,
     cell: ({ row }) =>
       amount(row.original) > 0 ? (
-        <DataTableAmountText className={overdue ? "text-destructive" : undefined}>{money(amount(row.original), row.original.currency)}</DataTableAmountText>
+        <DataTableAmountText className={overdue ? TONE_TEXT.danger : undefined}>{money(amount(row.original), row.original.currency)}</DataTableAmountText>
       ) : (
         <DataTablePlaceholder />
       ),
@@ -168,7 +169,7 @@ export function ReceivablesSection({
               {overdue.length > 0 ? (
                 <>
                   {" · "}
-                  <span className="text-destructive">
+                  <span className={TONE_TEXT.danger}>
                     <LabelValue label={t("Overdue")}>
                       <Figure>
                         {formatTotalsByCurrency(

@@ -3,6 +3,8 @@ import { desktopOnly } from "@/components/desktop/desktop-only";
 import { Button } from "@/components/ui/button";
 import { FolderOpenIcon, ArrowCounterClockwiseIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
+import { TONE_TEXT } from "@/components/ui/tone";
+import { cn } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 import { retryAction } from "@/lib/toast-actions";
 import { RECORD_DATE_TIME, formatDate } from "@/lib/formats";
@@ -99,7 +101,7 @@ function BackupSettings({ api }: { api: KleafDesktop }) {
         <SettingsRow
           title={t("Last backup")}
           description={
-            <span className={last && !last.ok ? "font-medium text-destructive" : undefined}>{lastBackupText(last)}</span>
+            <span className={last && !last.ok ? cn("font-medium", TONE_TEXT.danger) : undefined}>{lastBackupText(last)}</span>
           }
         />
         <SettingsRow

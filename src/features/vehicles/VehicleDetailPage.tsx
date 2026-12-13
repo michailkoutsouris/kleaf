@@ -11,8 +11,9 @@ import { DotGrid } from "@/components/ui/metric-charts";
 import { MetricTile } from "@/components/ui/metric-tile";
 import { DetailFacts, FactList } from "@/components/ui/page-header";
 import { PageSection, NotesPageSection } from "@/components/ui/section-header";
+import { TONE_TEXT } from "@/components/ui/tone";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessDate, businessToday, formatDate, formatNumber, formatTimeAgo, RECORD_DATE } from "@/lib/formats";
+import { formatDate, formatNumber, formatTimeAgo, RECORD_DATE } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { labelValue, t } from "@/lib/i18n";
 import type {
@@ -35,6 +36,7 @@ import MarkSoldDialog from "./MarkSoldDialog";
 import { ColorDot } from "@/components/ui/color-dot";
 import { vehicleColorHex, vehicleColorLabel, vehicleMakeLabel } from "./vehicle-data";
 import {
+  isVehicleDateOverdue,
   VEHICLE_FUEL,
   VEHICLE_OWNERSHIP,
   VEHICLE_TRANSMISSION,
@@ -150,7 +152,7 @@ const VehicleDetailPage = () => {
                 hint={
                   vehicle.nextServiceDueDate ? (
                     // Overdue is the one state here that needs a colour.
-                    <span className={businessDate(vehicle.nextServiceDueDate, timeZone) < businessToday(timeZone) ? "text-destructive" : undefined}>
+                    <span className={isVehicleDateOverdue(vehicle.nextServiceDueDate, timeZone) ? TONE_TEXT.danger : undefined}>
                       {formatTimeAgo(vehicle.nextServiceDueDate)}
                     </span>
                   ) : undefined

@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+import { TONE_TEXT } from "@/components/ui/tone";
 import { RECORD_DATE_TIME, formatDate, formatNumber, formatSignedNumber, useDisplayMemo } from "@/lib/formats";
 import type { InventoryStockMovement } from "./inventory-storage";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -129,7 +130,7 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
           return (
             <DataTableNumericText
               // Stock that came in reads as a gain; what left is plain ink.
-              className={cn("font-medium", direction === "in" ? "text-success" : "text-foreground")}
+              className={cn("font-medium", direction === "in" ? TONE_TEXT.success : "text-foreground")}
             >
               {formatSignedNumber(signedQuantity)}
             </DataTableNumericText>

@@ -5,6 +5,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { FieldSection, NotesDisplay } from "@/components/ui/field";
 import { ReconciliationTriple } from "@/components/ui/reconciliation-row";
+import { TONE_TEXT } from "@/components/ui/tone";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { RECORD_DATE, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -40,7 +41,7 @@ const WarningBlock = ({
     stacked
     title={
       <span className="inline-flex items-center gap-2">
-        <WarningIcon aria-hidden className="text-warning-foreground" />
+        <WarningIcon aria-hidden className={TONE_TEXT.warning} />
         {title}
       </span>
     }
