@@ -90,6 +90,33 @@ describe("the invoice PDF", { timeout: 20_000 }, () => {
     for (const printed of ["VAT 20%", "Reverse charge 0%", "Reverse charge: customer to account for the VAT to HMRC"]) expect(text).toContain(printed);
   });
 
+  it("keeps ToUnicode letters intact on a later PDF after a Greek PDF embeds compound glyphs", async () => {
+    const greek = documentWording("el");
+    const first = {
+      ...invoice("el"),
+      documentKind: "receipt",
+      documentNumber: "RCT-00001",
+      sourceId: "SAL-YOXVL-GP4",
+      currency: "EUR",
+      issuerSnapshot: { name: "Kleaf Workshop", taxId: "094014201" },
+      customerSnapshot: { name: "Мария Иванова" },
+      lineItems: [line("SLI-1", "Επισκευή λέβητα", 50)],
+      totals: { netAmount: 50, vatAmount: 0, discountAmount: 0, grossAmount: 50, payableAmount: 50, currency: "EUR" },
+      labels: { ...greek.labels, paymentMethods: greek.paymentMethods, title: "Σημείωμα πώλησης" },
+    } as InvoiceRecord;
+    const second = {
+      ...first,
+      documentKind: "delivery_note",
+      documentNumber: "DLN-00001",
+      labels: { ...greek.labels, paymentMethods: greek.paymentMethods, title: "Λίστα συσκευασίας" },
+    } as InvoiceRecord;
+
+    await renderInvoicePdf(first);
+    const { text, missing } = pdfText(Buffer.from(await (await renderInvoicePdf(second)).arrayBuffer()));
+    expect(missing).toBe(0);
+    expect(text).toContain("Λίστα συσκευασίας DLN-00001");
+  });
+
   it("would show a name in a script its font lacks as missing glyphs", async () => {
     const lacking = { ...invoice("en"), customerSnapshot: { name: "漢字" } } as InvoiceRecord;
     const { text, missing } = pdfText(Buffer.from(await (await renderInvoicePdf(lacking)).arrayBuffer()));

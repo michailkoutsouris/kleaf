@@ -101,9 +101,6 @@ function expectUnmarked(text: string) {
   for (const code of TYPE_CODES) expect(text).not.toMatch(code);
 }
 
-// Runs before any Greek document renders: fontkit caches glyphs process-wide, and a
-// glyph first laid out in a Greek document can lose its ToUnicode entry, so pdfText
-// would drop letters it reads back. The drawn PDF is unaffected.
 // No QR code of any kind, not even a bank's payment QR (spec: no app-issued
 // document prints a QR code). The account and the RF reference print as text.
 describe("a payable document with the business's bank account set", () => {

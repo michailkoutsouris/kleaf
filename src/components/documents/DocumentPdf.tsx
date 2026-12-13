@@ -1,10 +1,10 @@
 // A printed document as a PDF, built in the window with @react-pdf/renderer
 // from the one document layout (document-layout.tsx). Loaded on demand, so the
 // PDF library stays out of the app's first load.
-import { Document, Page, Text, View, pdf, type Styles } from "@react-pdf/renderer";
+import { Document, Page, Text, View, type Styles } from "@react-pdf/renderer";
 
 import { DocumentLayout, type DocumentPrimitives, type StyleProp } from "@/components/documents/document-layout";
-import "@/components/documents/pdf-fonts";
+import { renderPdfBlob } from "@/components/documents/pdf-fonts";
 import type { PrintedDocument } from "@/lib/printed-document";
 
 // The paper style sheet is react-pdf's own style shape; drop the falsy entries of a list.
@@ -28,4 +28,4 @@ function DocumentPdf({ document }: { document: PrintedDocument }) {
   );
 }
 
-export const renderDocumentPdf = (document: PrintedDocument): Promise<Blob> => pdf(<DocumentPdf document={document} />).toBlob();
+export const renderDocumentPdf = (document: PrintedDocument): Promise<Blob> => renderPdfBlob(<DocumentPdf document={document} />);

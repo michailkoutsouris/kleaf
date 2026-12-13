@@ -3,9 +3,9 @@
 // window, then downloaded. Each report is one Page — charts drawn as horizontal
 // bars using plain Views (width ∝ value), vector and robust (no canvas). A
 // single call can render several reports (one Page each) into one document.
-import { Document, Page, StyleSheet, Text, View, pdf } from "@react-pdf/renderer";
+import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
-import { DOCUMENT_FONT } from "@/components/documents/pdf-fonts";
+import { DOCUMENT_FONT, renderPdfBlob } from "@/components/documents/pdf-fonts";
 import { PAPER } from "@/components/documents/paper";
 import { downloadBlob } from "@/lib/download";
 import { formatNumber } from "@/lib/formats";
@@ -113,5 +113,5 @@ function ReportPdfDocument({ sections }: { sections: ReportPdfSection[] }) {
 }
 
 export async function downloadReportPdf(sections: ReportPdfSection[], filename: string): Promise<void> {
-  downloadBlob(filename, await pdf(<ReportPdfDocument sections={sections} />).toBlob());
+  downloadBlob(filename, await renderPdfBlob(<ReportPdfDocument sections={sections} />));
 }
