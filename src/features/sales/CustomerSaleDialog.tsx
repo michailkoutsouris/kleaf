@@ -1,5 +1,5 @@
 import { useState, useMemo, useId } from "react";
-import { useLineRows } from "@/hooks/use-line-rows";
+import { keyedLineRow, useLineRows } from "@/hooks/use-line-rows";
 import { catalogPickerItem, hasPickableCatalogItems } from "@/features/products-services/catalog-picker";
 import { catalogQuickAdd } from "@/features/products-services/catalog-quick-add";
 import { EmptyLine } from "@/components/ui/state";
@@ -183,7 +183,7 @@ const CustomerSaleDialog = ({
         notes: item.notes ?? "",
         // The units the line took stay chosen, so an edit sells the same ones.
         serials: (item.serials ?? []).join("\n"),
-        lots: (item.lots ?? []).map((lot) => ({ lotNumber: lot.lotNumber, quantity: String(lot.quantity) })),
+        lots: (item.lots ?? []).map((lot) => keyedLineRow({ lotNumber: lot.lotNumber, quantity: String(lot.quantity) })),
         // A line saved with a note opens showing it (its tax group is in the line's caption).
         showMore: Boolean(item.notes),
       }));
@@ -388,7 +388,7 @@ const CustomerSaleDialog = ({
               {itemRows.map((row, index) => {
                 const catalog = row.catalogItemId ? catalogMap.get(row.catalogItemId) : undefined;
                 const { gross: lineTotal, tax: lineTax } = lineTaxes[index];
-                const moreId = `${uid}-sale-line-more-${index}`;
+                const moreId = `${uid}-sale-line-more-${row.key}`;
                 return (
                   <LineItemRow key={row.key}>
                     <LineItemFields>
@@ -407,11 +407,11 @@ const CustomerSaleDialog = ({
                         aria-describedby={invalid(`${row.key}.catalogItemId`)["aria-describedby"]}
                       />
                       <Field name={`${row.key}.quantity`}>
-                        <FieldLabel htmlFor={`${uid}-sale-line-quantity-${index}`} required>
+                        <FieldLabel htmlFor={`${uid}-sale-line-quantity-${row.key}`} required>
                           {t("Quantity")}
                         </FieldLabel>
                         <NumberInput
-                          id={`${uid}-sale-line-quantity-${index}`}
+                          id={`${uid}-sale-line-quantity-${row.key}`}
                           {...QUANTITY_INPUT}
                           value={row.quantity}
                           onChange={(e) => {
@@ -426,11 +426,11 @@ const CustomerSaleDialog = ({
                         />
                       </Field>
                       <Field name={`${row.key}.unitPrice`}>
-                        <FieldLabel htmlFor={`${uid}-sale-line-price-${index}`} required>
+                        <FieldLabel htmlFor={`${uid}-sale-line-price-${row.key}`} required>
                           {t("Unit price")}
                         </FieldLabel>
                         <MoneyInput
-                          id={`${uid}-sale-line-price-${index}`}
+                          id={`${uid}-sale-line-price-${row.key}`}
                           currencyCode={saleCurrency}
                           value={row.unitPrice}
                           onChange={(e) => {
@@ -442,9 +442,9 @@ const CustomerSaleDialog = ({
                         />
                       </Field>
                       <Field name={`${row.key}.discountAmount`}>
-                        <FieldLabel htmlFor={`${uid}-sale-line-discount-${index}`}>{t("Discount")}</FieldLabel>
+                        <FieldLabel htmlFor={`${uid}-sale-line-discount-${row.key}`}>{t("Discount")}</FieldLabel>
                         <MoneyInput
-                          id={`${uid}-sale-line-discount-${index}`}
+                          id={`${uid}-sale-line-discount-${row.key}`}
                           currencyCode={saleCurrency}
                           value={row.discountAmount}
                           onChange={(e) => {
@@ -498,18 +498,18 @@ const CustomerSaleDialog = ({
                     <CollapsibleRegion open={row.showMore}>
                       <FieldRow id={moreId}>
                         <Field>
-                          <FieldLabel htmlFor={`${uid}-sale-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-sale-line-tax-group-${row.key}`}>{t("Tax group")}</FieldLabel>
                           <TaxGroupPicker
-                            id={`${uid}-sale-line-tax-group-${index}`}
+                            id={`${uid}-sale-line-tax-group-${row.key}`}
                             value={row.taxGroupId}
                             onChange={(taxGroupId) => updateItemRow(index, { taxGroupId })}
                             inheritLabel={labelValue(t("Automatic"), groupLabel(automaticTaxGroup(row)))}
                           />
                         </Field>
                         <Field>
-                          <FieldLabel htmlFor={`${uid}-sale-line-notes-${index}`}>{t("Item notes")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-sale-line-notes-${row.key}`}>{t("Item notes")}</FieldLabel>
                           <Input
-                            id={`${uid}-sale-line-notes-${index}`}
+                            id={`${uid}-sale-line-notes-${row.key}`}
                             value={row.notes}
                             onChange={(e) => updateItemRow(index, { notes: e.target.value })}
                             placeholder={t("Optional line item note")}
@@ -521,7 +521,7 @@ const CustomerSaleDialog = ({
 
                     {catalog?.trackingMode === "serial" ? (
                       <SerialsField
-                        id={`${uid}-sale-line-serials-${index}`}
+                        id={`${uid}-sale-line-serials-${row.key}`}
                         value={row.serials}
                         onChange={(serials) => updateItemRow(index, { serials })}
                         hint={t("Leave empty to sell the oldest serials first")}
@@ -529,7 +529,7 @@ const CustomerSaleDialog = ({
                     ) : null}
                     {catalog?.trackingMode === "lot" ? (
                       <LotRows
-                        id={`${uid}-sale-line-lots-${index}`}
+                        id={`${uid}-sale-line-lots-${row.key}`}
                         rows={row.lots}
                         onChange={(lots) => updateItemRow(index, { lots })}
                         newQuantity={row.quantity}

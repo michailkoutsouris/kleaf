@@ -7,11 +7,12 @@ import { Field, FieldHint, FieldLabel } from "@/components/ui/field";
 import { Input, NumberInput } from "@/components/ui/input";
 import { PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { Textarea } from "@/components/ui/textarea";
+import { keyedLineRow, type LineRow } from "@/hooks/use-line-rows";
 import { t } from "@/lib/i18n";
 import { TRACKING_CODE_MAX } from "@/shared/field-limits";
 
-/** A lot as typed: the quantity stays text until the save reads it. */
-export type LotDraft = { lotNumber: string; quantity: string; expiryDate?: string };
+/** A lot as typed: the quantity stays text until the save reads it, with a stable key per row. */
+export type LotDraft = LineRow<{ lotNumber: string; quantity: string; expiryDate?: string }>;
 
 /** The lots a save sends: named ones with a quantity above zero. */
 export function lotsFromRows(rows: LotDraft[]): Array<{ lotNumber: string; quantity: number; expiryDate?: string }> {
@@ -49,8 +50,9 @@ export function LotRows({
         {t("Lot allocations")}
       </FieldLabel>
       {rows.map((row, index) => (
-        <div key={index} className={expiry ? "grid grid-cols-[1fr_5.5rem_10rem_auto] items-center gap-2" : "grid grid-cols-[1fr_5.5rem_auto] items-center gap-2"}>
+        <div key={row.key} className={expiry ? "grid grid-cols-[1fr_5.5rem_10rem_auto] items-center gap-2" : "grid grid-cols-[1fr_5.5rem_auto] items-center gap-2"}>
           <Input
+            id={`${id}-number-${row.key}`}
             value={row.lotNumber}
             onChange={(e) => set(index, { lotNumber: e.target.value })}
             placeholder={t("Lot number")}
@@ -58,6 +60,7 @@ export function LotRows({
             maxLength={TRACKING_CODE_MAX}
           />
           <NumberInput
+            id={`${id}-qty-${row.key}`}
             min={0}
             step="any"
             value={row.quantity}
@@ -67,6 +70,7 @@ export function LotRows({
           />
           {expiry ? (
             <DatePickerField
+              id={`${id}-expiry-${row.key}`}
               value={row.expiryDate ?? ""}
               onChange={(expiryDate) => set(index, { expiryDate })}
               aria-label={t("Expiry date")}
@@ -81,7 +85,7 @@ export function LotRows({
         </div>
       ))}
       <div>
-        <Button type="button" variant="outline" size="sm" onClick={() => onChange([...rows, { lotNumber: "", quantity: newQuantity }])}>
+        <Button type="button" variant="outline" size="sm" onClick={() => onChange([...rows, keyedLineRow({ lotNumber: "", quantity: newQuantity })])}>
           <PlusIcon />
           {t("Add lot")}
         </Button>

@@ -41,6 +41,7 @@ import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/f
 import { maxLengths } from "@/lib/validation";
 import { SUPPLIER_CONTACT_MAX as CONTACT_MAX, inventorySupplierProfileSchema } from "./form-schemas";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useLineRows } from "@/hooks/use-line-rows";
 import {
   SUPPLIER_PAYMENT_METHOD,
   SUPPLIER_PAYMENT_TERMS,
@@ -59,6 +60,15 @@ import { recordSavedToast } from "@/lib/record-toasts";
 import { dialogWording } from "@/lib/record-wording";
 
 const MAX = maxLengths(inventorySupplierProfileSchema);
+const emptyContact = (): InventorySupplierContact => ({
+  name: "",
+  role: "",
+  email: "",
+  phone: "",
+  mobile: "",
+  isPrimary: false,
+  notes: "",
+});
 
 interface SupplierDialogProps {
   open: boolean;
@@ -110,12 +120,13 @@ const SupplierDialog = ({
   const [bankName, setBankName] = useState("");
   const [bankIban, setBankIban] = useState("");
 
-  const [contacts, setContacts] = useState<InventorySupplierContact[]>([]);
+  const contactRows = useLineRows(emptyContact, { keepOne: false });
+  const contacts = contactRows.rows;
 
   useFormFill(open, [supplier?.id], () => {
     form.reset();
     // The people are read separately below; the previous supplier's must not stay.
-    setContacts([]);
+    contactRows.reset([]);
     setName(supplier?.name ?? "");
     setLegalName(supplier?.legalName || "");
     setTaxId(supplier?.taxId || "");
@@ -152,25 +163,18 @@ const SupplierDialog = ({
   const contactsFailed = Boolean(supplierId) && detailsQuery.isError && details === undefined;
   const isLoadingDetails = open && Boolean(supplierId) && details === undefined && !contactsFailed;
   useFormFill(open, [details], () => {
-    if (details !== undefined) setContacts(details?.contacts ?? []);
+    if (details !== undefined) contactRows.reset(details?.contacts ?? []);
   });
 
   const handleAddContact = () => {
-    setContacts([
-      ...contacts,
-      {
-        name: "",
-        role: "",
-        email: "",
-        phone: "",
-        mobile: "",
-        isPrimary: contacts.length === 0,
-        notes: "",
-      },
-    ]);
+    contactRows.add({
+      ...emptyContact(),
+      isPrimary: contacts.length === 0,
+    });
   };
 
-  const handleRemoveContact = (index: number) => setContacts(removeKeepingChoice(contacts, index, "isPrimary"));
+  const handleRemoveContact = (index: number) =>
+    contactRows.transform((rows) => removeKeepingChoice(rows, index, "isPrimary"));
 
   const handleContactChange = <K extends keyof InventorySupplierContact>(
     index: number,
@@ -178,10 +182,10 @@ const SupplierDialog = ({
     value: InventorySupplierContact[K]
   ) => {
     if (field === "isPrimary" && value === true) {
-      setContacts(chooseOnly(contacts, index, "isPrimary"));
+      contactRows.transform((rows) => chooseOnly(rows, index, "isPrimary"));
       return;
     }
-    setContacts(contacts.map((contact, i) => (i === index ? { ...contact, [field]: value } : contact)));
+    contactRows.update(index, { [field]: value });
   };
 
 
@@ -425,12 +429,12 @@ const SupplierDialog = ({
               {contacts.length > 0 ? (
                 <LineItemList>
                   {contacts.map((contact, index) => (
-                    <LineItemRow key={index}>
+                    <LineItemRow key={contact.key}>
                       <LineItemFields className="grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
                         <Field>
-                          <FieldLabel htmlFor={`${uid}-contact-name-${index}`}>{t("Name")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-contact-name-${contact.key}`}>{t("Name")}</FieldLabel>
                           <Input
-                            id={`${uid}-contact-name-${index}`}
+                            id={`${uid}-contact-name-${contact.key}`}
                             value={contact.name}
                             onChange={(e) => handleContactChange(index, "name", e.target.value)}
                             placeholder={t("Contact name")}
@@ -438,9 +442,9 @@ const SupplierDialog = ({
                           />
                         </Field>
                         <Field>
-                          <FieldLabel htmlFor={`${uid}-contact-role-${index}`}>{t("Role")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-contact-role-${contact.key}`}>{t("Role")}</FieldLabel>
                           <Input
-                            id={`${uid}-contact-role-${index}`}
+                            id={`${uid}-contact-role-${contact.key}`}
                             value={contact.role || ""}
                             onChange={(e) => handleContactChange(index, "role", e.target.value)}
                             placeholder={t("e.g., Sales Manager")}
@@ -461,9 +465,9 @@ const SupplierDialog = ({
                       </LineItemFields>
                       <FieldRow columns={3}>
                         <Field>
-                          <FieldLabel htmlFor={`${uid}-contact-email-${index}`}>{t("Email")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-contact-email-${contact.key}`}>{t("Email")}</FieldLabel>
                           <Input
-                            id={`${uid}-contact-email-${index}`}
+                            id={`${uid}-contact-email-${contact.key}`}
                             type="email"
                             value={contact.email || ""}
                             onChange={(e) => handleContactChange(index, "email", e.target.value)}
@@ -471,27 +475,27 @@ const SupplierDialog = ({
                           />
                         </Field>
                         <Field>
-                          <FieldLabel htmlFor={`${uid}-contact-phone-${index}`}>{t("Phone")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-contact-phone-${contact.key}`}>{t("Phone")}</FieldLabel>
                           <PhoneInput
-                            id={`${uid}-contact-phone-${index}`}
+                            id={`${uid}-contact-phone-${contact.key}`}
                             value={contact.phone || ""}
                             onChange={(phone) => handleContactChange(index, "phone", phone)}
                             country={country}
                           />
                         </Field>
                         <Field>
-                          <FieldLabel htmlFor={`${uid}-contact-mobile-${index}`}>{t("Mobile")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-contact-mobile-${contact.key}`}>{t("Mobile")}</FieldLabel>
                           <PhoneInput
-                            id={`${uid}-contact-mobile-${index}`}
+                            id={`${uid}-contact-mobile-${contact.key}`}
                             value={contact.mobile || ""}
                             onChange={(mobile) => handleContactChange(index, "mobile", mobile)}
                             country={country}
                           />
                         </Field>
                       </FieldRow>
-                      <FieldToggle htmlFor={`${uid}-primary-${index}`} label={t("Primary Contact")}>
+                      <FieldToggle htmlFor={`${uid}-primary-${contact.key}`} label={t("Primary Contact")}>
                         <Switch
-                          id={`${uid}-primary-${index}`}
+                          id={`${uid}-primary-${contact.key}`}
                           checked={contact.isPrimary || false}
                           onCheckedChange={(checked) => handleContactChange(index, "isPrimary", checked)}
                         />

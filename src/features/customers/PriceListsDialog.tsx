@@ -7,6 +7,7 @@ import { IconActionButton } from "@/components/ui/icon-action-button";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { EmptyState } from "@/components/ui/state";
 import { InsetList, ListRow } from "@/components/ui/list";
+import { useLineRows } from "@/hooks/use-line-rows";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { Field, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, NotesSection } from "@/components/ui/field";
 import { LineItemActions, LineItemFields, LineItemList, LineItemRow } from "@/components/ui/line-items";
@@ -38,6 +39,8 @@ interface TierRow {
   unitPrice: string;
 }
 
+const emptyTier = (): TierRow => ({ catalogItemId: "", minQuantity: "1", unitPrice: "" });
+
 interface EditorState {
   id?: string;
   version?: number;
@@ -45,7 +48,6 @@ interface EditorState {
   adjustmentPercent: string;
   pricesIncludeTax: boolean;
   notes: string;
-  tiers: TierRow[];
 }
 
 /** Manage customer price lists: per-item quantity-break tiers plus a
@@ -81,16 +83,11 @@ export function PriceListsDialog({
     catalog.find((c) => c.id === id)?.customName || id;
 
   const [editor, setEditor] = useState<EditorState | null>(null);
+  const tierRows = useLineRows(emptyTier, { keepOne: false });
   const [busy, setBusy] = useState(false);
 
   const patch = (p: Partial<EditorState>) =>
     setEditor((e) => (e ? { ...e, ...p } : e));
-  const patchTier = (index: number, p: Partial<TierRow>) =>
-    setEditor((e) =>
-      e
-        ? { ...e, tiers: e.tiers.map((row, i) => (i === index ? { ...row, ...p } : row)) }
-        : e,
-    );
 
   const openEditor = (list?: PriceListRecord) => {
     setEditor(
@@ -102,17 +99,21 @@ export function PriceListsDialog({
             adjustmentPercent: String(list.adjustmentPercent ?? 0),
             pricesIncludeTax: list.pricesIncludeTax,
             notes: list.notes ?? "",
-            tiers: list.items.map((i) => ({
-              catalogItemId: i.catalogItemId,
-              minQuantity: String(i.minQuantity),
-              unitPrice: String(i.unitPrice),
-            })),
           }
-        : { name: "", adjustmentPercent: "0", pricesIncludeTax: catalogPricesIncludeTax, notes: "", tiers: [] },
+        : { name: "", adjustmentPercent: "0", pricesIncludeTax: catalogPricesIncludeTax, notes: "" },
+    );
+    tierRows.reset(
+      list
+        ? list.items.map((i) => ({
+            catalogItemId: i.catalogItemId,
+            minQuantity: String(i.minQuantity),
+            unitPrice: String(i.unitPrice),
+          }))
+        : [],
     );
   };
 
-  const validTiers = (editor?.tiers ?? []).filter(
+  const validTiers = tierRows.rows.filter(
     (r) => r.catalogItemId && Number(r.unitPrice) >= 0 && r.unitPrice !== "",
   );
   const editorValid = Boolean(editor?.name.trim());
@@ -201,40 +202,41 @@ export function PriceListsDialog({
             </FieldToggle>
 
             <FieldSection title={t("Item price tiers")} stacked>
-              {editor.tiers.length > 0 ? (
+              {tierRows.rows.length > 0 ? (
                 <LineItemList>
-                  {editor.tiers.map((row, index) => (
-                    <LineItemRow key={index}>
+                  {tierRows.rows.map((row, index) => (
+                    <LineItemRow key={row.key}>
                       <LineItemFields className="grid-cols-[minmax(0,1fr)_5.5rem_8rem_auto]">
                         <ProductPicker
+                          id={`${uid}-pls-tier-item-${row.key}`}
                           label={t("Catalog item")}
                           items={productItems}
                           value={row.catalogItemId}
-                          onChange={(v) => v && patchTier(index, { catalogItemId: v })}
+                          onChange={(v) => v && tierRows.update(index, { catalogItemId: v })}
                         />
                         <Field>
-                          <FieldLabel htmlFor={`${uid}-pls-tier-qty-${index}`}>{t("From quantity")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-pls-tier-qty-${row.key}`}>{t("From quantity")}</FieldLabel>
                           <NumberInput
-                            id={`${uid}-pls-tier-qty-${index}`}
+                            id={`${uid}-pls-tier-qty-${row.key}`}
                             min={PRICE_LIST_MAX.tierMinQuantity}
                             step="1"
                             value={row.minQuantity}
-                            onChange={(e) => patchTier(index, { minQuantity: e.target.value })}
+                            onChange={(e) => tierRows.update(index, { minQuantity: e.target.value })}
                           />
                         </Field>
                         <Field>
-                          <FieldLabel htmlFor={`${uid}-pls-tier-price-${index}`}>{t("Unit price")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-pls-tier-price-${row.key}`}>{t("Unit price")}</FieldLabel>
                           <MoneyInput
-                            id={`${uid}-pls-tier-price-${index}`}
+                            id={`${uid}-pls-tier-price-${row.key}`}
                             value={row.unitPrice}
-                            onChange={(e) => patchTier(index, { unitPrice: e.target.value })}
+                            onChange={(e) => tierRows.update(index, { unitPrice: e.target.value })}
                           />
                         </Field>
                         <LineItemActions>
                           <IconActionButton
                             type="button"
                             tone="danger"
-                            onClick={() => patch({ tiers: editor.tiers.filter((_, i) => i !== index) })}
+                            onClick={() => tierRows.remove(index)}
                             aria-label={t("Remove line")}
                           >
                             <TrashIcon />
@@ -249,14 +251,7 @@ export function PriceListsDialog({
                 type="button"
                 variant="outline"
                 className="justify-self-start"
-                onClick={() =>
-                  patch({
-                    tiers: [
-                      ...editor.tiers,
-                      { catalogItemId: "", minQuantity: "1", unitPrice: "" },
-                    ],
-                  })
-                }
+                onClick={() => tierRows.add()}
               >
                 <PlusIcon />
                 {t("Add tier")}
