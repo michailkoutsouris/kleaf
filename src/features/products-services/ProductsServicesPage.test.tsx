@@ -282,7 +282,7 @@ describe("/operations/products-services", () => {
     );
 
     const filterPopover = await screen.findByRole("dialog");
-    await user.click(within(filterPopover).getByText("Only active"));
+    await user.click(within(filterPopover).getByText("Active"));
 
     // The faceted popover is modal: while it is open the rest of the page is
     // aria-hidden, so dismiss it before reaching for the toolbar again.

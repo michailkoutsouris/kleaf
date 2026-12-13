@@ -520,17 +520,18 @@ export const CATALOG_ITEM_TYPES = defineEnum({
 });
 export type CatalogItemType = EnumValue<typeof CATALOG_ITEM_TYPES>;
 
+// Shared active/inactive status across inventory items, catalog entries, suppliers, and appointment topics.
 // The common status is neutral: the accent is not spent on every row.
-export const INVENTORY_ITEM_STATUSES = defineEnum({
+export const ACTIVE_STATUSES = defineEnum({
   active: { label: "Active", tone: "neutral" },
   inactive: { label: "Inactive", tone: "neutral" },
 });
-export type InventoryItemStatus = EnumValue<typeof INVENTORY_ITEM_STATUSES>;
-/** A new inventory item's status. */
-export const DEFAULT_INVENTORY_ITEM_STATUS: InventoryItemStatus = "active";
+export type ActiveStatus = EnumValue<typeof ACTIVE_STATUSES>;
+/** A new active/inactive record's default status. */
+export const DEFAULT_ACTIVE_STATUS: ActiveStatus = "active";
 
 /** An item's or supplier's isActive column from its status; no status means active. */
-export const isActiveStatus = (status: EnumValue<typeof INVENTORY_ITEM_STATUSES> | null | undefined) => status !== "inactive";
+export const isActiveStatus = (status: ActiveStatus | null | undefined) => status !== "inactive";
 
 export const STOCK_MOVEMENT_TYPES = defineEnum({
   in: { label: "Stock In", tone: "neutral" },

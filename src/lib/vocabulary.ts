@@ -3,6 +3,7 @@ import type { ComponentType } from "react";
 import type { StatusOption } from "@/components/ui/status-select";
 import { t } from "@/lib/i18n";
 import type { EnumEntry, Tone } from "@/shared/vocabulary";
+import { ACTIVE_STATUSES, type ActiveStatus } from "@/shared/vocabularies";
 
 /** An icon shown before a value's label in selects, filters and cells. */
 type VocabularyIcon = ComponentType<{ className?: string }>;
@@ -54,6 +55,13 @@ export function defineVocabulary<T extends string>(
       })),
   };
 }
+
+/** Shared Active / Inactive vocabulary for inventory items, catalog items, and appointment topics. */
+export const ACTIVE_STATUS = defineVocabulary(ACTIVE_STATUSES.entries);
+
+/** Turns a record's isActive boolean into its ACTIVE_STATUS value (missing means active). */
+export const activeStatusOf = (active: boolean | null | undefined): ActiveStatus =>
+  active === false ? "inactive" : "active";
 
 /** How many rows carry each value: a breakdown tile's counts. Rows with no value are left out. */
 export function countBy<Row, K extends string>(rows: readonly Row[], keyOf: (row: Row) => K | null | undefined): Partial<Record<K, number>> {

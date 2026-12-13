@@ -30,7 +30,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { INVENTORY_ITEM_STATUS, TRACKING_MODE } from "./inventory-ui";
+import { TRACKING_MODE } from "./inventory-ui";
+import { ACTIVE_STATUS } from "@/lib/vocabulary";
 import { Switch } from "@/components/ui/switch";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/state";
@@ -59,7 +60,7 @@ import { profitMargin } from "@/shared/margin";
 import { MarginFigure } from "@/components/ui/margin-figure";
 import { errorText, errorToast } from "@/lib/errors";
 import { WARRANTY_MONTHS_MAX } from "@/shared/field-limits";
-import { DEFAULT_INVENTORY_ITEM_STATUS, type TrackingMode, type InventoryItemStatus } from "@/shared/vocabularies";
+import { DEFAULT_ACTIVE_STATUS, type TrackingMode, type ActiveStatus } from "@/shared/vocabularies";
 import { QUANTITY_INPUT } from "@/shared/rounding";
 import { Count } from "@/components/ui/count";
 import { recordSavedToast } from "@/lib/record-toasts";
@@ -111,7 +112,7 @@ const InventoryItemDialog = ({
   const categoryPicker = useCategoryPicker({ value: categoryId, onChange: setCategoryId, enabled: open });
   const [unit, setUnit] = useState(DEFAULT_UNIT);
   const unitOptions = getUnitSelectOptions(getInventoryUnitOptions(), unit);
-  const [status, setStatus] = useState<InventoryItemStatus>(DEFAULT_INVENTORY_ITEM_STATUS);
+  const [status, setStatus] = useState<ActiveStatus>(DEFAULT_ACTIVE_STATUS);
   const [locationId, setLocationId] = useState("");
   const locationPicker = useLocationPicker({ value: locationId, onChange: setLocationId });
   const [weightKg, setWeightKg] = useState<string>("");
@@ -168,7 +169,7 @@ const InventoryItemDialog = ({
       setDescription("");
       setCategoryId("");
       setUnit(DEFAULT_UNIT);
-      setStatus(DEFAULT_INVENTORY_ITEM_STATUS);
+      setStatus(DEFAULT_ACTIVE_STATUS);
       setLocationId("");
       setWeightKg("");
       setNotes("");
@@ -568,12 +569,12 @@ const InventoryItemDialog = ({
           <FieldRow>
             <Field>
               <FieldLabel>{t("Status")}</FieldLabel>
-              <Select value={status} onValueChange={(v: InventoryItemStatus) => setStatus(v)}>
+              <Select value={status} onValueChange={(v: ActiveStatus) => setStatus(v)}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectOptions options={INVENTORY_ITEM_STATUS.options()} />
+                  <SelectOptions options={ACTIVE_STATUS.options()} />
                 </SelectContent>
               </Select>
             </Field>

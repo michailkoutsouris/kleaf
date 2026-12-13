@@ -499,8 +499,6 @@ export const fr: Record<string, string> = {
   "Unable to change status": "Impossible de modifier le statut",
   "No templates match your search yet.": "Aucun modèle ne correspond encore à votre recherche.",
   "Store catalog": "Catalogue du magasin",
-  "Only active": "Actifs uniquement",
-  "Only inactive": "Inactifs uniquement",
   "Rows per page": "Lignes par page",
   "Delete catalog item": "Supprimer l'article du catalogue",
   "Delete item": "Supprimer l'article",

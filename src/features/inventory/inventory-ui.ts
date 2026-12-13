@@ -8,11 +8,8 @@ import {
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
-import { INVENTORY_ITEM_STATUSES, SERIAL_STATUSES, STOCK_MOVEMENT_TYPES, TRACKING_MODES } from "@/shared/vocabularies";
+import { SERIAL_STATUSES, STOCK_MOVEMENT_TYPES, TRACKING_MODES } from "@/shared/vocabularies";
 import type { InventoryCategory } from "./inventory-storage";
-
-// The common status is neutral: the accent is not spent on every row.
-export const INVENTORY_ITEM_STATUS = defineVocabulary(INVENTORY_ITEM_STATUSES.entries);
 
 /** How an item tracks its units. */
 export const TRACKING_MODE = defineVocabulary(TRACKING_MODES.entries);

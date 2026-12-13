@@ -10,7 +10,8 @@ import { isEnumValue } from "@/shared/vocabulary";
 import { CATALOG_ITEM_TYPES } from "@/shared/vocabularies";
 import { AddRecordButton } from "@/components/ui/add-record-button";
 import { Button } from "@/components/ui/button";
-import { Badge, VocabularyBadge } from "@/components/ui/badge";
+import { VocabularyBadge } from "@/components/ui/badge";
+import { ACTIVE_STATUS, activeStatusOf } from "@/lib/vocabulary";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import {
@@ -379,22 +380,15 @@ const ProductsServicesPage = () => {
       },
       {
         id: "status",
-        accessorFn: (item) => (item.isActive ? "active" : "inactive"),
-        // The common status is neutral; the accent is not spent on every row.
-        cell: ({ row }) =>
-          row.original.isActive ? (
-            <Badge tone="neutral">{t("Active")}</Badge>
-          ) : (
-            <Badge tone="neutral">{t("Inactive")}</Badge>
-          ),
+        accessorFn: (item) => activeStatusOf(item.isActive),
+        cell: ({ row }) => (
+          <VocabularyBadge vocabulary={ACTIVE_STATUS} value={activeStatusOf(row.original.isActive)} />
+        ),
         filterFn: arrIncludesExact,
         meta: {
           label: t("Status"),
           variant: "multiSelect",
-          options: [
-            { value: "active", label: t("Only active") },
-            { value: "inactive", label: t("Only inactive") },
-          ],
+          options: ACTIVE_STATUS.options(),
         },
       },
       rowActionsColumn<StoreCatalogItem>(
@@ -473,7 +467,7 @@ const ProductsServicesPage = () => {
             />
             <MetricTile
               variant="progress"
-              title={t("Only active")}
+              title={ACTIVE_STATUS.label("active")}
               value={formatNumber(metrics.activeCatalogCount)}
               unit={ofTotal(formatNumber(metrics.catalogCount))}
               chart={<Meter part={metrics.activeCatalogCount} total={metrics.catalogCount} tone="success" />}
@@ -482,7 +476,7 @@ const ProductsServicesPage = () => {
             />
             <MetricTile
               variant="progress"
-              title={t("Only inactive")}
+              title={ACTIVE_STATUS.label("inactive")}
               value={formatNumber(metrics.inactiveCatalogCount)}
               unit={ofTotal(formatNumber(metrics.catalogCount))}
               chart={<Meter part={metrics.inactiveCatalogCount} total={metrics.catalogCount} tone="neutral" />}

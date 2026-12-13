@@ -499,8 +499,6 @@ export const de: Record<string, string> = {
   "Unable to change status": "Status konnte nicht geändert werden",
   "No templates match your search yet.": "Noch keine Vorlagen entsprechen Ihrer Suche.",
   "Store catalog": "Ladenkatalog",
-  "Only active": "Nur aktive",
-  "Only inactive": "Nur inaktive",
   "Rows per page": "Zeilen pro Seite",
   "Delete catalog item": "Katalogartikel löschen",
   "Delete item": "Artikel löschen",

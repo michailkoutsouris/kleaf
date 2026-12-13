@@ -499,8 +499,6 @@ export const en: Record<string, string> = {
   "Unable to change status": "Unable to change status",
   "No templates match your search yet.": "No templates match your search yet.",
   "Store catalog": "Store catalog",
-  "Only active": "Only active",
-  "Only inactive": "Only inactive",
   "Rows per page": "Rows per page",
   "Delete catalog item": "Delete catalog item",
   "Delete item": "Delete item",

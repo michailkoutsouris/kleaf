@@ -6,7 +6,8 @@ import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { VocabularyBadge } from "@/components/ui/badge";
-import { INVENTORY_ITEM_STATUS, STOCK_LEVEL, stockLevel, type StockLevel } from "./inventory-ui";
+import { STOCK_LEVEL, stockLevel, type StockLevel } from "./inventory-ui";
+import { ACTIVE_STATUS } from "@/lib/vocabulary";
 import { PencilIcon, ArrowsDownUpIcon } from "@/components/ui/phosphor-icons";
 import { formatNumber, useDisplayMemo } from "@/lib/formats";
 import { deleteInventoryItem, type InventoryItem, type InventoryCategory } from "./inventory-storage";
@@ -200,13 +201,13 @@ const InventoryItemsTable = ({
         id: "status",
         accessorKey: "status",
         cell: ({ row }) => (
-          <VocabularyBadge vocabulary={INVENTORY_ITEM_STATUS} value={row.original.status} />
+          <VocabularyBadge vocabulary={ACTIVE_STATUS} value={row.original.status} />
         ),
         filterFn: arrIncludesExact,
         meta: {
           label: t("Status"),
           variant: "multiSelect",
-          options: INVENTORY_ITEM_STATUS.options(),
+          options: ACTIVE_STATUS.options(),
         },
       },
       rowActionsColumn<InventoryItem>(

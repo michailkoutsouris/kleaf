@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 
-import { Badge } from "@/components/ui/badge";
+import { VocabularyBadge } from "@/components/ui/badge";
+import { ACTIVE_STATUS } from "@/lib/vocabulary";
 import {
   DataTableAmountText,
   DataTablePlaceholder,
@@ -75,7 +76,7 @@ const AppointmentTopicsManager = ({
           <span className="flex min-w-0 items-center gap-2">
             <DataTablePrimaryText>{row.original.customName}</DataTablePrimaryText>
             {row.original.isActive === false ? (
-              <Badge tone="neutral" icon={null}>{t("Inactive")}</Badge>
+              <VocabularyBadge vocabulary={ACTIVE_STATUS} value="inactive" />
             ) : null}
           </span>
         ),

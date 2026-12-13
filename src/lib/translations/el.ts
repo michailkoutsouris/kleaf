@@ -498,8 +498,6 @@ export const el: Record<string, string> = {
   "Unable to change status": "Αδυναμία αλλαγής κατάστασης",
   "No templates match your search yet.": "Δεν υπάρχουν πρότυπα που να ταιριάζουν με την αναζήτησή σας.",
   "Store catalog": "Κατάλογος καταστήματος",
-  "Only active": "Μόνο ενεργά",
-  "Only inactive": "Μόνο ανενεργά",
   "Rows per page": "Γραμμές ανά σελίδα",
   "Delete catalog item": "Διαγραφή στοιχείου καταλόγου",
   "Delete item": "Διαγραφή στοιχείου",
