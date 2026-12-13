@@ -133,9 +133,6 @@ const InventoryItemDialog = ({
   const [taxGroupId, setTaxGroupId] = useState("");
   const { settings: taxSettings, groupLabel } = useTaxSettings();
 
-  const [primarySupplierId, setPrimarySupplierId] = useState<string>("");
-
-
   useFormFill(open, [item], () => {
     form.reset();
     if (item) {
@@ -160,7 +157,6 @@ const InventoryItemDialog = ({
       setTrackingMode(item.trackingMode === "serial" || item.trackingMode === "lot" ? item.trackingMode : "");
       setWarrantyMonths(item.warrantyMonths == null ? "" : String(item.warrantyMonths));
       setTaxGroupId(item.taxGroupId ?? "");
-      setPrimarySupplierId(item.primarySupplierId || "");
       // This item's supplier links load separately; the last item's must not linger.
       setSuppliers([]);
     } else {
@@ -185,7 +181,6 @@ const InventoryItemDialog = ({
       setTrackingMode("");
       setWarrantyMonths("");
       setTaxGroupId("");
-      setPrimarySupplierId("");
       setSuppliers([]);
     }
   });
@@ -196,6 +191,8 @@ const InventoryItemDialog = ({
   });
 
   const handleSubmit = async () => {
+    const suppliersToSave = linksToSave(suppliers);
+    const derivedPrimarySupplierId = suppliersToSave.find((link) => link.isPrimary)?.supplierId;
     const data = form.check(inventoryItemSchema, {
         sku: sku.toUpperCase().trim(),
         barcode: barcode.trim() || undefined,
@@ -216,8 +213,8 @@ const InventoryItemDialog = ({
         reorderQuantity: parseFloat(reorderQuantity) || 1,
         trackStock,
         allowNegativeStock,
-        primarySupplierId: primarySupplierId || undefined,
-        suppliers: linksToSave(suppliers),
+        primarySupplierId: derivedPrimarySupplierId,
+        suppliers: suppliersToSave,
       });
     if (!data) return;
 
@@ -512,7 +509,7 @@ const InventoryItemDialog = ({
                 none={t("None")}
                 value={trackingMode}
                 onValueChange={(v) => setTrackingMode(v as "" | TrackingMode)}
-                disabled={Boolean(item && item.currentStock !== 0 && (item.trackingMode || trackingMode))}
+                disabled={Boolean(item && item.currentStock !== 0)}
               >
                 <SelectTrigger id={`${uid}-trackingMode`} aria-describedby={`${uid}-trackingMode-hint`}>
                   <SelectValue />

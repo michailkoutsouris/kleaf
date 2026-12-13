@@ -72,8 +72,8 @@ export function billFromOrder(order: PurchaseOrder): BillTarget {
   };
 }
 
-/** Told the new payment state after a save, so a host that keeps it locally can show it. */
-type OnPaymentSaved = (result: { status: BillStatus; paidAmount: number }) => void;
+/** Told the new payment state (and updated record version) after a save, so a host that keeps it locally can show it. */
+type OnPaymentSaved = (result: { status: BillStatus; paidAmount: number; version?: number }) => void;
 
 /**
  * An expense's payment as menu actions: unpaid and paid save at once; partially paid
@@ -89,9 +89,9 @@ export function usePaymentActions(bill: PaymentTarget | null, onSaved?: OnPaymen
     try {
       // Payment-only update: leaves the order's status, items, totals, shipping
       // and discount untouched. The server clamps partial and derives paid/unpaid.
-      await savePayment(bill.id, status, paidAmount);
+      const saved = await savePayment(bill.id, status, paidAmount);
       recordSavedToast("purchase_order", { isNew: false, name: bill.name || bill.id, link: { to: "expenses" } });
-      onSaved?.({ status, paidAmount });
+      onSaved?.({ status, paidAmount, version: saved?.version });
       return true;
     } catch (error) {
       errorToast(t("Couldn't save changes"), error);

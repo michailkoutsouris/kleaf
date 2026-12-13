@@ -1,9 +1,11 @@
-import { useMemo, useState, useId } from "react";
+import { useEffect, useMemo, useRef, useState, useId } from "react";
+import * as z from "zod";
 import { useLineRows } from "@/hooks/use-line-rows";
 
-import { EmptyLine } from "@/components/ui/state";
+import { EmptyLine, ErrorState } from "@/components/ui/state";
+import { LinesSkeleton } from "@/components/ui/skeleton";
 import { useCustomerPicker } from "@/features/customers/customer-picker";
-import { EntityPicker } from "@/components/ui/entity-picker";
+import { EntityPicker, useAddedRecords } from "@/components/ui/entity-picker";
 import { catalogPickerItem, hasPickableCatalogItems } from "@/features/products-services/catalog-picker";
 import { catalogQuickAdd } from "@/features/products-services/catalog-quick-add";
 import { Button } from "@/components/ui/button";
@@ -11,7 +13,7 @@ import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFormFill, NotesSection } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, NotesSection } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { DocumentTotals, LineItemActions, LineItemFields, LineItemList, LineItemRow, LineItemsFooter, LineItemTotal } from "@/components/ui/line-items";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
@@ -27,6 +29,7 @@ import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { formatMoney, NUMERIC_DATE } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
 import { DocumentLanguageSelect } from "@/components/documents/DocumentLanguageSelect";
+import type { StoreCatalogItem } from "@/features/products-services/catalog-storage";
 import { saveQuote, type QuoteRecord } from "./quotes-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -67,12 +70,16 @@ const emptyLine = (): QuoteLine => ({
   showMore: false,
 });
 
-/** A line as quoteLineSchema reads it. */
+/** A line as quoteLineSchema reads it (blank strings fail instead of reading as 0). */
 const lineValues = (row: QuoteLine) => ({
   catalogItemId: row.catalogItemId,
-  quantity: Number(row.quantity),
-  unitPrice: Number(row.unitPrice),
+  quantity: row.quantity.trim() === "" ? Number.NaN : Number(row.quantity),
+  unitPrice: row.unitPrice.trim() === "" ? Number.NaN : Number(row.unitPrice),
 });
+const quoteLinesSchema = z.object({
+  items: z.array(quoteLineSchema).min(1, "Add at least one product or service"),
+});
+type QuoteLineField = "catalogItemId" | "quantity" | "unitPrice";
 
 interface QuoteDialogProps {
   open: boolean;
@@ -95,24 +102,27 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
   const lines = useLineRows(emptyLine);
   const { rows, update: updateRow, remove: handleRemoveItem } = lines;
   const { saving: busy, save, conflictDialog } = useSave();
-  // Why nothing could be saved, under the first line's fields; cleared as they are filled.
-  const form = useFormErrors<"catalogItemId" | "quantity" | "unitPrice">();
+  // Why a line was refused, keyed as `${row.key}.${field}`; cleared as each field is edited.
+  const form = useFormErrors<string>();
   const { fields, errors } = form;
 
   // Editing: listQuotes omits line items, so fetch the full quote to load its lines.
-  const { data: fullQuote } = useRpcQuery(
+  const quoteQuery = useRpcQuery(
     api.quotes.getQuote,
     { id: quote?.id },
     { enabled: open && Boolean(quote?.id) },
   );
+  const fullQuote = quote ? quoteQuery.data : undefined;
+  const loadFailed = Boolean(quote) && (quoteQuery.isError || quoteQuery.data === null);
+  const isFetchingQuote = Boolean(quote) && !fullQuote && !loadFailed;
 
   const { data: catalogData } = useRpcQuery(
     api.catalog.listCatalogItems,
     {},
     { enabled: open },
   );
+  const [catalog, addCatalogItem] = useAddedRecords(catalogData, (c) => c.id);
   const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId });
-  const catalog = useMemo(() => catalogData ?? [], [catalogData]);
   const productItems = useMemo(
     () =>
       catalog.map((c) => catalogPickerItem(c, currencyCode)),
@@ -125,37 +135,46 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
   }, [catalog]);
   const hasCatalog = hasPickableCatalogItems(catalog);
 
-  useFormFill(open, [quote], () => {
-    form.reset();
-    if (quote) {
-      setCustomerId(quote.customerId ?? "");
-      setValidUntil(quote.validUntil ?? "");
-      setLanguage(quote.language);
-      setNotes(quote.notes ?? "");
-      // Line rows are filled from the full quote below.
-    } else {
+  // Fill lines once per opened quote ID so opening another quote never shows stale lines and refetches never wipe edits.
+  const filledFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!open) {
+      filledFor.current = null;
+      return;
+    }
+    if (!quote) {
+      if (filledFor.current === "__new__") return;
+      filledFor.current = "__new__";
+      form.reset();
       setCustomerId("");
       setValidUntil("");
       setLanguage(businessLanguage);
       setNotes("");
       lines.reset([]);
+      return;
     }
-  });
-
-  useFormFill(open, [quote, fullQuote], () => {
-    const items = fullQuote?.items;
-    if (!quote || !items) return;
-    lines.reset(
-      items.map((i) => ({
-        catalogItemId: i.catalogItemId ?? "",
-        quantity: String(i.quantity),
-        unitPrice: String(i.unitPrice),
-        discountAmount: String(i.discountAmount ?? 0),
-        taxGroupId: i.taxGroupId ?? "",
-        showMore: false,
-      })),
-    );
-  });
+    if (filledFor.current !== quote.id) {
+      form.reset();
+      setCustomerId(quote.customerId ?? "");
+      setValidUntil(quote.validUntil ?? "");
+      setLanguage(quote.language);
+      setNotes(quote.notes ?? "");
+      lines.reset([]);
+      if (fullQuote && fullQuote.id === quote.id) {
+        filledFor.current = quote.id;
+        lines.reset(
+          (fullQuote.items ?? []).map((i) => ({
+            catalogItemId: i.catalogItemId ?? "",
+            quantity: String(i.quantity),
+            unitPrice: String(i.unitPrice),
+            discountAmount: String(i.discountAmount ?? 0),
+            taxGroupId: i.taxGroupId ?? "",
+            showMore: Boolean(i.taxGroupId),
+          })),
+        );
+      }
+    }
+  }, [open, quote, fullQuote, businessLanguage, form, lines]);
 
   const onPickCatalog = (index: number, value: string) => {
     const cat = catalogById.get(value);
@@ -179,30 +198,28 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
   const lineTotals = pricing.taxes;
   const automaticTaxGroup = (r: QuoteLine) => pricing.automaticTaxGroup(r.catalogItemId);
 
-  const validRows = rows.filter((r) => quoteLineSchema.safeParse(lineValues(r)).success);
-
   const submit = async () => {
-    // A quote needs one complete line: say what the first line lacks, under the field.
-    if (validRows.length === 0) {
-      form.check(quoteLineSchema, lineValues(rows[0] ?? emptyLine()));
-      return;
-    }
-    form.reset();
+    const parsed = form.check(
+      quoteLinesSchema,
+      { items: rows.map(lineValues) },
+      { name: (path) => path.replace(/^items\.(\d+)\./, (whole, index: string) => (rows[Number(index)] ? `${rows[Number(index)].key}.` : whole)) },
+    );
+    if (!parsed) return;
     await save(
       async (atVersion) => {
         const saved = await saveQuote({
           id: quote?.id,
-          version: atVersion ?? quote?.version,
+          version: atVersion ?? fullQuote?.version ?? quote?.version,
           customerId: customerId || undefined,
           validUntil: validUntil || undefined,
           language,
           notes: notes.trim() || undefined,
-          items: validRows.map((r) => ({
-            catalogItemId: r.catalogItemId,
-            quantity: Number(r.quantity),
-            unitPrice: Number(r.unitPrice),
-            discountAmount: Number(r.discountAmount) || 0,
-            taxGroupId: r.taxGroupId || undefined,
+          items: parsed.items.map((item, index) => ({
+            catalogItemId: item.catalogItemId,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            discountAmount: Number(rows[index]?.discountAmount) || 0,
+            taxGroupId: rows[index]?.taxGroupId || undefined,
           })),
         });
         recordSavedToast("quote", { isNew: !quote, name: saved.id });
@@ -216,7 +233,8 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
     );
   };
 
-  const handleCatalogCreated = (created: { id: string; defaultPrice?: number }) => {
+  const handleCatalogCreated = (created: StoreCatalogItem) => {
+    addCatalogItem(created);
     lines.fill(
       { ...emptyLine(), catalogItemId: created.id, unitPrice: created.defaultPrice != null ? String(created.defaultPrice) : "" },
       (row) => !row.catalogItemId,
@@ -238,6 +256,12 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
       title={dialogWording("quote", !quote).title}
     >
       <div>
+        {loadFailed ? (
+          <ErrorState onRetry={() => void quoteQuery.refetch()} />
+        ) : isFetchingQuote ? (
+          <LinesSkeleton controls count={3} />
+        ) : (
+        <>
         <FieldSection title={t("Details")}>
           <FieldRow>
             <EntityPicker
@@ -270,22 +294,22 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
               {rows.map((row, index) => {
                 const cat = row.catalogItemId ? catalogById.get(row.catalogItemId) : undefined;
                 const moreId = `${uid}-quote-line-more-${row.key}`;
-                // Only the first line reports: a quote needs one complete line, and that is where it starts.
-                const wrong = (field: keyof typeof errors) => (index === 0 ? errors[field] : undefined);
-                const invalid = (field: keyof typeof errors) => ({
+                const keyFor = (field: QuoteLineField) => `${row.key}.${field}`;
+                const wrong = (field: QuoteLineField) => errors[keyFor(field)];
+                const invalid = (field: QuoteLineField) => ({
                   "aria-invalid": wrong(field) ? (true as const) : undefined,
-                  "aria-describedby": wrong(field) ? `${uid}-quote-error-${field}` : undefined,
+                  "aria-describedby": wrong(field) ? `${uid}-quote-error-${row.key}-${field}` : undefined,
                 });
-                const reason = (field: keyof typeof errors) =>
-                  wrong(field) ? <FieldError id={`${uid}-quote-error-${field}`}>{wrong(field)}</FieldError> : null;
-                const clear = (field: keyof typeof errors) => {
-                  form.clear(field);
+                const reason = (field: QuoteLineField) =>
+                  wrong(field) ? <FieldError id={`${uid}-quote-error-${row.key}-${field}`}>{wrong(field)}</FieldError> : null;
+                const clear = (field: QuoteLineField) => {
+                  form.clear(keyFor(field));
                 };
                 return (
                   <LineItemRow key={row.key}>
                     <LineItemFields>
                       <ProductPicker
-                        name={index === 0 ? "catalogItemId" : undefined}
+                        name={keyFor("catalogItemId")}
                         label={t("Catalog item")}
                         required
                         items={productItems}
@@ -295,17 +319,17 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
                           onPickCatalog(index, v);
                           clear("catalogItemId");
                           // The item's price comes with it.
-                          if (catalogById.get(v)?.defaultPrice) clear("unitPrice");
+                          if (catalogById.get(v)?.defaultPrice != null) clear("unitPrice");
                         }}
                         error={Boolean(wrong("catalogItemId"))}
                         aria-describedby={invalid("catalogItemId")["aria-describedby"]}
                       />
-                      <Field name={index === 0 ? "quantity" : undefined}>
-                        <FieldLabel htmlFor={`${uid}-quote-line-quantity-${index}`} required>
+                      <Field name={keyFor("quantity")}>
+                        <FieldLabel htmlFor={`${uid}-quote-line-quantity-${row.key}`} required>
                           {t("Quantity")}
                         </FieldLabel>
                         <NumberInput
-                          id={`${uid}-quote-line-quantity-${index}`}
+                          id={`${uid}-quote-line-quantity-${row.key}`}
                           min="0"
                           step="any"
                           value={row.quantity}
@@ -318,12 +342,12 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
                           {...invalid("quantity")}
                         />
                       </Field>
-                      <Field name={index === 0 ? "unitPrice" : undefined}>
-                        <FieldLabel htmlFor={`${uid}-quote-line-price-${index}`} required>
+                      <Field name={keyFor("unitPrice")}>
+                        <FieldLabel htmlFor={`${uid}-quote-line-price-${row.key}`} required>
                           {t("Unit price")}
                         </FieldLabel>
                         <MoneyInput
-                          id={`${uid}-quote-line-price-${index}`}
+                          id={`${uid}-quote-line-price-${row.key}`}
                           currencyCode={quoteCurrency}
                           value={row.unitPrice}
                           onChange={(e) => {
@@ -335,9 +359,9 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
                         />
                       </Field>
                       <Field>
-                        <FieldLabel htmlFor={`${uid}-quote-line-discount-${index}`}>{t("Discount")}</FieldLabel>
+                        <FieldLabel htmlFor={`${uid}-quote-line-discount-${row.key}`}>{t("Discount")}</FieldLabel>
                         <MoneyInput
-                          id={`${uid}-quote-line-discount-${index}`}
+                          id={`${uid}-quote-line-discount-${row.key}`}
                           currencyCode={quoteCurrency}
                           value={row.discountAmount}
                           onChange={(e) => updateRow(index, { discountAmount: e.target.value })}
@@ -393,9 +417,9 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
                     <CollapsibleRegion open={row.showMore}>
                       <FieldRow id={moreId}>
                         <Field>
-                          <FieldLabel htmlFor={`${uid}-quote-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-quote-line-tax-group-${row.key}`}>{t("Tax group")}</FieldLabel>
                           <TaxGroupPicker
-                            id={`${uid}-quote-line-tax-group-${index}`}
+                            id={`${uid}-quote-line-tax-group-${row.key}`}
                             value={row.taxGroupId}
                             onChange={(taxGroupId) => updateRow(index, { taxGroupId })}
                             inheritLabel={labelValue(t("Automatic"), groupLabel(automaticTaxGroup(row)))}
@@ -423,9 +447,11 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
         </FieldSection>
 
         <NotesSection value={notes} onChange={setNotes} />
+        </>
+        )}
 
         <FormDialogFooter cancel="Cancel" busy={busy}>
-          <SaveButton isNew={!quote} onClick={() => void submit()} loading={busy}>
+          <SaveButton isNew={!quote} onClick={() => void submit()} loading={busy} disabled={isFetchingQuote || loadFailed}>
             {dialogWording("quote", !quote).save}
           </SaveButton>
         </FormDialogFooter>

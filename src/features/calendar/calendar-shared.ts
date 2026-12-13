@@ -5,6 +5,7 @@ import { BOOKING_STATUS } from "@/features/accommodation/booking-ui";
 import { CUSTOMER_SEGMENT } from "@/features/customers/customer-ui";
 import { LISTING_STATUS, RENTAL_STATUS } from "@/features/vehicles/vehicle-ui";
 import type { CalendarEventRecord, CalendarSourceId, CalendarSourceRecord } from "./calendar-events";
+import { isCalendarDate } from "@/shared/business-dates";
 import { toDateValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import type { Vocabulary } from "@/lib/vocabulary";
@@ -24,6 +25,9 @@ export const VIEW_OPTIONS = CALENDAR_VIEWS.map((value) => ({ value, label: VIEW_
 export function toDateInputValue(value: Date | string | undefined) {
   if (!value) {
     return "";
+  }
+  if (typeof value === "string" && isCalendarDate(value)) {
+    return value;
   }
   const date = typeof value === "string" ? new Date(value) : value;
   return Number.isNaN(date.getTime()) ? "" : toDateValue(date);

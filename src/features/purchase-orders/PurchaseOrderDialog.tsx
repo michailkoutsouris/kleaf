@@ -1,4 +1,4 @@
-import { useState, useMemo, useId } from "react";
+import { useEffect, useRef, useState, useMemo, useId } from "react";
 import { useLineRows } from "@/hooks/use-line-rows";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -29,7 +29,6 @@ import {
   FieldRow,
   FieldSection,
   NotesSection,
-  useFormFill,
 } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
@@ -160,23 +159,55 @@ const PurchaseOrderDialog = ({
   const isEditing = !!order;
   const isReadOnly =
     order && CLOSED_PURCHASE_ORDER_STATUSES.includes(order.status);
+  // Keep track of which order was filled so background refetches (e.g. sidecar payment) never wipe unsaved edits.
+  const filledFor = useRef<string | null>(null);
+  const [latestVersion, setLatestVersion] = useState<number | undefined>(undefined);
 
-  // The form takes the order's saved values once they arrive; a new order starts blank.
-  useFormFill(open, [order, fullOrder, businessCurrency], () => {
-    form.reset();
-    setSupplierId(fullOrder ? fullOrder.supplierId : "");
-    setOrderDate(fullOrder ? fullOrder.orderDate : businessToday(timeZone));
-    setExpectedDate(fullOrder?.expectedDate || "");
-    setStatus(fullOrder?.status ?? DEFAULT_PURCHASE_ORDER_STATUS);
-    setCurrency(fullOrder?.currency || businessCurrency);
-    setShippingCost(String(fullOrder?.shippingCost || 0));
-    setDiscountAmount(String(fullOrder?.discountAmount || 0));
-    setPaymentStatus(fullOrder?.paymentStatus ?? DEFAULT_BILL_PAYMENT_STATUS);
-    setNotes(fullOrder?.notes || "");
-    setInternalNotes(fullOrder?.internalNotes || "");
-    setLocationId(fullOrder?.locationId ?? "");
-    lines.reset((fullOrder?.items ?? []).map((item) => ({ ...item, showMore: Boolean(item.taxGroupId) })));
-  });
+  useEffect(() => {
+    if (!open) {
+      filledFor.current = null;
+      return;
+    }
+    if (!order) {
+      if (filledFor.current === "__new__") return;
+      filledFor.current = "__new__";
+      form.reset();
+      setSupplierId("");
+      setOrderDate(businessToday(timeZone));
+      setExpectedDate("");
+      setStatus(DEFAULT_PURCHASE_ORDER_STATUS);
+      setCurrency(businessCurrency);
+      setShippingCost("0");
+      setDiscountAmount("0");
+      setPaymentStatus(DEFAULT_BILL_PAYMENT_STATUS);
+      setNotes("");
+      setInternalNotes("");
+      setLocationId("");
+      setLatestVersion(undefined);
+      lines.reset([]);
+      return;
+    }
+    if (fullOrder && fullOrder.id === order.id) {
+      setLatestVersion((current) =>
+        current == null || (fullOrder.version ?? 0) > current ? fullOrder.version : current,
+      );
+      if (filledFor.current === order.id) return;
+      filledFor.current = order.id;
+      form.reset();
+      setSupplierId(fullOrder.supplierId);
+      setOrderDate(fullOrder.orderDate);
+      setExpectedDate(fullOrder.expectedDate || "");
+      setStatus(fullOrder.status ?? DEFAULT_PURCHASE_ORDER_STATUS);
+      setCurrency(fullOrder.currency || businessCurrency);
+      setShippingCost(String(fullOrder.shippingCost || 0));
+      setDiscountAmount(String(fullOrder.discountAmount || 0));
+      setPaymentStatus(fullOrder.paymentStatus ?? DEFAULT_BILL_PAYMENT_STATUS);
+      setNotes(fullOrder.notes || "");
+      setInternalNotes(fullOrder.internalNotes || "");
+      setLocationId(fullOrder.locationId ?? "");
+      lines.reset((fullOrder.items ?? []).map((item) => ({ ...item, showMore: Boolean(item.taxGroupId) })));
+    }
+  }, [open, order, fullOrder, businessCurrency, timeZone, form, lines]);
 
   // An order is in its supplier's currency, else the business currency.
   const formatCurrency = (amount: number) => formatMoney(amount, currency || businessCurrency);
@@ -258,7 +289,8 @@ const PurchaseOrderDialog = ({
       notes: data.notes,
       internalNotes: data.internalNotes,
       locationId: locationId || undefined,
-      items: data.items.map((item) => ({
+      items: data.items.map((item, index) => ({
+        id: items[index]?.id,
         itemId: item.itemId,
         description: item.description,
         quantityOrdered: item.quantityOrdered,
@@ -267,7 +299,7 @@ const PurchaseOrderDialog = ({
         taxGroupId: item.taxGroupId,
         notes: item.notes,
       })),
-      ...(isEditing && order ? { id: order.id, version: order.version, status } : {}),
+      ...(isEditing && order ? { id: order.id, version: latestVersion ?? fullOrder?.version ?? order.version, status } : {}),
     };
 
     await save(
@@ -295,8 +327,9 @@ const PurchaseOrderDialog = ({
     handleAddItem(created);
   };
 
-  const payment = usePaymentActions(order ? billFromOrder(order) : null, ({ status }) => {
+  const payment = usePaymentActions(order ? billFromOrder(order) : null, ({ status, version }) => {
     setPaymentStatus(status);
+    if (version != null) setLatestVersion(version);
     onSaved?.();
   });
   const sidecarActions: SidecarAction[] = [

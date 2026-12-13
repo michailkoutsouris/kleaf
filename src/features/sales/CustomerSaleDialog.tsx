@@ -28,7 +28,6 @@ import {
 } from "@/components/ui/select";
 import { PAYMENT_METHOD, PAYMENT_STATUS } from "@/lib/payment-vocabularies";
 import type { PaymentStatus, PaymentMethod } from "@/shared/vocabularies";
-import { toast } from "@/lib/toast";
 import { labelValue, t } from "@/lib/i18n";
 import { parseSerials } from "@/features/inventory/tracking-entry";
 import { LotRows, SerialsField, lotsFromRows, type LotDraft } from "@/features/inventory/LotRows";
@@ -201,15 +200,6 @@ const CustomerSaleDialog = ({
   });
 
   const handleSave = async () => {
-    if (!date) {
-      toast({
-        title: t("Validation error"),
-        description: t("Please fill in all required fields"),
-        variant: "destructive",
-      });
-      return;
-    }
-
     const parsedCustomerId =
       customerId || null;
 
@@ -230,6 +220,7 @@ const CustomerSaleDialog = ({
     }, { name: (path) => path.replace(/^items\.(\d+)\./, (whole, index: string) => (itemRows[Number(index)] ? `${itemRows[Number(index)].key}.` : whole)) });
     if (!data) return;
     const preparedItems = data.items.map((item, index) => ({
+      id: itemRows[index]?.id,
       catalogItemId: item.catalogItemId,
       quantity: item.quantity,
       unitPrice: item.unitPrice,
@@ -368,10 +359,15 @@ const CustomerSaleDialog = ({
             />
 
             <DatePickerField
+              name="date"
               label={t("Date")}
               required
+              error={errors.date}
               value={date}
-              onChange={setDate}
+              onChange={(next) => {
+                setDate(next);
+                form.clear("date");
+              }}
               // No sale is dated after the business day.
               disabledDates={afterBusinessToday(timeZone)}
             />

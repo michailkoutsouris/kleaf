@@ -207,7 +207,7 @@ const ReceiveItemsDialog = ({
       async (atVersion) => {
         const result = await receivePurchaseOrder(
           order.id,
-          atVersion ?? order.version,
+          atVersion ?? orderData?.version ?? order.version,
           receiptItems,
           data.receiptNotes,
         );

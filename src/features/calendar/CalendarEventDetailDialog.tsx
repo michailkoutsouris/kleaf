@@ -10,7 +10,8 @@ import { FactList, type Fact } from "@/components/ui/page-header";
 import { PencilSimpleLineIcon, LinkIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { eventRoute, type CalendarEventRecord, type CalendarSourceRecord } from "./calendar-events";
 import { deleteCalendarEvent } from "./calendar-storage";
-import { RECORD_DATE, RECORD_DATE_TIME, formatDate } from "@/lib/formats";
+import { RECORD_DATE, RECORD_DATE_TIME, formatDate, parseDateValue } from "@/lib/formats";
+import { isCalendarDate } from "@/shared/business-dates";
 import { t } from "@/lib/i18n";
 import { RECORD_WORDING } from "@/lib/record-wording";
 import { NotesDisplay } from "@/components/ui/field";
@@ -19,6 +20,10 @@ import { useRowDelete } from "@/hooks/use-row-delete";
 
 function formatEventDate(value: string | undefined, allDay: boolean) {
   if (!value) return "";
+  if (allDay && isCalendarDate(value)) {
+    const day = parseDateValue(value);
+    return day ? formatDate(day, RECORD_DATE) : value;
+  }
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
     return value;

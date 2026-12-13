@@ -51,12 +51,13 @@ export const savePayment = async (
   id: string,
   status: Bill["status"],
   paidAmount: number,
-): Promise<void> => {
-  await rpcMutation(api.purchaseOrders.upsertPurchaseOrder, {
+): Promise<{ version?: number }> => {
+  const saved = await rpcMutation(api.purchaseOrders.upsertPurchaseOrder, {
     id,
     paymentStatus: status,
     paidAmount,
   });
+  return { version: saved?.version };
 };
 
 export interface ReplenishmentResult {
