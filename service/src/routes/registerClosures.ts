@@ -17,8 +17,7 @@ import { currencyOf, inCurrency } from "../../../src/shared/balances";
 import type { PaymentMethod } from "../../../src/shared/vocabularies";
 import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
 
-// The money columns round to the cent on save; a missing amount is 0.
-const amount = (v: unknown) => (v == null ? 0 : Number(v));
+const amount = (v: unknown, currency: string) => (v == null ? 0 : roundMoney(Number(v), currency));
 
 /** The closure fields the views read. */
 type ClosureLike = Pick<
@@ -74,14 +73,20 @@ function buildRegisterClosureViews(
   const suggestions = [...saleDates]
     .filter((date) => !closureDates.has(date))
     .map((date) => ({ date, ...salesOn(date, businessCurrency) }))
-    .map((s) => ({ date: s.date, cashSales: roundMoney(s.cashSales), cardSales: roundMoney(s.cardSales), totalSales: roundMoney(s.totalSales) }))
+    .map((s) => ({
+      date: s.date,
+      cashSales: roundMoney(s.cashSales, businessCurrency),
+      cardSales: roundMoney(s.cardSales, businessCurrency),
+      totalSales: roundMoney(s.totalSales, businessCurrency),
+    }))
     .sort((a, b) => b.date.localeCompare(a.date));
 
   const items = [...active].sort((a, b) => b.date.localeCompare(a.date)).map((closure) => {
-    const recorded = salesOn(closure.date, currencyOf(closure, businessCurrency));
-    const expectedTotalSales = roundMoney(recorded.totalSales);
-    const expectedCashSales = roundMoney(recorded.cashSales);
-    const expectedCardSales = roundMoney(expectedTotalSales - expectedCashSales);
+    const closureCurrency = currencyOf(closure, businessCurrency);
+    const recorded = salesOn(closure.date, closureCurrency);
+    const expectedTotalSales = roundMoney(recorded.totalSales, closureCurrency);
+    const expectedCashSales = roundMoney(recorded.cashSales, closureCurrency);
+    const expectedCardSales = roundMoney(expectedTotalSales - expectedCashSales, closureCurrency);
     const totalSales = closure.totalSales ?? 0;
     const cashSales = closure.cashSales ?? 0;
     const cardSales = closure.cardSales ?? 0;
@@ -90,13 +95,13 @@ function buildRegisterClosureViews(
     const others = active
       .filter((other) => other.date === closure.date && other !== closure)
       .map((other) => ({ totalSales: other.totalSales ?? 0, cardSales: other.cardSales ?? 0 }));
-    const warnings = computeClosureWarnings({ openingCash, cashSales, cardSales, totalSales, closingCash }, recorded, others, locationCount);
+    const warnings = computeClosureWarnings({ openingCash, cashSales, cardSales, totalSales, closingCash }, recorded, others, locationCount, closureCurrency);
 
     return {
       id: closure.publicId,
       date: closure.date,
       locationId: closure.locationId ?? null,
-      currency: currencyOf(closure, businessCurrency),
+      currency: closureCurrency,
       openingCash,
       cashSales,
       cardSales,
@@ -129,18 +134,19 @@ export const listRegisterClosures = defineHandler("registerClosures.listRegister
 const upsertRegisterClosure = defineHandler("registerClosures.upsertRegisterClosure", async ({ pool, session, args }) => {
   const date = args.date;
   if (!date) throw new HttpError(400, "Date is required");
-  const payload = {
-    date,
-    cashSales: amount(args.cashSales),
-    cardSales: amount(args.cardSales),
-    totalSales: amount(args.totalSales),
-    closingCash: amount(args.closingCash),
-    notes: toOptionalString(args.notes),
-    openingCash: args.openingCash !== undefined ? amount(args.openingCash) : undefined,
-  };
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = args.id ? await findForUpsert(tx, registerClosures, args.id, expectedVersion) : null;
+      const currency = existing?.currency ?? (await readSettings(tx)).currency;
+      const payload = {
+        date,
+        cashSales: amount(args.cashSales, currency),
+        cardSales: amount(args.cardSales, currency),
+        totalSales: amount(args.totalSales, currency),
+        closingCash: amount(args.closingCash, currency),
+        notes: toOptionalString(args.notes),
+        openingCash: args.openingCash !== undefined ? amount(args.openingCash, currency) : undefined,
+      };
       // One live closure per location per day (each register closes its own
       // Z), so the duplicate check needs the target location first.
       const providedLocationId =
@@ -179,7 +185,6 @@ const upsertRegisterClosure = defineHandler("registerClosures.upsertRegisterClos
         const publicId = args.id
           ? normalizePublicId(args.id)
           : allocatePublicId(tx, "registerClosures");
-        const currency = (await readSettings(tx)).currency;
         await tx.insert(registerClosures).values({
           publicId,
           currency,

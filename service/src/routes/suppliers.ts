@@ -4,6 +4,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
+import { roundMoney } from "../../../src/shared/rounding";
 import { ACTIVE_PURCHASE_ORDER_STATUSES, isActiveStatus, SUPPLIER_DEFAULTS } from "../../../src/shared/vocabularies";
 import { toOptionalPhone, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
@@ -202,10 +203,11 @@ const upsertSupplier = defineHandler("suppliers.upsertSupplier", async ({ pool, 
       const now = Date.now();
       // A supplier that names no currency keeps its own, or takes the business currency.
       const currency = payload.currency ?? existing?.currency ?? ((await readSettings(tx)).currency);
+      const rounded = { ...payload, currency, creditLimit: payload.creditLimit == null ? null : roundMoney(payload.creditLimit, currency) };
       if (existing) {
-        await updateVersioned(tx, inventorySuppliers, existing, expectedVersion, { ...payload, currency });
+        await updateVersioned(tx, inventorySuppliers, existing, expectedVersion, rounded);
       } else {
-        await insertSupplier({ db: tx, session, args }, { ...payload, currency }, publicId);
+        await insertSupplier({ db: tx, session, args }, rounded, publicId);
       }
       // The contacts sent replace the supplier's contacts.
       if (Array.isArray(args.contacts)) {

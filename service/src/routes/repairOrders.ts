@@ -68,9 +68,10 @@ const withItems = async (db: Db, ro: RepairOrder) => ({ ...ro, items: await list
  */
 async function replaceLineItems(db: Db, args: {
   roPublicId: string; items: Array<Record<string, any>>; now: number; customer: Customer | null;
-  discountAmount: number;
+  discountAmount: number; currency: string;
 }) {
   const { tax: taxSettings, pricesIncludeTax } = await readSettings(db);
+  const { currency } = args;
   const existing = await db.select().from(repairOrderItems).where(and(
     eq(repairOrderItems.repairOrderId, args.roPublicId),
   ));
@@ -84,8 +85,8 @@ async function replaceLineItems(db: Db, args: {
       .set({ deletedAt: args.now, version: NEXT_VERSION, updatedAt: args.now })
       .where(eq(repairOrderItems.id, row.id));
   }
-  const amounts = args.items.map((item) => lineAmount(Number(item.quantity ?? 0), Number(item.unitPrice ?? 0), Number(item.discountAmount ?? 0)));
-  const shares = spreadDiscount(amounts, args.discountAmount);
+  const amounts = args.items.map((item) => lineAmount(Number(item.quantity ?? 0), Number(item.unitPrice ?? 0), Number(item.discountAmount ?? 0), currency));
+  const shares = spreadDiscount(amounts, args.discountAmount, currency);
   for (const [index, item] of args.items.entries()) {
     const product = item.lineType === "labor" && item.productServiceId
       ? await findLive(db, productsServices, String(item.productServiceId))
@@ -98,8 +99,13 @@ async function replaceLineItems(db: Db, args: {
 
     // A line with no words of its own stays blank: the window and documents word it.
     const description = toOptionalString(item.description) || product?.customName || inv?.name || null;
-    const amount = roundMoney(amounts[index]! - shares[index]!);
-    const { gross, ...taxed } = taxLine(taxSettings, amount, pricesIncludeTax, item.taxGroupId, args.customer?.taxGroupId, product?.taxGroupId ?? inv?.taxGroupId);
+    const amount = roundMoney(amounts[index]! - shares[index]!, currency);
+    const { gross, ...taxed } = taxLine(taxSettings, {
+      amount,
+      pricesIncludeTax,
+      currency,
+      groups: [item.taxGroupId, args.customer?.taxGroupId, product?.taxGroupId ?? inv?.taxGroupId],
+    });
 
     const publicId = item.id ? normalizePublicId(String(item.id)) : allocatePublicId(db, "repairOrderItems");
     const found = existingByPublic.get(publicId);
@@ -109,8 +115,8 @@ async function replaceLineItems(db: Db, args: {
       inventoryItemId: inv?.publicId ?? null,
       description,
       quantity: Number(item.quantity ?? 0),
-      unitPrice: Number(item.unitPrice ?? 0),
-      discountAmount: Number(item.discountAmount ?? 0),
+      unitPrice: roundMoney(Number(item.unitPrice ?? 0), currency),
+      discountAmount: roundMoney(Number(item.discountAmount ?? 0), currency),
       lineTotal: gross,
       ...taxed,
       // A part already taken out of stock stays taken: completing again must not take it twice.
@@ -133,16 +139,16 @@ publicId, repairOrderId: args.roPublicId, ...createStamp(args.now), ...payload,
 }
 
 /** The order's totals are the sums of its rounded lines, which already carry its own discount (replaceLineItems). */
-async function recalculateTotals(db: Db, ro: RepairOrder, discountAmount: number) {
+async function recalculateTotals(db: Db, ro: RepairOrder, discountAmount: number, currency: string) {
   const items = await listLineItems(db, ro.publicId);
   const sum = (pick: (item: RepairOrderItem) => number | null) => items.reduce((total, item) => total + (pick(item) ?? 0), 0);
   const subtotal = sum((item) => item.netAmount);
   const vat = sum((item) => item.taxAmount);
-  const total = roundMoney(sum((item) => item.lineTotal));
+  const total = roundMoney(sum((item) => item.lineTotal), currency);
   return updateVersioned(db, repairOrders, ro, undefined, {
-    subtotalAmount: roundMoney(subtotal),
-    vatAmount: roundMoney(vat),
-    discountAmount: roundMoney(discountAmount),
+    subtotalAmount: roundMoney(subtotal, currency),
+    vatAmount: roundMoney(vat, currency),
+    discountAmount: roundMoney(discountAmount, currency),
     totalAmount: total,
   });
 }
@@ -297,12 +303,13 @@ export async function createRepairOrder(ctx: HistoryCtx, a: {
 }): Promise<RepairOrder> {
   const { db } = ctx;
   const now = Date.now();
+  const currency = (await readSettings(db)).currency;
   const [ro] = await db.insert(repairOrders).values({
-    publicId: a.publicId, currency: (await readSettings(db)).currency,
+    publicId: a.publicId, currency,
     locationId: a.locationId, ...createStamp(now), ...a.header,
   }).returning();
-  await replaceLineItems(db, { roPublicId: a.publicId, items: a.items ?? [], now, customer: a.customer, discountAmount: a.discountAmount ?? 0 });
-  const saved = await recalculateTotals(db, ro!, a.discountAmount ?? 0);
+  await replaceLineItems(db, { roPublicId: a.publicId, items: a.items ?? [], now, customer: a.customer, discountAmount: a.discountAmount ?? 0, currency });
+  const saved = await recalculateTotals(db, ro!, a.discountAmount ?? 0, currency);
   await followOrderCheckIn(db, saved, a.vehicle);
   await logEntityActivity(ctx, { action: "create", entityType: "repair_order", before: null, after: await withItems(db, saved) });
   return saved;
@@ -354,8 +361,9 @@ const upsertRepairOrder = defineHandler("repairOrders.upsertRepairOrder", async 
         ...header,
         ...(providedLocationId !== undefined ? { locationId: providedLocationId } : {}),
       });
-      await replaceLineItems(tx, { roPublicId: ro.publicId, items, now, customer, discountAmount });
-      savedRo = await recalculateTotals(tx, ro, discountAmount);
+      const currency = ro.currency ?? (await readSettings(tx)).currency;
+      await replaceLineItems(tx, { roPublicId: ro.publicId, items, now, customer, discountAmount, currency });
+      savedRo = await recalculateTotals(tx, ro, discountAmount, currency);
       await followOrderCheckIn(tx, savedRo, vehicle);
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "repair_order", before, after: await withItems(tx, savedRo) });
     } else {

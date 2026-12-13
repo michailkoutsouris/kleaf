@@ -4,12 +4,12 @@
 // currency's own decimals. The window's sheets and the service's letters
 // both use these; the screen uses src/lib/formats.ts.
 import { isCalendarDate } from "./business-dates";
-import { getCurrencyData } from "./currency";
+import { currencyDecimals, getCurrencyData } from "./currency";
 
 /** An amount: the currency's own decimals, two without a currency. */
 export function formatDocumentMoney(amount: number, currencyCode: string | null | undefined, locale: string): string {
   const currency = getCurrencyData(currencyCode);
-  const digits = currency?.decimals ?? 2;
+  const digits = currencyDecimals(currencyCode);
   return new Intl.NumberFormat(locale, {
     ...(currency ? { style: "currency", currency: currency.code } : {}),
     minimumFractionDigits: digits,

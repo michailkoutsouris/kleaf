@@ -7,11 +7,12 @@
 // code flagged applyOnTop is computed on the net plus the taxes before it.
 // Exempt and reverse-charge codes put zero tax on the line and keep their note.
 //
-// Rounding: each code's tax is rounded to 2 decimals (half away from zero) on
-// each line, the line's tax is the sum of those, and a document's totals are
-// the sums of its rounded lines. A tax-included price stays the line's gross:
-// its tax is backed out and the net is the gross minus that tax.
-import { roundMoney } from "./rounding";
+// Rounding: each code's tax is rounded to the currency's decimals (half away
+// from zero) on each line, the line's tax is the sum of those, and a
+// document's totals are the sums of its rounded lines. A tax-included price
+// stays the line's gross: its tax is backed out and the net is the gross minus
+// that tax.
+import { roundMoney, roundTo, type MoneyPrecision } from "./rounding";
 import { defineEnum, type EnumValue } from "./vocabulary";
 
 /** A tax code's kind; its label is a translation key for t(). */
@@ -74,7 +75,7 @@ const effectiveFraction = (codes: readonly Pick<TaxCode, "rate" | "kind" | "appl
  */
 export function computeLineTaxes(
   settings: TaxSettings,
-  { amount, pricesIncludeTax, taxGroupId }: { amount: number; pricesIncludeTax: boolean; taxGroupId: string | null },
+  { amount, pricesIncludeTax, taxGroupId, currency }: { amount: number; pricesIncludeTax: boolean; taxGroupId: string | null; currency?: MoneyPrecision },
 ): LineTaxes {
   const byId = new Map((settings.taxCodes ?? []).map((code) => [code.id, code]));
   const group = findTaxGroup(settings, taxGroupId);
@@ -86,7 +87,7 @@ export function computeLineTaxes(
     kind: code.kind,
     note: code.note,
     applyOnTop: code.applyOnTop,
-    amount: roundMoney(value),
+    amount: roundMoney(value, currency),
   });
 
   let taxes: LineTax[];
@@ -105,9 +106,9 @@ export function computeLineTaxes(
       taxes.push(snapshot(code, (amount + earlier) * taxRate(code)));
     }
   }
-  const tax = roundMoney(taxes.reduce((sum, entry) => sum + entry.amount, 0));
-  const gross = pricesIncludeTax ? roundMoney(amount) : roundMoney(amount + tax);
-  return { taxGroupId: group?.id ?? null, net: roundMoney(gross - tax), tax, gross, taxes };
+  const tax = roundMoney(taxes.reduce((sum, entry) => sum + entry.amount, 0), currency);
+  const gross = pricesIncludeTax ? roundMoney(amount, currency) : roundMoney(amount + tax, currency);
+  return { taxGroupId: group?.id ?? null, net: roundMoney(gross - tax, currency), tax, gross, taxes };
 }
 
 /** A tax group's effective rate in percent (or the business default group when none is given); 0 with no tax setup. */
@@ -115,20 +116,20 @@ export function taxGroupRate(settings: TaxSettings, taxGroupId?: string | null):
   const byId = new Map((settings.taxCodes ?? []).map((code) => [code.id, code]));
   const group = findTaxGroup(settings, lineTaxGroupId(settings, taxGroupId));
   const codes = (group?.codes ?? []).flatMap((id) => byId.get(id) ?? []);
-  return roundMoney(effectiveFraction(codes) * 100);
+  return roundTo(effectiveFraction(codes) * 100, 2);
 }
 
 /** The effective percentage rate of a document line's snapshotted taxes, matching taxGroupRate. */
 export const lineTaxesRate = (taxes: readonly LineTax[] | null | undefined): number =>
-  roundMoney(effectiveFraction(taxes ?? []) * 100);
+  roundTo(effectiveFraction(taxes ?? []) * 100, 2);
 
 /** A document line's amount before tax: quantity × unit price less its discount, in money, never below zero. */
-export const lineAmount = (quantity: number, unitPrice: number, discountAmount = 0): number =>
-  Math.max(0, roundMoney(quantity * unitPrice - discountAmount));
+export const lineAmount = (quantity: number, unitPrice: number, discountAmount = 0, currency?: MoneyPrecision): number =>
+  Math.max(0, roundMoney(quantity * unitPrice - discountAmount, currency));
 
 /** A line whose discount is a percent of it (a purchase order's), as lineAmount. */
-export const percentLineAmount = (quantity: number, unitPrice: number, discountPercent = 0): number =>
-  Math.max(0, roundMoney(quantity * unitPrice * (1 - discountPercent / 100)));
+export const percentLineAmount = (quantity: number, unitPrice: number, discountPercent = 0, currency?: MoneyPrecision): number =>
+  Math.max(0, roundMoney(quantity * unitPrice * (1 - discountPercent / 100), currency));
 
 /**
  * A discount on a whole document (a repair order's own), spread over its
@@ -137,14 +138,14 @@ export const percentLineAmount = (quantity: number, unitPrice: number, discountP
  * customer doesn't pay. Returns each line's share, in the lines' price basis;
  * the largest line takes the rounding remainder.
  */
-export function spreadDiscount(amounts: number[], discount: number): number[] {
+export function spreadDiscount(amounts: number[], discount: number, currency?: MoneyPrecision): number[] {
   const base = amounts.map((amount) => Math.max(0, amount));
-  const total = roundMoney(base.reduce((sum, amount) => sum + amount, 0));
-  const off = Math.min(Math.max(0, roundMoney(discount)), total);
+  const total = roundMoney(base.reduce((sum, amount) => sum + amount, 0), currency);
+  const off = Math.min(Math.max(0, roundMoney(discount, currency)), total);
   if (!off) return base.map(() => 0);
-  const shares = base.map((amount) => roundMoney((off * amount) / total));
+  const shares = base.map((amount) => roundMoney((off * amount) / total, currency));
   const largest = base.indexOf(Math.max(...base));
-  shares[largest] = roundMoney(shares[largest]! + off - shares.reduce((sum, share) => sum + share, 0));
+  shares[largest] = roundMoney(shares[largest]! + off - shares.reduce((sum, share) => sum + share, 0), currency);
   return shares;
 }
 

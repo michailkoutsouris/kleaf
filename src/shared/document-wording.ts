@@ -8,7 +8,7 @@
 
 import { FALLBACK_LANGUAGE, isLanguage, type Language } from "./i18n-core";
 import type { PaymentMethod, SaleSourceType } from "./vocabularies";
-import { getCurrencyData } from "./currency";
+import { currencyDecimals } from "./currency";
 import { numberWords } from "./number-words";
 import { findUnit, type UnitCode } from "./units";
 
@@ -630,7 +630,7 @@ function currencyName(currency: string, language: Language, amount: number): str
 
 /** The amount in words in a document's language, for its total-in-words line: the currency's minor part in its minor unit. */
 export function amountInWords(amount: number | undefined, currency: string, language: Language): string {
-  const decimals = getCurrencyData(currency)?.decimals ?? 2;
+  const decimals = currencyDecimals(currency);
   const scale = 10 ** decimals;
   const total = Math.round(Math.max(0, amount ?? 0) * scale);
   const whole = Math.floor(total / scale);

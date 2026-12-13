@@ -10,7 +10,8 @@ import { toOptionalString } from "../lib/normalize";
 import { logEntityActivity } from "../local/activity";
 import { runMutation } from "../local/mutations";
 import { inventorySuppliers, recurringExpenses, createStamp } from "../local/schema";
-import { roundTo } from "../../../src/shared/rounding";
+import { readSettings } from "../local/business-settings";
+import { roundMoney } from "../../../src/shared/rounding";
 import {
   DEFAULT_RECURRING_EXPENSE_RECURRENCE,
   normalizeRecurrence,
@@ -23,7 +24,7 @@ import { createPurchaseOrder } from "./purchaseOrders";
 
 type Recurring = typeof recurringExpenses.$inferSelect;
 
-const money = (v: unknown) => (Number.isFinite(Number(v)) ? roundTo(Number(v), 2) : 0);
+const money = (v: unknown, currency: string) => (Number.isFinite(Number(v)) ? roundMoney(Number(v), currency) : 0);
 
 /** Strips weekdays: recurring expenses step by period from their first due date. */
 const expenseRecurrence = (value: unknown): RecurrenceRule | undefined => {
@@ -77,10 +78,11 @@ const upsertRecurringExpense = defineHandler("recurringExpenses.upsertRecurringE
         !existing ||
         args.nextDueDate !== existing.nextDueDate ||
         JSON.stringify(recurrence) !== JSON.stringify(existing.recurrence);
+      const { currency } = await readSettings(tx);
       const payload = {
         name,
         supplierId: toOptionalString(args.supplierId) ?? null,
-        amount: money(args.amount),
+        amount: money(args.amount, currency),
         recurrence,
         firstDueDate: scheduleChanged ? args.nextDueDate : existing.firstDueDate,
         postedCount: scheduleChanged ? 0 : existing.postedCount,

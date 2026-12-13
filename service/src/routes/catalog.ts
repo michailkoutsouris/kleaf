@@ -18,7 +18,7 @@ import { HttpError } from "../lib/rpc-error";
 import { catalogImportCells } from "../../../src/shared/rpc-schemas/catalog";
 import { importLocationMatcher, optionalLocation, resolveLocation } from "./locations";
 import { replaceProductSuppliers } from "./productCatalogLinks";
-import { requireTaxGroup } from "../local/business-settings";
+import { readSettings, requireTaxGroup } from "../local/business-settings";
 import { itemTrackingMode, type TrackingMode } from "../local/stock";
 import { CATALOG_ITEM_TYPES } from "../../../src/shared/vocabularies";
 import { isEnumValue, type EnumValue } from "../../../src/shared/vocabulary";
@@ -48,9 +48,9 @@ const compositionOf = (itemType: string, isMadeInHouse: boolean | null) =>
 
 /** The owner's choice of item type; anything else reads as a product. */
 const itemTypeOf = (value: unknown) => (isEnumValue(CATALOG_ITEM_TYPES, value) ? value : "product");
-const money = (v: unknown, f = 0) => {
+const money = (v: unknown, currency?: string | null, f = 0) => {
   const n = Number(v);
-  return Number.isFinite(n) ? roundMoney(n) : f;
+  return Number.isFinite(n) ? roundMoney(n, currency) : f;
 };
 
 // shortcut: every business file offers the Greek starter catalog, whatever its
@@ -220,11 +220,11 @@ async function createManualTemplate(db: Db, mt: Record<string, any>): Promise<Te
 }
 
 /** What a catalog item save stores from its arguments, its template and the owner's item type. */
-function catalogFields(args: Record<string, any>, template: Template, itemType: EnumValue<typeof CATALOG_ITEM_TYPES>) {
+function catalogFields(args: Record<string, any>, template: Template, itemType: EnumValue<typeof CATALOG_ITEM_TYPES>, currency: string) {
   return {
     templateId: template.publicId,
     customName: String(args.customName ?? "").trim(),
-    defaultPrice: money(args.defaultPrice, 0),
+    defaultPrice: money(args.defaultPrice, currency, 0),
     itemType,
     unitLabel: toOptionalString(args.unitLabel) ?? template.unitLabel ?? DEFAULT_UNIT,
     isActive: args.isActive === undefined ? true : Boolean(args.isActive),
@@ -338,8 +338,9 @@ const upsertCatalogItem = defineHandler("catalog.upsertCatalogItem", async ({ po
     const itemType = itemTypeOf(args.itemType ?? manualTemplate?.itemType ?? existing?.itemType ?? template.itemType);
     const providedLocationId =
       await optionalLocation(tx, args.locationId);
+    const { currency } = await readSettings(tx);
     const payload = {
-      ...catalogFields(args, template, itemType),
+      ...catalogFields(args, template, itemType, currency),
       ...(args.taxGroupId !== undefined ? { taxGroupId: await requireTaxGroup(tx, args.taxGroupId) } : {}),
     };
 
@@ -434,8 +435,9 @@ const importCatalogItems = defineHandler("catalog.importCatalogItems", async ({ 
       entityType: "catalog_import",
       check: (tx) => checkCatalogImport(tx, args),
       write: async (tx, { name, categoryCode, itemType, locationId, locationName: _shown, ...rest }) => {
+        const { currency } = await readSettings(tx);
         const template = await createManualTemplate(tx, { templateName: name, categoryCode, itemType, ...rest });
-        const fields = catalogFields({ customName: name, ...rest }, template, itemType);
+        const fields = catalogFields({ customName: name, ...rest }, template, itemType, currency);
         return (await insertCatalogItem({ db: tx, session, args }, { ...fields, locationId })).publicId;
       },
     },

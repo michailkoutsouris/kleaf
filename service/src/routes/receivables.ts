@@ -54,11 +54,11 @@ export function agingOf(sales: SaleRow[], customerRows: CustomerRow[], today: st
   const totals = new Map<string | null, Amounts & { currency: string | null }>();
 
   for (const sale of sales) {
-    const outstanding = saleBalance(sale);
+    const currency = sale.currency ?? businessCurrency;
+    const outstanding = saleBalance(sale, currency);
     if (outstanding <= 0) continue;
     const age = daysOpen(sale.saleDate, today);
     const bucket = agingBucketOf(age);
-    const currency = sale.currency ?? businessCurrency;
     const key = `${sale.customerId ?? ""}\u0000${currency ?? ""}`;
     const customer = sale.customerId ? byPublicId.get(sale.customerId) : undefined;
     const row: Row = byCustomer.get(key) ?? {
@@ -75,14 +75,14 @@ export function agingOf(sales: SaleRow[], customerRows: CustomerRow[], today: st
       oldestDays: 0,
       openCount: 0,
     };
-    row.outstanding = roundMoney(row.outstanding + outstanding);
-    row[bucket] = roundMoney(row[bucket] + outstanding);
+    row.outstanding = roundMoney(row.outstanding + outstanding, currency);
+    row[bucket] = roundMoney(row[bucket] + outstanding, currency);
     row.oldestDays = Math.max(row.oldestDays, age);
     row.openCount += 1;
     byCustomer.set(key, row);
     const total = totals.get(currency) ?? { currency, outstanding: 0, current: 0, d30: 0, d60: 0, d90: 0 };
-    total.outstanding = roundMoney(total.outstanding + outstanding);
-    total[bucket] = roundMoney(total[bucket] + outstanding);
+    total.outstanding = roundMoney(total.outstanding + outstanding, currency);
+    total[bucket] = roundMoney(total[bucket] + outstanding, currency);
     totals.set(currency, total);
   }
   return {

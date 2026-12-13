@@ -86,7 +86,7 @@ export function accountantCsvFiles(
         ...s.sales.map((column) => [s.currency, t("Sales (output)"), taxColumnName(column), column.net, column.vat]),
         [s.currency, t("Sales total"), "", s.salesTotals.net, s.salesTotals.vat],
         [s.currency, t("Purchases (input)"), "", s.purchases.net, s.purchases.vat],
-        [s.currency, t("VAT balance"), "", roundMoney(s.salesTotals.net - s.purchases.net), roundMoney(s.salesTotals.vat - s.purchases.vat)],
+        [s.currency, t("VAT balance"), "", roundMoney(s.salesTotals.net - s.purchases.net, s.currency), roundMoney(s.salesTotals.vat - s.purchases.vat, s.currency)],
       ]),
     ),
   ];

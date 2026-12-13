@@ -2,7 +2,8 @@
 // money rounding (missing amounts default 0).
 import { amount, calendarDate, deleteArgs, mutationBase, noArgs, notesText, optionalIdArg, z } from "./common";
 import type { RpcTable } from "../rpc-catalogue";
-import { roundMoney } from "../rounding";
+import { MAX_CURRENCY_DECIMALS } from "../currency";
+import { roundTo } from "../rounding";
 
 type ClosureFigures = {
   openingCash?: number | null;
@@ -14,7 +15,7 @@ type ClosureFigures = {
 
 /** A closure's total is its cash plus card sales (an amount left out counts as none). */
 export const salesAddUp: [(closure: ClosureFigures) => boolean, { message: string; path: string[] }] = [
-  (c) => Math.abs(roundMoney((c.cashSales ?? 0) + (c.cardSales ?? 0) - (c.totalSales ?? 0))) < 0.01,
+  (c) => Math.abs(roundTo((c.cashSales ?? 0) + (c.cardSales ?? 0) - (c.totalSales ?? 0), MAX_CURRENCY_DECIMALS)) < 10 ** -MAX_CURRENCY_DECIMALS,
   { message: "Total sales must equal cash sales plus card sales", path: ["totalSales"] },
 ];
 

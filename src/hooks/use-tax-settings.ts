@@ -35,11 +35,17 @@ export function useTaxSettings() {
      * the first of `groups` that names one (line, customer, item), else the
      * business default.
      */
-    lineTaxes: (amount: number, pricesIncludeTax: boolean, ...groups: Array<string | null | undefined>) =>
+    lineTaxes: (
+      amount: number,
+      pricesIncludeTax: boolean,
+      groups: Array<string | null | undefined>,
+      currency: string | null = data?.currency ?? null,
+    ) =>
       computeLineTaxes(settings, {
-        amount: Math.max(0, roundMoney(amount)),
+        amount: Math.max(0, roundMoney(amount, currency)),
         pricesIncludeTax,
         taxGroupId: lineTaxGroupId(settings, ...groups),
+        currency,
       }),
   };
 }

@@ -300,6 +300,7 @@ const CustomerSaleDialog = ({
     if (removed) LINE_FIELDS.forEach((field) => form.clear(`${removed.key}.${field}`));
   };
 
+  const saleCurrency = sale?.currency ?? businessCurrency;
   const selectedCustomer = customer.records.find((c) => c.id === customerId);
   const pricing = useLinePricing({
     open,
@@ -307,13 +308,13 @@ const CustomerSaleDialog = ({
     customerTaxGroupId: selectedCustomer?.taxGroupId,
     itemTaxGroupId: (id) => catalogMap.get(id)?.taxGroupId,
     lines: itemRows,
+    currency: saleCurrency,
   });
   const lineTaxes = pricing.taxes;
   const saleTotal = pricing.gross;
   const automaticTaxGroup = (row: DraftSaleItem) => pricing.automaticTaxGroup(row.catalogItemId);
 
-  const saleCurrency = sale?.currency ?? businessCurrency;
-  const draftBalance = owed(saleTotal, Number(paidAmountInput) || 0, paymentStatus);
+  const draftBalance = owed(saleTotal, Number(paidAmountInput) || 0, paymentStatus, saleCurrency);
   // Soft credit check (warn-only): the service excludes the edited sale and decides per currency.
   const { data: creditData } = useRpcQuery(
     api.customers.getCreditStatus,
@@ -429,7 +430,7 @@ const CustomerSaleDialog = ({
                         </FieldLabel>
                         <MoneyInput
                           id={`${uid}-sale-line-price-${index}`}
-                          min="0.0001"
+                          currencyCode={saleCurrency}
                           value={row.unitPrice}
                           onChange={(e) => {
                             updateItemRow(index, { unitPrice: e.target.value });
@@ -443,6 +444,7 @@ const CustomerSaleDialog = ({
                         <FieldLabel htmlFor={`${uid}-sale-line-discount-${index}`}>{t("Discount")}</FieldLabel>
                         <MoneyInput
                           id={`${uid}-sale-line-discount-${index}`}
+                          currencyCode={saleCurrency}
                           value={row.discountAmount}
                           onChange={(e) => {
                             updateItemRow(index, { discountAmount: e.target.value });
@@ -451,7 +453,7 @@ const CustomerSaleDialog = ({
                           {...invalid(`${row.key}.discountAmount`)}
                         />
                       </Field>
-                      <LineItemTotal>{formatMoney(lineTotal, businessCurrency)}</LineItemTotal>
+                      <LineItemTotal>{formatMoney(lineTotal, saleCurrency)}</LineItemTotal>
                       <LineItemActions>
                         <Button
                           type="button"
@@ -542,7 +544,7 @@ const CustomerSaleDialog = ({
 
           <LineItemsFooter onAdd={handleAddItem} addDisabled={!hasCatalogItems || catalogLoading}>
             {itemRows.length > 0 ? (
-              <DocumentTotals net={pricing.net} tax={pricing.tax} total={saleTotal} currency={businessCurrency} />
+              <DocumentTotals net={pricing.net} tax={pricing.tax} total={saleTotal} currency={saleCurrency} />
             ) : null}
           </LineItemsFooter>
         </FieldSection>
@@ -589,6 +591,7 @@ const CustomerSaleDialog = ({
                 <FieldLabel htmlFor={`${uid}-sale-paid-amount`}>{t("Amount paid so far")}</FieldLabel>
                 <MoneyInput
                   id={`${uid}-sale-paid-amount`}
+                  currencyCode={saleCurrency}
                   inputMode="decimal"
                   value={paidAmountInput}
                   onChange={(e) => setPaidAmountInput(e.target.value)}

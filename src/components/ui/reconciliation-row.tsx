@@ -3,7 +3,7 @@ import { formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Figure } from "@/components/ui/figure";
-import { RECONCILIATION_EPSILON } from "@/shared/register-closure";
+import { moneyStep } from "@/shared/rounding";
 
 /* THE declared / expected / variance vocabulary. Anything that compares a
    user-declared amount against a system-expected amount renders through
@@ -23,7 +23,7 @@ function VarianceText({
   currencyCode?: string | null;
   className?: string;
 }) {
-  const balanced = Math.abs(variance) < RECONCILIATION_EPSILON;
+  const balanced = Math.abs(variance) < moneyStep(currencyCode);
   return (
     <span
       className={cn(
@@ -42,8 +42,8 @@ function VarianceText({
   );
 }
 
-export function VarianceStatusBadge({ variance }: { variance: number }) {
-  if (Math.abs(variance) < RECONCILIATION_EPSILON) {
+export function VarianceStatusBadge({ variance, currencyCode }: { variance: number; currencyCode?: string | null }) {
+  if (Math.abs(variance) < moneyStep(currencyCode)) {
     return <Badge tone="success">{t("Balanced")}</Badge>;
   }
   return (

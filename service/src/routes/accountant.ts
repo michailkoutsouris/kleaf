@@ -38,7 +38,7 @@ import { buildCustomerSnapshot, calculateTotals, documentLanguage, saleDocumentL
 import { readSettings } from "../local/business-settings";
 import { listShiftsInRange } from "./shifts";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { roundMoney } from "../../../src/shared/rounding";
+import { roundMoney, roundTo } from "../../../src/shared/rounding";
 import { booksSign, inBooks } from "../../../src/shared/business-documents";
 import { isLiveExpense } from "../../../src/shared/vocabularies";
 
@@ -188,6 +188,7 @@ async function undocumentedSales(
   // Worded as a document issued now would be: in the business file's document language.
   const language = await documentLanguage(db, undefined);
   return open.map((sale) => {
+    const saleCurrency = sale.currency ?? currency;
     const lines = saleDocumentLines(sale, items.filter((item) => item.customerSaleId === sale.publicId), language);
     return {
       issueDate: sale.saleDate!,
@@ -195,8 +196,8 @@ async function undocumentedSales(
       kind: "sale",
       customer: buildCustomerSnapshot(customerById.get(sale.customerId ?? "") ?? null, documentWording(language).source.walkInCustomer),
       lines,
-      totals: calculateTotals(lines, { totalOverride: sale.amount ?? calculateTotals(lines).grossAmount }),
-      currency: sale.currency ?? currency,
+      totals: calculateTotals(lines, { totalOverride: sale.amount ?? calculateTotals(lines, { currency: saleCurrency }).grossAmount, currency: saleCurrency }),
+      currency: saleCurrency,
       fiscalDocuments: bySale.get(sale.publicId) ?? [],
     };
   });
@@ -269,17 +270,18 @@ async function computeExport(db: Db, from: string, to: string) {
     const { totals, lines, customer } = entry;
     const { rates, summary } = summaryFor(entry.currency);
 
+    const currency = entry.currency;
     const breakdown: Record<string, { net: number; vat: number }> = {};
     for (const line of lines) {
       const net = sign * line.netAmount;
       for (const { vat, ...column } of taxColumns(line)) {
         const cell = breakdown[column.key] ?? { net: 0, vat: 0 };
-        cell.net = roundMoney(cell.net + net);
-        cell.vat = roundMoney(cell.vat + sign * vat);
+        cell.net = roundMoney(cell.net + net, currency);
+        cell.vat = roundMoney(cell.vat + sign * vat, currency);
         breakdown[column.key] = cell;
         const agg = rates.get(column.key) ?? { ...column, net: 0, vat: 0 };
-        agg.net = roundMoney(agg.net + net);
-        agg.vat = roundMoney(agg.vat + sign * vat);
+        agg.net = roundMoney(agg.net + net, currency);
+        agg.vat = roundMoney(agg.vat + sign * vat, currency);
         rates.set(column.key, agg);
       }
     }
@@ -287,9 +289,9 @@ async function computeExport(db: Db, from: string, to: string) {
     const net = sign * totals.netAmount;
     const vat = sign * totals.vatAmount;
     const gross = sign * totals.grossAmount;
-    summary.salesTotals.net = roundMoney(summary.salesTotals.net + net);
-    summary.salesTotals.vat = roundMoney(summary.salesTotals.vat + vat);
-    summary.salesTotals.gross = roundMoney(summary.salesTotals.gross + gross);
+    summary.salesTotals.net = roundMoney(summary.salesTotals.net + net, currency);
+    summary.salesTotals.vat = roundMoney(summary.salesTotals.vat + vat, currency);
+    summary.salesTotals.gross = roundMoney(summary.salesTotals.gross + gross, currency);
 
     salesRows.push({
       issueDate: entry.issueDate,
@@ -298,9 +300,9 @@ async function computeExport(db: Db, from: string, to: string) {
       customerName: customer.name ?? "",
       customerTaxId: customer.taxId ?? "",
       vatBreakdown: breakdown,
-      netAmount: roundMoney(net),
-      vatAmount: roundMoney(vat),
-      grossAmount: roundMoney(gross),
+      netAmount: roundMoney(net, currency),
+      vatAmount: roundMoney(vat, currency),
+      grossAmount: roundMoney(gross, currency),
       currency: entry.currency,
       fiscalDocuments: entry.fiscalDocuments,
     });
@@ -316,20 +318,20 @@ async function computeExport(db: Db, from: string, to: string) {
     const tax = order.taxAmount ?? 0;
     const total = order.totalAmount ?? 0;
     const { purchases } = summaryFor(currency).summary;
-    purchases.net = roundMoney(purchases.net + subtotal);
-    purchases.vat = roundMoney(purchases.vat + tax);
-    purchases.total = roundMoney(purchases.total + total);
+    purchases.net = roundMoney(purchases.net + subtotal, currency);
+    purchases.vat = roundMoney(purchases.vat + tax, currency);
+    purchases.total = roundMoney(purchases.total + total, currency);
     purchases.count += 1;
     expenseRows.push({
       orderDate: order.orderDate ?? "",
       reference: order.publicId,
       supplierName: sup?.name ?? order.supplierId,
       supplierTaxId: sup?.taxId ?? "",
-      subtotal: roundMoney(subtotal),
-      taxAmount: roundMoney(tax),
-      shippingCost: roundMoney(order.shippingCost ?? 0),
-      discountAmount: roundMoney(order.discountAmount ?? 0),
-      totalAmount: roundMoney(total),
+      subtotal: roundMoney(subtotal, currency),
+      taxAmount: roundMoney(tax, currency),
+      shippingCost: roundMoney(order.shippingCost ?? 0, currency),
+      discountAmount: roundMoney(order.discountAmount ?? 0, currency),
+      totalAmount: roundMoney(total, currency),
       currency,
       paymentStatus: order.paymentStatus ?? "",
       status: order.status ?? "",
@@ -348,7 +350,7 @@ async function computeExport(db: Db, from: string, to: string) {
   for (const shift of shifts) {
     const cur = hoursByPerson.get(shift.personnelId) ?? { personName: shift.personName ?? shift.personnelId, shifts: 0, hours: 0 };
     cur.shifts += 1;
-    cur.hours = roundMoney(cur.hours + shift.hours);
+    cur.hours = roundTo(cur.hours + shift.hours, 2);
     hoursByPerson.set(shift.personnelId, cur);
   }
   const hoursRows = [...hoursByPerson.values()].sort((a, b) => a.personName.localeCompare(b.personName));

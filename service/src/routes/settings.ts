@@ -84,7 +84,10 @@ const updateSettings = defineHandler("settings.updateSettings", async (ctx) => {
     writeSettings(
       ctx,
       ["general"],
-      (existing) => withData(existing, "general", { baseRegisterAmount: roundMoney(baseRegisterAmount), currency: currency ?? readGeneralSettings(existing).currency }),
+      (existing) => {
+        const nextCurrency = currency ?? readGeneralSettings(existing).currency;
+        return withData(existing, "general", { baseRegisterAmount: roundMoney(baseRegisterAmount, nextCurrency), currency: nextCurrency });
+      },
       readGeneralSettings,
     ),
   );
@@ -120,7 +123,9 @@ const updateProcurementSettings = defineHandler("settings.updateProcurementSetti
     writeSettings(
       ctx,
       ["procurement"],
-      (existing) => withData(existing, "procurement", { poApprovalThreshold: threshold }),
+      (existing) => withData(existing, "procurement", {
+        poApprovalThreshold: threshold == null ? null : roundMoney(threshold, readGeneralSettings(existing).currency),
+      }),
       (row) => ({ procurement: readProcurementSettings(row) }),
     ),
   );

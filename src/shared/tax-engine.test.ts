@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { lineAmount, lineTaxesRate, percentLineAmount, spreadDiscount, taxGroupRate, type TaxSettings } from "./tax-engine";
+import { computeLineTaxes, lineAmount, lineTaxesRate, percentLineAmount, spreadDiscount, taxGroupRate, type TaxSettings } from "./tax-engine";
+import { moneyStep, roundMoney } from "./rounding";
 
 describe("a discount on a whole document", () => {
   it("is spread over the lines in proportion to them, the largest taking the rounding remainder", () => {
@@ -53,5 +54,33 @@ describe("taxGroupRate and lineTaxesRate", () => {
         { code: "qst", label: { en: "QST" }, rate: 9.975, kind: "standard", note: {}, applyOnTop: true, amount: 10.47 },
       ]),
     ).toBe(15.47);
+  });
+
+  it("rounds taxes, line amounts, discounts and steps to the currency's own decimals", () => {
+    const vat10: TaxSettings = {
+      taxCodes: [{ id: "vat", label: { en: "VAT" }, rate: 10, kind: "standard", note: {}, applyOnTop: false }],
+      taxGroups: [{ id: "std", label: { en: "Standard" }, codes: ["vat"] }],
+      defaultTaxGroup: "std",
+    };
+    // 0-decimal currency (JPY): tax and totals stay whole yen, so lines add up to the printed total.
+    expect(roundMoney(100.5, "JPY")).toBe(101);
+    expect(moneyStep("JPY")).toBe(1);
+    expect(lineAmount(1, 333.4, 0, "JPY")).toBe(333);
+    expect(computeLineTaxes(vat10, { amount: 105, pricesIncludeTax: false, taxGroupId: "std", currency: "JPY" })).toMatchObject({
+      net: 105,
+      tax: 11,
+      gross: 116,
+    });
+    expect(spreadDiscount([10, 10, 10], 10, "JPY")).toEqual([4, 3, 3]);
+
+    // 3-decimal currency (KWD): keeps its third decimal digit.
+    expect(roundMoney(1.2345, "KWD")).toBe(1.235);
+    expect(moneyStep("KWD")).toBe(0.001);
+    expect(lineAmount(1, 1.235, 0, "KWD")).toBe(1.235);
+    expect(computeLineTaxes(vat10, { amount: 1.235, pricesIncludeTax: false, taxGroupId: "std", currency: "KWD" })).toMatchObject({
+      net: 1.235,
+      tax: 0.124,
+      gross: 1.359,
+    });
   });
 });

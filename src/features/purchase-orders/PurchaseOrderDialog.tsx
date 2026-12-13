@@ -202,20 +202,21 @@ const PurchaseOrderDialog = ({
 
   // Each line through the tax engine as the local service saves it: its own
   // group, else the stock item's, else the business default; its price follows the business default basis.
+  const orderCurrency = (currency ?? "").trim() || businessCurrency;
   const itemTaxGroup = (itemId: string | undefined) => allInventoryItems.find((i) => i.id === itemId)?.taxGroupId ?? null;
   const taxedLines = items.map((item) =>
     lineTaxes(
-      percentLineAmount(item.quantityOrdered || 0, Number(item.unitPrice) || 0, Number(item.discountPercent) || 0),
+      percentLineAmount(item.quantityOrdered || 0, Number(item.unitPrice) || 0, Number(item.discountPercent) || 0, orderCurrency),
       pricesIncludeTax,
-      item.taxGroupId,
-      itemTaxGroup(item.itemId),
+      [item.taxGroupId, itemTaxGroup(item.itemId)],
+      orderCurrency,
     ),
   );
   // Totals are the sums of the rounded lines.
-  const subtotal = roundMoney(taxedLines.reduce((sum, line) => sum + line.net, 0));
-  const taxAmount = roundMoney(taxedLines.reduce((sum, line) => sum + line.tax, 0));
-  const linesGross = roundMoney(taxedLines.reduce((sum, line) => sum + line.gross, 0));
-  const total = roundMoney(linesGross + (Number(shippingCost) || 0) - (Number(discountAmount) || 0));
+  const subtotal = roundMoney(taxedLines.reduce((sum, line) => sum + line.net, 0), orderCurrency);
+  const taxAmount = roundMoney(taxedLines.reduce((sum, line) => sum + line.tax, 0), orderCurrency);
+  const linesGross = roundMoney(taxedLines.reduce((sum, line) => sum + line.gross, 0), orderCurrency);
+  const total = roundMoney(linesGross + (Number(shippingCost) || 0) - (Number(discountAmount) || 0), orderCurrency);
 
   const handleSubmit = async () => {
     const header = {

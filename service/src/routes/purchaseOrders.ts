@@ -2,7 +2,7 @@
 // receipts (partial, full and receive-now), reorder-driven replenishment
 // drafts and approval. Only receiving changes stock. Approval has no role
 // gate: a business file has none, and its owner approves.
-import { roundMoney, roundQuantity } from "../../../src/shared/rounding";
+import { roundMoney, roundQuantity, roundTo } from "../../../src/shared/rounding";
 import { and, eq, isNull } from "drizzle-orm";
 
 import { percentLineAmount, type LineTax } from "../../../src/shared/tax-engine";
@@ -77,12 +77,12 @@ export function orderReadModel(order: Order, settings: Pick<BusinessSettings, "t
     date: order.orderDate ?? businessDay(order.createdAt, settings),
     currency: normalizeCurrencyCode(order.currency) ?? settings.currency,
     paymentStatus,
-    paidAmount: paidAmountFor(paymentStatus, total, order.paidAmount ?? undefined, paymentStatus === "paid" ? total : 0),
+    paidAmount: paidAmountFor(paymentStatus, total, order.paidAmount ?? undefined, paymentStatus === "paid" ? total : 0, order.currency),
   };
 }
 // Rounded as the money() and quantity() columns store them, so totals add up the stored values.
 const finite = (v: unknown, f: number) => (Number.isFinite(Number(v)) ? Number(v) : f);
-const money = (v: unknown, f = 0) => roundMoney(finite(v, f));
+const money = (v: unknown, currency: string | null | undefined, f = 0) => roundMoney(finite(v, f), currency);
 const qty = (v: unknown, f = 0) => roundQuantity(finite(v, f));
 
 async function mapOrderItem(db: Db, item: OrderItem) {
@@ -225,7 +225,8 @@ async function replaceOrderItems(
       .where(eq(purchaseOrderItems.id, it.id));
   }
 
-  const { tax: taxSettings, pricesIncludeTax } = await readSettings(db);
+  const { tax: taxSettings, pricesIncludeTax, currency: businessCurrency } = await readSettings(db);
+  const currency = order.currency ?? businessCurrency;
   let subtotal = 0;
   let taxAmount = 0;
   let total = 0;
@@ -233,10 +234,10 @@ async function replaceOrderItems(
     const inv = await findLive(db, inventoryItems, String(it.itemId));
     if (!inv) throw recordNotFound("inventory_item", it.itemId);
     const quantityOrdered = qty(it.quantityOrdered, 0);
-    const unitPrice = money(it.unitPrice, 0);
-    const discountPercent = money(it.discountPercent ?? 0, 0);
-    const amount = percentLineAmount(quantityOrdered, unitPrice, discountPercent);
-    const { gross, ...taxed } = taxLine(taxSettings, amount, pricesIncludeTax, it.taxGroupId, inv.taxGroupId);
+    const unitPrice = money(it.unitPrice, currency, 0);
+    const discountPercent = roundTo(finite(it.discountPercent ?? 0, 0), 2);
+    const amount = percentLineAmount(quantityOrdered, unitPrice, discountPercent, currency);
+    const { gross, ...taxed } = taxLine(taxSettings, { amount, pricesIncludeTax, currency, groups: [it.taxGroupId, inv.taxGroupId] });
     subtotal += taxed.netAmount;
     taxAmount += taxed.taxAmount;
     total += gross;
@@ -278,7 +279,7 @@ async function replaceOrderItems(
     }
   }
   // A document's totals are the sums of its rounded lines.
-  return { subtotal: money(subtotal, 0), taxAmount: money(taxAmount, 0), total: money(total, 0) };
+  return { subtotal: money(subtotal, currency, 0), taxAmount: money(taxAmount, currency, 0), total: money(total, currency, 0) };
 }
 
 export const listPurchaseOrders = defineHandler("purchaseOrders.listPurchaseOrders", async ({ db, args }) => {
@@ -372,8 +373,9 @@ export async function createPurchaseOrder(ctx: HistoryCtx, input: NewPurchaseOrd
   if (input.publicId && (await findByPublicId(tx, purchaseOrders, publicId))) throw new HttpError(409, "Purchase order ID already exists");
   const paymentStatus = input.paymentStatus ?? DEFAULT_BILL_PAYMENT_STATUS;
   const status = input.status ?? DEFAULT_PURCHASE_ORDER_STATUS;
-  const shippingCost = input.shippingCost ?? 0;
-  const discountAmount = input.discountAmount ?? 0;
+  const currency = normalizeCurrencyCode(input.currency) ?? (await readSettings(tx)).currency;
+  const shippingCost = money(input.shippingCost, currency, 0);
+  const discountAmount = money(input.discountAmount, currency, 0);
   const now = Date.now();
   await tx.insert(purchaseOrders).values({
     publicId,
@@ -393,23 +395,24 @@ export async function createPurchaseOrder(ctx: HistoryCtx, input: NewPurchaseOrd
     shippingAddress: input.shippingAddress ?? null,
     shippingCost,
     discountAmount,
-    currency: normalizeCurrencyCode(input.currency) ?? ((await readSettings(tx)).currency),
+    currency,
     subtotal: 0,
     taxAmount: 0,
     totalAmount: 0,
     ...createStamp(now),
   });
   const order = (await findLive(tx, purchaseOrders, publicId))!;
+  const expenseAmount = money(input.amount, currency, 0);
   const totals = input.kind === "expense"
-    ? { subtotal: input.amount ?? 0, taxAmount: 0, total: input.amount ?? 0 }
+    ? { subtotal: expenseAmount, taxAmount: 0, total: expenseAmount }
     : await replaceOrderItems(tx, order, input.items ?? []);
-  const total = money(totals.total + shippingCost - discountAmount, 0);
+  const total = money(totals.total + shippingCost - discountAmount, currency, 0);
   await assertOrderStatusChange(tx, null, status, total);
   const created = await updateVersioned(tx, purchaseOrders, order, undefined, {
     subtotal: totals.subtotal,
     taxAmount: totals.taxAmount,
     totalAmount: total,
-    paidAmount: paidAmountFor(paymentStatus, total, input.paidAmount),
+    paidAmount: paidAmountFor(paymentStatus, total, input.paidAmount, 0, currency),
   });
   await logEntityActivity(ctx, { action: "create", entityType: "purchase_order", before: null, after: created });
   return created;
@@ -417,12 +420,17 @@ export async function createPurchaseOrder(ctx: HistoryCtx, input: NewPurchaseOrd
 
 const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", async ({ pool, session, args }) => {
   const hasLineItems = Array.isArray(args.items) && args.items.length > 0;
-  const subtotal = typeof args.subtotal === "number" ? money(args.subtotal, 0) : null;
+  const rawSubtotal = typeof args.subtotal === "number" ? args.subtotal : null;
 
   if (!args.id && !args.supplierId) throw new HttpError(400, "Supplier is required");
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = args.id ? await findForUpsert(tx, purchaseOrders, args.id, expectedVersion) : null;
+      const currency =
+        (args.currency !== undefined ? normalizeCurrencyCode(args.currency) : null) ??
+        existing?.currency ??
+        (await readSettings(tx)).currency;
+      const subtotal = rawSubtotal == null ? null : money(rawSubtotal, currency, 0);
       // The kind is fixed on create: an order is its lines, an expense its amount (the subtotal).
       const kind: PurchaseOrderKind = existing?.kind ?? args.kind ?? "order";
       if (kind === "expense" && hasLineItems) throw new HttpError(400, "An expense has no lines");
@@ -445,9 +453,9 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
           paymentMethod: args.paymentMethod ?? null,
           paymentReference: toOptionalString(args.paymentReference),
           shippingAddress: toOptionalString(args.shippingAddress),
-          shippingCost: money(args.shippingCost, 0),
-          discountAmount: money(args.discountAmount, 0),
-          currency: args.currency,
+          shippingCost: money(args.shippingCost, currency, 0),
+          discountAmount: money(args.discountAmount, currency, 0),
+          currency,
           items: args.items,
           amount: subtotal ?? 0,
         });
@@ -460,9 +468,9 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
       if (args.expectedDate !== undefined) {
         set.expectedDeliveryDate = toOptionalString(args.expectedDate);
       }
-      if (args.shippingCost !== undefined) set.shippingCost = money(args.shippingCost, 0);
+      if (args.shippingCost !== undefined) set.shippingCost = money(args.shippingCost, currency, 0);
       if (args.discountAmount !== undefined) {
-        set.discountAmount = money(args.discountAmount, 0);
+        set.discountAmount = money(args.discountAmount, currency, 0);
       }
       if (args.currency !== undefined) set.currency = normalizeCurrencyCode(args.currency);
       if (args.paymentStatus !== undefined) set.paymentStatus = args.paymentStatus;
@@ -488,33 +496,34 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
       }
       const nextPaymentStatus = args.paymentStatus ?? existing.paymentStatus;
       const shippingCost = args.shippingCost !== undefined
-        ? money(args.shippingCost, 0)
-        : money(existing.shippingCost, 0);
+        ? money(args.shippingCost, currency, 0)
+        : money(existing.shippingCost, currency, 0);
       const discountAmount = args.discountAmount !== undefined
-        ? money(args.discountAmount, 0)
-        : money(existing.discountAmount, 0);
+        ? money(args.discountAmount, currency, 0)
+        : money(existing.discountAmount, currency, 0);
       if (kind === "expense" && subtotal != null) {
         set.subtotal = subtotal;
         set.taxAmount = 0;
-        set.totalAmount = money(subtotal + shippingCost - discountAmount, 0);
+        set.totalAmount = money(subtotal + shippingCost - discountAmount, currency, 0);
       }
       if (hasLineItems) {
         const totals = await replaceOrderItems(
           tx,
-          existing,
+          { ...existing, currency },
           args.items ?? [],
         );
         set.subtotal = totals.subtotal;
         set.taxAmount = totals.taxAmount;
-        set.totalAmount = money(totals.total + shippingCost - discountAmount, 0);
+        set.totalAmount = money(totals.total + shippingCost - discountAmount, currency, 0);
       }
-      const nextTotal = money(Number(set.totalAmount ?? existing.totalAmount ?? 0), 0);
+      const nextTotal = money(Number(set.totalAmount ?? existing.totalAmount ?? 0), currency, 0);
       if (args.status != null) await assertOrderStatusChange(tx, existing, args.status, nextTotal);
       set.paidAmount = paidAmountFor(
         nextPaymentStatus,
         nextTotal,
         args.paidAmount,
         existing.paidAmount ?? 0,
+        currency,
       );
       const updated = await updateVersioned(tx, purchaseOrders, existing, expectedVersion, set);
       const result = await mapPurchaseOrder(tx, updated, {

@@ -24,7 +24,7 @@ import { addDays, startOfDayInTimeZone } from "../../../src/shared/business-date
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
 import { customers, inventorySuppliers, personnel, savedReports, type SavedReport, createStamp } from "../local/schema";
-import { roundTo } from "../../../src/shared/rounding";
+import { roundMoney, roundTo } from "../../../src/shared/rounding";
 import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
@@ -424,8 +424,9 @@ const getReportData = defineHandler("reports.getReportData", async ({ db, sessio
       ? await resolveFkLabels(db, group.kind, raw.map((r) => String(r.report_dim ?? "")))
       : new Map<string, string>();
 
-  // Stored money is REAL rounded to the cent, so aggregates are rounded after SQL: 0.10 + 0.20 is 0.30.
-  const decimals = metric.agg === "count" ? 0 : metric.money ? 2 : 3;
+  // Stored money is REAL, so aggregates are rounded after SQL in each row's currency: 0.10 + 0.20 is 0.30.
+  const roundMetric = (value: number, currency: string | null) =>
+    metric.agg === "count" ? roundTo(value, 0) : metric.money ? roundMoney(value, currency) : roundTo(value, 3);
   const mixed = new Set(raw.map((r) => r.report_currency)).size > 1;
   const rows = raw.map((r) => {
     const key = r.report_dim == null ? "" : String(r.report_dim);
@@ -433,7 +434,7 @@ const getReportData = defineHandler("reports.getReportData", async ({ db, sessio
     return {
       key,
       label: mixed && r.report_currency ? `${label} · ${r.report_currency}` : label,
-      value: roundTo(r.report_value ?? 0, decimals),
+      value: roundMetric(r.report_value ?? 0, r.report_currency),
       count: r.report_count ?? 0,
       currency: r.report_currency,
     };
@@ -442,7 +443,7 @@ const getReportData = defineHandler("reports.getReportData", async ({ db, sessio
   const byCurrency = new Map<string | null, number>();
   for (const r of rows) byCurrency.set(r.currency, (byCurrency.get(r.currency) ?? 0) + r.value);
   const totals = [...byCurrency]
-    .map(([code, total]) => ({ currency: code, total: roundTo(total, decimals) }))
+    .map(([code, total]) => ({ currency: code, total: roundMetric(total, code) }))
     .sort((a, b) => (a.currency ?? "").localeCompare(b.currency ?? ""));
   return {
     rows,

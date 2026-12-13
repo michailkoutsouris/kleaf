@@ -3,12 +3,12 @@
 // is overdue, and per-currency totals. The service's saves, receivables,
 // reminders, credit check and dashboard, and the window's tables, use these.
 import { daysBetween, isCalendarDate } from "./business-dates";
-import { roundMoney } from "./rounding";
+import { roundMoney, type MoneyPrecision } from "./rounding";
 import { agingBucketOf, OVERDUE_AGING_BUCKETS, type PaymentStatus } from "./vocabularies";
 
-const amountOf = (value: unknown, fallback = 0) => {
+const amountOf = (value: unknown, fallback = 0, currency?: MoneyPrecision) => {
   const number = Number(value);
-  return roundMoney(Number.isFinite(number) ? number : fallback);
+  return roundMoney(Number.isFinite(number) ? number : fallback, currency);
 };
 
 /**
@@ -16,33 +16,33 @@ const amountOf = (value: unknown, fallback = 0) => {
  * it once paid, nothing while unpaid, and while partly paid the `requested`
  * amount (`fallback` when it is no number) held between 0 and the total.
  */
-export function paidAmountFor(paymentStatus: string, total: number, requested: unknown, fallback = 0): number {
-  if (paymentStatus === "paid") return amountOf(total);
+export function paidAmountFor(paymentStatus: string, total: number, requested: unknown, fallback = 0, currency?: MoneyPrecision): number {
+  if (paymentStatus === "paid") return amountOf(total, 0, currency);
   if (paymentStatus === "unpaid") return 0;
-  return Math.max(0, Math.min(amountOf(total), amountOf(requested, fallback)));
+  return Math.max(0, Math.min(amountOf(total, 0, currency), amountOf(requested, fallback, currency)));
 }
 
 /**
  * What a document of `total` still has open under its payment status: nothing
  * once paid, all of it while unpaid, the rest while partly paid.
  */
-export function owed(total: number | null, paidAmount: number | null, paymentStatus: string): number {
+export function owed(total: number | null, paidAmount: number | null, paymentStatus: string, currency?: MoneyPrecision): number {
   if (paymentStatus === "paid") return 0;
   const paid = paymentStatus === "partial" ? paidAmount ?? 0 : 0;
-  return roundMoney(Math.max(0, (total ?? 0) - paid));
+  return roundMoney(Math.max(0, (total ?? 0) - paid), currency);
 }
 
-type SaleBalance = { amount: number | null; paidAmount: number | null; paymentStatus: PaymentStatus; deletedAt: number | null };
+type SaleBalance = { amount: number | null; paidAmount: number | null; paymentStatus: PaymentStatus; deletedAt: number | null; currency?: string | null };
 
 /** What a live customer sale still has open. */
-export const saleBalance = (sale: SaleBalance) =>
-  sale.deletedAt != null ? 0 : owed(sale.amount, sale.paidAmount, sale.paymentStatus);
+export const saleBalance = (sale: SaleBalance, currency?: MoneyPrecision) =>
+  sale.deletedAt != null ? 0 : owed(sale.amount, sale.paidAmount, sale.paymentStatus, sale.currency ?? currency);
 
-type BillBalance = { totalAmount: number | null; paidAmount: number | null; paymentStatus: PaymentStatus; status?: string | null; deletedAt: number | null };
+type BillBalance = { totalAmount: number | null; paidAmount: number | null; paymentStatus: PaymentStatus; status?: string | null; deletedAt: number | null; currency?: string | null };
 
 /** What a live, not-cancelled purchase order or expense still owes its supplier. */
-export const billBalance = (order: BillBalance) =>
-  order.deletedAt != null || order.status === "cancelled" ? 0 : owed(order.totalAmount, order.paidAmount, order.paymentStatus);
+export const billBalance = (order: BillBalance, currency?: MoneyPrecision) =>
+  order.deletedAt != null || order.status === "cancelled" ? 0 : owed(order.totalAmount, order.paidAmount, order.paymentStatus, order.currency ?? currency);
 
 /** Days from a YYYY-MM-DD date to `today` (0 for a future, blank or unreadable date). */
 export function daysOpen(date: string | null, today: string): number {
@@ -78,7 +78,7 @@ export function totalsByCurrency(rows: Array<{ currency?: string | null; amount:
     totals.set(currency, (totals.get(currency) ?? 0) + row.amount);
   }
   return [...totals]
-    .map(([currency, amount]) => ({ currency, amount: roundMoney(amount) }))
+    .map(([currency, amount]) => ({ currency, amount: roundMoney(amount, currency) }))
     .filter(({ amount }) => amount > 0)
     .sort((a, b) => String(a.currency).localeCompare(String(b.currency)));
 }

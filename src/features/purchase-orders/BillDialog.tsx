@@ -30,7 +30,7 @@ interface BillDialogProps {
 }
 
 const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
-  const { timeZone } = useBusiness();
+  const { timeZone, currencyCode: businessCurrency } = useBusiness();
   const uid = useId();
   // An order's amount is the sum of its lines and it has no title of its own.
   const fromOrder = bill?.kind === "order";
@@ -77,7 +77,7 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
         ...(bill ? { id: bill.id, version: bill.version } : {}),
         supplierId,
         name: name.trim() || undefined,
-        amount: roundMoney(data.amount),
+        amount: roundMoney(data.amount, businessCurrency),
         date: data.date,
         kind: bill?.kind,
         orderStatus: bill?.orderStatus,

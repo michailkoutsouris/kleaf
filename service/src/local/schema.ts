@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 
+import { MAX_CURRENCY_DECIMALS } from "../../../src/shared/currency";
 import { roundTo } from "../../../src/shared/rounding";
 import {
   blob,
@@ -105,7 +106,8 @@ const roundedReal = (decimals: number) =>
     },
   });
 
-export const money = roundedReal(2);
+// Keeps up to 3 minor-unit decimals (e.g. KWD/BHD); handlers round each amount to its currency.
+export const money = roundedReal(MAX_CURRENCY_DECIMALS);
 export const rate = roundedReal(4);
 export const quantity = roundedReal(3);
 

@@ -150,10 +150,23 @@ export async function readSettings(db: Db) {
  * the business default, and a group the business file lacks is a 400. Returns
  * what the line stores: the group it used, its net, tax, gross and taxes.
  */
-export function taxLine(settings: TaxSettings, amount: number, pricesIncludeTax: boolean, ...groups: Array<string | null | undefined>) {
+export function taxLine(
+  settings: TaxSettings,
+  {
+    amount,
+    pricesIncludeTax,
+    currency,
+    groups = [],
+  }: {
+    amount: number;
+    pricesIncludeTax: boolean;
+    currency?: string | null;
+    groups?: Array<string | null | undefined>;
+  },
+) {
   const groupId = lineTaxGroupId(settings, ...groups);
   if (groupId && !findTaxGroup(settings, groupId)) throw new HttpError(400, "The tax group does not exist: {{group}}", { group: groupId });
-  const { taxGroupId, net, tax, gross, taxes } = computeLineTaxes(settings, { amount, pricesIncludeTax, taxGroupId: groupId });
+  const { taxGroupId, net, tax, gross, taxes } = computeLineTaxes(settings, { amount, pricesIncludeTax, taxGroupId: groupId, currency });
   return { taxGroupId, netAmount: net, taxAmount: tax, gross, taxes };
 }
 export type TaxedLine = ReturnType<typeof taxLine>;

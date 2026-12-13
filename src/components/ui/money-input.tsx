@@ -5,6 +5,7 @@ import { useBusiness } from "@/context/BusinessContext";
 import { useDiscreet } from "@/lib/formats";
 import { cn } from "@/lib/utils";
 import { MONEY_MAX, getCurrencyInputSuffix } from "@/shared/currency";
+import { moneyStep } from "@/shared/rounding";
 
 interface MoneyInputProps extends Omit<React.ComponentPropsWithoutRef<"input">, "type"> {
   /** The amount's currency, for its suffix; the business currency when left out. */
@@ -16,10 +17,10 @@ export const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
     {
       currencyCode,
       className,
-      // Every amount is zero or more, takes cents and stops at the shared ceiling, unless a field says otherwise.
+      // Every amount is zero or more, steps in its currency's minor unit and stops at the shared ceiling, unless a field says otherwise.
       min = 0,
       max = MONEY_MAX,
-      step = "0.01",
+      step,
       ...props
     },
     ref,
@@ -27,7 +28,9 @@ export const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
       // Discreet mode seals a price field: dots for its value, and nothing to type.
       const discreet = useDiscreet();
       const business = useBusiness();
-      const resolvedSuffix = getCurrencyInputSuffix(currencyCode === undefined ? business.currencyCode : currencyCode);
+      const resolvedCurrency = currencyCode === undefined ? business.currencyCode : currencyCode;
+      const resolvedSuffix = getCurrencyInputSuffix(resolvedCurrency);
+      const resolvedStep = step ?? String(moneyStep(resolvedCurrency));
       const suffixSpace = resolvedSuffix
         ? `${Array.from(resolvedSuffix).length}em`
         : "0px";
@@ -45,7 +48,7 @@ export const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
               {...props}
               min={min}
               max={max}
-              step={step}
+              step={resolvedStep}
               type="password"
               readOnly
               autoComplete="off"
@@ -57,7 +60,7 @@ export const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
               className={cn(resolvedSuffix && "kleaf-money-input", className)}
               min={min}
               max={max}
-              step={step}
+              step={resolvedStep}
               {...props}
             />
           )}

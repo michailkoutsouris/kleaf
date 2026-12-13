@@ -4,6 +4,9 @@ import { searchKey } from "./search";
 /** The largest amount a money field takes (the window's inputs and validation). */
 export const MONEY_MAX = 99_999_999.99;
 
+/** The most minor-unit decimals any ISO 4217 currency uses (e.g. KWD, BHD = 3). */
+export const MAX_CURRENCY_DECIMALS = 3;
+
 type CurrencyData = {
   code: string;
   decimals: number;
@@ -49,6 +52,9 @@ export function getCurrencyData(value: string | null | undefined) {
   const normalizedCode = normalizeCurrencyCode(value);
   return normalizedCode ? CURRENCY_BY_CODE.get(normalizedCode) : undefined;
 }
+
+/** A currency's minor-unit decimals (0 for JPY, 3 for KWD/BHD); two when none or unknown. */
+export const currencyDecimals = (value?: string | null): number => getCurrencyData(value)?.decimals ?? 2;
 
 /** The symbol shown in a money input, or "" when there is no currency. */
 export function getCurrencyInputSuffix(value: string | null | undefined) {

@@ -53,8 +53,8 @@ function taxedLine(line: Omit<LineSnapshot, "vatRate" | "netAmount" | "vatAmount
   };
 }
 
-/** An amount to the cent; a missing or broken one counts as nothing. */
-const moneyOrZero = (v: number) => (Number.isFinite(v) ? roundMoney(v) : 0);
+/** An amount in its currency's minor unit; a missing or broken one counts as nothing. */
+const moneyOrZero = (v: number, currency?: string | null) => (Number.isFinite(v) ? roundMoney(v, currency) : 0);
 /** A given date ("YYYY-MM-DD", or the date part of a date and time), else `today` in the business time zone. */
 const normalizeDate = (v: string | null | undefined, today: string) => { const n = toOptionalString(v); return n ? n.split("T")[0] || n : today; };
 
@@ -117,17 +117,18 @@ export const documentLanguage = async (db: Db, value: unknown): Promise<Language
  * carry, spread over them before tax (spreadDiscount): it only adds to the
  * discount shown.
  */
-export function calculateTotals(lines: LineSnapshot[], a: { totalOverride?: number; extraDiscountAmount?: number } = {}) {
-  const lineNet = moneyOrZero(lines.reduce((s, l) => s + l.netAmount, 0));
-  const lineVat = moneyOrZero(lines.reduce((s, l) => s + l.vatAmount, 0));
-  const lineGross = moneyOrZero(lines.reduce((s, l) => s + l.grossAmount, 0));
-  const lineDiscount = moneyOrZero(lines.reduce((s, l) => s + l.discountAmount, 0));
-  const extraDiscount = moneyOrZero(a.extraDiscountAmount ?? 0);
-  const grossTotal = moneyOrZero(typeof a.totalOverride === "number" ? a.totalOverride : lineGross);
+export function calculateTotals(lines: LineSnapshot[], a: { totalOverride?: number; extraDiscountAmount?: number; currency?: string | null } = {}) {
+  const { currency } = a;
+  const lineNet = moneyOrZero(lines.reduce((s, l) => s + l.netAmount, 0), currency);
+  const lineVat = moneyOrZero(lines.reduce((s, l) => s + l.vatAmount, 0), currency);
+  const lineGross = moneyOrZero(lines.reduce((s, l) => s + l.grossAmount, 0), currency);
+  const lineDiscount = moneyOrZero(lines.reduce((s, l) => s + l.discountAmount, 0), currency);
+  const extraDiscount = moneyOrZero(a.extraDiscountAmount ?? 0, currency);
+  const grossTotal = moneyOrZero(typeof a.totalOverride === "number" ? a.totalOverride : lineGross, currency);
   return {
     netAmount: lineNet,
     vatAmount: lineVat,
-    discountAmount: moneyOrZero(lineDiscount + extraDiscount),
+    discountAmount: moneyOrZero(lineDiscount + extraDiscount, currency),
     grossAmount: grossTotal,
     payableAmount: grossTotal,
   };
@@ -236,7 +237,7 @@ async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
   const now = Date.now();
   const language = await documentLanguage(db, args.language);
   const totals = {
-    ...calculateTotals(args.lineItems, { totalOverride: args.totalOverride, extraDiscountAmount: args.extraDiscountAmount }),
+    ...calculateTotals(args.lineItems, { totalOverride: args.totalOverride, extraDiscountAmount: args.extraDiscountAmount, currency: args.currency }),
     currency: args.currency,
   };
   const publicId = allocatePublicId(db, "invoices");
@@ -422,7 +423,7 @@ const createCustomerSaleInvoice = sourceInvoice(
       customer, lineItems: lines,
       sourceMetadata: saleSourceMetadata(sale),
       notes: args.notes ?? sale.notes ?? undefined,
-      totalOverride: sale.amount ?? calculateTotals(lines).grossAmount,
+      totalOverride: sale.amount ?? calculateTotals(lines, { currency: sale.currency }).grossAmount,
     };
   },
 );
@@ -473,7 +474,7 @@ const createRepairOrderInvoice = sourceInvoice(
         ...detail("plate", source.vehicle?.licensePlate),
       ],
       notes: args.notes ?? repairOrder.notes ?? undefined,
-      totalOverride: repairOrder.totalAmount ?? calculateTotals(lines).grossAmount,
+      totalOverride: repairOrder.totalAmount ?? calculateTotals(lines, { currency: repairOrder.currency }).grossAmount,
       extraDiscountAmount: repairOrder.discountAmount ?? 0,
     };
   },
@@ -549,7 +550,7 @@ const createVehicleRentalInvoice = sourceInvoice(
     const rented = await recordedSaleLine(tx, rental.customerSaleId, language);
     // The day rate as agreed, unless a final amount replaced days times rate on return.
     const dailyRate = rental.dailyRate ?? 0;
-    const unitPrice = roundMoney(rentalDays * dailyRate) === rented.line.unitPrice ? dailyRate : moneyOrZero(rented.line.unitPrice / rentalDays);
+    const unitPrice = roundMoney(rentalDays * dailyRate, rental.currency) === rented.line.unitPrice ? dailyRate : moneyOrZero(rented.line.unitPrice / rentalDays, rental.currency);
     const w = documentWording(language).source;
     const timeZone = session.timeZone;
     const returnedAt = rental.actualReturnAt ?? rental.expectedReturnAt;
@@ -611,7 +612,7 @@ const createCreditNote = defineHandler("invoices.createCreditNote", async ({ poo
       lineItems: lines,
       sourceMetadata: detail("creditsDocument", original.documentNumber ?? original.publicId),
       notes: args.notes,
-      totalOverride: originalTotals?.grossAmount ?? calculateTotals(lines).grossAmount,
+      totalOverride: originalTotals?.grossAmount ?? calculateTotals(lines, { currency: original.currency }).grossAmount,
       clientMutationId: args.clientMutationId,
     });
     return issued(result);

@@ -17,10 +17,10 @@ import { customers, priceListItems, priceLists, productsServices, type PriceList
 import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
-import { roundMoney } from "../../../src/shared/rounding";
+import { roundMoney, roundTo } from "../../../src/shared/rounding";
 import { findByPublicId, findLive, requireRecord, softDelete, updateVersioned, recordNotFound } from "../local/entity-store";
 
-const money = (v: unknown): number => roundMoney(Number(v));
+const money = (v: unknown, currency?: string | null): number => roundMoney(Number(v), currency);
 
 export type PriceSource = "tier" | "adjustment" | "default";
 
@@ -29,20 +29,21 @@ export function resolveUnitPrice(opts: {
   quantity: number;
   defaultPrice: number | null;
   adjustmentPercent: number | null;
+  currency?: string | null;
 }): { unitPrice: number | null; source: PriceSource; minQuantity?: number } {
   const qty = Number.isFinite(opts.quantity) && opts.quantity > 0 ? opts.quantity : 1;
   const eligible = opts.tiers
     .filter((t) => t.minQuantity <= qty)
     .sort((a, b) => b.minQuantity - a.minQuantity);
   if (eligible.length > 0) {
-    return { unitPrice: money(eligible[0].unitPrice), source: "tier", minQuantity: eligible[0].minQuantity };
+    return { unitPrice: money(eligible[0].unitPrice, opts.currency), source: "tier", minQuantity: eligible[0].minQuantity };
   }
   if (opts.defaultPrice == null) return { unitPrice: null, source: "default" };
   const pct = opts.adjustmentPercent ?? 0;
   if (pct !== 0) {
-    return { unitPrice: money(opts.defaultPrice * (1 + pct / 100)), source: "adjustment" };
+    return { unitPrice: money(opts.defaultPrice * (1 + pct / 100), opts.currency), source: "adjustment" };
   }
-  return { unitPrice: money(opts.defaultPrice), source: "default" };
+  return { unitPrice: money(opts.defaultPrice, opts.currency), source: "default" };
 }
 
 async function listTiers(db: LocalDb, listPublicIds: string[]) {
@@ -97,7 +98,7 @@ const listPriceLists = defineHandler("priceLists.listPriceLists", async ({ db })
 
 const upsertPriceList = defineHandler("priceLists.upsertPriceList", async ({ pool, session, args }) => {
   const name: string = args.name;
-  const adjustmentPercent = money(args.adjustmentPercent ?? 0) || 0;
+  const adjustmentPercent = roundTo(Number(args.adjustmentPercent ?? 0), 2) || 0;
 
   const rawItems = Array.isArray(args.items) ? args.items : [];
   const catalogIds = [...new Set(rawItems.map((i: any) => normalizePublicId(String(i.catalogItemId ?? ""))))] as string[];
@@ -110,6 +111,7 @@ const upsertPriceList = defineHandler("priceLists.upsertPriceList", async ({ poo
   const requestedId = args.id ? normalizePublicId(args.id) : null;
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
+      const { currency, pricesIncludeTax: defaultPricesIncludeTax } = await readSettings(tx);
       const catRows = catalogIds.length ? await tx.select({ publicId: productsServices.publicId }).from(productsServices).where(and(inArray(productsServices.publicId, catalogIds), isNull(productsServices.deletedAt))) : [];
       const known = new Set(catRows.map((row) => row.publicId));
       const seen = new Set<string>();
@@ -117,7 +119,7 @@ const upsertPriceList = defineHandler("priceLists.upsertPriceList", async ({ poo
         const catalogItemId = normalizePublicId(String(item.catalogItemId ?? ""));
         if (!known.has(catalogItemId)) throw recordNotFound("product_service", catalogItemId);
         const { minQuantity } = item;
-        const unitPrice = money(item.unitPrice);
+        const unitPrice = money(item.unitPrice, currency);
         if (!Number.isFinite(unitPrice) || unitPrice < 0) throw new HttpError(400, "A tier price must be zero or more");
         const key = `${catalogItemId}|${minQuantity}`;
         if (seen.has(key)) throw new HttpError(400, "Item {{item}} has two tiers from quantity {{quantity}}", { item: catalogItemId, quantity: minQuantity });
@@ -128,7 +130,7 @@ const upsertPriceList = defineHandler("priceLists.upsertPriceList", async ({ poo
       // Price lists get their ids here, so an id names one that must exist.
       const existing = requestedId ? await requireRecord(tx, priceLists, requestedId, "price_list", expectedVersion) : null;
       const pricesIncludeTax: boolean =
-        args.pricesIncludeTax ?? existing?.pricesIncludeTax ?? ((await readSettings(tx)).pricesIncludeTax);
+        args.pricesIncludeTax ?? existing?.pricesIncludeTax ?? defaultPricesIncludeTax;
       const publicId = existing?.publicId ?? allocatePublicId(tx, "priceLists");
       // History keeps the tiers with the list, so undoing an edit puts them back (local/reverse.ts).
       const before = existing ? { ...existing, items: listResponse(existing, await listTiers(tx, [publicId])).items } : null;
@@ -194,7 +196,7 @@ export async function resolveCustomerPrices(
     tiersByItem.set(t.catalogItemId, arr);
   }
 
-  const catalogPricesIncludeTax = (await readSettings(db)).pricesIncludeTax;
+  const { pricesIncludeTax: catalogPricesIncludeTax, currency } = await readSettings(db);
   const prices = lines.map((l) => {
     const catalogItemId = safeNormalizePublicId(l.catalogItemId) ?? "";
     const quantity = Number(l.quantity) || 1;
@@ -203,6 +205,7 @@ export async function resolveCustomerPrices(
       quantity,
       defaultPrice: defaults.get(catalogItemId) ?? null,
       adjustmentPercent: list?.adjustmentPercent ?? null,
+      currency,
     });
     const pricesIncludeTax = list && resolved.source !== "default" ? list.pricesIncludeTax : catalogPricesIncludeTax;
     return { catalogItemId, quantity, ...resolved, pricesIncludeTax };

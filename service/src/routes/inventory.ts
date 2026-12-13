@@ -19,7 +19,8 @@ import { COUNT_DUE_DAYS, isActiveStatus } from "../../../src/shared/vocabularies
 import { HttpError } from "../lib/rpc-error";
 import { openingStockCells } from "../../../src/shared/rpc-schemas/inventory";
 import { importLocationMatcher, optionalLocation, requireLocation, resolveLocation } from "./locations";
-import { requireTaxGroup } from "../local/business-settings";
+import { readSettings, requireTaxGroup } from "../local/business-settings";
+import { roundMoney } from "../../../src/shared/rounding";
 import {
   applyTrackedDecrease,
   applyTrackedIncrease,
@@ -294,7 +295,7 @@ const getInventoryItem = defineHandler("inventory.getInventoryItem", async ({ db
 });
 
 /** What an inventory item save stores from its arguments; the caller resolves its category and primary supplier. */
-function itemFields(args: Record<string, any>, existing: Item | null) {
+function itemFields(args: Record<string, any>, existing: Item | null, currency: string) {
   return {
     sku: String(args.sku ?? "").trim(),
     barcode: toOptionalString(args.barcode),
@@ -303,10 +304,10 @@ function itemFields(args: Record<string, any>, existing: Item | null) {
     categoryId: null as string | null,
     primarySupplierId: null as string | null,
     unit: toOptionalString(args.unit) ?? DEFAULT_UNIT,
-    // The money() and quantity() columns round on save.
-    costPrice: args.costPrice ?? 0,
-    sellingPrice: args.sellingPrice === undefined ? null : (args.sellingPrice ?? 0),
-    wholesalePrice: args.wholesalePrice === undefined ? null : (args.wholesalePrice ?? 0),
+    // Money fields round to the business currency; quantity columns round on save.
+    costPrice: roundMoney(args.costPrice ?? 0, currency),
+    sellingPrice: args.sellingPrice === undefined ? null : roundMoney(args.sellingPrice ?? 0, currency),
+    wholesalePrice: args.wholesalePrice === undefined ? null : roundMoney(args.wholesalePrice ?? 0, currency),
     currentStock: args.currentStock ?? 0,
     minimumStock: args.minimumStock ?? 0,
     reorderQuantity: args.reorderQuantity ?? 1,
@@ -361,8 +362,9 @@ const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async
       if (primarySupplierId && !primarySupplier) throw recordNotFound("inventory_supplier");
       const locationId =
         await optionalLocation(tx, args.locationId);
+      const { currency } = await readSettings(tx);
       const payload = {
-        ...itemFields(args, existing),
+        ...itemFields(args, existing, currency),
         categoryId: category?.publicId ?? null,
         primarySupplierId: primarySupplier?.publicId ?? null,
         taxGroupId:
@@ -417,7 +419,7 @@ const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async
             inventoryItemId: publicId,
             supplierId: linked.publicId,
             supplierSku: toOptionalString(supplierInput.supplierSku),
-            costPrice: supplierInput.costPrice === undefined ? null : (supplierInput.costPrice ?? 0),
+            costPrice: supplierInput.costPrice === undefined ? null : roundMoney(supplierInput.costPrice ?? 0, currency),
             leadTimeDays: supplierInput.leadTimeDays ?? null,
             minimumOrderQty:
               supplierInput.minimumOrderQty === undefined ? null : (supplierInput.minimumOrderQty ?? 1),
@@ -504,12 +506,13 @@ const createStockMovement = defineHandler("inventory.createStockMovement", async
               today: session.today,
             });
 
+      const { currency } = await readSettings(tx);
       const { movement } = await moveStock(tx, item, {
         movementType,
         delta: stockChange,
         expectedVersion,
         movementId: movementPublicId || undefined,
-        unitCost: args.unitCost !== undefined ? args.unitCost : item.costPrice,
+        unitCost: args.unitCost !== undefined ? (args.unitCost == null ? null : roundMoney(args.unitCost, currency)) : item.costPrice,
         referenceType,
         referenceId: referenceId ?? null,
         batchNumber: toOptionalString(args.batchNumber),
@@ -899,10 +902,12 @@ const importOpeningStock = defineHandler("inventory.importOpeningStock", async (
       entityType: "opening_stock_import",
       check: (tx) => checkOpeningStock(tx, args),
       write: async (tx, { itemId, quantity, locationId, locationName: _shown, ...fields }) => {
+        const { currency } = await readSettings(tx);
         const existing = itemId ? await findLive(tx, inventoryItems, itemId) : null;
-        const opening = { movementType: "initial" as const, unitCost: fields.costPrice, referenceType: "import" as const, referenceId: String(args.clientMutationId) };
+        const unitCost = roundMoney(fields.costPrice, currency);
+        const opening = { movementType: "initial" as const, unitCost, referenceType: "import" as const, referenceId: String(args.clientMutationId) };
         if (!existing) {
-          const fieldsWithStock = itemFields({ ...fields, currentStock: quantity }, null);
+          const fieldsWithStock = itemFields({ ...fields, costPrice: unitCost, currentStock: quantity }, null, currency);
           return (await insertInventoryItem({ db: tx, session, args }, { ...fieldsWithStock, locationId }, opening)).publicId;
         }
         await moveStock(tx, existing, { ...opening, delta: quantity - (existing.currentStock ?? 0) });

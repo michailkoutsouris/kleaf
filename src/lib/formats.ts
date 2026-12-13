@@ -8,7 +8,7 @@ import { currentLanguage, getPreference, setPreference, subscribePreference, use
 import { DAY_MS, MINUTE_MS, dateInTimeZone, isCalendarDate, wallClockInTimeZone } from "@/shared/business-dates";
 import { regionName } from "@/shared/country";
 import { COUNTRY_PRESETS } from "@/shared/country-presets";
-import { getCurrencyData, getCurrencyInputSuffix, normalizeCurrencyCode } from "@/shared/currency";
+import { currencyDecimals, getCurrencyData, getCurrencyInputSuffix, normalizeCurrencyCode } from "@/shared/currency";
 
 /**
  * A BCP 47 tag for what the shell reports, or undefined. macOS reports its
@@ -348,7 +348,7 @@ export const afterBusinessToday = (timeZone: string) => (day: Date) => day > bus
  */
 export function formatMoney(amount: number | null | undefined, currencyCode: string | null | undefined) {
   const currency = getCurrencyData(currencyCode);
-  const digits = currency?.decimals ?? 2;
+  const digits = currencyDecimals(currencyCode);
   // With a currency, the number formatter hides the amount itself (hiddenFormat).
   if (!currency && isDiscreet()) return hiddenAmount();
 
@@ -368,7 +368,7 @@ export const currencyFormat = (currencyCode: string | null) => ({
 
 /** An amount for a CSV cell: a plain number in its currency's decimals, no grouping or symbol, so a spreadsheet reads it as a number. */
 export const csvAmount = (amount: number | null | undefined, currencyCode: string | null | undefined): string =>
-  (amount ?? 0).toFixed(getCurrencyData(currencyCode)?.decimals ?? 2);
+  (amount ?? 0).toFixed(currencyDecimals(currencyCode));
 
 /**
  * Amounts totalled once per currency and joined, "£120.00 · US$50.25": amounts

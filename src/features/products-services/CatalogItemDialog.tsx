@@ -45,6 +45,7 @@ import ProductBundleManager from "./ProductBundleManager";
 import { useLocationPicker } from "@/features/locations/location-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { inventoryItemQuickAdd } from "@/features/inventory/inventory-picker";
 import { SupplierLinksEditor, linksToSave, supplierLinkRows, useSupplierLinkChoices, type SupplierLinkRow } from "@/features/suppliers/SupplierLinkCard";
@@ -119,6 +120,7 @@ const CatalogItemDialog = ({
   onSaved,
 }: CatalogItemDialogProps) => {
   const uid = useId();
+  const { currencyCode: businessCurrency } = useBusinessCurrency();
   const form = useFormErrors<"customName" | "defaultPrice">();
   const { fields, errors } = form;
   const { settings: taxSettings } = useTaxSettings();
@@ -231,7 +233,7 @@ const CatalogItemDialog = ({
 
     const payload: CatalogItemArgs = {
       customName: data.customName,
-      defaultPrice: roundMoney(data.defaultPrice),
+      defaultPrice: roundMoney(data.defaultPrice, businessCurrency),
       taxGroupId,
       unitLabel: data.unitLabel,
       itemType,

@@ -83,7 +83,8 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
   const uid = useId();
   const { currencyCode } = useBusinessCurrency();
   const { groupLabel } = useTaxSettings();
-  const money = (value: number) => formatMoney(value, currencyCode);
+  const quoteCurrency = quote?.currency ?? currencyCode;
+  const money = (value: number) => formatMoney(value, quoteCurrency);
 
   const [customerId, setCustomerId] = useState("");
   const [validUntil, setValidUntil] = useState("");
@@ -172,6 +173,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
     customerTaxGroupId: customer.records.find((c) => c.id === customerId)?.taxGroupId,
     itemTaxGroupId: (id) => catalogById.get(id)?.taxGroupId,
     lines: rows,
+    currency: quoteCurrency,
   });
   const lineTotals = pricing.taxes;
   const automaticTaxGroup = (r: QuoteLine) => pricing.automaticTaxGroup(r.catalogItemId);
@@ -318,7 +320,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
                         </FieldLabel>
                         <MoneyInput
                           id={`${uid}-quote-line-price-${index}`}
-                          step="any"
+                          currencyCode={quoteCurrency}
                           value={row.unitPrice}
                           onChange={(e) => {
                             updateRow(index, { unitPrice: e.target.value });
@@ -332,7 +334,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
                         <FieldLabel htmlFor={`${uid}-quote-line-discount-${index}`}>{t("Discount")}</FieldLabel>
                         <MoneyInput
                           id={`${uid}-quote-line-discount-${index}`}
-                          step="any"
+                          currencyCode={quoteCurrency}
                           value={row.discountAmount}
                           onChange={(e) => updateRow(index, { discountAmount: e.target.value })}
                         />

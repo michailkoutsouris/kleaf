@@ -17,6 +17,7 @@ import { runMutation } from "../local/mutations";
 import { customers, leadActivities, leads, type Lead, type LeadActivity, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
+import { roundMoney } from "../../../src/shared/rounding";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { isEnumValue, type EnumValue } from "../../../src/shared/vocabulary";
 import { followUpState, LEAD_MACHINE, LEAD_STAGES, type LEAD_ACTIVITY_KINDS, type LeadStage } from "../../../src/shared/vocabularies";
@@ -160,12 +161,17 @@ const upsertLead = defineHandler("crm.upsertLead", async ({ pool, session, args 
       const existing = requestedId ? await findForUpsert(tx, leads, requestedId, expectedVersion) : null;
       const now = Date.now();
       const publicId = existing?.publicId ?? requestedId ?? allocatePublicId(tx, "leads");
+      const { currency } = await readSettings(tx);
+      const roundedFields = {
+        ...fields,
+        valueEstimate: fields.valueEstimate == null ? null : roundMoney(fields.valueEstimate, currency),
+      };
       if (existing) {
-        await updateVersioned(tx, leads, existing, expectedVersion, fields);
+        await updateVersioned(tx, leads, existing, expectedVersion, roundedFields);
       } else {
         await tx.insert(leads).values({
           publicId,
-          ...fields,
+          ...roundedFields,
           stage: "new",
           ...createStamp(now),
         });

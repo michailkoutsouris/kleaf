@@ -134,8 +134,11 @@ const upsertCustomer = defineHandler("customers.upsertCustomer", async ({ pool, 
           if (!list) throw recordNotFound("price_list");
           priceListId = list.publicId;
         }
+        const { currency: businessCurrency } = await readSettings(tx);
+        const fields = customerFields(args, { businessCountry: session.businessCountry });
         const payload = {
-          ...customerFields(args, { businessCountry: session.businessCountry }),
+          ...fields,
+          creditLimit: fields.creditLimit == null ? null : roundMoney(fields.creditLimit, businessCurrency),
           priceListId,
           taxGroupId: await requireTaxGroup(tx, args.taxGroupId),
         };
@@ -199,15 +202,16 @@ const getCreditStatus = defineHandler("customers.getCreditStatus", async ({ db, 
   const outstanding = roundMoney(
     sales
       .filter((sale) => sale.publicId !== excludeSaleId && currencyOf(sale, businessCurrency) === currency)
-      .reduce((sum, sale) => sum + saleBalance(sale), 0),
+      .reduce((sum, sale) => sum + saleBalance(sale, currency), 0),
+    currency,
   );
   // A customer's credit limit is kept in the business currency; never compare a foreign-currency balance to it.
   const creditLimit = currency === businessCurrency ? cust.creditLimit : null;
-  const available = creditLimit == null ? null : roundMoney(creditLimit - outstanding);
-  const draftBalance = args.draftBalance == null ? null : roundMoney(Math.max(0, args.draftBalance));
+  const available = creditLimit == null ? null : roundMoney(creditLimit - outstanding, currency);
+  const draftBalance = args.draftBalance == null ? null : roundMoney(Math.max(0, args.draftBalance), currency);
   const exceeded =
     creditLimit != null &&
-    (draftBalance == null ? outstanding > creditLimit : draftBalance > 0 && roundMoney(outstanding + draftBalance) > creditLimit);
+    (draftBalance == null ? outstanding > creditLimit : draftBalance > 0 && roundMoney(outstanding + draftBalance, currency) > creditLimit);
   return {
     currency,
     creditLimit,

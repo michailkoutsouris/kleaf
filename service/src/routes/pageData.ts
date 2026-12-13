@@ -175,7 +175,7 @@ const getReportsPageData = defineHandler("pageData.getReportsPageData", async (c
       /** Each currency's revenue over its own sales. */
       averageTransaction: revenue.map(({ currency, amount }) => ({
         currency,
-        amount: roundMoney(amount / inCurrency(sales, currency, businessCurrency).length),
+        amount: roundMoney(amount / inCurrency(sales, currency, businessCurrency).length, currency),
       })),
     },
   };

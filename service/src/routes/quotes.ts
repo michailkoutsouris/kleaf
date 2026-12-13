@@ -30,9 +30,9 @@ import { readSettings, taxLine } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, recordNotFound } from "../local/entity-store";
 
-const money = (v: unknown, f = 0) => {
+const money = (v: unknown, currency: string | null | undefined, f = 0) => {
   const n = Number(v);
-  return roundMoney(Number.isFinite(n) ? n : f);
+  return roundMoney(Number.isFinite(n) ? n : f, currency);
 };
 const qty = (v: unknown, f = 1) => {
   const n = Number(v);
@@ -124,7 +124,7 @@ async function mapQuote(
  * is the line's, else the customer's, else the catalog item's, else the
  * business default, and its price includes tax or not as the price oracle says.
  */
-async function replaceItems(db: Db, quoteId: string, rawItems: any[], customer: Customer | null) {
+async function replaceItems(db: Db, quoteId: string, rawItems: any[], customer: Customer | null, currency: string) {
   const now = Date.now();
   for (const it of await itemsForQuote(db, quoteId)) {
     await db
@@ -144,10 +144,15 @@ async function replaceItems(db: Db, quoteId: string, rawItems: any[], customer: 
     // As a sale's line: a quote sells catalog items, so one that is gone is refused.
     if (!cat) throw new HttpError(404, "Catalog item {{item}} is not available", { item: String(raw.catalogItemId) });
     const quantity = qty(raw.quantity, 1);
-    const unitPrice = money(raw.unitPrice, cat.defaultPrice ?? 0);
-    const discountAmount = money(raw.discountAmount ?? 0, 0);
-    const amount = lineAmount(quantity, unitPrice, discountAmount);
-    const { gross, ...taxed } = taxLine(taxSettings, amount, prices[index].pricesIncludeTax, raw.taxGroupId, customer?.taxGroupId, cat.taxGroupId);
+    const unitPrice = money(raw.unitPrice, currency, cat.defaultPrice ?? 0);
+    const discountAmount = money(raw.discountAmount ?? 0, currency, 0);
+    const amount = lineAmount(quantity, unitPrice, discountAmount, currency);
+    const { gross, ...taxed } = taxLine(taxSettings, {
+      amount,
+      pricesIncludeTax: prices[index].pricesIncludeTax,
+      currency,
+      groups: [raw.taxGroupId, customer?.taxGroupId, cat.taxGroupId],
+    });
     subtotal += taxed.netAmount;
     vatAmount += taxed.taxAmount;
     total += gross;
@@ -169,10 +174,10 @@ async function replaceItems(db: Db, quoteId: string, rawItems: any[], customer: 
   }
   // A document's totals are the sums of its rounded lines.
   return {
-    subtotal: money(subtotal, 0),
-    vatAmount: money(vatAmount, 0),
-    discountAmount: money(discountTotal, 0),
-    total: money(total, 0),
+    subtotal: money(subtotal, currency, 0),
+    vatAmount: money(vatAmount, currency, 0),
+    discountAmount: money(discountTotal, currency, 0),
+    total: money(total, currency, 0),
   };
 }
 
@@ -230,7 +235,7 @@ const upsertQuote = defineHandler("quotes.upsertQuote", async ({ pool, session, 
         await tx.insert(quotes).values({ publicId, subtotal: 0, vatAmount: 0, discountAmount: 0, total: 0, ...createStamp(now), ...header, ...numbering, notice });
         base = (await findByPublicId(tx, quotes, publicId))!;
       }
-      const totals = await replaceItems(tx, publicId, args.items as unknown[], customer);
+      const totals = await replaceItems(tx, publicId, args.items as unknown[], customer, header.currency);
       const saved = await updateVersioned(tx, quotes, base, undefined, totals);
       await logEntityActivity({ db: tx, session, args }, existing ? { action: "update", entityType: "quote", before: existing, after: saved } : { action: "create", entityType: "quote", before: null, after: saved });
       const result = await mapQuote(tx, saved, true);

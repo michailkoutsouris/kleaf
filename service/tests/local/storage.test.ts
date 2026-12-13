@@ -26,14 +26,14 @@ async function scratchDatabase() {
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 describe("money, rate and quantity columns", () => {
-  it("round on save to 2, 4 and 3 decimals", async () => {
+  it("round on save to 3, 4 and 3 decimals (preserving 3-decimal currencies)", async () => {
     const conn = await scratchDatabase();
-    await conn.db.insert(amounts).values({ id: 1, money: 19.999, rate: 0.240049, quantity: 2.0005 });
+    await conn.db.insert(amounts).values({ id: 1, money: 19.9995, rate: 0.240049, quantity: 2.0005 });
     await conn.db.insert(amounts).values({ id: 2, money: -1.005, rate: 12.34565, quantity: 1e-7 });
 
     expect(conn.raw.prepare("SELECT money, rate, quantity FROM amounts ORDER BY id").all()).toEqual([
       { money: 20, rate: 0.24, quantity: 2.001 },
-      { money: -1.01, rate: 12.3457, quantity: 0 },
+      { money: -1.005, rate: 12.3457, quantity: 0 },
     ]);
   });
 

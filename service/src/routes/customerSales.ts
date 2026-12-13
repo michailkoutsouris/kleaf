@@ -38,9 +38,9 @@ import { DEFAULT_UNIT } from "../../../src/shared/units";
 
 type Product = typeof productsServices.$inferSelect;
 
-const money = (v: unknown, fallback = 0) => {
+const money = (v: unknown, currency: string | null | undefined, fallback = 0) => {
   const n = Number(v);
-  return roundMoney(Number.isFinite(n) ? n : fallback);
+  return roundMoney(Number.isFinite(n) ? n : fallback, currency);
 };
 const saleQty = (v: unknown) => {
   const n = Number(v);
@@ -181,11 +181,13 @@ async function prepareSaleItems(
   db: Db,
   rawItems: any[],
   customer: Customer | null,
-): Promise<{ items: PreparedItem[]; total: number }> {
+  currency?: string | null,
+): Promise<{ items: PreparedItem[]; total: number; currency: string }> {
   if (!Array.isArray(rawItems) || rawItems.length === 0) {
     throw new HttpError(400, "At least one product/service item is required");
   }
-  const taxSettings = (await readSettings(db)).tax;
+  const settings = await readSettings(db);
+  const saleCurrency = currency ?? settings.currency;
   const { prices } = await resolveCustomerPrices(db, customer?.publicId, rawItems);
   const items: PreparedItem[] = [];
   for (const [index, raw] of rawItems.entries()) {
@@ -193,11 +195,16 @@ async function prepareSaleItems(
     if (!catalog) throw new HttpError(404, "Catalog item {{item}} is not available", { item: String(raw.catalogItemId) });
     if (catalog.isActive === false) throw new HttpError(409, 'Catalog item "{{item}}" is inactive', { item: catalog.customName });
     const quantity = saleQty(raw.quantity);
-    const unitPrice = money(raw.unitPrice, catalog.defaultPrice ?? 0);
-    const discountAmount = money(raw.discountAmount ?? 0);
+    const unitPrice = money(raw.unitPrice, saleCurrency, catalog.defaultPrice ?? 0);
+    const discountAmount = money(raw.discountAmount ?? 0, saleCurrency);
     if (discountAmount < 0) throw new HttpError(400, "Line {{line}} needs a discount of zero or more", { line: index + 1 });
-    const amount = lineAmount(quantity, unitPrice, discountAmount);
-    const taxed = taxLine(taxSettings, amount, prices[index].pricesIncludeTax, raw.taxGroupId, customer?.taxGroupId, catalog.taxGroupId);
+    const amount = lineAmount(quantity, unitPrice, discountAmount, saleCurrency);
+    const taxed = taxLine(settings.tax, {
+      amount,
+      pricesIncludeTax: prices[index].pricesIncludeTax,
+      currency: saleCurrency,
+      groups: [raw.taxGroupId, customer?.taxGroupId, catalog.taxGroupId],
+    });
     items.push({
       requestedItemId: raw.id,
       requestedStockImpactId: raw.stockImpactId,
@@ -216,9 +223,9 @@ async function prepareSaleItems(
       detail: raw.serials?.length || raw.lots?.length ? { serials: cleanSerials(raw.serials), lots: cleanLots(raw.lots) } : undefined,
     });
   }
-  const total = money(items.reduce((sum, item) => sum + item.lineTotal, 0));
+  const total = money(items.reduce((sum, item) => sum + item.lineTotal, 0), saleCurrency);
   if (total <= 0) throw new HttpError(400, "Sale total must be greater than zero");
-  return { items, total };
+  return { items, total, currency: saleCurrency };
 }
 
 /** Writes the lines; a line id already stored (a line the edit kept) is reused, since public ids are unique. */
@@ -405,14 +412,14 @@ async function retireSaleItems(db: Db, items: SaleItem[]) {
   }
 }
 
-async function readSaleFields(tx: Db, args: Record<string, any>) {
+async function readSaleFields(tx: Db, args: Record<string, any>, currency?: string | null) {
   const customerPid = args.customerId ? String(args.customerId) : null;
   const customer = customerPid ? await findByPublicId(tx, customers, customerPid) : null;
   if (customerPid && !customer) throw new HttpError(400, "Invalid customerId");
-  const prepared = await prepareSaleItems(tx, Array.isArray(args.items) ? args.items : [], customer);
+  const prepared = await prepareSaleItems(tx, Array.isArray(args.items) ? args.items : [], customer, currency);
   // Receivables: fully paid by default; a partial payment is clamped to [0, total].
   const paymentStatus: PaymentStatus = isEnumValue(PAYMENT_STATUSES, args.paymentStatus) ? args.paymentStatus : "paid";
-  const paidAmount = paidAmountFor(paymentStatus, prepared.total, args.paidAmount);
+  const paidAmount = paidAmountFor(paymentStatus, prepared.total, args.paidAmount, 0, prepared.currency);
   const fields: SaleFields = {
     customerId: customer?.publicId,
     saleDate: String(args.date),
@@ -432,7 +439,7 @@ async function readSaleFields(tx: Db, args: Record<string, any>) {
  * the quote's currency).
  */
 export async function createSale(tx: Db, session: LocalSession, args: Record<string, any>, from?: { source: SaleSource; currency: string | null }) {
-  const { customer, fields } = await readSaleFields(tx, args);
+  const { customer, fields } = await readSaleFields(tx, args, from?.currency);
   const publicId = args.id
     ? normalizePublicId(String(args.id))
     : allocatePublicId(tx, "customerSales");
@@ -459,7 +466,7 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
 }
 
 async function updateSale(tx: Db, session: LocalSession, args: Record<string, any>, current: Sale, expectedVersion?: number) {
-  const { customer, fields } = await readSaleFields(tx, args);
+  const { customer, fields } = await readSaleFields(tx, args, current.currency);
   const currentItems = await loadActiveSaleItems(tx, current.publicId);
   if (isEquivalent(current, currentItems, fields) && (await samePicks(tx, current.publicId, fields.items))) {
     return { result: { success: true, id: current.publicId } };
@@ -539,8 +546,8 @@ export const listCustomerSales = defineHandler("customerSales.listCustomerSales"
         // The currency the sale was made in: its amounts are never shown in another.
         currency: sale.currency,
         // A document's totals are the sums of its rounded lines.
-        netAmount: roundMoney(lines.reduce((sum, i) => sum + i.netAmount, 0)),
-        taxAmount: roundMoney(lines.reduce((sum, i) => sum + i.taxAmount, 0)),
+        netAmount: roundMoney(lines.reduce((sum, i) => sum + i.netAmount, 0), sale.currency),
+        taxAmount: roundMoney(lines.reduce((sum, i) => sum + i.taxAmount, 0), sale.currency),
         paymentMethod: sale.paymentMethod,
         paymentStatus: sale.paymentStatus,
         paidAmount: sale.paidAmount ?? sale.amount ?? 0,

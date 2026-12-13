@@ -12,6 +12,8 @@ import { logEntityActivity } from "../local/activity";
 import { runMutation } from "../local/mutations";
 import { personnel, type Person, createStamp } from "../local/schema";
 import { optionalLocation, resolveLocation } from "./locations";
+import { readSettings } from "../local/business-settings";
+import { roundMoney } from "../../../src/shared/rounding";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
 
@@ -96,7 +98,13 @@ const upsertPersonnel = defineHandler("personnel.upsertPersonnel", async ({ pool
     const now = Date.now();
     const providedLocationId = await optionalLocation(tx, args.locationId);
     const existing = args.id ? await findForUpsert(tx, personnel, args.id, expectedVersion) : null;
-    const payload = buildPayload(args, session.businessCountry, existing);
+    const { currency } = await readSettings(tx);
+    const raw = buildPayload(args, session.businessCountry, existing);
+    const payload = {
+      ...raw,
+      salaryAmount: raw.salaryAmount == null ? null : roundMoney(raw.salaryAmount, currency),
+      hourlyRate: raw.hourlyRate == null ? null : roundMoney(raw.hourlyRate, currency),
+    };
     let saved: Person;
     if (existing) {
       saved = await updateVersioned(tx, personnel, existing, expectedVersion, {

@@ -1,5 +1,6 @@
 import { keepPreviousData } from "@tanstack/react-query";
 
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { t } from "@/lib/i18n";
 import { getResolvedPrices } from "./price-lists-storage";
@@ -33,6 +34,7 @@ export function useLinePricing({
   customerTaxGroupId,
   itemTaxGroupId,
   lines,
+  currency,
 }: {
   open: boolean;
   customerId: string;
@@ -40,7 +42,11 @@ export function useLinePricing({
   /** A catalog item's own tax group. */
   itemTaxGroupId: (catalogItemId: string) => string | null | undefined;
   lines: PricedLine[];
+  /** The document's currency; the business currency when omitted. */
+  currency?: string | null;
 }) {
+  const { currencyCode: businessCurrency } = useBusinessCurrency();
+  const resolvedCurrency = currency ?? businessCurrency;
   const { settings, pricesIncludeTax, lineTaxes } = useTaxSettings();
   const { data: pricing } = useRpcQuery(
     api.priceLists.getResolvedPrices,
@@ -52,18 +58,17 @@ export function useLinePricing({
   );
   const taxes = lines.map((line, index) =>
     lineTaxes(
-      lineAmount(Number(line.quantity) || 0, Number(line.unitPrice) || 0, Number(line.discountAmount) || 0),
+      lineAmount(Number(line.quantity) || 0, Number(line.unitPrice) || 0, Number(line.discountAmount) || 0, resolvedCurrency),
       pricing?.prices[index]?.pricesIncludeTax ?? pricesIncludeTax,
-      line.taxGroupId,
-      customerTaxGroupId,
-      itemTaxGroupId(line.catalogItemId),
+      [line.taxGroupId, customerTaxGroupId, itemTaxGroupId(line.catalogItemId)],
+      resolvedCurrency,
     ),
   );
   return {
     taxes,
-    net: roundMoney(taxes.reduce((sum, line) => sum + line.net, 0)),
-    tax: roundMoney(taxes.reduce((sum, line) => sum + line.tax, 0)),
-    gross: roundMoney(taxes.reduce((sum, line) => sum + line.gross, 0)),
+    net: roundMoney(taxes.reduce((sum, line) => sum + line.net, 0), resolvedCurrency),
+    tax: roundMoney(taxes.reduce((sum, line) => sum + line.tax, 0), resolvedCurrency),
+    gross: roundMoney(taxes.reduce((sum, line) => sum + line.gross, 0), resolvedCurrency),
     /** The group a line gets when it names none. */
     automaticTaxGroup: (catalogItemId: string) => lineTaxGroupId(settings, customerTaxGroupId, itemTaxGroupId(catalogItemId)),
     /**

@@ -127,6 +127,7 @@ const RepairOrderDialog = ({
   const uid = useId();
   const form = useFormErrors<"vehicleId">();
   const { currencyCode } = useBusinessCurrency();
+  const orderCurrency = repairOrder?.currency ?? currencyCode;
   const { settings: taxSettings, pricesIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
   const isEdit = Boolean(repairOrder);
   const [submitting, setSubmitting] = useState(false);
@@ -284,17 +285,16 @@ const RepairOrderDialog = ({
     lineTaxGroupId(taxSettings, customerTaxGroup, productTaxGroup(line));
   const totals = (() => {
     const amounts = lines.map((line) =>
-      lineAmount(toNumber(line.quantity), toNumber(line.unitPrice), toNumber(line.discountAmount)),
+      lineAmount(toNumber(line.quantity), toNumber(line.unitPrice), toNumber(line.discountAmount), orderCurrency),
     );
     // The order's own discount is spread over the lines before tax, as the server does.
-    const shares = spreadDiscount(amounts, toNumber(discountAmount));
+    const shares = spreadDiscount(amounts, toNumber(discountAmount), orderCurrency);
     const taxed = lines.map((line, index) =>
       lineTaxes(
-        roundMoney(amounts[index]! - shares[index]!),
+        roundMoney(amounts[index]! - shares[index]!, orderCurrency),
         pricesIncludeTax,
-        line.taxGroupId,
-        customerTaxGroup,
-        productTaxGroup(line),
+        [line.taxGroupId, customerTaxGroup, productTaxGroup(line)],
+        orderCurrency,
       ),
     );
     // Totals are the sums of the rounded lines.
@@ -302,11 +302,11 @@ const RepairOrderDialog = ({
       // Each line's own figure, before the order's discount.
       lineGross: lines.map(
         (line, index) =>
-          lineTaxes(amounts[index]!, pricesIncludeTax, line.taxGroupId, customerTaxGroup, productTaxGroup(line)).gross,
+          lineTaxes(amounts[index]!, pricesIncludeTax, [line.taxGroupId, customerTaxGroup, productTaxGroup(line)], orderCurrency).gross,
       ),
-      subtotal: roundMoney(taxed.reduce((sum, l) => sum + l.net, 0)),
-      vat: roundMoney(taxed.reduce((sum, l) => sum + l.tax, 0)),
-      total: roundMoney(taxed.reduce((sum, l) => sum + l.gross, 0)),
+      subtotal: roundMoney(taxed.reduce((sum, l) => sum + l.net, 0), orderCurrency),
+      vat: roundMoney(taxed.reduce((sum, l) => sum + l.tax, 0), orderCurrency),
+      total: roundMoney(taxed.reduce((sum, l) => sum + l.gross, 0), orderCurrency),
     };
   })();
 

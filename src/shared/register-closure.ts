@@ -11,7 +11,7 @@
 //   only once every location has closed (sales are the whole business's, not
 //   one store's); until then each drawer is checked against its own
 //   arithmetic only (reconcilesBusinessWide).
-import { roundMoney } from "./rounding";
+import { moneyStep, roundMoney } from "./rounding";
 
 /**
  * Whether a day's closures are checked against the day's recorded sales. Sales
@@ -21,8 +21,6 @@ import { roundMoney } from "./rounding";
  */
 export const reconcilesBusinessWide = (locationCount: number, closuresOnDate: number): boolean =>
   closuresOnDate >= locationCount;
-
-export const RECONCILIATION_EPSILON = 0.01;
 
 /** The cash a drawer opens with when the business has not set its own. */
 export const DEFAULT_BASE_REGISTER_AMOUNT = 100;
@@ -66,74 +64,79 @@ export function computeClosureWarnings(
   otherClosuresOnDate: Array<{ totalSales: number; cardSales: number }> = [],
   /** The business's live locations (reconcilesBusinessWide). */
   locationCount = 1,
+  /** The closure's currency: sets the minor-unit rounding and variance threshold. */
+  currency?: string | null,
 ): ClosureWarning[] {
-  const expectedTotalSales = roundMoney(expected.totalSales);
-  const expectedCashSales = roundMoney(expected.cashSales);
-  const expectedCardSales = roundMoney(expectedTotalSales - expectedCashSales);
+  const epsilon = moneyStep(currency);
+  const expectedTotalSales = roundMoney(expected.totalSales, currency);
+  const expectedCashSales = roundMoney(expected.cashSales, currency);
+  const expectedCardSales = roundMoney(expectedTotalSales - expectedCashSales, currency);
   const warnings: ClosureWarning[] = [];
 
   if (!reconcilesBusinessWide(locationCount, otherClosuresOnDate.length + 1)) {
-    const drawer = drawerWarning(declared);
+    const drawer = drawerWarning(declared, currency);
     return drawer ? [drawer] : [];
   }
 
   if (otherClosuresOnDate.length > 0) {
     const aggTotal = roundMoney(
       otherClosuresOnDate.reduce((sum, c) => sum + c.totalSales, declared.totalSales),
+      currency,
     );
     const aggCard = roundMoney(
       otherClosuresOnDate.reduce((sum, c) => sum + c.cardSales, declared.cardSales),
+      currency,
     );
-    if (Math.abs(aggTotal - expectedTotalSales) >= RECONCILIATION_EPSILON) {
+    if (Math.abs(aggTotal - expectedTotalSales) >= epsilon) {
       warnings.push({
         type: "sales_total_mismatch",
         declared: aggTotal,
         expected: expectedTotalSales,
-        variance: roundMoney(aggTotal - expectedTotalSales),
+        variance: roundMoney(aggTotal - expectedTotalSales, currency),
       });
     }
-    if (Math.abs(aggCard - expectedCardSales) >= RECONCILIATION_EPSILON) {
+    if (Math.abs(aggCard - expectedCardSales) >= epsilon) {
       warnings.push({
         type: "card_sales_mismatch",
         declared: aggCard,
         expected: expectedCardSales,
-        variance: roundMoney(aggCard - expectedCardSales),
+        variance: roundMoney(aggCard - expectedCardSales, currency),
       });
     }
-    const drawer = drawerWarning(declared);
+    const drawer = drawerWarning(declared, currency);
     if (drawer) warnings.push(drawer);
   } else {
-    const expectedClosingCash = roundMoney(declared.openingCash + expectedCashSales);
+    const expectedClosingCash = roundMoney(declared.openingCash + expectedCashSales, currency);
     if (
       Math.abs(declared.totalSales - expectedTotalSales) >=
-      RECONCILIATION_EPSILON
+      epsilon
     ) {
       warnings.push({
         type: "sales_total_mismatch",
         declared: declared.totalSales,
         expected: expectedTotalSales,
-        variance: roundMoney(declared.totalSales - expectedTotalSales),
+        variance: roundMoney(declared.totalSales - expectedTotalSales, currency),
       });
     }
     if (
-      Math.abs(declared.cardSales - expectedCardSales) >= RECONCILIATION_EPSILON
+      Math.abs(declared.cardSales - expectedCardSales) >= epsilon
     ) {
       warnings.push({
         type: "card_sales_mismatch",
         declared: declared.cardSales,
         expected: expectedCardSales,
-        variance: roundMoney(declared.cardSales - expectedCardSales),
+        variance: roundMoney(declared.cardSales - expectedCardSales, currency),
       });
     }
     if (
       Math.abs(declared.closingCash - expectedClosingCash) >=
-      RECONCILIATION_EPSILON
+      epsilon
     ) {
       warnings.push({
         type: "cash_total_mismatch",
         declared: declared.closingCash,
         expected: expectedClosingCash,
-        variance: roundMoney(declared.closingCash - expectedClosingCash),
+        variance: roundMoney(declared.closingCash - expectedClosingCash, currency),
       });
     }
   }
@@ -142,13 +145,14 @@ export function computeClosureWarnings(
 }
 
 /** Drawer arithmetic against the register's OWN declared cash: closing vs opening + declared cash sales. */
-function drawerWarning(declared: DeclaredClosure): ClosureWarning | null {
-  const expectedClosingCash = roundMoney(declared.openingCash + declared.cashSales);
-  if (Math.abs(declared.closingCash - expectedClosingCash) < RECONCILIATION_EPSILON) return null;
+function drawerWarning(declared: DeclaredClosure, currency?: string | null): ClosureWarning | null {
+  const epsilon = moneyStep(currency);
+  const expectedClosingCash = roundMoney(declared.openingCash + declared.cashSales, currency);
+  if (Math.abs(declared.closingCash - expectedClosingCash) < epsilon) return null;
   return {
     type: "cash_total_mismatch",
     declared: declared.closingCash,
     expected: expectedClosingCash,
-    variance: roundMoney(declared.closingCash - expectedClosingCash),
+    variance: roundMoney(declared.closingCash - expectedClosingCash, currency),
   };
 }

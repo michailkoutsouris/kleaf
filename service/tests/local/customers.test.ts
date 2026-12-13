@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect, versionOf } from "./helpers";
+import { changeSettings, freshBusinessFile, inspect, versionOf } from "./helpers";
 
 type SavedCustomer = { publicId: string; version: number; fullName: string; creditLimit: number | null; createdAt: number };
 
@@ -67,13 +67,25 @@ describe("customer saves", () => {
     ]);
   });
 
-  it("round money to 2 decimals on save", async () => {
+  it("round money to the business currency's decimals on save (2 for EUR, 0 for JPY, 3 for KWD)", async () => {
     const { service, path } = await freshBusinessFile();
-    const saved = await upsert(service, { fullName: "Rounding Ltd", creditLimit: 1000.005 });
+    const eur = await upsert(service, { fullName: "Rounding Ltd", creditLimit: 1000.005 });
+    expect(eur.creditLimit).toBe(1000.01);
 
-    expect(saved.creditLimit).toBe(1000.01);
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "KWD" });
+    const kwd = await upsert(service, { fullName: "Kuwait Trading", creditLimit: 1000.005 });
+    expect(kwd.creditLimit).toBe(1000.005);
+
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "JPY" });
+    const jpy = await upsert(service, { fullName: "Tokyo Co", creditLimit: 1000.5 });
+    expect(jpy.creditLimit).toBe(1001);
+
     const db = await inspect(path);
-    expect(db.all("SELECT credit_limit FROM customers")).toEqual([{ credit_limit: 1000.01 }]);
+    expect(db.all("SELECT full_name, credit_limit FROM customers ORDER BY rowid")).toEqual([
+      { full_name: "Rounding Ltd", credit_limit: 1000.01 },
+      { full_name: "Kuwait Trading", credit_limit: 1000.005 },
+      { full_name: "Tokyo Co", credit_limit: 1001 },
+    ]);
   });
 
   it("are recorded in History with their change source instead of a user", async () => {

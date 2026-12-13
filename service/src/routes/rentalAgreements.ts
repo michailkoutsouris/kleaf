@@ -63,9 +63,10 @@ export const chargedDays = (rental: Pick<Rental, "pickupAt" | "expectedReturnAt"
  * amount): its own tax group, else the customer's, else the business default,
  * on the business default for whether prices include tax.
  */
-const rentalTaxes = async (db: Db, amount: number, taxGroupId: string | null, customer: Customer) => {
-  const { tax, pricesIncludeTax } = await readSettings(db);
-  return taxLine(tax, roundMoney(amount), pricesIncludeTax, taxGroupId, customer.taxGroupId);
+const rentalTaxes = async (db: Db, amount: number, taxGroupId: string | null, customer: Customer, currency?: string | null) => {
+  const { tax, pricesIncludeTax, currency: businessCurrency } = await readSettings(db);
+  const resolvedCurrency = currency ?? businessCurrency;
+  return taxLine(tax, { amount: roundMoney(amount, resolvedCurrency), pricesIncludeTax, currency: resolvedCurrency, groups: [taxGroupId, customer.taxGroupId] });
 };
 
 /** What the rental keeps: its own tax group (null follows the customer), the gross as its total, and the taxes. */
@@ -85,12 +86,12 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
   const returnDate = a.actualReturnAt.split("T")[0] || a.actualReturnAt;
   const amount = typeof a.finalAmount === "number" ? a.finalAmount
     : chargedDays({ ...existing, actualReturnAt: a.actualReturnAt }) * (existing.dailyRate ?? 0);
-  const { gross, ...line } = await rentalTaxes(db, amount, existing.taxGroupId, customer);
+  const { gross, ...line } = await rentalTaxes(db, amount, existing.taxGroupId, customer, existing.currency);
 
   const salePublicId = await recordSale({ db, session, args }, {
     customerId: customer.publicId, saleDate: returnDate, amount: gross, currency: existing.currency,
     paymentMethod: a.paymentMethod, source: { type: "rental_agreement", id: existing.publicId },
-    lines: [{ quantity: 1, unitPrice: roundMoney(amount), discountAmount: 0, lineTotal: gross, ...line, name: vehicleHeadline(vehicle) || null, notes: existing.publicId }],
+    lines: [{ quantity: 1, unitPrice: roundMoney(amount, existing.currency), discountAmount: 0, lineTotal: gross, ...line, name: vehicleHeadline(vehicle) || null, notes: existing.publicId }],
   });
   if (typeof a.returnMileage === "number") {
     await updateVehicleFrom({ db, session, args }, vehicle, { mileage: a.returnMileage });
@@ -132,15 +133,16 @@ const upsertRentalAgreement = defineHandler("rentalAgreements.upsertRentalAgreem
 
     const pickupAt = args.pickupAt ?? "";
     const expectedReturnAt = args.expectedReturnAt ?? "";
-    const dailyRate = args.dailyRate ?? 0;
     const existing = requestedPublicId ? await findForUpsert(tx, rentalAgreements, requestedPublicId, expectedVersion) : null;
+    const currency = existing?.currency ?? (await readSettings(tx)).currency;
+    const dailyRate = roundMoney(args.dailyRate ?? 0, currency);
     const currentStatus = existing?.agreementStatus ?? null;
     assertEditable(RENTAL_MACHINE, currentStatus);
     // Returning the vehicle is its own action: an edit only makes a plain status change.
     if (args.agreementStatus != null) assertStatusChange(RENTAL_MACHINE, currentStatus, args.agreementStatus, "rental");
     // An edit that leaves the tax group out keeps the rental's.
     const taxGroupId = args.taxGroupId !== undefined ? await requireTaxGroup(tx, args.taxGroupId) : existing?.taxGroupId ?? null;
-    const taxes = rentalTotals(await rentalTaxes(tx, dayCount(pickupAt, expectedReturnAt) * dailyRate, taxGroupId, customer), taxGroupId);
+    const taxes = rentalTotals(await rentalTaxes(tx, dayCount(pickupAt, expectedReturnAt) * dailyRate, taxGroupId, customer, currency), taxGroupId);
     const now = Date.now();
     const payload = {
       vehicleId: vehicle.publicId,
@@ -149,7 +151,7 @@ const upsertRentalAgreement = defineHandler("rentalAgreements.upsertRentalAgreem
       expectedReturnAt,
       pickupMileage: args.pickupMileage ?? null,
       dailyRate,
-      depositAmount: args.depositAmount ?? null,
+      depositAmount: args.depositAmount == null ? null : roundMoney(args.depositAmount, currency),
       ...taxes,
       paymentStatus: args.paymentStatus ?? DEFAULT_RENTAL_PAYMENT_STATUS,
       agreementStatus: args.agreementStatus ?? currentStatus ?? DEFAULT_RENTAL_STATUS,
@@ -165,7 +167,7 @@ const upsertRentalAgreement = defineHandler("rentalAgreements.upsertRentalAgreem
     } else {
       await tx.insert(rentalAgreements).values({
         publicId,
-        currency: (await readSettings(tx)).currency,
+        currency,
         ...createStamp(now),
         ...payload,
       });

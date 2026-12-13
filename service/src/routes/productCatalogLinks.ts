@@ -15,6 +15,8 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from
 import { findByPublicId, findLive, softDelete, updateVersioned, type EntityTable, type HistoryCtx, recordNotFound } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 import { componentCost } from "../../../src/shared/margin";
+import { roundMoney } from "../../../src/shared/rounding";
+import { readSettings } from "../local/business-settings";
 
 type Product = typeof productsServices.$inferSelect;
 type InvItem = typeof inventoryItems.$inferSelect;
@@ -102,6 +104,7 @@ export async function replaceProductSuppliers(ctx: HistoryCtx, product: Product,
   const linkCtx = { ...ctx, args: { ...ctx.args, id: undefined } };
   const live = await ctx.db.select().from(productServiceSuppliers)
     .where(and(eq(productServiceSuppliers.productServiceId, product.publicId), isNull(productServiceSuppliers.deletedAt)));
+  const { currency } = await readSettings(ctx.db);
   const current = async () => (await findLive(ctx.db, productsServices, product.publicId)) ?? product;
   const kept = new Set<string>();
   let primaryTaken = false;
@@ -116,7 +119,7 @@ export async function replaceProductSuppliers(ctx: HistoryCtx, product: Product,
       productServiceId: product.publicId,
       supplierId: supplier.publicId,
       supplierSku: toOptionalString(input.supplierSku),
-      costPrice: input.costPrice ?? null,
+      costPrice: input.costPrice == null ? null : roundMoney(input.costPrice, currency),
       leadTimeDays: input.leadTimeDays ?? null,
       minimumOrderQty: input.minimumOrderQty ?? null,
       isPrimary,
@@ -189,8 +192,9 @@ const upsertProductComponent = defineHandler("productComponents.upsertProductCom
       assertComponentsEditable(product);
       const inv = await findLive(tx, inventoryItems, args.inventoryItemId);
       if (!inv) throw recordNotFound("inventory_item");
+      const { currency } = await readSettings(tx);
       const target = await findLink(tx, COMPONENT, product, args.id, (row) => row.inventoryItemId === inv.publicId);
-      const payload = { inventoryItemId: inv.publicId, quantityRequired: args.quantityRequired ?? 0, unitCost: args.unitCost ?? (inv.costPrice ?? 0), wastePercent: args.wastePercent ?? 0, notes: toOptionalString(args.notes) };
+      const payload = { inventoryItemId: inv.publicId, quantityRequired: args.quantityRequired ?? 0, unitCost: roundMoney(args.unitCost ?? (inv.costPrice ?? 0), currency), wastePercent: args.wastePercent ?? 0, notes: toOptionalString(args.notes) };
       const saved = await saveLink({ db: tx, session, args }, COMPONENT, product, target, expectedVersion, { ...payload, productServiceId: product.publicId });
       const result = mapComponent(saved, inv);
       return { result};
@@ -315,7 +319,8 @@ const upsertProductSupplier = defineHandler("productSuppliers.upsertProductSuppl
       if (isPrimary) {
         await tx.update(productServiceSuppliers).set({ isPrimary: false, updatedAt: now, version: NEXT_VERSION }).where(and(eq(productServiceSuppliers.productServiceId, product.publicId), isNull(productServiceSuppliers.deletedAt), ...(target ? [sql`${productServiceSuppliers.publicId} <> ${target.publicId}`] : [])));
       }
-      const payload = { productServiceId: product.publicId, supplierId: supplier.publicId, supplierSku: toOptionalString(args.supplierSku), costPrice: args.costPrice ?? null, leadTimeDays: args.leadTimeDays ?? null, minimumOrderQty: args.minimumOrderQty ?? null, isPrimary, notes: toOptionalString(args.notes) };
+      const { currency } = await readSettings(tx);
+      const payload = { productServiceId: product.publicId, supplierId: supplier.publicId, supplierSku: toOptionalString(args.supplierSku), costPrice: args.costPrice == null ? null : roundMoney(args.costPrice, currency), leadTimeDays: args.leadTimeDays ?? null, minimumOrderQty: args.minimumOrderQty ?? null, isPrimary, notes: toOptionalString(args.notes) };
       const saved = await saveLink({ db: tx, session, args }, SUPPLIER_LINK, product, target, expectedVersion, payload);
       const result = await mapSupplierLink(tx, saved);
       return { result};

@@ -27,6 +27,7 @@ import {
   type ScheduleSettings,
 } from "../../../src/shared/schedule";
 import { addDays, appointmentUtcRange, DATE_RE, MINUTE_MS, zonedDateTimeToUtc } from "../../../src/shared/business-dates";
+import { roundMoney } from "../../../src/shared/rounding";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
@@ -235,6 +236,8 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
       const now = Date.now();
       const providedLocationId =
         await optionalLocation(db, args.locationId);
+      const { currency } = await readSettings(db);
+      const rawTotalPrice = args.totalPrice ?? service?.defaultPrice ?? null;
       const payload = {
         vehicleId: vehicleWasProvided ? vehicle?.publicId ?? null : existing?.vehicleId ?? null,
         customerId,
@@ -244,7 +247,7 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
         personnelId: assignedPerson?.publicId ?? null,
         serviceId: service?.publicId ?? null,
         durationMinutes,
-        totalPrice: args.totalPrice ?? service?.defaultPrice ?? null,
+        totalPrice: rawTotalPrice == null ? null : roundMoney(rawTotalPrice, currency),
         source,
         scheduledStart,
         scheduledEnd: toOptionalString(args.scheduledEnd),

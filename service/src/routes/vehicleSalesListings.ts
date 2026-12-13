@@ -16,6 +16,7 @@ import { runMutation } from "../local/mutations";
 import { customers, vehicles, vehicleSalesListings, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { readSettings, requireTaxGroup, taxLine } from "../local/business-settings";
+import { roundMoney } from "../../../src/shared/rounding";
 import { recordSale } from "./customerSales";
 import { updateVehicleFrom } from "./vehicles";
 import { vehicleHeadline } from "../../../src/shared/vehicle-label";
@@ -41,14 +42,15 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
   const { listing: existing, vehicle, customer } = a;
   const taxGroupId = args.taxGroupId !== undefined ? await requireTaxGroup(db, args.taxGroupId) : existing.taxGroupId;
   const settings = await readSettings(db);
-  const { gross, ...line } = taxLine(settings.tax, a.soldPrice, settings.pricesIncludeTax, taxGroupId, customer.taxGroupId);
+  const soldPrice = roundMoney(a.soldPrice, settings.currency);
+  const { gross, ...line } = taxLine(settings.tax, { amount: soldPrice, pricesIncludeTax: settings.pricesIncludeTax, currency: settings.currency, groups: [taxGroupId, customer.taxGroupId] });
   const salePublicId = await recordSale({ db, session, args }, {
     customerId: customer.publicId, saleDate: a.soldAt, amount: gross, currency: settings.currency,
     paymentMethod: a.paymentMethod, source: { type: "vehicle_sales_listing", id: existing.publicId },
-    lines: [{ quantity: 1, unitPrice: a.soldPrice, discountAmount: 0, lineTotal: gross, ...line, name: vehicleHeadline(vehicle) || null, notes: vehicle.vin ?? undefined }],
+    lines: [{ quantity: 1, unitPrice: soldPrice, discountAmount: 0, lineTotal: gross, ...line, name: vehicleHeadline(vehicle) || null, notes: vehicle.vin ?? undefined }],
   });
   const listing = await updateVersioned(db, vehicleSalesListings, existing, a.expectedVersion, {
-    listingStatus: "sold", soldAt: a.soldAt, soldPrice: a.soldPrice, taxGroupId,
+    listingStatus: "sold", soldAt: a.soldAt, soldPrice, taxGroupId,
     soldToCustomerId: customer.publicId, customerSaleId: salePublicId,
   });
   await updateVehicleFrom({ db, session, args }, vehicle, { ownership: "customer", customerId: customer.publicId });
@@ -85,15 +87,16 @@ const upsertVehicleSalesListing = defineHandler("vehicleSalesListings.upsertVehi
     if (args.listingStatus != null) assertStatusChange(LISTING_MACHINE, existing?.listingStatus ?? null, args.listingStatus, "listing");
     const listingStatus = args.listingStatus ?? existing?.listingStatus ?? DEFAULT_LISTING_STATUS;
     const publicId = existing?.publicId ?? requestedPublicId ?? allocatePublicId(tx, "vehicleSalesListings");
+    const { currency } = await readSettings(tx);
     const payload = {
       // An edit that leaves the tax group out keeps the listing's.
       taxGroupId: args.taxGroupId !== undefined ? await requireTaxGroup(tx, args.taxGroupId) : existing?.taxGroupId ?? null,
       vehicleId: vehicle.publicId,
-      acquisitionCost: args.acquisitionCost ?? null,
+      acquisitionCost: args.acquisitionCost == null ? null : roundMoney(args.acquisitionCost, currency),
       acquisitionDate: toOptionalString(args.acquisitionDate),
       acquisitionSource: args.acquisitionSource ?? undefined,
-      askingPrice: args.askingPrice ?? null,
-      minimumPrice: args.minimumPrice ?? null,
+      askingPrice: args.askingPrice == null ? null : roundMoney(args.askingPrice, currency),
+      minimumPrice: args.minimumPrice == null ? null : roundMoney(args.minimumPrice, currency),
       listingStatus,
       listedAt: existing?.listedAt ?? (listingStatus === "available" ? session.today : undefined),
       description: toOptionalString(args.description),

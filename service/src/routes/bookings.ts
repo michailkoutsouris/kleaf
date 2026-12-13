@@ -7,6 +7,7 @@ import { isNull } from "drizzle-orm";
 import { stayNights } from "../../../src/shared/business-dates";
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
+import { roundMoney } from "../../../src/shared/rounding";
 import { DEFAULT_BOOKING_PLATFORM, DEFAULT_BOOKING_STATUS } from "../../../src/shared/vocabularies";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { logEntityActivity } from "../local/activity";
@@ -95,6 +96,16 @@ const upsertBooking = defineHandler("bookings.upsertBooking", async ({ pool, ses
     const existing = await findForUpsert(tx, bookings, args.id, expectedVersion);
     // A booking that names no currency keeps its own, or takes the business currency.
     const currency = payload.currency ?? existing?.currency ?? ((await readSettings(tx)).currency);
+    const rounded = {
+      ...payload,
+      currency,
+      totalPrice: roundMoney(payload.totalPrice, currency),
+      netAmount: roundMoney(payload.netAmount, currency),
+      touristTax: roundMoney(payload.touristTax, currency),
+      guestServiceFee: payload.guestServiceFee == null ? payload.guestServiceFee : roundMoney(payload.guestServiceFee, currency),
+      hostServiceFee: payload.hostServiceFee == null ? payload.hostServiceFee : roundMoney(payload.hostServiceFee, currency),
+      grossRevenue: payload.grossRevenue == null ? payload.grossRevenue : roundMoney(payload.grossRevenue, currency),
+    };
     // So does its platform; a new one saved without one is direct, the platform it then reads as.
     const platform = payload.platform ?? existing?.platform ?? DEFAULT_BOOKING_PLATFORM;
     // An edit that does not name its status or booking day keeps them; a new booking is confirmed, booked on check-in day.
@@ -102,11 +113,11 @@ const upsertBooking = defineHandler("bookings.upsertBooking", async ({ pool, ses
     const bookingDate = payload.bookingDate ?? existing?.bookingDate ?? payload.checkInDate;
     let after: Booking;
     if (existing) {
-      after = await updateVersioned(tx, bookings, existing, expectedVersion, { ...payload, currency, platform, bookingStatus, bookingDate });
+      after = await updateVersioned(tx, bookings, existing, expectedVersion, { ...rounded, platform, bookingStatus, bookingDate });
     } else {
       const now = Date.now();
       const publicId = safeNormalizePublicId(args.id) ?? allocatePublicId(tx, "bookings");
-      [after] = await tx.insert(bookings).values({ publicId, ...createStamp(now), ...payload, currency, platform, bookingStatus, bookingDate }).returning();
+      [after] = await tx.insert(bookings).values({ publicId, ...createStamp(now), ...rounded, platform, bookingStatus, bookingDate }).returning();
     }
     await logEntityActivity({ db: tx, session, args }, existing ? { action: "update", entityType: "booking", before: existing, after } : { action: "create", entityType: "booking", before: null, after });
     return { result: bookingResponse(after) };

@@ -1,4 +1,5 @@
 // The one rounding rule for amounts and quantities, in the window and the service alike.
+import { currencyDecimals } from "./currency";
 
 /** Round half away from zero to `decimals` places, on the decimal digits a number prints as (1.005 → 1.01). */
 export function roundTo(value: number, decimals: number): number {
@@ -8,8 +9,17 @@ export function roundTo(value: number, decimals: number): number {
   return shifted === 0 ? 0 : Math.sign(value) * Number(`${shifted}e-${decimals}`);
 }
 
-/** An amount to the cent. */
-export const roundMoney = (value: number): number => roundTo(value, 2);
+/** A currency's precision: an ISO currency code or an explicit decimal count (2 when omitted). */
+export type MoneyPrecision = string | number | null | undefined;
+const moneyDecimals = (precision?: MoneyPrecision): number =>
+  typeof precision === "number" ? precision : currencyDecimals(precision);
+
+/** An amount rounded to its currency's minor unit (2 decimals when omitted). */
+export const roundMoney = (value: number, precision?: MoneyPrecision): number =>
+  roundTo(value, moneyDecimals(precision));
+
+/** The smallest unit of a currency: 1 for JPY, 0.01 for EUR, 0.001 for KWD. */
+export const moneyStep = (precision?: MoneyPrecision): number => Number(`1e-${moneyDecimals(precision)}`);
 
 /**
  * A quantity's one definition, for every line, stock level and count: three

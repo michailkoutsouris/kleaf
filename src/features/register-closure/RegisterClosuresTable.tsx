@@ -66,7 +66,8 @@ const warningCount = (count: number) => t("{{count}} warnings", { count });
 const getExpectedCardBankSales = (
   totalSales: number,
   expectedCashSales: number,
-) => roundMoney(totalSales - expectedCashSales);
+  currency?: string | null,
+) => roundMoney(totalSales - expectedCashSales, currency);
 
 const formatDateDisplay = (stored: string) => {
   const date = parseDateValue(dateValueOf(stored));
@@ -116,10 +117,10 @@ const RegisterClosuresTable = ({
         cashSales: suggestion.cashSales,
         cardSales: suggestion.cardSales,
         totalSales: suggestion.totalSales,
-        closingCash: roundMoney(baseRegisterAmount + suggestion.cashSales),
+        closingCash: roundMoney(baseRegisterAmount + suggestion.cashSales, currencyCode),
         expectedTotalSales: suggestion.totalSales,
         expectedCashSales: suggestion.cashSales,
-        expectedCardSales: getExpectedCardBankSales(suggestion.totalSales, suggestion.cashSales),
+        expectedCardSales: getExpectedCardBankSales(suggestion.totalSales, suggestion.cashSales, currencyCode),
         warnings: [],
         locationId: null,
         currency: currencyCode,
@@ -142,7 +143,7 @@ const RegisterClosuresTable = ({
   const handleAcceptSuggestion = useEventCallback(async (suggestion: ClosureSuggestion) => {
     setAcceptingDate(suggestion.date);
     try {
-      const closingCash = roundMoney(baseRegisterAmount + suggestion.cashSales);
+      const closingCash = roundMoney(baseRegisterAmount + suggestion.cashSales, currencyCode);
       await saveRegisterClosure({
         date: suggestion.date,
         openingCash: baseRegisterAmount,
@@ -270,7 +271,7 @@ const RegisterClosuresTable = ({
           "register",
           t("Register"),
           (c) => c.closingCash || 0,
-          (c) => roundMoney((c.openingCash || 0) + c.cashSales),
+          (c) => roundMoney((c.openingCash || 0) + c.cashSales, c.currency ?? currencyCode),
           "cash_total_mismatch",
         ),
         filterFn: undefined,
@@ -342,7 +343,7 @@ const RegisterClosuresTable = ({
       }),
     ];
     return defs;
-  }, [locationNames, onEdit, acceptingDate, timeZone, formatAmount, handleAcceptSuggestion, askDelete]);
+  }, [locationNames, onEdit, acceptingDate, timeZone, currencyCode, formatAmount, handleAcceptSuggestion, askDelete]);
 
   const table = useDataTable({
     data: rows,
