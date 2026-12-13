@@ -9,6 +9,11 @@
 @import "./features/reports/report-builder.css";
 @import "./components/ui/toaster.css";
 @import "./components/ui/settings-panel.css";
+@import "./components/ui/data-table/data-table.css";
+@import "./components/ui/dialog.css";
+@import "./components/ui/dialog-sidecar.css";
+@import "./components/ui/skeleton.css";
+@import "./components/ui/command.css";
 @import "./components/command-palette.css";
 @import "./components/ui/calendar.css";
 @import "./features/calendar/calendar.css";
@@ -485,104 +490,6 @@
   .kleaf-page[data-width="narrow"] {
     max-width: var(--content-narrow);
     margin-inline-start: 0;
-  }
-
-  /* The list-table frame carries the SAME opaque surface the pinned cells
-     paint, so a pinned cell never leaves a sub-pixel shade seam against its
-     transparent neighbour over a page accent/gradient. */
-  .kleaf-dt-frame {
-    background-color: var(--dt-surface, hsl(var(--card)));
-  }
-
-  /* The header row has no band: it reads as the first row, its labels muted
-     (DATA_TABLE_HEAD_CELL_CLASS). The class stays as the header cells' hook. */
-
-  /* ── List-table pinned column (frosted glass — shadcn/data-table29) ────
-     The pinned column is a FROSTED-GLASS panel, not an opaque mask: a
-     translucent surface plus a backdrop blur, so the columns scrolling
-     UNDER it stay visible through it, blurred, instead of being hidden.
-
-     COLOUR: --dt-row is the OPAQUE colour the row itself renders at for the
-     current state; --dt-glass is that SAME colour at the glass alpha. That
-     identity is what makes the pinned cell composite to exactly the row
-     colour over its own row — a·C + (1−a)·C = C — so the actions column
-     hovers identically to the rest of the row instead of landing a few
-     levels off. Each state therefore only restates --dt-row; --dt-glass
-     follows automatically (custom properties resolve after the cascade).
-
-     BLUR: lives on a ::before layer, NOT on the cell. Gecko (Firefox/Zen)
-     does not apply backdrop-filter to table cells, but does apply it to an
-     ordinary box, so the pseudo-element is what makes this work there.
-     inset:0 keeps it wholly inside the cell (no overhang ⇒ no phantom
-     scrollbar, no seam); z-index:-1 puts it above the cell's own fill but
-     below its content (the cell is a stacking context — sticky + z-index).
-     Both the -webkit- (Safari) and unprefixed (Firefox) properties are set.
-     saturate keeps the blurred colours from washing out to grey. */
-  [data-dt-pinned] {
-    --dt-row: var(--dt-surface, hsl(var(--card)));
-    --dt-glass: color-mix(in srgb, var(--dt-row) 58%, transparent);
-    background-color: var(--dt-glass);
-  }
-
-  /* The row fill and its pinned-cell glass must change in the SAME paint.
-     Transitioning both layers separately makes the translucent pinned cell
-     visibly trail because it composites over an independently transitioning
-     row. List-table hover is therefore intentionally immediate on both the
-     row and pinned cells; bare presentation tables keep their normal motion. */
-  .kleaf-dt-frame tbody tr,
-  .kleaf-dt-frame tbody td[data-dt-pinned] {
-    transition-property: none;
-  }
-  [data-dt-pinned]::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    -webkit-backdrop-filter: blur(8px) saturate(1.4);
-    backdrop-filter: blur(8px) saturate(1.4);
-  }
-  /* Row tones (DataTable rowTone, ROW_TONE_CLASS): a muted row sits on the
-     sunken wash, and the pinned cell lays the same wash over its glass. */
-  tr[data-dt-tone="muted"] > td[data-dt-pinned] {
-    background-image: linear-gradient(hsl(var(--fill-sunken)), hsl(var(--fill-sunken)));
-  }
-  /* Row hover is the hover wash (TableRow). The pinned cell lays the same
-     wash over its glass, so the actions column hovers with its row (the
-     glass lets a little of the row's own wash through, well under a step). */
-  tr:hover > td[data-dt-pinned] {
-    background-image: linear-gradient(hsl(var(--fill-hover)), hsl(var(--fill-hover)));
-  }
-  /* An attention row hovers at bg-warning/5 (ROW_TONE_CLASS). */
-  tr[data-dt-tone="attention"]:hover > td[data-dt-pinned] {
-    --dt-row: color-mix(
-      in srgb,
-      hsl(var(--warning)) 5%,
-      var(--dt-surface, hsl(var(--card)))
-    );
-  }
-  /* Scrolled to that side's end (or no overflow at all) there is nothing
-     left under the pinned column, so the glass has nothing to reveal: drop
-     the blur and go fully opaque. Collapsing --dt-glass onto --dt-row keeps
-     the cell exactly its row's colour in EVERY state at once. */
-  [data-dt-scroll-end="true"] [data-dt-pinned="right"],
-  [data-dt-scroll-start="true"] [data-dt-pinned="left"] {
-    --dt-glass: var(--dt-row);
-  }
-  [data-dt-scroll-end="true"] [data-dt-pinned="right"]::before,
-  [data-dt-scroll-start="true"] [data-dt-pinned="left"]::before {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  /* If backdrop-filter is unavailable entirely, never leave the cell
-     translucent — the columns underneath would show through SHARP and
-     unreadable. Render it opaque (exactly its row's colour) instead. */
-  @supports not (
-    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
-  ) {
-    [data-dt-pinned] {
-      --dt-glass: var(--dt-row);
-    }
   }
 
   /* THE field surface, written once (Input, Textarea, the pickers' trigger,
@@ -1112,125 +1019,6 @@
   }
 }
 
-/* Dialogs. One motion for every modal surface, tuned by three variables:
-   - opening: it fades in fast while it travels from the direction of what
-     opened it (--kleaf-from-x/y, lib/opened-from.ts) and scales up on the
-     spring, so it lands with a slight overshoot and settles (follow-through);
-   - closing: it swells a hair first (anticipation), then shrinks back toward
-     its opener and fades, faster than it came;
-   - --kleaf-dialog-base is the resting transform the motion wraps: the
-     centring translate of a fixed, centred dialog, or none for the sidecar,
-     which is flex-centred (.kleaf-dialog-flow).
-   Alerts and forced actions are firmer (.kleaf-dialog-firm): a shorter
-   travel and no overshoot. Nothing is left transformed once it settles. */
-.kleaf-dialog-pop {
-  --kleaf-dialog-base: translate(-50%, -50%);
-  --kleaf-dialog-scale: 0.95;
-  --kleaf-dialog-settle: var(--ease-spring);
-}
-
-.kleaf-dialog-flow {
-  --kleaf-dialog-base: translate(0, 0);
-}
-
-.kleaf-dialog-firm {
-  --kleaf-dialog-scale: 0.97;
-  --kleaf-dialog-settle: var(--ease-out);
-}
-
-.kleaf-dialog-pop[data-state="open"] {
-  animation:
-    kleaf-page-fade var(--dur-fast) var(--ease-out),
-    kleaf-dialog-in var(--dur-med) var(--kleaf-dialog-settle);
-}
-
-.kleaf-dialog-pop[data-state="closed"] {
-  animation: kleaf-dialog-out var(--dur-fast) var(--ease-in) forwards;
-  pointer-events: none;
-}
-
-@keyframes kleaf-dialog-in {
-  from {
-    transform: var(--kleaf-dialog-base)
-      translate(var(--kleaf-from-x, 0px), var(--kleaf-from-y, 8px))
-      scale(var(--kleaf-dialog-scale));
-  }
-  to {
-    transform: var(--kleaf-dialog-base);
-  }
-}
-
-@keyframes kleaf-dialog-out {
-  30% {
-    opacity: 1;
-    transform: var(--kleaf-dialog-base) translate(0, 0) scale(1.008);
-  }
-  to {
-    opacity: 0;
-    transform: var(--kleaf-dialog-base)
-      translate(
-        calc(var(--kleaf-from-x, 0px) * 0.5),
-        calc(var(--kleaf-from-y, 8px) * 0.5)
-      )
-      scale(0.96);
-  }
-}
-
-/* A related dialog arriving beside the sidecar host: it slides out from
-   behind the host on the spring, and leaves the way it came. The host then
-   glides back to the centre (dialog-sidecar.tsx) and the quick-add buttons
-   follow it in, a beat late. */
-.kleaf-sidecar-pane[data-state="open"] {
-  animation:
-    kleaf-page-fade var(--dur-fast) var(--ease-out),
-    kleaf-sidecar-in var(--dur-med) var(--ease-spring);
-}
-
-.kleaf-sidecar-pane[data-state="closed"] {
-  animation: kleaf-sidecar-out var(--dur-fast) var(--ease-in) forwards;
-  pointer-events: none;
-}
-
-.kleaf-sidecar-actions {
-  animation: kleaf-sidecar-in var(--dur-med) var(--ease-out) 60ms backwards;
-}
-
-/* A quick-add button beside a dialog: the outline button, as a dialog's Cancel
-   looks on the dialog's surface. It floats on the dimmed, blurred page, so it
-   cannot be see-through (its label would sit on the blur): it is a piece of the
-   dialog's own surface, with the wash laid over that on hover. Scoped to the
-   strip so it outranks the outline button's own translucent hover. */
-.kleaf-sidecar-actions .kleaf-sidecar-action,
-.kleaf-sidecar-actions .kleaf-sidecar-action:hover,
-.kleaf-sidecar-actions .kleaf-sidecar-action[data-state="open"] {
-  border: var(--hairline-w) solid hsl(var(--border-strong));
-  background-color: hsl(var(--card));
-  color: hsl(var(--foreground));
-}
-
-.kleaf-sidecar-actions .kleaf-sidecar-action:hover {
-  background-image: linear-gradient(hsl(var(--fill-hover)), hsl(var(--fill-hover)));
-}
-
-/* A menu button while its menu is open: the selected wash over the same solid surface. */
-.kleaf-sidecar-actions .kleaf-sidecar-action[data-state="open"] {
-  background-image: linear-gradient(hsl(var(--fill-selected)), hsl(var(--fill-selected)));
-}
-
-@keyframes kleaf-sidecar-in {
-  from {
-    opacity: 0;
-    transform: translate(-16px, 0) scale(0.97);
-  }
-}
-
-@keyframes kleaf-sidecar-out {
-  to {
-    opacity: 0;
-    transform: translate(-12px, 0) scale(0.97);
-  }
-}
-
 /* The dim behind every modal surface: a dim and a light blur, so the page
    reads as set back but stays legible; deeper in the dark theme. */
 .kleaf-overlay {
@@ -1261,16 +1049,11 @@
    dialog went, but nothing moves or scales. These beat the global cut at
    the end of this file on specificity. */
 @media (prefers-reduced-motion: reduce) {
-  .kleaf-overlay[data-state="open"],
-  .kleaf-dialog-pop[data-state="open"],
-  .kleaf-sidecar-pane[data-state="open"],
-  .kleaf-sidecar-actions {
+  .kleaf-overlay[data-state="open"] {
     animation: kleaf-page-fade var(--dur-fast) var(--ease-out) !important;
   }
 
-  .kleaf-overlay[data-state="closed"],
-  .kleaf-dialog-pop[data-state="closed"],
-  .kleaf-sidecar-pane[data-state="closed"] {
+  .kleaf-overlay[data-state="closed"] {
     animation: kleaf-fade-out var(--dur-fast) var(--ease-in) forwards !important;
   }
 }
@@ -1299,37 +1082,6 @@
 tr[data-row-pending="true"] {
   opacity: 0.4;
   pointer-events: none;
-}
-
-/* Skeletons: the shape of what is loading, under a slow sheen. */
-.kleaf-skeleton {
-  border-radius: var(--radius-sm);
-  background-color: hsl(var(--secondary));
-  background-image: linear-gradient(
-    100deg,
-    transparent 30%,
-    hsl(var(--card) / 0.7) 50%,
-    transparent 70%
-  );
-  background-size: 200% 100%;
-  background-repeat: no-repeat;
-  animation: kleaf-shimmer var(--dur-shimmer) linear infinite;
-}
-
-@keyframes kleaf-shimmer {
-  from {
-    background-position: 150% 0;
-  }
-  to {
-    background-position: -50% 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kleaf-skeleton {
-    animation: none;
-    background-image: none;
-  }
 }
 
 /* Discreet mode (docs/discreet-mode.md). The formatter already gives dots in place of every amount
@@ -1496,22 +1248,6 @@ a:hover .kleaf-animated-plus-mark {
   }
 }
 
-.kleaf-dialog-dismiss {
-  position: absolute;
-  z-index: 3;
-  top: 0.875rem;
-  right: 0.875rem;
-}
-
-.kleaf-dialog-surface:has(> .kleaf-dialog-dismiss) > [data-dialog-header] {
-  padding-inline-end: calc(var(--control-h) + 0.5rem);
-}
-
-.kleaf-command-glide > [cmdk-list-sizer] {
-  position: relative;
-  isolation: isolate;
-}
-
 .kleaf-glide {
   isolation: isolate;
 }
@@ -1522,7 +1258,7 @@ a:hover .kleaf-animated-plus-mark {
   background: hsl(var(--fill-hover));
 }
 
-:is(.kleaf-glide, .kleaf-command-glide) .kleaf-option {
+.kleaf-glide .kleaf-option {
   z-index: 1;
 }
 

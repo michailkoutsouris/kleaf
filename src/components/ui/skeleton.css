@@ -1,0 +1,32 @@
+/* Loading skeletons (skeleton.tsx). Imported by index.css. */
+
+/* Skeletons: the shape of what is loading, under a slow sheen. */
+.kleaf-skeleton {
+  border-radius: var(--radius-sm);
+  background-color: hsl(var(--secondary));
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    hsl(var(--card) / 0.7) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: kleaf-shimmer var(--dur-shimmer) linear infinite;
+}
+
+@keyframes kleaf-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kleaf-skeleton {
+    animation: none;
+    background-image: none;
+  }
+}

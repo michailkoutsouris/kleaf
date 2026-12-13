@@ -1,0 +1,89 @@
+/* Dialog motion and dismiss placement (dialog.tsx).
+   Imported by index.css before command-palette.css, so palette overrides win. */
+
+/* Dialogs. One motion for every modal surface, tuned by three variables:
+   - opening: it fades in fast while it travels from the direction of what
+     opened it (--kleaf-from-x/y, lib/opened-from.ts) and scales up on the
+     spring, so it lands with a slight overshoot and settles (follow-through);
+   - closing: it swells a hair first (anticipation), then shrinks back toward
+     its opener and fades, faster than it came;
+   - --kleaf-dialog-base is the resting transform the motion wraps: the
+     centring translate of a fixed, centred dialog, or none for the sidecar,
+     which is flex-centred (.kleaf-dialog-flow).
+   Alerts and forced actions are firmer (.kleaf-dialog-firm): a shorter
+   travel and no overshoot. Nothing is left transformed once it settles. */
+.kleaf-dialog-pop {
+  --kleaf-dialog-base: translate(-50%, -50%);
+  --kleaf-dialog-scale: 0.95;
+  --kleaf-dialog-settle: var(--ease-spring);
+}
+
+.kleaf-dialog-flow {
+  --kleaf-dialog-base: translate(0, 0);
+}
+
+.kleaf-dialog-firm {
+  --kleaf-dialog-scale: 0.97;
+  --kleaf-dialog-settle: var(--ease-out);
+}
+
+.kleaf-dialog-pop[data-state="open"] {
+  animation:
+    kleaf-page-fade var(--dur-fast) var(--ease-out),
+    kleaf-dialog-in var(--dur-med) var(--kleaf-dialog-settle);
+}
+
+.kleaf-dialog-pop[data-state="closed"] {
+  animation: kleaf-dialog-out var(--dur-fast) var(--ease-in) forwards;
+  pointer-events: none;
+}
+
+@keyframes kleaf-dialog-in {
+  from {
+    transform: var(--kleaf-dialog-base)
+      translate(var(--kleaf-from-x, 0px), var(--kleaf-from-y, 8px))
+      scale(var(--kleaf-dialog-scale));
+  }
+  to {
+    transform: var(--kleaf-dialog-base);
+  }
+}
+
+@keyframes kleaf-dialog-out {
+  30% {
+    opacity: 1;
+    transform: var(--kleaf-dialog-base) translate(0, 0) scale(1.008);
+  }
+  to {
+    opacity: 0;
+    transform: var(--kleaf-dialog-base)
+      translate(
+        calc(var(--kleaf-from-x, 0px) * 0.5),
+        calc(var(--kleaf-from-y, 8px) * 0.5)
+      )
+      scale(0.96);
+  }
+}
+
+.kleaf-dialog-dismiss {
+  position: absolute;
+  z-index: 3;
+  top: 0.875rem;
+  right: 0.875rem;
+}
+
+.kleaf-dialog-surface:has(> .kleaf-dialog-dismiss) > [data-dialog-header] {
+  padding-inline-end: calc(var(--control-h) + 0.5rem);
+}
+
+/* Reduced motion: dialogs still cross-fade, so it is clear where a dialog went,
+   but nothing moves or scales. Beats index.css's global `*` cut on specificity. */
+@media (prefers-reduced-motion: reduce) {
+  .kleaf-dialog-pop[data-state="open"] {
+    animation: kleaf-page-fade var(--dur-fast) var(--ease-out) !important;
+  }
+
+  .kleaf-dialog-pop[data-state="closed"] {
+    animation: kleaf-fade-out var(--dur-fast) var(--ease-in) forwards !important;
+  }
+}

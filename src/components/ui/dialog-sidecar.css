@@ -1,0 +1,69 @@
+/* Sidecar pane and quick-add strip beside a host dialog (dialog-sidecar.tsx).
+   Imported by index.css. */
+
+/* A related dialog arriving beside the sidecar host: it slides out from
+   behind the host on the spring, and leaves the way it came. The host then
+   glides back to the centre (dialog-sidecar.tsx) and the quick-add buttons
+   follow it in, a beat late. */
+.kleaf-sidecar-pane[data-state="open"] {
+  animation:
+    kleaf-page-fade var(--dur-fast) var(--ease-out),
+    kleaf-sidecar-in var(--dur-med) var(--ease-spring);
+}
+
+.kleaf-sidecar-pane[data-state="closed"] {
+  animation: kleaf-sidecar-out var(--dur-fast) var(--ease-in) forwards;
+  pointer-events: none;
+}
+
+.kleaf-sidecar-actions {
+  animation: kleaf-sidecar-in var(--dur-med) var(--ease-out) 60ms backwards;
+}
+
+/* A quick-add button beside a dialog: the outline button, as a dialog's Cancel
+   looks on the dialog's surface. It floats on the dimmed, blurred page, so it
+   cannot be see-through (its label would sit on the blur): it is a piece of the
+   dialog's own surface, with the wash laid over that on hover. Scoped to the
+   strip so it outranks the outline button's own translucent hover. */
+.kleaf-sidecar-actions .kleaf-sidecar-action,
+.kleaf-sidecar-actions .kleaf-sidecar-action:hover,
+.kleaf-sidecar-actions .kleaf-sidecar-action[data-state="open"] {
+  border: var(--hairline-w) solid hsl(var(--border-strong));
+  background-color: hsl(var(--card));
+  color: hsl(var(--foreground));
+}
+
+.kleaf-sidecar-actions .kleaf-sidecar-action:hover {
+  background-image: linear-gradient(hsl(var(--fill-hover)), hsl(var(--fill-hover)));
+}
+
+/* A menu button while its menu is open: the selected wash over the same solid surface. */
+.kleaf-sidecar-actions .kleaf-sidecar-action[data-state="open"] {
+  background-image: linear-gradient(hsl(var(--fill-selected)), hsl(var(--fill-selected)));
+}
+
+@keyframes kleaf-sidecar-in {
+  from {
+    opacity: 0;
+    transform: translate(-16px, 0) scale(0.97);
+  }
+}
+
+@keyframes kleaf-sidecar-out {
+  to {
+    opacity: 0;
+    transform: translate(-12px, 0) scale(0.97);
+  }
+}
+
+/* Reduced motion: sidecar surfaces cross-fade without sliding. */
+@media (prefers-reduced-motion: reduce) {
+  .kleaf-sidecar-pane[data-state="open"],
+  .kleaf-sidecar-actions {
+    animation: kleaf-page-fade var(--dur-fast) var(--ease-out) !important;
+  }
+
+  .kleaf-sidecar-pane[data-state="closed"] {
+    animation: kleaf-fade-out var(--dur-fast) var(--ease-in) forwards !important;
+  }
+}

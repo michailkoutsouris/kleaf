@@ -1,0 +1,10 @@
+/* Command list glide container (command.tsx). Imported by index.css. */
+
+.kleaf-command-glide > [cmdk-list-sizer] {
+  position: relative;
+  isolation: isolate;
+}
+
+.kleaf-command-glide .kleaf-option {
+  z-index: 1;
+}
