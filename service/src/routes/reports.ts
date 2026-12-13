@@ -83,21 +83,22 @@ const IN_BOOKS_WHERE = `cancelled_at IS NULL AND document_number IS NOT NULL AND
 const booked = (expr: string) => `(${expr}) * (CASE WHEN document_kind IN (${sqlList(NEGATIVE_DOCUMENT_KINDS)}) THEN -1 ELSE 1 END)`;
 
 const SOURCE_REGISTRY: Record<string, SourceDef> = {
-  purchase_orders: {
-    label: "Purchase orders",
+  expenses: {
+    label: "Expenses",
     table: "purchase_orders",
     dateColumn: "order_date",
     dateFormat: "text",
     currencyColumn: "currency",
     baseWhere: LIVE_EXPENSE_WHERE,
     metrics: {
-      total_amount: money("Order total"),
+      total_amount: money("Amount"),
       paid_amount: money("Amount paid"),
       subtotal: money("Subtotal"),
       tax_amount: money("Tax"),
     },
     dims: {
       supplier: supplierDim(),
+      kind: textDim("Type", "kind"),
       status: textDim("Status", "status"),
       payment_status: textDim("Payment status", "payment_status"),
       payment_method: textDim("Payment method", "payment_method"),
@@ -118,23 +119,6 @@ const SOURCE_REGISTRY: Record<string, SourceDef> = {
       customer: customerDim(),
       payment_method: textDim("Payment method", "payment_method"),
       payment_status: textDim("Payment status", "payment_status"),
-    },
-  },
-  expenses: {
-    label: "Expenses",
-    table: "purchase_orders",
-    dateColumn: "order_date",
-    dateFormat: "text",
-    currencyColumn: "currency",
-    baseWhere: LIVE_EXPENSE_WHERE,
-    metrics: {
-      total_amount: money("Amount"),
-      paid_amount: money("Amount paid"),
-    },
-    dims: {
-      supplier: supplierDim(),
-      payment_status: textDim("Payment status", "payment_status"),
-      currency: textDim("Currency", "currency"),
     },
   },
   invoices: {

@@ -39,7 +39,7 @@ async function purchaseOrdersFile() {
   return { ...file, db };
 }
 
-const SUM_TOTAL = { source: "purchase_orders", metric: { field: "total_amount", agg: "sum" } };
+const SUM_TOTAL = { source: "expenses", metric: { field: "total_amount", agg: "sum" } };
 
 describe("the aggregation", () => {
   it("groups by supplier with their names, leaves out deleted rows and sorts by value", async () => {
@@ -61,7 +61,7 @@ describe("the aggregation", () => {
     expect(byMonth.rows.map((r: any) => [r.key, r.value])).toEqual([["2026-05", 100], ["2026-06", 250]]);
     expect(values(await report(service, { ...SUM_TOTAL, groupBy: "status" }))).toEqual({ received: 300, draft: 50 });
 
-    const counts = await report(service, { source: "purchase_orders", metric: { field: "__count", agg: "count" }, groupBy: "supplier" });
+    const counts = await report(service, { source: "expenses", metric: { field: "__count", agg: "count" }, groupBy: "supplier" });
     expect(values(counts)).toEqual({ "SUP-AAAA1111": 2, "SUP-BBBB2222": 1 });
     expect(counts.meta.metricMoney).toBe(false);
   });
@@ -94,13 +94,13 @@ type Seed = (db: Awaited<ReturnType<typeof inspect>>, n: number, date: string, a
 const ZONE = "Pacific/Auckland"; // ahead of UTC: a moment's business day differs from its UTC day
 const SOURCES: Array<{ source: string; fields: Array<{ field: string; money: boolean; aggs: string[] }>; seed: Seed }> = [
   {
-    source: "purchase_orders",
+    source: "expenses",
     fields: [{ field: "total_amount", money: true, aggs: ["sum", "avg", "min", "max"] }],
     seed: (db, n, date, amount) =>
       db.run(
-        `INSERT INTO purchase_orders (id, created_at, updated_at, public_id, supplier_id, order_date, total_amount)
-         VALUES (?, 0, 0, ?, 'SUP-MATRIX01', ?, ?)`,
-        crypto.randomUUID(), `POR-M000000${n}`, date, amount,
+        `INSERT INTO purchase_orders (id, created_at, updated_at, public_id, supplier_id, kind, order_date, total_amount, notes)
+         VALUES (?, 0, 0, ?, 'SUP-MATRIX01', 'expense', ?, ?, 'Rent')`,
+        crypto.randomUUID(), `POR-E000000${n}`, date, amount,
       ),
   },
   {
@@ -110,16 +110,6 @@ const SOURCES: Array<{ source: string; fields: Array<{ field: string; money: boo
       db.run(
         `INSERT INTO customer_sales (id, created_at, updated_at, public_id, sale_date, amount, payment_method) VALUES (?, 0, 0, ?, ?, ?, 'cash')`,
         crypto.randomUUID(), `SAL-M000000${n}`, date, amount,
-      ),
-  },
-  {
-    source: "expenses",
-    fields: [{ field: "total_amount", money: true, aggs: ["sum", "avg", "min", "max"] }],
-    seed: (db, n, date, amount) =>
-      db.run(
-        `INSERT INTO purchase_orders (id, created_at, updated_at, public_id, supplier_id, kind, order_date, total_amount, notes)
-         VALUES (?, 0, 0, ?, 'SUP-MATRIX01', 'expense', ?, ?, 'Rent')`,
-        crypto.randomUUID(), `POR-E000000${n}`, date, amount,
       ),
   },
   {
@@ -258,7 +248,7 @@ describe("the whitelist", () => {
     await expect(report(service, { ...SUM_TOTAL, groupBy: "'; DROP TABLE purchase_orders; --" })).rejects.toMatchObject({ ...refused, message: "Unknown group-by dimension" });
     await expect(report(service, { ...SUM_TOTAL, groupBy: "toString" })).rejects.toMatchObject({ ...refused, message: "Unknown group-by dimension" });
     await expect(report(service, { ...SUM_TOTAL, groupBy: "status", filters: [{ field: "1=1 OR status", value: "x" }] })).rejects.toMatchObject({ ...refused, message: "Unknown filter field" });
-    await expect(call(service, "reports.getFilterOptions", { source: "purchase_orders", field: "notes" })).rejects.toMatchObject({ ...refused, message: "Unknown filter field" });
+    await expect(call(service, "reports.getFilterOptions", { source: "expenses", field: "notes" })).rejects.toMatchObject({ ...refused, message: "Unknown filter field" });
 
     expect((await inspect(path)).all("SELECT count(*) AS n FROM purchase_orders")).toEqual([{ n: 4 }]);
   });
@@ -337,7 +327,10 @@ describe("what a source counts", () => {
 
     const bySupplier = { metric: { field: "total_amount", agg: "sum" }, groupBy: "supplier" };
     expect(values(await report(service, { source: "expenses", ...bySupplier }))).toEqual({ "SUP-AAAA1111": 300, "SUP-BBBB2222": 50 });
-    expect(values(await report(service, { source: "purchase_orders", ...bySupplier }))).toEqual({ "SUP-AAAA1111": 300, "SUP-BBBB2222": 50 });
+    expect(values(await report(service, { source: "expenses", metric: { field: "total_amount", agg: "sum" }, groupBy: "kind" }))).toEqual({
+      expense: 150,
+      order: 200,
+    });
     const gross = { source: "invoices", metric: { field: "gross", agg: "sum" } };
     expect(values(await report(service, { ...gross, groupBy: "document_kind" }))).toEqual({ invoice: 120, receipt: 30, credit_note: -120 });
     expect(values(await report(service, { ...gross, groupBy: "month" }))).toEqual({ "2026-06": 30 });
@@ -350,9 +343,8 @@ describe("the catalog and filter options", () => {
 
     const schema = await call(service, "reports.getReportSchema");
     expect(schema.sources.map((s: any) => s.key)).toEqual([
-      "purchase_orders",
-      "customer_sales",
       "expenses",
+      "customer_sales",
       "invoices",
       "repair_orders",
       "rental_agreements",
@@ -360,10 +352,11 @@ describe("the catalog and filter options", () => {
       "register_closures",
     ]);
     expect(schema.chartTypes).toEqual(["bar", "line", "area", "pie", "table"]);
-    const po = schema.sources.find((s: any) => s.key === "purchase_orders");
-    expect(po.metrics).toContainEqual({ field: "total_amount", label: "Order total", aggs: ["sum", "avg", "min", "max"], money: true });
-    expect(po.dimensions).toContainEqual({ field: "month", label: "Month", kind: "time" });
-    expect(po.filters).toContainEqual({ field: "supplier", label: "Supplier", kind: "fk-supplier" });
+    const exp = schema.sources.find((s: any) => s.key === "expenses");
+    expect(exp.metrics).toContainEqual({ field: "total_amount", label: "Amount", aggs: ["sum", "avg", "min", "max"], money: true });
+    expect(exp.dimensions).toContainEqual({ field: "month", label: "Month", kind: "time" });
+    expect(exp.dimensions).toContainEqual({ field: "kind", label: "Type", kind: "text" });
+    expect(exp.filters).toContainEqual({ field: "supplier", label: "Supplier", kind: "fk-supplier" });
     for (const source of schema.sources) {
       for (const entry of [...source.metrics, ...source.dimensions, ...source.filters]) {
         expect(Object.keys(entry).sort()).toEqual(Object.keys(entry).length === 4 ? ["aggs", "field", "label", "money"] : ["field", "kind", "label"]);
@@ -374,9 +367,9 @@ describe("the catalog and filter options", () => {
     const labels = schema.sources.flatMap((source: any) => [source, ...source.metrics, ...source.dimensions, ...source.filters]).map((entry: any) => entry.label);
     expect(labels.filter((label: string) => !(label in en))).toEqual([]);
 
-    const status = await call(service, "reports.getFilterOptions", { source: "purchase_orders", field: "status" });
+    const status = await call(service, "reports.getFilterOptions", { source: "expenses", field: "status" });
     expect(status).toEqual({ options: [{ value: "draft", label: "draft" }, { value: "received", label: "received" }] });
-    const suppliers = await call(service, "reports.getFilterOptions", { source: "purchase_orders", field: "supplier" });
+    const suppliers = await call(service, "reports.getFilterOptions", { source: "expenses", field: "supplier" });
     expect(suppliers).toEqual({
       options: [
         { value: "SUP-AAAA1111", label: "Acme Ltd" },
@@ -387,7 +380,7 @@ describe("the catalog and filter options", () => {
 });
 
 describe("saved reports", () => {
-  const config = { source: "purchase_orders", metric: { field: "total_amount", agg: "sum" }, groupBy: "supplier", chartType: "bar" };
+  const config = { source: "expenses", metric: { field: "total_amount", agg: "sum" }, groupBy: "supplier", chartType: "bar" };
   const save = (service: LocalService, args: Record<string, unknown>) => call(service, "reports.saveReport", args);
 
   it("list, get, save and delete through dispatch, with soft delete and no History entry", async () => {
@@ -437,7 +430,7 @@ describe("saved reports", () => {
       message: "Unknown report source",
     });
     // A definition missing its measure, group or chart is refused before it is stored.
-    await expect(save(service, { name: "partial", config: { source: "purchase_orders" }, clientMutationId: "rpt-part" })).rejects.toMatchObject({
+    await expect(save(service, { name: "partial", config: { source: "expenses" }, clientMutationId: "rpt-part" })).rejects.toMatchObject({
       status: 400,
       code: "VALIDATION_ERROR",
     });

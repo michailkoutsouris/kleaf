@@ -454,7 +454,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
   }
 
   await write("reports.saveReport", { name: "Πωλήσεις ανά μήνα", config: { source: "customer_sales", metric: { field: "amount", agg: "sum" }, groupBy: "month", chartType: "bar" } });
-  await write("reports.saveReport", { name: "Αγορές ανά προμηθευτή", config: { source: "purchase_orders", metric: { field: "total_amount", agg: "sum" }, groupBy: "supplier", chartType: "pie" } });
+  await write("reports.saveReport", { name: "Αγορές ανά προμηθευτή", config: { source: "expenses", metric: { field: "total_amount", agg: "sum" }, groupBy: "supplier", chartType: "pie" } });
 
   await read("reminders.listReminders"); // every module is readable at the end
   return { counts, recoveryKey: SAMPLE_RECOVERY_KEY, passphrase: SAMPLE_PASSPHRASE, today, seed };

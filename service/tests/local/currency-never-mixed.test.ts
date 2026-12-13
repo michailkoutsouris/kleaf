@@ -95,7 +95,7 @@ describe("totals never mix currencies", () => {
     ]);
 
     const orders = await call(service, "reports.getReportData", {
-      source: "purchase_orders",
+      source: "expenses",
       metric: { field: "total_amount", agg: "avg" },
       groupBy: "status",
     });

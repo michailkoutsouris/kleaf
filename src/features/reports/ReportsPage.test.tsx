@@ -26,10 +26,10 @@ const renderPage = () =>
 const CATALOG: RpcFixture<"reports.getReportSchema"> = {
   sources: [
     {
-      key: "purchase_orders",
-      label: "Purchase orders",
+      key: "expenses",
+      label: "Expenses",
       metrics: [
-        { field: "total_amount", label: "Order total", aggs: ["sum", "avg", "min", "max"], money: true },
+        { field: "total_amount", label: "Amount", aggs: ["sum", "avg", "min", "max"], money: true },
         { field: "__count", label: "Number of records", aggs: ["count"], money: false },
       ],
       dimensions: [
@@ -53,12 +53,12 @@ const RESULT: RpcFixture<"reports.getReportData"> = {
     { key: "2026-05", label: "2026-05", value: 100, count: 1, currency: "EUR" },
     { key: "2026-06", label: "2026-06", value: 250, count: 2, currency: "EUR" },
   ],
-  meta: { source: "purchase_orders", metricMoney: true, groupKind: "time", totals: [{ currency: "EUR", total: 350 }], count: 2 },
+  meta: { source: "expenses", metricMoney: true, groupKind: "time", totals: [{ currency: "EUR", total: 350 }], count: 2 },
 };
 
 // The report as the page first builds it from the catalog.
 const DEFAULT_QUERY: NonNullable<RpcFixture<"reports.listReports">[number]["config"]> = {
-  source: "purchase_orders",
+  source: "expenses",
   metric: { field: "total_amount", agg: "sum" },
   groupBy: "month",
   filters: [],
@@ -96,9 +96,9 @@ describe("/operations/reports", () => {
   it("builds the default report from the catalog and shows the summary", async () => {
     await renderReport();
     // Source selector reflects the first catalog source.
-    expect(screen.getAllByText("Purchase orders").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Expenses").length).toBeGreaterThan(0);
     // Composed measure · group label (default group = Month).
-    expect(screen.getByText("Sum · Order total · Month")).toBeInTheDocument();
+    expect(screen.getByText("Sum · Amount · Month")).toBeInTheDocument();
     // Four summary tiles: Total, Average (350/2), Groups, Records (Σcount).
     expect(screen.getByText("Total")).toBeInTheDocument();
     expect(screen.getByText("Average")).toBeInTheDocument();
@@ -121,7 +121,7 @@ describe("/operations/reports", () => {
   });
 
   it("shows the empty state when the aggregation returns no rows", async () => {
-    result = { rows: [], meta: { source: "purchase_orders", metricMoney: true, groupKind: "time", totals: [], count: 0 } };
+    result = { rows: [], meta: { source: "expenses", metricMoney: true, groupKind: "time", totals: [], count: 0 } };
     await renderReport();
     expect(await screen.findByText("No data for this report")).toBeInTheDocument();
   });
