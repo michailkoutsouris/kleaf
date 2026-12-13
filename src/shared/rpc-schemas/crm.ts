@@ -4,6 +4,7 @@ import type { RpcTable } from "../rpc-catalogue";
 import { LEAD_MAX, NOTES_MAX } from "../field-limits";
 
 export const crmSchemas = {
+  "crm.getLead": z.object({ id: idArg }),
   "crm.listLeads": z.object({ stage: z.enum(LEAD_STAGES.values).optional().nullable() }),
   "crm.listActivities": z.object({ leadId: idArg }),
   "crm.listDueFollowUps": z

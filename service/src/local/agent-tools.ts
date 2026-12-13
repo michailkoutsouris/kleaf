@@ -111,9 +111,12 @@ function allowed(grant: AgentGrant, operation: string, kind: "read" | "change") 
  * shortcut: lines are not merged, so priced documents need See prices to edit; merge lines by id if that is asked for.
  */
 async function keepHiddenFields(service: AgentDispatch, grant: AgentGrant, operation: string, args: Record<string, unknown>) {
+  const entry = rpcEntry(operation)?.entry;
+  // Action/create RPCs whose id names another record (a rental or listing) or a new row never wipe stored prices.
+  if (entry?.action) return;
   const money = moneyArguments(agentSchema(operation));
   if (args.id == null || (!money.own.length && !money.inner)) return; // adding, or nothing hidden to lose
-  const getterFn = rpcEntry(operation)?.entry.getter;
+  const getterFn = entry?.getter;
   const getter = `${operation.split(".")[0]}.${getterFn}`;
   if (money.inner || !getterFn) {
     throw refuse(`Changing a record with ${operation} needs the grant to allow seeing prices: the record's prices would be lost.`);

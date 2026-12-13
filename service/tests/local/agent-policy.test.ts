@@ -63,9 +63,15 @@ describe("See prices", () => {
   });
 
   it("never offers an agent the arguments only the window sends", () => {
-    expect(Object.keys(describeArguments(rpcSchemas["catalog.upsertCatalogItem"]!) as object)).toContain("suppliers?");
-    expect(Object.keys(describeArguments(agentSchema("catalog.upsertCatalogItem")) as object)).not.toContain("suppliers?");
-    expect(moneyArguments(agentSchema("catalog.upsertCatalogItem")).inner).toBe(false);
+    for (const [op, arg] of [
+      ["catalog.upsertCatalogItem", "suppliers"],
+      ["inventory.upsertInventoryItem", "suppliers"],
+      ["personnel.upsertPersonnel", "bookableServiceOverrides"],
+    ] as const) {
+      expect(Object.keys(describeArguments(rpcSchemas[op]!) as object)).toContain(`${arg}?`);
+      expect(Object.keys(describeArguments(agentSchema(op)) as object)).not.toContain(`${arg}?`);
+      expect(moneyArguments(agentSchema(op)).inner).toBe(false);
+    }
   });
 });
 
@@ -108,15 +114,20 @@ describe("over the sample business", () => {
     const supplier = await firstOf("suppliers.listSuppliers");
     const lead = await firstOf("crm.listLeads");
     const location = await firstOf("locations.listLocations");
+    const staff = await firstOf("personnel.listPersonnel");
+    const recurring = await firstOf("recurringExpenses.listRecurringExpenses");
     // Reads that need more than an id.
     const ARGS: Record<string, Record<string, unknown>> = {
+      "crm.getLead": { id: lead.id },
       "crm.listActivities": { leadId: lead.id },
       "crm.listDueFollowUps": { onOrBefore: "2027-01-01" },
       "locations.getLocation": { id: location.id },
+      "personnel.getPersonnel": { id: staff.id },
       "productBundles.listBundleComponents": { productId: product.id },
       "productComponents.listProductComponents": { productId: product.id },
       "productSuppliers.listProductSuppliers": { productId: product.id },
       "productSuppliers.listSupplierProducts": { supplierId: supplier.id },
+      "recurringExpenses.getRecurringExpense": { id: recurring.id },
       "shifts.listShifts": { from: "2026-01-01", to: "2027-12-31" },
       "staffAvailability.listOverlappingAppointments": { everyone: true, kind: "off", startDate: "2020-01-01", endDate: "2040-12-31", allDay: true },
       "tracking.listLots": { itemId: item.id },
@@ -162,7 +173,11 @@ describe("over the sample business", () => {
   const KEPT: Record<string, string> = {
     "bookings.upsertBooking": "bookings.listBookings",
     "catalog.upsertCatalogItem": "catalog.listCatalogItems",
+    "crm.upsertLead": "crm.listLeads",
     "customers.upsertCustomer": "customers.listCustomers",
+    "inventory.upsertInventoryItem": "inventory.listInventoryItems",
+    "personnel.upsertPersonnel": "personnel.listPersonnel",
+    "recurringExpenses.upsertRecurringExpense": "recurringExpenses.listRecurringExpenses",
     "rentalAgreements.upsertRentalAgreement": "rentalAgreements.listRentalAgreements",
     "serviceAppointments.upsertServiceAppointment": "serviceAppointments.listServiceAppointments",
     "suppliers.upsertSupplier": "suppliers.listSuppliers",
@@ -171,7 +186,7 @@ describe("over the sample business", () => {
   const getterOf = (operation: string) => `${operation.split(".")[0]}.${rpcEntry(operation)?.entry.getter}`;
   const priced = allowed("change").filter((name) => {
     const money = moneyArguments(agentSchema(name));
-    return !operationPolicy(name)!.moneyOnly && (money.own.length > 0 || money.inner);
+    return !operationPolicy(name)!.moneyOnly && !rpcEntry(name)?.entry.action && (money.own.length > 0 || money.inner);
   });
   const keepable = (name: string) => !moneyArguments(agentSchema(name)).inner && Boolean(rpcEntry(name)?.entry.getter);
 
@@ -191,9 +206,12 @@ describe("over the sample business", () => {
     };
     const own = moneyArguments(agentSchema(operation)).own;
     const price = (record: Record<string, unknown>, name: string) => record[name] ?? record[toSnakeCase(name)];
-    // The sample's customers and suppliers have no credit limit: give this one a limit to lose.
+    // The sample's customers, suppliers and staff have no credit limit / pay: give this one a price to lose.
     if (own.includes("creditLimit")) {
       await tool(tokens.seeing, "change_records", operation, { ...resend(await get(tokens.seeing), true), id, creditLimit: 500 });
+    }
+    if (own.includes("hourlyRate")) {
+      await tool(tokens.seeing, "change_records", operation, { ...resend(await get(tokens.seeing), true), id, hourlyRate: 25 });
     }
     const before = await get(tokens.seeing);
     expect(own.filter((name) => price(before, name) != null).length).toBeGreaterThan(0);
@@ -216,6 +234,30 @@ describe("over the sample business", () => {
       });
     },
   );
+
+  it("lets a blind agent run action RPCs without seeing prices and keeps an inventory item's suppliers on edit", async () => {
+    const item = await firstOf("inventory.listInventoryItems", (row) => row.trackingMode == null);
+    const before = await tool(tokens.seeing, "read_records", "inventory.getInventoryItem", { id: item.id });
+    const movement = await tool(tokens.blind, "change_records", "inventory.createStockMovement", {
+      id: "MOV-BLIND001",
+      itemId: item.id,
+      movementType: "in",
+      quantity: 1,
+    });
+    expect(movement.id).toBe("MOV-BLIND001");
+
+    const rental = await firstOf("rentalAgreements.listRentalAgreements", (row) => row.status === "active" || row.status === "reserved");
+    if (rental) {
+      const invoice = await tool(tokens.blind, "change_records", "invoices.createVehicleRentalInvoice", {
+        id: rental.id,
+        expectedVersion: rental.version,
+      });
+      expect(invoice.documentNumber).toBeTruthy();
+    }
+
+    const afterItem = await tool(tokens.seeing, "read_records", "inventory.getInventoryItem", { id: item.id });
+    expect(afterItem.suppliers).toEqual(before.suppliers);
+  });
 });
 
 const UNREAD = ["reports.getFilterOptions", "serviceAppointments.getAvailableSlots", "tracking.lookupSerial"];

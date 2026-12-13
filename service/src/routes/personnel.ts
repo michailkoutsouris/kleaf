@@ -13,7 +13,7 @@ import { runMutation } from "../local/mutations";
 import { personnel, type Person, createStamp } from "../local/schema";
 import { optionalLocation, resolveLocation } from "./locations";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
+import { findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
 
 
 /** A staff member as every read and save returns it: the publicId is its id. */
@@ -34,6 +34,11 @@ function personnelResponse(row: Person) {
   };
 }
 
+const getPersonnel = defineHandler("personnel.getPersonnel", async ({ db, args }) => {
+  const row = await findLive(db, personnel, args.id);
+  return row ? personnelResponse(row) : null;
+});
+
 export const listPersonnel = defineHandler("personnel.listPersonnel", async ({ db }) => {
   const rows = await db
     .select()
@@ -51,7 +56,7 @@ export const listPersonnel = defineHandler("personnel.listPersonnel", async ({ d
     .map(personnelResponse);
 });
 
-function buildPayload(args: RpcParsedArgs<"personnel.upsertPersonnel">, businessCountry: string) {
+function buildPayload(args: RpcParsedArgs<"personnel.upsertPersonnel">, businessCountry: string, existing?: Person | null) {
   const { firstName, lastName } = args;
   // The job title is optional (a save without one clears it); one given is an ESCO code the dataset has.
   const officialTitleCode = toOptionalString(args.officialTitleCode) ?? null;
@@ -71,7 +76,7 @@ function buildPayload(args: RpcParsedArgs<"personnel.upsertPersonnel">, business
     endDate: toOptionalString(args.endDate),
     workingHours: args.workingHours ?? null,
     bookableServiceIds: args.bookableServiceIds ?? [],
-    bookableServiceOverrides: args.bookableServiceOverrides ?? {},
+    bookableServiceOverrides: args.bookableServiceOverrides === undefined ? (existing?.bookableServiceOverrides ?? {}) : (args.bookableServiceOverrides ?? {}),
     calendarColor: toOptionalString(args.calendarColor),
     payType: args.payType ?? null,
     salaryAmount: args.salaryAmount ?? null,
@@ -87,11 +92,11 @@ function buildPayload(args: RpcParsedArgs<"personnel.upsertPersonnel">, business
 }
 
 const upsertPersonnel = defineHandler("personnel.upsertPersonnel", async ({ pool, session, args }) => {
-  const payload = buildPayload(args, session.businessCountry);
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const now = Date.now();
     const providedLocationId = await optionalLocation(tx, args.locationId);
     const existing = args.id ? await findForUpsert(tx, personnel, args.id, expectedVersion) : null;
+    const payload = buildPayload(args, session.businessCountry, existing);
     let saved: Person;
     if (existing) {
       saved = await updateVersioned(tx, personnel, existing, expectedVersion, {
@@ -123,6 +128,7 @@ const deletePersonnel = defineHandler("personnel.deletePersonnel", async ({ pool
   }));
 
 export const personnelHandlers = {
+  "personnel.getPersonnel": getPersonnel,
   "personnel.listPersonnel": listPersonnel,
   "personnel.upsertPersonnel": upsertPersonnel,
   "personnel.deletePersonnel": deletePersonnel,

@@ -33,9 +33,13 @@ export function agentSchema(operation: string): z.ZodTypeAny {
   const schema = rpcSchemas[operation as RpcName];
   const windowOnly = rpcEntry(operation)?.entry.windowOnly;
   if (!windowOnly?.length) return schema;
-  // The shared schemas come from the window's copy of zod, so it is read by shape, not instanceof.
-  const object = schema as unknown as z.AnyZodObject;
-  if (typeof object.omit !== "function") throw new Error(`${operation}: windowOnly needs a plain object schema`);
+  // The shared schemas come from the window's copy of zod, so it is read by shape, not instanceof; unwrap .refine()/.transform().
+  let inner: unknown = schema;
+  while (inner && typeof inner === "object" && "_def" in inner && (inner as { _def: { schema?: unknown } })._def.schema) {
+    inner = (inner as { _def: { schema: unknown } })._def.schema;
+  }
+  const object = inner as z.AnyZodObject;
+  if (typeof object?.omit !== "function") throw new Error(`${operation}: windowOnly needs an object schema`);
   return object.omit(Object.fromEntries(windowOnly.map((name) => [name, true])));
 }
 

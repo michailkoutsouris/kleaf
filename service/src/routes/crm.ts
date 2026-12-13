@@ -92,6 +92,11 @@ export async function listDueFollowUps(db: Db, onOrBefore: string) {
     .map(leadResponse);
 }
 
+const getLead = defineHandler("crm.getLead", async ({ db, args }) => {
+  const row = await findLive(db, leads, args.id);
+  return row ? leadResponse(row) : null;
+});
+
 const listLeads = defineHandler("crm.listLeads", async ({ db, args }) => {
   const rows = await db
     .select()
@@ -294,6 +299,7 @@ const deleteLead = defineHandler("crm.deleteLead", async ({ pool, session, args 
   }));
 
 export const crmHandlers = {
+  "crm.getLead": getLead,
   "crm.listLeads": listLeads,
   "crm.listActivities": listActivities,
   "crm.listDueFollowUps": listDueFollowUpsHandler,

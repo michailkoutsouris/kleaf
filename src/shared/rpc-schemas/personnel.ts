@@ -65,6 +65,7 @@ const upsertPersonnel = z
   .refine(...employmentInOrder);
 
 export const personnelSchemas = {
+  "personnel.getPersonnel": z.object({ id: idArg }),
   "personnel.listPersonnel": noArgs,
   "personnel.upsertPersonnel": upsertPersonnel,
   "personnel.deletePersonnel": deleteArgs,

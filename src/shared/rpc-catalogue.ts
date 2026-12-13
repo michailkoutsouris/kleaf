@@ -29,6 +29,11 @@ export interface RpcEntry {
    * agent that cannot see prices (an item's supplier links carry costs).
    */
   windowOnly?: readonly string[];
+  /**
+   * True on a create or action write whose `id` is a new id or names another record, never an
+   * edit replacing stored prices, so an agent without See prices may run it without a getter.
+   */
+  action?: true;
 }
 
 interface RpcModuleEntry {
@@ -119,11 +124,12 @@ export const RPC_CATALOGUE = {
       addActivity: WRITE,
       convertLead: WRITE,
       deleteLead: { kind: "write", agent: false },
+      getLead: READ,
       listActivities: READ,
       listDueFollowUps: READ,
       listLeads: READ,
       updateLeadStage: WRITE,
-      upsertLead: WRITE,
+      upsertLead: { kind: "write", getter: "getLead" },
     },
   },
   customerSales: {
@@ -170,7 +176,7 @@ export const RPC_CATALOGUE = {
   inventory: {
     area: "stock",
     rpcs: {
-      createStockMovement: WRITE,
+      createStockMovement: { kind: "write", action: true },
       deleteInventoryCategory: { kind: "write", agent: false },
       deleteInventoryItem: { kind: "write", agent: false },
       getInventoryItem: READ,
@@ -185,7 +191,7 @@ export const RPC_CATALOGUE = {
       reconcileStockCount: WRITE,
       transferStock: WRITE,
       upsertInventoryCategory: WRITE,
-      upsertInventoryItem: { kind: "write", getter: "getInventoryItem" },
+      upsertInventoryItem: { kind: "write", getter: "getInventoryItem", windowOnly: ["suppliers"] },
     },
   },
   invoices: {
@@ -196,8 +202,8 @@ export const RPC_CATALOGUE = {
       createDeliveryNote: { kind: "write", agent: false },
       createRepairOrderInvoice: { kind: "write", agent: false },
       // An agent closes a rental or sells a listing the one way the window does: with its document.
-      createVehicleRentalInvoice: { kind: "write", area: "workshop" },
-      createVehicleSaleInvoice: { kind: "write", area: "workshop" },
+      createVehicleRentalInvoice: { kind: "write", area: "workshop", action: true },
+      createVehicleSaleInvoice: { kind: "write", area: "workshop", action: true },
       deleteInvoice: { kind: "write", agent: false },
       getInvoice: READ,
       issueInvoice: { kind: "write", agent: false },
@@ -248,8 +254,9 @@ export const RPC_CATALOGUE = {
     area: "business",
     rpcs: {
       deletePersonnel: { kind: "write", agent: false },
+      getPersonnel: READ,
       listPersonnel: READ,
-      upsertPersonnel: WRITE,
+      upsertPersonnel: { kind: "write", getter: "getPersonnel", windowOnly: ["bookableServiceOverrides"] },
     },
   },
   priceLists: {
@@ -321,8 +328,9 @@ export const RPC_CATALOGUE = {
     rpcs: {
       deleteRecurringExpense: { kind: "write", agent: false },
       generateRecurringExpenseBill: WRITE,
+      getRecurringExpense: READ,
       listRecurringExpenses: READ,
-      upsertRecurringExpense: WRITE,
+      upsertRecurringExpense: { kind: "write", getter: "getRecurringExpense" },
     },
   },
   registerClosures: {

@@ -51,6 +51,11 @@ function mapRecurring(row: Recurring) {
   };
 }
 
+const getRecurringExpense = defineHandler("recurringExpenses.getRecurringExpense", async ({ db, args }) => {
+  const row = await findLive(db, recurringExpenses, args.id);
+  return row ? mapRecurring(row) : null;
+});
+
 const listRecurringExpenses = defineHandler("recurringExpenses.listRecurringExpenses", async ({ db }) => {
   const rows = await db
     .select()
@@ -137,6 +142,7 @@ const generateRecurringExpenseBill = defineHandler("recurringExpenses.generateRe
 });
 
 export const recurringExpenseHandlers = {
+  "recurringExpenses.getRecurringExpense": getRecurringExpense,
   "recurringExpenses.listRecurringExpenses": listRecurringExpenses,
   "recurringExpenses.upsertRecurringExpense": upsertRecurringExpense,
   "recurringExpenses.deleteRecurringExpense": deleteRecurringExpense,

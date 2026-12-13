@@ -16,6 +16,7 @@ const upsert = z
   });
 
 export const recurringExpensesSchemas = {
+  "recurringExpenses.getRecurringExpense": z.object({ id: idArg }),
   "recurringExpenses.listRecurringExpenses": noArgs,
   "recurringExpenses.upsertRecurringExpense": upsert,
   "recurringExpenses.deleteRecurringExpense": deleteArgs,
