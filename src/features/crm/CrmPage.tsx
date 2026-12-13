@@ -24,7 +24,7 @@ import { ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { convertLead, deleteLead, updateLeadStage, type LeadRecord } from "./crm-storage";
-import { businessToday, formatMoney, formatNumber } from "@/lib/formats";
+import { businessToday, formatMoney, formatNumber, useDisplayMemo } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
 import { RECORD_WORDING } from "@/lib/record-wording";
 import { useLinkedRecord } from "@/lib/modules";
@@ -85,12 +85,12 @@ export default function CrmPage() {
     };
   }, [serverLeads, today]);
 
-  const sourceOptions = useMemo(
+  const sourceOptions = useDisplayMemo(
     () =>
       LEAD_SOURCE.options().map(({ value, label }) => ({
         value,
         label,
-        meta: serverLeads.filter((lead) => lead.source === value).length,
+        count: serverLeads.filter((lead) => (lead.source ?? "other") === value).length,
       })),
     [serverLeads],
   );
@@ -288,7 +288,7 @@ export default function CrmPage() {
       </ServicePageShell>
 
       {editing ? (
-        <LeadDialog lead={editing.lead} onClose={() => setEditing(null)} onDelete={leadDelete.ask} />
+        <LeadDialog key={editing.lead?.id ?? "new"} lead={editing.lead} onClose={() => setEditing(null)} onDelete={leadDelete.ask} />
       ) : null}
 
       <DeleteConfirmDialog title={t(RECORD_WORDING.lead.delete)} {...leadDelete.dialogProps} />

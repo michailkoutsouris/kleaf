@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { ServicePageShell } from "@/components/ServicePageShell";
@@ -202,8 +202,16 @@ const HistoryPage = () => {
   const [analysis, setAnalysis] = useState<ReverseAnalysis | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [reversing, setReversing] = useState(false);
+  const analyzeSeq = useRef(0);
+
+  const closeReverse = () => {
+    analyzeSeq.current += 1;
+    setTarget(null);
+    setAnalyzing(false);
+  };
 
   const openReverse = async (entry: ActivityEntry) => {
+    const seq = ++analyzeSeq.current;
     setTarget(entry);
     setAnalysis(null);
     setAnalyzing(true);
@@ -211,12 +219,14 @@ const HistoryPage = () => {
       const result = await rpcQuery(api.activity.reverseAnalyze, {
         id: entry.id,
       });
+      if (seq !== analyzeSeq.current) return;
       setAnalysis(result);
     } catch (error) {
+      if (seq !== analyzeSeq.current) return;
       errorToast(t("Couldn't check this action"), error);
       setTarget(null);
     } finally {
-      setAnalyzing(false);
+      if (seq === analyzeSeq.current) setAnalyzing(false);
     }
   };
 
@@ -424,7 +434,7 @@ const HistoryPage = () => {
 
       <ConfirmDialog
         open={target != null}
-        onClose={() => setTarget(null)}
+        onClose={closeReverse}
         title={t("Reverse action?")}
         description={
           target

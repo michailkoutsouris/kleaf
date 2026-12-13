@@ -87,8 +87,8 @@ import {
   saveReport,
 } from "./reports-storage";
 import { cn } from "@/lib/utils";
+import { useRowDelete } from "@/hooks/use-row-delete";
 import { useSave } from "@/hooks/use-save";
-import { errorToast } from "@/lib/errors";
 
 const CHART_ICONS: Record<ReportChartType, PhosphorIcon> = {
   bar: ChartBarIcon,
@@ -308,7 +308,7 @@ export default function ReportsPage() {
 
   const catalogRead = useRpcQuery(api.reports.getReportSchema, {});
   const { data: catalog } = catalogRead;
-  const { data: savedData } = useRpcQuery(
+  const { data: savedData, refetch: refetchSaved } = useRpcQuery(
     api.reports.listReports,
     {},
   );
@@ -321,8 +321,6 @@ export default function ReportsPage() {
   const { saving, save, conflictDialog } = useSave();
   const [saveOpen, setSaveOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
-  const [deleting, setDeleting] = useState<SavedReportRecord | null>(null);
-  const [deleteBusy, setDeleteBusy] = useState(false);
 
   useEffect(() => {
     if (state || !catalog?.sources.length) return;
@@ -442,20 +440,30 @@ export default function ReportsPage() {
           setReportName(name);
           setSaveOpen(false);
         },
-        onReload: () => setSaveOpen(false),
+        onReload: () => {
+          setSaveOpen(false);
+          if (!editingId) return;
+          void refetchSaved().then(({ data }) => {
+            const latest = data?.find((item) => item.publicId === editingId);
+            if (latest) loadSaved(latest);
+            else resetBuilder();
+          });
+        },
       },
     );
   };
 
-  const onDelete = async (r: SavedReportRecord) => {
-    try {
-      await deleteReport(r.publicId);
-      if (editingId === r.publicId) resetBuilder();
-      toast({ title: t("Report deleted"), description: t("The saved report was removed.") });
-    } catch (err) {
-      errorToast(t("Couldn't delete the report"), err);
-    }
-  };
+  const reportDelete = useRowDelete<SavedReportRecord>(
+    saved,
+    async (report) => {
+      await deleteReport(report.publicId);
+      if (editingId === report.publicId) resetBuilder();
+    },
+    {
+      name: (report) => report.name,
+      onDeleted: () => toast({ title: t("Report deleted"), description: t("The saved report was removed.") }),
+    },
+  );
 
   const aggOptions = metricDef?.aggs ?? ["sum"];
   const hasRows = (result?.rows.length ?? 0) > 0;
@@ -497,7 +505,7 @@ export default function ReportsPage() {
                   <Toggle variant="outline" size="sm" className="max-w-[16rem]" pressed={editingId === r.publicId} onClick={() => loadSaved(r)}>
                     <span className="truncate">{r.name}</span>
                   </Toggle>
-                  <IconActionButton tone="danger" onClick={() => setDeleting(r)} aria-label={t(RECORD_WORDING.report.delete)}>
+                  <IconActionButton tone="danger" onClick={() => reportDelete.ask(r)} aria-label={t(RECORD_WORDING.report.delete)}>
                     <XIcon />
                   </IconActionButton>
                 </li>
@@ -656,20 +664,10 @@ export default function ReportsPage() {
         onSave={onSaveConfirm}
       />
       <DeleteConfirmDialog
-        open={deleting !== null}
+        {...reportDelete.dialogProps}
+        entityId={undefined}
         title={t(RECORD_WORDING.report.delete)}
         description={t("The saved report is removed. The records it reads are not touched.")}
-        itemName={deleting?.name}
-        isLoading={deleteBusy}
-        onCancel={() => setDeleting(null)}
-        onConfirm={async () => {
-          if (!deleting) return;
-          // The confirm stays up until the delete has run, as every other confirm does.
-          setDeleteBusy(true);
-          await onDelete(deleting);
-          setDeleteBusy(false);
-          setDeleting(null);
-        }}
       />
       <ExportReportsDialog
         open={exportOpen}

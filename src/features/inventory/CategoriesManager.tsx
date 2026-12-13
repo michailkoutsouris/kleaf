@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { Button } from "@/components/ui/button";
@@ -17,6 +16,7 @@ import {
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { deleteInventoryCategory, type InventoryCategory } from "./inventory-storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { formatNumber, useDisplayMemo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { PlusIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
@@ -32,19 +32,13 @@ interface CategoriesManagerProps {
 const CategoriesManager = ({
   categories,
 }: CategoriesManagerProps) => {
-  const [categoryDialog, setCategoryDialog] = useState<{
-    open: boolean;
-    category?: InventoryCategory;
-  }>({ open: false });
+  const categoryDialog = useDialogTarget<InventoryCategory>();
   const remove = useRowDelete<InventoryCategory>(
     categories,
     (category, options) => deleteInventoryCategory(category.id, options),
     { kind: "inventory_category", rowId: (category) => category.id, name: (category) => category.name },
   );
   const askDelete = remove.ask;
-
-  const openCreate = () => setCategoryDialog({ open: true });
-  const closeCategoryDialog = () => setCategoryDialog({ open: false });
 
   const columns = useDisplayMemo<ColumnDef<InventoryCategory>[]>(
     () => [
@@ -84,7 +78,7 @@ const CategoriesManager = ({
         return (
           <>
             <IconActionButton
-              onClick={() => setCategoryDialog({ open: true, category })}
+              onClick={() => categoryDialog.openEdit(category)}
               aria-label={t(RECORD_WORDING.inventory_category.edit)}
             >
               <PencilIcon />
@@ -102,7 +96,7 @@ const CategoriesManager = ({
         );
       }),
     ],
-    [askDelete],
+    [askDelete, categoryDialog],
   );
 
   const table = useDataTable({
@@ -118,7 +112,7 @@ const CategoriesManager = ({
         className="pt-1"
         actions={
           categories.length > 0 ? (
-            <Button variant="outline" onClick={openCreate}>
+            <Button variant="outline" onClick={categoryDialog.openNew}>
               <PlusIcon />
               {t(RECORD_WORDING.inventory_category.add)}
             </Button>
@@ -133,7 +127,7 @@ const CategoriesManager = ({
             "Add categories to organize your inventory items and keep product lists easy to scan.",
           )}
           action={
-            <Button onClick={openCreate}>
+            <Button onClick={categoryDialog.openNew}>
               <PlusIcon />
               {t(RECORD_WORDING.inventory_category.add)}
             </Button>
@@ -142,7 +136,7 @@ const CategoriesManager = ({
       ) : (
         <DataTable
           table={table}
-          onRowClick={(category) => setCategoryDialog({ open: true, category })}
+          onRowClick={categoryDialog.openEdit}
           pendingRowIds={remove.pendingRowIds}
         >
           <DataTableToolbar table={table} exportName="categories" />
@@ -151,9 +145,9 @@ const CategoriesManager = ({
 
       <CategoryDialog
         open={categoryDialog.open}
-        category={categoryDialog.category}
+        category={categoryDialog.record}
         sortOrder={categories.length}
-        onClose={closeCategoryDialog}
+        onClose={categoryDialog.close}
       />
 
       <DeleteConfirmDialog

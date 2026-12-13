@@ -14,24 +14,34 @@ import { saveSettings } from "./settings-storage";
 /** Settings → the business country (read only), the business currency and the base register amount. */
 export function FinancialSettingsCard() {
   const { data: saved } = useSettings();
-  const [baseAmount, setBaseAmount] = useState(0);
+  const [baseAmount, setBaseAmount] = useState("0");
   // Null only while the settings load.
   const [currency, setCurrency] = useState<string | null>(null);
   const { saving, save, conflictDialog } = useSave();
 
+  const savedBaseText = saved === undefined ? "" : String(saved.baseRegisterAmount);
   useEffect(() => {
     if (!saved) return;
-    setBaseAmount(saved.baseRegisterAmount);
+    setBaseAmount(String(saved.baseRegisterAmount));
     setCurrency(saved.currency);
   }, [saved]);
 
-  const dirty = saved !== undefined && (baseAmount !== saved.baseRegisterAmount || currency !== saved.currency);
+  const parsedBase = baseAmount.trim() === "" ? 0 : Number(baseAmount);
+  const baseValid = Number.isFinite(parsedBase) && parsedBase >= 0;
+  const dirty =
+    saved !== undefined &&
+    baseValid &&
+    (parsedBase !== saved.baseRegisterAmount || currency !== saved.currency);
 
   const onSave = () => {
-    if (!saved || !currency) return; // the settings are still loading
-    void save((atVersion) => saveSettings({ baseRegisterAmount: baseAmount, currency, version: atVersion ?? saved.version }), {
+    if (!saved || !currency || !baseValid) return; // the settings are still loading or input is incomplete
+    void save((atVersion) => saveSettings({ baseRegisterAmount: parsedBase, currency, version: atVersion ?? saved.version }), {
       title: t("Financial settings updated"),
-      description: formatMoney(baseAmount, currency),
+      description: formatMoney(parsedBase, currency),
+      onReload: () => {
+        setBaseAmount(savedBaseText);
+        setCurrency(saved.currency);
+      },
     });
   };
 
@@ -78,7 +88,7 @@ export function FinancialSettingsCard() {
             id="baseAmount"
             currencyCode={currency}
             value={baseAmount}
-            onChange={(event) => setBaseAmount(Number(event.target.value))}
+            onChange={(event) => setBaseAmount(event.target.value)}
             disabled={saving}
             step="10"
             aria-label={t("Base register amount")}

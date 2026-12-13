@@ -201,7 +201,7 @@ function SupplierLinkCard({
           <FieldLabel htmlFor={`${uid}-cost`}>{t(FIELD_LABELS.unitCost)}</FieldLabel>
           <MoneyInput
             id={`${uid}-cost`}
-            value={link.costPrice || ""}
+            value={link.costPrice ?? ""}
             onChange={(event) => onChange({ costPrice: numberOrUndefined(event.target.value) })}
           />
         </Field>
@@ -211,7 +211,7 @@ function SupplierLinkCard({
             id={`${uid}-lead`}
             min="0"
             max="3650"
-            value={link.leadTimeDays || ""}
+            value={link.leadTimeDays ?? ""}
             onChange={(event) => onChange({ leadTimeDays: wholeOrUndefined(event.target.value) })}
             placeholder="0"
           />
@@ -222,7 +222,7 @@ function SupplierLinkCard({
             id={`${uid}-moq`}
             min="1"
             max="999999"
-            value={link.minimumOrderQty || ""}
+            value={link.minimumOrderQty ?? ""}
             onChange={(event) => onChange({ minimumOrderQty: wholeOrUndefined(event.target.value) })}
             placeholder="1"
           />

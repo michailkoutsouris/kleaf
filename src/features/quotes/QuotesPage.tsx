@@ -52,6 +52,7 @@ import { convertQuoteToSale, deleteQuote, updateQuoteStatus, type QuoteRecord } 
 import { EDITABLE_QUOTE_STATUSES, type QuoteStatus } from "@/shared/vocabularies";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { customerOrWalkIn, walkInLabel } from "@/lib/walk-in";
 import { RECORD_WORDING } from "@/lib/record-wording";
 
@@ -63,9 +64,7 @@ const QUOTE_FILTERS = {
 
 const QuotesPage = () => {
   const { currencyCode } = useBusinessCurrency();
-  const [dialog, setDialog] = useState<{ open: boolean; quote?: QuoteRecord }>({
-    open: false,
-  });
+  const dialog = useDialogTarget<QuoteRecord>();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
 
@@ -130,9 +129,7 @@ const QuotesPage = () => {
     };
   }, [quotes, currencyCode, quoteTotal]);
 
-  const handleNew = useCallback(() => {
-    setDialog({ open: true });
-  }, []);
+  const handleNew = dialog.openNew;
 
   useSetPageActions(
     <AddRecordButton kind="quote" onClick={handleNew} />,
@@ -280,7 +277,7 @@ const QuotesPage = () => {
             <IconActionButton
               aria-label={t(RECORD_WORDING.quote.edit)}
               disabled={!isQuoteOpen(quote.status)}
-              onClick={() => setDialog({ open: true, quote })}
+              onClick={() => dialog.openEdit(quote)}
             >
               <PencilIcon />
             </IconActionButton>
@@ -305,7 +302,7 @@ const QuotesPage = () => {
         { buttons: 3 },
       ),
     ],
-    [customerOptions, productOptions, busyId, quoteTotal, runStatus, askDelete],
+    [customerOptions, productOptions, busyId, quoteTotal, runStatus, askDelete, dialog],
   );
 
   const quoteTable = useDataTable({
@@ -400,8 +397,8 @@ const QuotesPage = () => {
 
       <QuoteDialog
         open={dialog.open}
-        onClose={() => setDialog({ open: false })}
-        quote={dialog.quote}
+        onClose={dialog.close}
+        quote={dialog.record}
       />
 
       <DeleteConfirmDialog

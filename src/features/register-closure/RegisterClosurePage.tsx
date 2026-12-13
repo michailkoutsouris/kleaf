@@ -1,5 +1,6 @@
 import { useTileFilters } from "@/components/ui/data-table/tile-filters";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { PAYMENT_METHOD } from "@/lib/payment-vocabularies";
 import { useQuickCreate } from "@/lib/modules";
 import { WarningIcon, MoneyIcon, CreditCardIcon, CoinsIcon} from "@/components/ui/phosphor-icons";
@@ -34,10 +35,7 @@ const RegisterClosurePage = () => {
   const { timeZone } = useBusiness();
   // Every tile opens the list below it unfiltered.
   const tiles = useTileFilters();
-  const [closureDialog, setClosureDialog] = useState<{
-    open: boolean;
-    closure?: RegisterClosureRecord;
-  }>({ open: false });
+  const closureDialog = useDialogTarget<RegisterClosureRecord>();
 
   const pageRead = useRpcQuery(api.pageData.getRegisterClosurePageData, {});
   const { data: pageData } = pageRead;
@@ -91,21 +89,11 @@ const RegisterClosurePage = () => {
   }, [closures, suggestions]);
   const hasResolvedRegisterClosurePage = pageData !== undefined;
 
-  const handleAddClosure = useCallback(() => {
-    setClosureDialog({ open: true });
-  }, []);
+  const handleAddClosure = closureDialog.openNew;
   useQuickCreate({ closure: handleAddClosure });
 
-  const handleEditClosure = useCallback(
-    (closure: RegisterClosureRecord) => {
-      setClosureDialog({ open: true, closure });
-    },
-    [],
-  );
-
-  const handleCloseDialog = useCallback(() => {
-    setClosureDialog({ open: false });
-  }, []);
+  const handleEditClosure = closureDialog.openEdit;
+  const handleCloseDialog = closureDialog.close;
 
   // A suggested day shows in the table but is no closure: the export leaves it out.
 
@@ -262,7 +250,7 @@ const RegisterClosurePage = () => {
       <RegisterClosureDialog
         open={closureDialog.open}
         onClose={handleCloseDialog}
-        closure={closureDialog.closure}
+        closure={closureDialog.record}
         baseRegisterAmount={pageData?.baseRegisterAmount}
         reconciliation={reconciliation}
       />

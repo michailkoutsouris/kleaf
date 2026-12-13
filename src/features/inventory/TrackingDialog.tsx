@@ -4,7 +4,7 @@ import { Badge, VocabularyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, useFormFill } from "@/components/ui/field";
 import { MagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyLine, EmptyState, ErrorState } from "@/components/ui/state";
@@ -54,6 +54,11 @@ export function TrackingDialog({
   const [search, setSearch] = useState("");
   const [lookupResult, setLookupResult] = useState<SerialLookupMatch[] | null>(null);
   const [looking, setLooking] = useState(false);
+
+  useFormFill(open, [item?.id], () => {
+    setSearch("");
+    setLookupResult(null);
+  });
 
   const onLookup = async () => {
     if (!search.trim()) return;

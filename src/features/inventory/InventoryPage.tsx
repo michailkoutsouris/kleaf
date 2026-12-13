@@ -135,7 +135,7 @@ const InventoryPage = () => {
             .join(" · "),
           actions: [toastLinks.orders()],
         });
-        navigate(modulePath("suppliers-orders"));
+        navigate(modulePath("suppliers-orders", "orders"));
       }
     } catch (error) {
       errorToast(t("Couldn't create replenishment orders"), error);

@@ -1,5 +1,6 @@
 import { useTileFilters } from "@/components/ui/data-table/tile-filters";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { BuildingsIcon, MapPinIcon, StarIcon, WarehouseIcon } from "@/components/ui/phosphor-icons";
 
 import LocationsTable, { LOCATION_FILTERS } from "./LocationsTable";
@@ -18,10 +19,7 @@ import { api } from "@/lib/rpc-api";
 import type { LocationRecord } from "./locations-storage";
 
 const LocationsPage = () => {
-  const [locationDialog, setLocationDialog] = useState<{
-    open: boolean;
-    location?: LocationRecord;
-  }>({ open: false });
+  const locationDialog = useDialogTarget<LocationRecord>();
 
   const locationsRead = useRpcQuery(api.locations.listLocations, {});
   const { data } = locationsRead;
@@ -29,20 +27,9 @@ const LocationsPage = () => {
   const locations = useMemo(() => data ?? [], [data]);
   const hasResolvedLocations = data !== undefined;
 
-  const handleAddLocation = useCallback(() => {
-    setLocationDialog({ open: true });
-  }, []);
-
-  const handleEditLocation = useCallback(
-    (location: LocationRecord) => {
-      setLocationDialog({ open: true, location });
-    },
-    [],
-  );
-
-  const handleCloseDialog = useCallback(() => {
-    setLocationDialog({ open: false });
-  }, []);
+  const handleAddLocation = locationDialog.openNew;
+  const handleEditLocation = locationDialog.openEdit;
+  const handleCloseDialog = locationDialog.close;
 
 
   useSetPageActions(
@@ -120,7 +107,7 @@ const LocationsPage = () => {
       <LocationDialog
         open={locationDialog.open}
         onClose={handleCloseDialog}
-        location={locationDialog.location}
+        location={locationDialog.record}
       />
     </>
   );

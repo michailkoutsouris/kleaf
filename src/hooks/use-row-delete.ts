@@ -5,16 +5,27 @@ import { t } from "@/lib/i18n";
 import { recordDeletedToast } from "@/lib/record-toasts";
 import type { EntityType } from "@/shared/entity-types";
 
-interface RowDeleteOptions<T> {
-  /** The kind of record a row is, which the toast names. */
-  kind: EntityType;
+type RowDeleteOptions<T> = {
   /** The row's id in the table (`getRowId`); a record's publicId unless said otherwise. */
   rowId?: (row: T) => string;
   /** What the dialog and the toast call the row. */
   name?: (row: T) => string;
-  /** The record's own kind column, when it names the row apart from `kind` (an expense). */
-  recordKind?: string;
-}
+} & (
+  | {
+      /** The kind of record a row is, which the toast names. */
+      kind: EntityType;
+      /** The record's own kind column, when it names the row apart from `kind` (an expense). */
+      recordKind?: string;
+      /** Custom success notification when a row isn't always deleted (e.g. draft delete vs sent order cancel). */
+      onDeleted?: (row: T) => void;
+    }
+  | {
+      /** Custom success notification for a record outside History (no `EntityType`). */
+      onDeleted: (row: T) => void;
+      kind?: undefined;
+      recordKind?: undefined;
+    }
+);
 
 const publicIdOf = (row: unknown) => String((row as { publicId?: string }).publicId);
 
@@ -31,7 +42,7 @@ const publicIdOf = (row: unknown) => String((row as { publicId?: string }).publi
 export function useRowDelete<T>(
   rows: readonly T[] | null,
   remove: (row: T, options: { cascade: boolean }) => Promise<unknown>,
-  { kind, rowId = publicIdOf, name, recordKind }: RowDeleteOptions<T>,
+  { kind, rowId = publicIdOf, name, recordKind, onDeleted }: RowDeleteOptions<T>,
 ) {
   const [pending, setPending] = useState<T | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -45,7 +56,8 @@ export function useRowDelete<T>(
     setPendingRowIds(new Set([rowId(pending)]));
     try {
       await remove(pending, options);
-      recordDeletedToast(kind, name?.(pending), recordKind);
+      if (onDeleted) onDeleted(pending);
+      else if (kind) recordDeletedToast(kind, name?.(pending), recordKind);
       setPending(null);
     } catch (error) {
       setPendingRowIds(new Set());

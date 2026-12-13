@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode, useCallback } from "react";
+import { useMemo, useState, type ReactNode, useCallback } from "react";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +30,7 @@ import { LinesSkeleton } from "@/components/ui/skeleton";
 import { formatDate, formatMoney, formatNumber, useDisplayMemo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { recordNote } from "@/lib/record-source";
+import { useRowDelete } from "@/hooks/use-row-delete";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { toast } from "@/lib/toast";
@@ -127,13 +128,16 @@ const PurchaseOrdersTable = ({
   emptyLabel,
 }: PurchaseOrdersTableProps) => {
   const readOnly = !onEdit || !onReceive;
-  const [deletingOrder, setDeletingOrder] = useState<PurchaseOrder | null>(
-    null,
-  );
-  // The order being deleted or cancelled steps back at once (DataTable's
-  // pending rows) until the list is read again; a refusal brings it back.
-  const [removingId, setRemovingId] = useState<string | null>(null);
-  useEffect(() => setRemovingId(null), [orders]);
+  const remove = useRowDelete<PurchaseOrder>(orders, (order) => deletePurchaseOrder(order.id), {
+    kind: "purchase_order",
+    rowId: (order) => order.id,
+    name: (order) => order.id,
+    onDeleted: (order) => {
+      if (order.status === "draft") recordDeletedToast("purchase_order", order.id);
+      // A sent order is cancelled, not deleted; History is where that is undone.
+      else recordSavedToast("purchase_order", { isNew: false, name: order.id, link: { to: "history" } });
+    },
+  });
   const [detailId, setDetailId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -147,24 +151,8 @@ const PurchaseOrdersTable = ({
   // Asking to delete or cancel closes our dialogs first so the confirmation isn't stacked.
   const handleDeleteClick = useEventCallback((order: PurchaseOrder) => {
     setDetailId(null);
-    setDeletingOrder(order);
+    remove.ask(order);
   });
-
-  const handleConfirmDelete = async () => {
-    if (!deletingOrder) return;
-
-    setRemovingId(deletingOrder.id);
-    setDeletingOrder(null);
-    try {
-      await deletePurchaseOrder(deletingOrder.id);
-      if (deletingOrder.status === "draft") recordDeletedToast("purchase_order", deletingOrder.id);
-      // A sent order is cancelled, not deleted; History is where that is undone.
-      else recordSavedToast("purchase_order", { isNew: false, name: deletingOrder.id, link: { to: "history" } });
-    } catch (error) {
-      setRemovingId(null);
-      errorToast(t("Couldn't delete"), error);
-    }
-  };
 
 
   const handleApprove = useEventCallback(async (order: PurchaseOrder) => {
@@ -369,10 +357,10 @@ const PurchaseOrdersTable = ({
   });
 
   const pendingRowIds = useMemo(
-    () => new Set([removingId, busyId].filter((id): id is string => id !== null)),
-    [removingId, busyId],
+    () => (busyId ? new Set([...remove.pendingRowIds, busyId]) : remove.pendingRowIds),
+    [remove.pendingRowIds, busyId],
   );
-  const deletingDraft = deletingOrder?.status === "draft";
+  const deletingDraft = remove.pending?.status === "draft";
 
   return (
     <>
@@ -398,17 +386,16 @@ const PurchaseOrdersTable = ({
       />
 
       <DeleteConfirmDialog
-        open={deletingOrder !== null}
+        {...remove.dialogProps}
+        // Drafts cascade their own lines directly and sent orders cancel rather than delete.
+        entityId={undefined}
         title={deletingDraft ? t(RECORD_WORDING.purchase_order.delete) : t("Cancel purchase order")}
         description={
           deletingDraft
             ? undefined
             : t("This will cancel the purchase order. The order will be marked as cancelled but not deleted.")
         }
-        itemName={deletingOrder?.id}
         holdLabel={deletingDraft ? undefined : t("Hold to cancel order")}
-        onCancel={() => setDeletingOrder(null)}
-        onConfirm={handleConfirmDelete}
       />
     </>
   );

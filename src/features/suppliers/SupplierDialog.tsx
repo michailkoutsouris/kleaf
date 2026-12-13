@@ -363,50 +363,74 @@ const SupplierDialog = ({
 
         <FieldSection title={t("Contact details")}>
           <FieldRow>
-            <Field>
+            <Field name="email" invalid={Boolean(form.errors.email)}>
               <FieldLabel htmlFor={`${uid}-email`}>{t("Email")}</FieldLabel>
               <Input
                 id={`${uid}-email`}
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  form.clear("email");
+                }}
                 placeholder={t("Enter email address")}
                 maxLength={MAX.email}
+                aria-invalid={form.errors.email ? true : undefined}
+                aria-describedby={form.errors.email ? `${uid}-email-error` : undefined}
               />
+              {form.errors.email && <FieldError id={`${uid}-email-error`}>{form.errors.email}</FieldError>}
             </Field>
 
-            <Field>
+            <Field name="website" invalid={Boolean(form.errors.website)}>
               <FieldLabel htmlFor={`${uid}-website`}>{t("Website")}</FieldLabel>
               <Input
                 id={`${uid}-website`}
                 type="url"
                 value={website}
-                onChange={(e) => setWebsite(e.target.value)}
+                onChange={(e) => {
+                  setWebsite(e.target.value);
+                  form.clear("website");
+                }}
                 placeholder="https://example.com"
                 maxLength={MAX.website}
+                aria-invalid={form.errors.website ? true : undefined}
+                aria-describedby={form.errors.website ? `${uid}-website-error` : undefined}
               />
+              {form.errors.website && <FieldError id={`${uid}-website-error`}>{form.errors.website}</FieldError>}
             </Field>
 
-            <Field>
+            <Field name="phone" invalid={Boolean(form.errors.phone)}>
               <FieldLabel htmlFor={`${uid}-phone`}>{t("Phone")}</FieldLabel>
               <PhoneInput
                 id={`${uid}-phone`}
                 value={phone}
-                onChange={setPhone}
+                onChange={(value) => {
+                  setPhone(value);
+                  form.clear("phone");
+                }}
                 placeholder={t("Enter phone number")}
                 country={country}
+                aria-invalid={form.errors.phone ? true : undefined}
+                aria-describedby={form.errors.phone ? `${uid}-phone-error` : undefined}
               />
+              {form.errors.phone && <FieldError id={`${uid}-phone-error`}>{form.errors.phone}</FieldError>}
             </Field>
 
-            <Field>
+            <Field name="mobile" invalid={Boolean(form.errors.mobile)}>
               <FieldLabel htmlFor={`${uid}-mobile`}>{t("Mobile")}</FieldLabel>
               <PhoneInput
                 id={`${uid}-mobile`}
                 value={mobile}
-                onChange={setMobile}
+                onChange={(value) => {
+                  setMobile(value);
+                  form.clear("mobile");
+                }}
                 placeholder={t("Enter mobile number")}
                 country={country}
+                aria-invalid={form.errors.mobile ? true : undefined}
+                aria-describedby={form.errors.mobile ? `${uid}-mobile-error` : undefined}
               />
+              {form.errors.mobile && <FieldError id={`${uid}-mobile-error`}>{form.errors.mobile}</FieldError>}
             </Field>
           </FieldRow>
 
@@ -574,12 +598,15 @@ const SupplierDialog = ({
               />
             </Field>
 
-            <Field>
+            <Field name="bankIban" invalid={Boolean(form.errors.bankIban)}>
               <FieldLabel htmlFor={`${uid}-bankIban`}>{t("IBAN")}</FieldLabel>
               <Input
                 id={`${uid}-bankIban`}
                 value={bankIban}
-                onChange={(e) => setBankIban(e.target.value.toUpperCase())}
+                onChange={(e) => {
+                  setBankIban(e.target.value.toUpperCase());
+                  form.clear("bankIban");
+                }}
                 placeholder={t("Enter IBAN")}
                 maxLength={MAX.bankIban}
                 aria-invalid={form.errors.bankIban ? true : undefined}

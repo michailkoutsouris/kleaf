@@ -23,6 +23,7 @@ import {
   FieldSection,
   FieldToggle,
   NotesSection,
+  useFormFill,
 } from "@/components/ui/field";
 import { SectionHeader } from "@/components/ui/section-header";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
@@ -96,6 +97,13 @@ export function CheckInLogTab({
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const { saving: savingAutoEntries, save: saveAutoEntries, conflictDialog: autoEntriesConflict } = useSave();
+
+  useFormFill(dialogOpen, [], () => {
+    setPlate("");
+    setEntryType("service");
+    setNotes("");
+    form.reset();
+  });
 
   const { data, error, refetch } = useRpcQuery(api.checkInLog.listEntries, {});
   const allEntries = useMemo(() => data ?? [], [data]);
