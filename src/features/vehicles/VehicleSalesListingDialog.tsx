@@ -32,6 +32,7 @@ import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, numberOrUndefined } from "@/lib/formats";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import {
+  DEFAULT_LISTING_STATUS,
   LISTING_MACHINE,
   LISTING_STATUSES,
   type ListingStatus,
@@ -71,7 +72,7 @@ const VehicleSalesListingDialog = ({
   const [askingPrice, setAskingPrice] = useState("");
   const [minimumPrice, setMinimumPrice] = useState("");
   const [listingStatus, setListingStatus] =
-    useState<ListingStatus>("draft");
+    useState<ListingStatus>(DEFAULT_LISTING_STATUS);
   const [description, setDescription] = useState("");
   const [featurePoints, setFeaturePoints] = useState("");
   /** The listing's own tax group; "" takes the buyer's, else the business default. */
@@ -118,7 +119,7 @@ const VehicleSalesListingDialog = ({
       setAcquisitionSource("");
       setAskingPrice("");
       setMinimumPrice("");
-      setListingStatus("draft");
+      setListingStatus(DEFAULT_LISTING_STATUS);
       setDescription("");
       setFeaturePoints("");
       setTaxGroupId("");

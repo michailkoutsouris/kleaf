@@ -26,6 +26,8 @@ import { useBusiness } from "@/context/BusinessContext";
 import { businessTodayDate, dateTimeValueOf, numberOrUndefined, toDateValue } from "@/lib/formats";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import {
+  DEFAULT_RENTAL_PAYMENT_STATUS,
+  DEFAULT_RENTAL_STATUS,
   RENTAL_MACHINE,
   RENTAL_STATUSES,
   type RentalPaymentStatus,
@@ -62,8 +64,8 @@ const RentalAgreementDialog = ({ open, onClose, rental, onSaved }: RentalAgreeme
   const [pickupMileage, setPickupMileage] = useState("");
   const [dailyRate, setDailyRate] = useState("");
   const [depositAmount, setDepositAmount] = useState("");
-  const [paymentStatus, setPaymentStatus] = useState<RentalPaymentStatus>("unpaid");
-  const [agreementStatus, setAgreementStatus] = useState<RentalStatus>("reserved");
+  const [paymentStatus, setPaymentStatus] = useState<RentalPaymentStatus>(DEFAULT_RENTAL_PAYMENT_STATUS);
+  const [agreementStatus, setAgreementStatus] = useState<RentalStatus>(DEFAULT_RENTAL_STATUS);
   const [pickupLocation, setPickupLocation] = useState("");
   const [returnLocation, setReturnLocation] = useState("");
   const [damageNotes, setDamageNotes] = useState("");
@@ -118,8 +120,8 @@ const RentalAgreementDialog = ({ open, onClose, rental, onSaved }: RentalAgreeme
       setPickupMileage("");
       setDailyRate("");
       setDepositAmount("");
-      setPaymentStatus("unpaid");
-      setAgreementStatus("reserved");
+      setPaymentStatus(DEFAULT_RENTAL_PAYMENT_STATUS);
+      setAgreementStatus(DEFAULT_RENTAL_STATUS);
       setPickupLocation("");
       setReturnLocation("");
       setDamageNotes("");

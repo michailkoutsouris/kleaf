@@ -143,13 +143,13 @@ const PurchaseOrderDialog = ({
   // Order status is never edited here — new orders start as "draft" and change
   // state only through the actions dialog. We keep the current value so an edit
   // save preserves it.
-  const [status, setStatus] = useState<PurchaseOrderStatus>("draft");
+  const [status, setStatus] = useState<PurchaseOrderStatus>(DEFAULT_PURCHASE_ORDER_STATUS);
   const [currency, setCurrency] = useState<string | null>(null);
   const [shippingCost, setShippingCost] = useState<string>("0");
   const [discountAmount, setDiscountAmount] = useState<string>("0");
   // Preserved across saves; payment is managed via "Manage payment".
   const [paymentStatus, setPaymentStatus] =
-    useState<PaymentStatus>("unpaid");
+    useState<PaymentStatus>(DEFAULT_BILL_PAYMENT_STATUS);
   const [notes, setNotes] = useState<string>("");
   const [internalNotes, setInternalNotes] = useState<string>("");
   const [locationId, setLocationId] = useState<string>("");

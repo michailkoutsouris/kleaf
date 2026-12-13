@@ -30,6 +30,7 @@ import { APPOINTMENT_STATUS, APPOINTMENT_TYPE, isWorkshopVisit } from "./appoint
 import {
   APPOINTMENT_MACHINE,
   APPOINTMENT_STATUSES,
+  DEFAULT_APPOINTMENT_STATUS,
   type AppointmentStatus,
   type AppointmentType,
 } from "@/shared/vocabularies";
@@ -115,7 +116,7 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
   const [startAt, setStartAt] = useState<Date>();
   const [endAt, setEndAt] = useState<Date>();
   const [resource, setResource] = useState("");
-  const [status, setStatus] = useState<AppointmentStatus>("scheduled");
+  const [status, setStatus] = useState<AppointmentStatus>(DEFAULT_APPOINTMENT_STATUS);
   const [appointmentType, setAppointmentType] = useState<AppointmentType>("service");
   const [notes, setNotes] = useState("");
   const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId });
@@ -182,7 +183,7 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
         (newWorkshopVisit ? undefined : new Date(start.getTime() + duration * MINUTE_MS)),
     );
     setResource(appointment?.bayLabel ?? "");
-    setStatus(appointment?.status ?? "scheduled");
+    setStatus(appointment?.status ?? DEFAULT_APPOINTMENT_STATUS);
     setLetterLanguage(null);
     setAppointmentType(appointment?.appointmentType ?? "service");
     setNotes(appointment?.notes ?? "");

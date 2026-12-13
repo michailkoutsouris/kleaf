@@ -192,7 +192,7 @@ const CustomerSaleDialog = ({
       setCustomerId("");
       setDate(businessToday(timeZone));
       setPaymentMethod("cash");
-      setPaymentStatus("paid");
+      setPaymentStatus(DEFAULT_SALE_PAYMENT_STATUS);
       setPaidAmountInput("");
       setNotes("");
       // An empty line to fill, not a guessed item: a quick save must not sell something unpicked.

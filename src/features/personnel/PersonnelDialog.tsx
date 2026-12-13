@@ -80,7 +80,7 @@ const PersonnelDialog = ({
   const [employmentType, setEmploymentType] =
     useState<PersonnelEmploymentType>("full_time");
   const [employmentStatus, setEmploymentStatus] =
-    useState<PersonnelStatus>("active");
+    useState<PersonnelStatus>(DEFAULT_PERSONNEL_STATUS);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [payType, setPayType] = useState<PersonnelPayType | "">("");

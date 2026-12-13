@@ -32,7 +32,14 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
 import { assertStaffSlotFree } from "../local/staffSlots";
-import { APPOINTMENT_MACHINE, FREEING_APPOINTMENT_STATUSES, UPCOMING_APPOINTMENT_STATUSES, type AppointmentStatus } from "../../../src/shared/vocabularies";
+import {
+  APPOINTMENT_MACHINE,
+  DEFAULT_APPOINTMENT_STATUS,
+  DEFAULT_REPAIR_ORDER_STATUS,
+  FREEING_APPOINTMENT_STATUSES,
+  UPCOMING_APPOINTMENT_STATUSES,
+  type AppointmentStatus,
+} from "../../../src/shared/vocabularies";
 import { customers, personnel, productsServices, repairOrders, serviceAppointments, vehicles, createStamp } from "../local/schema";
 import { optionalLocation, resolveLocation } from "./locations";
 import { createRepairOrder } from "./repairOrders";
@@ -217,7 +224,7 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
         : args.id
           ? normalizePublicId(args.id)
           : allocatePublicId(db, "serviceAppointments");
-      const status = args.status ?? existing?.status ?? "scheduled";
+      const status = args.status ?? existing?.status ?? DEFAULT_APPOINTMENT_STATUS;
       assertStatusChange(APPOINTMENT_MACHINE, existing?.status ?? null, status, "appointment");
       const source = toOptionalString(args.source) ?? "internal";
       await assertStaffNotClosed(db, await readSchedule(db), {
@@ -360,7 +367,7 @@ const convertAppointmentToRepairOrder = defineHandler("serviceAppointments.conve
         header: {
           vehicleId: existing.vehicleId,
           customerId: existing.customerId,
-          status: "draft",
+          status: DEFAULT_REPAIR_ORDER_STATUS,
           openedAt: session.today,
           mileageAtService: vehicle?.mileage ?? null,
           complaint: existing.notes,

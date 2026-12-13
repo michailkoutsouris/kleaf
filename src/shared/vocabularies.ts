@@ -63,6 +63,8 @@ export const APPOINTMENT_STATUSES = defineEnum({
   cancelled: { label: "Cancelled", tone: "danger" },
 });
 export type AppointmentStatus = EnumValue<typeof APPOINTMENT_STATUSES>;
+/** A new appointment's status. */
+export const DEFAULT_APPOINTMENT_STATUS: AppointmentStatus = "scheduled";
 /** An appointment that still holds its slot. */
 export const UPCOMING_APPOINTMENT_STATUSES: readonly AppointmentStatus[] = ["scheduled", "confirmed", "in_progress"];
 /** An appointment that gives its staff member's slot back. */
@@ -524,6 +526,8 @@ export const INVENTORY_ITEM_STATUSES = defineEnum({
   inactive: { label: "Inactive", tone: "neutral" },
 });
 export type InventoryItemStatus = EnumValue<typeof INVENTORY_ITEM_STATUSES>;
+/** A new inventory item's status. */
+export const DEFAULT_INVENTORY_ITEM_STATUS: InventoryItemStatus = "active";
 
 /** An item's or supplier's isActive column from its status; no status means active. */
 export const isActiveStatus = (status: EnumValue<typeof INVENTORY_ITEM_STATUSES> | null | undefined) => status !== "inactive";
