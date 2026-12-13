@@ -114,7 +114,7 @@ const getReminder = defineHandler("receivables.getReminder", async ({ db, args }
     .where(and(eq(customerSales.customerId, customer.publicId)));
   const settings = await readSettings(db);
   const owed = totalsByCurrency(
-    sales.map((sale) => ({ currency: sale.currency, amount: saleBalance(sale) })),
+    sales.map((sale) => ({ currency: sale.currency, amount: saleBalance(sale, settings.currency) })),
     settings.currency,
   );
   if (owed.length === 0) throw new HttpError(409, "This customer has no outstanding balance");

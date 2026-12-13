@@ -237,7 +237,6 @@ describe("over the sample business", () => {
 
   it("lets a blind agent run action RPCs without seeing prices and keeps an inventory item's suppliers on edit", async () => {
     const item = await firstOf("inventory.listInventoryItems", (row) => row.trackingMode == null);
-    const before = await tool(tokens.seeing, "read_records", "inventory.getInventoryItem", { id: item.id });
     const movement = await tool(tokens.blind, "change_records", "inventory.createStockMovement", {
       id: "MOV-BLIND001",
       itemId: item.id,
@@ -246,17 +245,40 @@ describe("over the sample business", () => {
     });
     expect(movement.id).toBe("MOV-BLIND001");
 
-    const rental = await firstOf("rentalAgreements.listRentalAgreements", (row) => row.status === "active" || row.status === "reserved");
-    if (rental) {
-      const invoice = await tool(tokens.blind, "change_records", "invoices.createVehicleRentalInvoice", {
-        id: rental.id,
-        expectedVersion: rental.version,
-      });
-      expect(invoice.documentNumber).toBeTruthy();
+    const items = (await tool(tokens.seeing, "read_records", "inventory.listInventoryItems")) as Array<{ id: string }>;
+    let linked: any;
+    for (const candidate of items) {
+      const full = await tool(tokens.seeing, "read_records", "inventory.getInventoryItem", { id: candidate.id });
+      if (Array.isArray(full?.suppliers) && full.suppliers.length > 0) {
+        linked = full;
+        break;
+      }
     }
+    expect(linked?.suppliers?.length).toBeGreaterThan(0);
+    const blindItem = await tool(tokens.blind, "read_records", "inventory.getInventoryItem", { id: linked.id });
+    await tool(tokens.blind, "change_records", "inventory.upsertInventoryItem", {
+      id: linked.id,
+      sku: blindItem.sku,
+      name: blindItem.name,
+      categoryId: blindItem.categoryId ?? undefined,
+      description: "Edited by blind agent",
+      version: blindItem.version,
+    });
+    const afterItem = await tool(tokens.seeing, "read_records", "inventory.getInventoryItem", { id: linked.id });
+    expect(afterItem.suppliers).toEqual(linked.suppliers);
+    expect(afterItem.version).toBeGreaterThan(linked.version);
 
-    const afterItem = await tool(tokens.seeing, "read_records", "inventory.getInventoryItem", { id: item.id });
-    expect(afterItem.suppliers).toEqual(before.suppliers);
+    const rental = await firstOf(
+      "rentalAgreements.listRentalAgreements",
+      (row) => row.agreementStatus === "active" || row.agreementStatus === "reserved",
+    );
+    expect(rental).toBeTruthy();
+    const invoice = await tool(tokens.blind, "change_records", "invoices.createVehicleRentalInvoice", {
+      id: rental.id,
+      expectedVersion: rental.version,
+      actualReturnAt: rental.expectedReturnAt,
+    });
+    expect(invoice.documentNumber).toBeTruthy();
   });
 });
 

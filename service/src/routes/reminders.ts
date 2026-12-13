@@ -86,7 +86,7 @@ export async function remindersOn(db: LocalDb, today: string) {
   for (const sale of sales) {
     const saleDate = sale.saleDate ?? "";
     if (!saleDate || !isOverdue(saleDate, today)) continue;
-    const outstanding = saleBalance(sale);
+    const outstanding = saleBalance(sale, businessCurrency);
     if (outstanding <= 0) continue;
     reminders.push({
       id: `receivable:${sale.publicId}`,
@@ -104,7 +104,7 @@ export async function remindersOn(db: LocalDb, today: string) {
 
   // Unpaid supplier bills and purchase orders with payment actions.
   for (const order of orders) {
-    const outstanding = billBalance(order);
+    const outstanding = billBalance(order, businessCurrency);
     if (outstanding <= 0) continue;
     reminders.push({
       id: `bill_due:${order.publicId}`,

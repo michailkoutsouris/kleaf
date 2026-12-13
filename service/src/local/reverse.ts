@@ -503,6 +503,7 @@ function restoreSaleLines(tx: LocalDb, entryId: string, desc: EntityDescriptor, 
 function reverseSale(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescriptor, sale: Row | null, now: number) {
   const salePublicId = entry.entity_id!;
   const amount = (row: Row | null | undefined) => Number(row?.amount ?? 0);
+  const saleCurrency = (sale?.currency ?? entry.before?.currency ?? entry.after?.currency ?? null) as string | null;
   const addToCustomer = (customerId: unknown, amountDelta: number, visits: number, saleDate?: unknown) =>
     applyCustomerDelta(
       tx,
@@ -510,6 +511,7 @@ function reverseSale(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescripto
       amountDelta,
       visits,
       saleDate == null ? null : String(saleDate),
+      saleCurrency,
     );
   if (entry.action === "create") {
     if (!sale || sale.deleted_at != null) return;

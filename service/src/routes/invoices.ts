@@ -416,7 +416,7 @@ const createVehicleSaleInvoice = sourceInvoice(
       if (!buyer) throw recordNotFound("customer");
       listing = await sellListing(tx, session, args, {
         listing, vehicle, customer: buyer, paymentMethod,
-        soldPrice: moneyOrZero(args.soldPrice), soldAt: normalizeDate(args.soldAt ?? args.issueDate, session.today),
+        soldPrice: args.soldPrice, soldAt: normalizeDate(args.soldAt ?? args.issueDate, session.today),
       });
     }
     const customer = listing.soldToCustomerId ? await findLive(tx, customers, listing.soldToCustomerId) : null;

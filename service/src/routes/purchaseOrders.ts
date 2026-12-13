@@ -73,11 +73,12 @@ const businessDay = (ms: number, settings: Pick<BusinessSettings, "timeZone">) =
 export function orderReadModel(order: Order, settings: Pick<BusinessSettings, "timeZone" | "currency">) {
   const total = order.totalAmount ?? 0;
   const paymentStatus = order.paymentStatus;
+  const currency = normalizeCurrencyCode(order.currency) ?? settings.currency;
   return {
     date: order.orderDate ?? businessDay(order.createdAt, settings),
-    currency: normalizeCurrencyCode(order.currency) ?? settings.currency,
+    currency,
     paymentStatus,
-    paidAmount: paidAmountFor(paymentStatus, total, order.paidAmount ?? undefined, paymentStatus === "paid" ? total : 0, order.currency),
+    paidAmount: paidAmountFor(paymentStatus, total, order.paidAmount ?? undefined, paymentStatus === "paid" ? total : 0, currency),
   };
 }
 // Rounded as the money() and quantity() columns store them, so totals add up the stored values.

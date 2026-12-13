@@ -160,9 +160,10 @@ function buildCustomEventInstances(
   const startOn = (date: string): Date => {
     if (allDay) return new Date(`${date}T00:00:00Z`);
     // If a DST spring-forward skips the wall-clock hour, step forward an hour to the first valid moment.
+    const nextDate = clock.hour === 23 ? addDays(date, 1) : date;
     const instant =
       zonedDateTimeToUtc(`${date}T${hhmmss(clock.hour)}`, timeZone) ??
-      zonedDateTimeToUtc(`${date}T${hhmmss((clock.hour + 1) % 24)}`, timeZone);
+      zonedDateTimeToUtc(`${nextDate}T${hhmmss((clock.hour + 1) % 24)}`, timeZone);
     return new Date((instant?.getTime() ?? startDate.getTime()) + ms);
   };
   const toMs = dateMs(to);

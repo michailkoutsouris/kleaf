@@ -53,16 +53,23 @@ const saleQty = (v: unknown) => {
  * date. The sale handlers and the History undo of a sale both run this, so a
  * save and its undo change the same fields.
  */
-export function applyCustomerDelta(db: Db, customer: Customer | null | undefined, amountDelta: number, visitDelta: number, saleDate?: string | null) {
+export function applyCustomerDelta(
+  db: Db,
+  customer: Customer | null | undefined,
+  amountDelta: number,
+  visitDelta: number,
+  saleDate?: string | null,
+  currency?: string | null,
+) {
   if (!customer) return;
-  const totalPurchases = Math.max(0, (customer.totalPurchases ?? 0) + amountDelta);
+  const totalPurchases = roundMoney(Math.max(0, (customer.totalPurchases ?? 0) + amountDelta), currency);
   const totalVisits = Math.max(0, (customer.totalVisits ?? 0) + visitDelta);
   db
     .update(customers)
     .set({
       totalPurchases,
       totalVisits,
-      averagePurchaseValue: totalVisits > 0 ? totalPurchases / totalVisits : 0,
+      averagePurchaseValue: totalVisits > 0 ? roundMoney(totalPurchases / totalVisits, currency) : 0,
       lastPurchaseDate: visitDelta >= 0 && saleDate ? saleDate : customer.lastPurchaseDate,
       customerSegment: deriveCustomerSegment(totalPurchases, totalVisits),
       version: NEXT_VERSION, updatedAt: Date.now(),
@@ -100,6 +107,7 @@ type NewSale = {
  */
 async function insertSale(ctx: HistoryCtx, sale: NewSale, writeLines: (salePublicId: string) => Promise<void>) {
   const { db } = ctx;
+  const saleCurrency = sale.currency ?? (await readSettings(db)).currency;
   const [row] = await db
     .insert(customerSales)
     .values({
@@ -107,7 +115,7 @@ async function insertSale(ctx: HistoryCtx, sale: NewSale, writeLines: (salePubli
       customerId: sale.customer?.publicId,
       saleDate: sale.saleDate,
       amount: sale.amount,
-      currency: sale.currency ?? (await readSettings(db)).currency,
+      currency: saleCurrency,
       paymentMethod: sale.paymentMethod,
       paymentStatus: sale.paymentStatus,
       paidAmount: sale.paidAmount,
@@ -118,7 +126,7 @@ async function insertSale(ctx: HistoryCtx, sale: NewSale, writeLines: (salePubli
     })
     .returning();
   await writeLines(sale.publicId);
-  applyCustomerDelta(db, sale.customer, sale.amount, 1, sale.saleDate);
+  applyCustomerDelta(db, sale.customer, sale.amount, 1, sale.saleDate, saleCurrency);
   await logEntityActivity(ctx, { action: "create", entityType: "customer_sale", before: null, after: await snapshot(db, row!) });
 }
 
@@ -474,14 +482,15 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
   const before = await snapshot(tx, current);
 
   // Customer totals: move the sale between customers, or change its amount.
+  const saleCurrency = current.currency ?? (await readSettings(tx)).currency;
   const oldCustomer = current.customerId ? await findByPublicId(tx, customers, current.customerId) : null;
   if (oldCustomer && oldCustomer.publicId !== customer?.publicId) {
-    applyCustomerDelta(tx, oldCustomer, -(current.amount ?? 0), -1);
+    applyCustomerDelta(tx, oldCustomer, -(current.amount ?? 0), -1, undefined, saleCurrency);
   } else if (oldCustomer) {
-    applyCustomerDelta(tx, oldCustomer, fields.amount - (current.amount ?? 0), 0, fields.saleDate);
+    applyCustomerDelta(tx, oldCustomer, fields.amount - (current.amount ?? 0), 0, fields.saleDate, saleCurrency);
   }
   if (customer && oldCustomer?.publicId !== customer.publicId) {
-    applyCustomerDelta(tx, customer, fields.amount, 1, fields.saleDate);
+    applyCustomerDelta(tx, customer, fields.amount, 1, fields.saleDate, saleCurrency);
   }
 
   // Stock: give back what the sale took, then take what the edited lines need.
@@ -596,7 +605,8 @@ const deleteCustomerSale = defineHandler("customerSales.deleteCustomerSale", asy
       // History keeps the sale with its lines and the stock they took, for undo.
       const before = await snapshot(tx, sale);
       const customer = sale.customerId ? await findByPublicId(tx, customers, sale.customerId) : null;
-      applyCustomerDelta(tx, customer, -(sale.amount ?? 0), -1);
+      const saleCurrency = sale.currency ?? (await readSettings(tx)).currency;
+      applyCustomerDelta(tx, customer, -(sale.amount ?? 0), -1, undefined, saleCurrency);
       await returnStock(tx, sale.publicId);
       await retireSaleItems(tx, await loadActiveSaleItems(tx, sale.publicId));
       await softDelete({ db: tx, session, args }, customerSales, { id: sale.publicId, expectedVersion, entityType: "customer_sale", before });

@@ -87,7 +87,10 @@ type DaySale = { date: string; totalSales: number; currency: string | null };
  * with none is in the business currency), never added across currencies.
  */
 function unpaidAmounts(bills: Expense[], businessCurrency: string | null) {
-  return totalsByCurrency(bills.map((b) => ({ currency: b.currency, amount: owed(b.amount, b.paidAmount, b.status) })), businessCurrency);
+  return totalsByCurrency(
+    bills.map((b) => ({ currency: b.currency, amount: owed(b.amount, b.paidAmount, b.status, b.currency ?? businessCurrency) })),
+    businessCurrency,
+  );
 }
 
 /** `today` is the business date: today's, this month's and last month's sales are the business time zone's. */

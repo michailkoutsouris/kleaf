@@ -36,9 +36,9 @@ test("a report over seeded records renders its chart, is saved and exports as PD
   const downloads = join(space.dir, "downloads");
   await app.evaluate(({ app }, dir) => app.setPath("downloads", dir), downloads);
 
-  // The first source's default report: purchase order totals by month, as a bar chart.
+  // The first source's default report: expense totals by month, as a bar chart.
   await goTo(page, "/operations/reports");
-  await expect(page.getByText("Sum · Order total · Month")).toBeVisible();
+  await expect(page.getByText("Sum · Amount · Month")).toBeVisible();
   await expect(page.locator(".recharts-bar-rectangle")).toHaveCount(2);
   await page.getByRole("radio", { name: "Table" }).click();
   await expect(page.getByRole("row").filter({ hasText: "2026-05" })).toContainText(/120[.,]40/);
@@ -71,7 +71,7 @@ test("a report over seeded records renders its chart, is saved and exports as PD
   await expect.poll(() => existsSync(join(chosen, "spend.csv"))).toBe(true);
   await expect
     .poll(() => readFileSync(join(chosen, "spend.csv"), "utf8"))
-    .toBe("﻿Month,Sum · Order total,Records\r\n2026-05,120.40,1\r\n2026-06,80.00,1\r\n");
+    .toBe("﻿Month,Sum · Amount,Records\r\n2026-05,120.40,1\r\n2026-06,80.00,1\r\n");
 
   // Cancelling the dialog writes nothing anywhere.
   await exportAs("CSV spreadsheet", undefined);
