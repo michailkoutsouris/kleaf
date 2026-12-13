@@ -6,6 +6,7 @@ import { catalogPickerItem } from "@/features/products-services/catalog-picker";
 import { catalogQuickAdd } from "@/features/products-services/catalog-quick-add";
 import { useLocationPicker } from "@/features/locations/location-picker";
 import { useCustomerPicker } from "@/features/customers/customer-picker";
+import { useLinePricing } from "@/features/customers/use-line-pricing";
 import { useStaffPicker } from "@/features/personnel/staff-picker";
 import { useVehiclePicker } from "./vehicle-picker";
 import { inventoryPickerItem } from "@/features/inventory/inventory-picker";
@@ -46,7 +47,7 @@ import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import { maxLengths } from "@/lib/validation";
 import { repairOrderSchema } from "./form-schemas";
 import { statusesOutOfReach } from "@/shared/vocabulary";
-import { REPAIR_ORDER_MACHINE, REPAIR_ORDER_STATUSES, type RepairOrderLineType } from "@/shared/vocabularies";
+import { DEFAULT_REPAIR_ORDER_STATUS, REPAIR_ORDER_MACHINE, REPAIR_ORDER_STATUSES, type RepairOrderLineType } from "@/shared/vocabularies";
 import { lookupSerial } from "@/features/inventory/tracking-storage";
 import { formatSerialWarranty, SERIAL_NOT_FOUND } from "@/features/inventory/inventory-ui";
 import { Switch } from "@/components/ui/switch";
@@ -132,13 +133,13 @@ const RepairOrderDialog = ({
   const form = useFormErrors<"vehicleId">();
   const { currencyCode } = useBusinessCurrency();
   const orderCurrency = repairOrder?.currency ?? currencyCode;
-  const { settings: taxSettings, pricesIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
+  const { settings: taxSettings, groupLabel, lineTaxes } = useTaxSettings();
   const isEdit = Boolean(repairOrder);
   const { saving: submitting, save, conflictDialog } = useSave();
 
   const [vehicleId, setVehicleId] = useState("");
   const [customerId, setCustomerId] = useState("");
-  const [status, setStatus] = useState<RepairOrderRecord["status"]>("estimate");
+  const [status, setStatus] = useState<RepairOrderRecord["status"]>(DEFAULT_REPAIR_ORDER_STATUS);
   const [openedAt, setOpenedAt] = useState("");
   const [mileageAtService, setMileageAtService] = useState("");
   const [complaint, setComplaint] = useState("");
@@ -243,7 +244,7 @@ const RepairOrderDialog = ({
     } else {
       setVehicleId("");
       setCustomerId("");
-      setStatus("estimate");
+      setStatus(DEFAULT_REPAIR_ORDER_STATUS);
       setOpenedAt(businessToday(timeZone));
       setMileageAtService("");
       setComplaint("");
@@ -272,9 +273,24 @@ const RepairOrderDialog = ({
   }, [vehicleId, allVehicles, repairOrder, customerId, mileageAtService]);
 
   // Each line through the tax engine as the local service saves it: its group
-  // is the line's, else the customer's, else the catalog item's, else the
-  // business default; its price follows the business default basis.
+  // is the line's, else the customer's, else the catalog/inventory item's, else
+  // the business default; catalog labor lines follow the customer's price list
+  // (including its tax-inclusive flag).
   const customerTaxGroup = allCustomers.find((c) => c.id === customerId)?.taxGroupId;
+  const pricing = useLinePricing({
+    open,
+    customerId,
+    customerTaxGroupId: customerTaxGroup,
+    itemTaxGroupId: (id) => allProducts.find((ps) => ps.id === id)?.taxGroupId,
+    lines: lines.map((line) => ({
+      catalogItemId: line.lineType === "labor" ? line.productServiceId : "",
+      quantity: line.quantity,
+      unitPrice: line.unitPrice,
+      discountAmount: line.discountAmount,
+      taxGroupId: line.taxGroupId,
+    })),
+    currency: orderCurrency,
+  });
   const productTaxGroup = (line: LineFormShape) =>
     line.lineType === "labor"
       ? allProducts.find((ps) => ps.id === line.productServiceId)?.taxGroupId
@@ -290,7 +306,7 @@ const RepairOrderDialog = ({
     const taxed = lines.map((line, index) =>
       lineTaxes(
         roundMoney(amounts[index]! - shares[index]!, orderCurrency),
-        pricesIncludeTax,
+        pricing.linePricesIncludeTax(index),
         [line.taxGroupId, customerTaxGroup, productTaxGroup(line)],
         orderCurrency,
       ),
@@ -300,7 +316,12 @@ const RepairOrderDialog = ({
       // Each line's own figure, before the order's discount.
       lineGross: lines.map(
         (line, index) =>
-          lineTaxes(amounts[index]!, pricesIncludeTax, [line.taxGroupId, customerTaxGroup, productTaxGroup(line)], orderCurrency).gross,
+          lineTaxes(
+            amounts[index]!,
+            pricing.linePricesIncludeTax(index),
+            [line.taxGroupId, customerTaxGroup, productTaxGroup(line)],
+            orderCurrency,
+          ).gross,
       ),
       subtotal: roundMoney(taxed.reduce((sum, l) => sum + l.net, 0), orderCurrency),
       vat: roundMoney(taxed.reduce((sum, l) => sum + l.tax, 0), orderCurrency),
@@ -320,6 +341,7 @@ const RepairOrderDialog = ({
       description: found?.customName ?? "",
       unitPrice: typeof found?.defaultPrice === "number" ? String(found.defaultPrice) : lines[index].unitPrice,
     });
+    pricing.customerPrice(publicId, Number(lines[index]?.quantity) || 1, (unitPrice) => updateLine(index, { unitPrice }));
   };
 
   const handleInventoryPick = (index: number, publicId: string | undefined) => {
@@ -589,6 +611,13 @@ const RepairOrderDialog = ({
                         {...QUANTITY_INPUT}
                         value={line.quantity}
                         onChange={(event) => updateLine(index, { quantity: event.target.value })}
+                        onBlur={(event) => {
+                          if (line.lineType === "labor" && line.productServiceId) {
+                            pricing.customerPrice(line.productServiceId, Number(event.target.value), (unitPrice) =>
+                              updateLine(index, { unitPrice }),
+                            );
+                          }
+                        }}
                       />
                     </Field>
                     <Field>

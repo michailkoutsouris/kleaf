@@ -284,4 +284,44 @@ describe("repair orders on the business file", () => {
     await mutate(service, "repairOrders.completeRepairOrder", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id) });
     expect(stock()).toBe(18);
   });
+
+  it("starts a new repair order in estimate when no status is given", async () => {
+    const { service, customerId, vehicleId } = await workshop();
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, items: [] });
+    expect(order.status).toBe("estimate");
+  });
+
+  it("applies the customer's price list and tax-inclusive flag to catalog labor lines", async () => {
+    const { service, customerId, vehicleId, laborId, partId } = await workshop();
+    const list = await mutate(service, "priceLists.upsertPriceList", {
+      name: "Fleet inclusive",
+      adjustmentPercent: -10,
+      pricesIncludeTax: true,
+      items: [{ catalogItemId: laborId, minQuantity: 1, unitPrice: 62 }],
+    });
+    const cust = await call(service, "customers.getCustomer", { id: customerId });
+    await mutate(service, "customers.upsertCustomer", {
+      id: customerId,
+      expectedVersion: cust.version,
+      fullName: cust.fullName,
+      customerType: cust.customerType,
+      country: cust.country,
+      priceListId: list.id,
+    });
+    // Labor line uses the customer's tax-inclusive price list (62 gross -> 50 net + 12 VAT at 24%),
+    // while the part line still uses the business's tax-exclusive default (10 net + 2.4 VAT -> 12.4 gross).
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", {
+      vehicleId,
+      customerId,
+      items: [
+        { lineType: "labor", productServiceId: laborId, quantity: 1 },
+        { lineType: "part", inventoryItemId: partId, quantity: 1, unitPrice: 10 },
+      ],
+    });
+    expect(order.items[0]).toMatchObject({ unitPrice: 62, netAmount: 50, taxAmount: 12, lineTotal: 62 });
+    expect(order.items[1]).toMatchObject({ unitPrice: 10, netAmount: 10, taxAmount: 2.4, lineTotal: 12.4 });
+    expect(order.subtotalAmount).toBe(60);
+    expect(order.vatAmount).toBe(14.4);
+    expect(order.totalAmount).toBe(74.4);
+  });
 });

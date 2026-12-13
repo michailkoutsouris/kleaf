@@ -59,7 +59,7 @@ export function useLinePricing({
   const taxes = lines.map((line, index) =>
     lineTaxes(
       lineAmount(Number(line.quantity) || 0, Number(line.unitPrice) || 0, Number(line.discountAmount) || 0, resolvedCurrency),
-      pricing?.prices[index]?.pricesIncludeTax ?? pricesIncludeTax,
+      pricing?.prices?.[index]?.pricesIncludeTax ?? pricesIncludeTax,
       [line.taxGroupId, customerTaxGroupId, itemTaxGroupId(line.catalogItemId)],
       resolvedCurrency,
     ),
@@ -69,6 +69,8 @@ export function useLinePricing({
     net: roundMoney(taxes.reduce((sum, line) => sum + line.net, 0), resolvedCurrency),
     tax: roundMoney(taxes.reduce((sum, line) => sum + line.tax, 0), resolvedCurrency),
     gross: roundMoney(taxes.reduce((sum, line) => sum + line.gross, 0), resolvedCurrency),
+    /** Whether line `index`'s price includes tax, from the customer's price list or the business default. */
+    linePricesIncludeTax: (index: number) => pricing?.prices?.[index]?.pricesIncludeTax ?? pricesIncludeTax,
     /** The group a line gets when it names none. */
     automaticTaxGroup: (catalogItemId: string) => lineTaxGroupId(settings, customerTaxGroupId, itemTaxGroupId(catalogItemId)),
     /**

@@ -184,7 +184,7 @@ describe("converting an appointment to a repair order", () => {
     expect(await call(service, "repairOrders.getRepairOrder", { id: converted.repairOrderPublicId })).toMatchObject({
       vehicleId: vehicle.id,
       customerId: customerId,
-      status: "draft",
+      status: "estimate",
       mileageAtService: 50000,
       complaint: "Brake check, front",
       locationId: vehicle.locationId,

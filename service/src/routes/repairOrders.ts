@@ -22,6 +22,7 @@ import { HttpError } from "../lib/rpc-error";
 import { followCheckIn } from "./checkInLog";
 import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings, taxLine } from "../local/business-settings";
+import { resolveCustomerPrices } from "./priceLists";
 import { applyTrackedDecrease, itemTrackingMode } from "../local/stock";
 import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
@@ -61,17 +62,26 @@ const withItems = async (db: Db, ro: RepairOrder) => ({ ...ro, items: await list
 /**
  * Rewrites the order's lines. Each runs through the tax engine: its group is
  * the line's, else the customer's, else the catalog item's or inventory
- * part's, else the business default; its price follows the business
- * default for whether catalog prices include tax. The order's own discount is
- * spread over the lines before they are taxed (spreadDiscount), so a line
- * stores what is left of it and its tax on that.
+ * part's, else the business default; catalog labor lines follow the customer's
+ * price list (including its tax-inclusive flag), and parts/free lines follow
+ * the business default. The order's own discount is spread over the lines
+ * before they are taxed (spreadDiscount), so a line stores what is left of it
+ * and its tax on that.
  */
 async function replaceLineItems(db: Db, args: {
   roPublicId: string; items: Array<Record<string, any>>; now: number; customer: Customer | null;
   discountAmount: number; currency: string;
 }) {
-  const { tax: taxSettings, pricesIncludeTax } = await readSettings(db);
+  const { tax: taxSettings } = await readSettings(db);
   const { currency } = args;
+  const { prices } = await resolveCustomerPrices(
+    db,
+    args.customer?.publicId,
+    args.items.map((item) => ({
+      catalogItemId: item.lineType === "labor" ? item.productServiceId : undefined,
+      quantity: item.quantity,
+    })),
+  );
   const existing = await db.select().from(repairOrderItems).where(and(
     eq(repairOrderItems.repairOrderId, args.roPublicId),
   ));
@@ -85,7 +95,13 @@ async function replaceLineItems(db: Db, args: {
       .set({ deletedAt: args.now, version: NEXT_VERSION, updatedAt: args.now })
       .where(eq(repairOrderItems.id, row.id));
   }
-  const amounts = args.items.map((item) => lineAmount(Number(item.quantity ?? 0), Number(item.unitPrice ?? 0), Number(item.discountAmount ?? 0), currency));
+  const unitPrices = args.items.map((item, index) => {
+    const resolved = item.unitPrice ?? prices[index]?.unitPrice ?? 0;
+    return roundMoney(Number(resolved), currency);
+  });
+  const amounts = args.items.map((item, index) =>
+    lineAmount(Number(item.quantity ?? 0), unitPrices[index]!, Number(item.discountAmount ?? 0), currency),
+  );
   const shares = spreadDiscount(amounts, args.discountAmount, currency);
   for (const [index, item] of args.items.entries()) {
     const product = item.lineType === "labor" && item.productServiceId
@@ -102,7 +118,7 @@ async function replaceLineItems(db: Db, args: {
     const amount = roundMoney(amounts[index]! - shares[index]!, currency);
     const { gross, ...taxed } = taxLine(taxSettings, {
       amount,
-      pricesIncludeTax,
+      pricesIncludeTax: prices[index]!.pricesIncludeTax,
       currency,
       groups: [item.taxGroupId, args.customer?.taxGroupId, product?.taxGroupId ?? inv?.taxGroupId],
     });
@@ -115,7 +131,7 @@ async function replaceLineItems(db: Db, args: {
       inventoryItemId: inv?.publicId ?? null,
       description,
       quantity: Number(item.quantity ?? 0),
-      unitPrice: roundMoney(Number(item.unitPrice ?? 0), currency),
+      unitPrice: unitPrices[index]!,
       discountAmount: roundMoney(Number(item.discountAmount ?? 0), currency),
       lineTotal: gross,
       ...taxed,

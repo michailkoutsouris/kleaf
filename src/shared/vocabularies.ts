@@ -28,7 +28,7 @@ export const REPAIR_ORDER_STATUSES = defineEnum({
 });
 export type RepairOrderStatus = EnumValue<typeof REPAIR_ORDER_STATUSES>;
 /** A new repair order's status, and what a stored blank reads as. */
-export const DEFAULT_REPAIR_ORDER_STATUS: RepairOrderStatus = "draft";
+export const DEFAULT_REPAIR_ORDER_STATUS: RepairOrderStatus = "estimate";
 
 const RO_PLAIN = ["draft", "estimate", "approved", "in_progress", "awaiting_parts", "cancelled"] as const;
 /** Completing takes the parts from stock and invoicing makes the sale: neither is a plain status change. An invoiced order is final. */
