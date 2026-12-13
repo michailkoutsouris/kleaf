@@ -1,56 +1,52 @@
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
+import { buildSync } from "esbuild";
 import react from "@vitejs/plugin-react-swc";
+import { readFileSync } from "node:fs";
 import path from "path";
-import { componentTagger } from "lovable-tagger";
+
+// /boot.js, which index.html runs before the first paint, built from
+// src/boot.ts so it shares the preference keys with the app. A classic script,
+// not a module: a module runs after the page may already have painted.
+function bootScript(): Plugin {
+  const build = () =>
+    buildSync({ entryPoints: ["src/boot.ts"], bundle: true, format: "iife", minify: true, target: "chrome120", write: false })
+      .outputFiles[0].text;
+  return {
+    name: "kleaf-boot-script",
+    configureServer(server) {
+      server.middlewares.use("/boot.js", (_request, response) => {
+        response.setHeader("Content-Type", "text/javascript");
+        response.end(build());
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "boot.js", source: build() });
+    },
+  };
+}
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
 
-  // Parse allowed hosts from environment variable or use defaults
-  const defaultAllowedHosts = [
-    process.env.VITE_ALLOWED_HOSTS,
-  ].filter((host): host is string => Boolean(host));
-  const envAllowedHosts = env.VITE_ALLOWED_HOSTS
-    ? env.VITE_ALLOWED_HOSTS.split(",").map((h) => h.trim())
-    : [];
-  const allowedHosts = [...new Set([...defaultAllowedHosts, ...envAllowedHosts])];
-
-  const port = parseInt(env.VITE_DEV_PORT || env.FRONTEND_PORT || "8080", 10);
-  // Dev: proxy /api → the local service's dev HTTP adapter (`bun run dev:local`).
-  const backendTarget =
-    env.VITE_API_PROXY_TARGET ||
-    process.env.VITE_API_PROXY_TARGET ||
-    "http://127.0.0.1:8787";
-
-  // APP_VERSION: from the environment (a release build sets it), else a local .env file.
-  const appVersion = process.env.APP_VERSION || env.APP_VERSION || "dev";
+  // The version is package.json's; APP_VERSION (the environment or a local .env file) overrides it
+  // for builds that must claim another one (CI's older-version packages).
+  const { version } = JSON.parse(readFileSync("package.json", "utf8"));
+  const appVersion = process.env.APP_VERSION || env.APP_VERSION || version;
 
   return {
     define: {
       __APP_VERSION__: JSON.stringify(appVersion),
     },
+    // Dev only: the window on this computer, with /api proxied to the local
+    // service's dev HTTP adapter (`bun run dev:local`).
     server: {
-      middlewareMode: false,
-      host: "0.0.0.0",
+      host: "127.0.0.1",
+      port: 8080,
       strictPort: true,
-      allowedHosts,
-      port,
-      watch: {
-        usePolling: env.CHOKIDAR_USEPOLLING === "true",
-      },
-      proxy: {
-        "/api": {
-          target: backendTarget,
-          changeOrigin: true,
-          secure: false,
-        },
-      },
+      proxy: { "/api": "http://127.0.0.1:8787" },
     },
-    plugins: [
-      react(),
-      mode === "development" && componentTagger(),
-    ].filter(Boolean),
+    plugins: [react(), bootScript()],
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "./src"),
@@ -68,9 +64,7 @@ export default defineConfig(({ mode }) => {
               "@radix-ui/react-popover",
               "@radix-ui/react-select",
               "@radix-ui/react-tabs",
-              "@radix-ui/react-tooltip",
               "@radix-ui/react-dropdown-menu",
-              "@radix-ui/react-scroll-area",
             ],
             "vendor-recharts": ["recharts"],
           },

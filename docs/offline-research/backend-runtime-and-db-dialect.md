@@ -15,7 +15,7 @@ Research note, 2026-11-24. This is a code investigation. Every claim cites `path
 
 - **Handler context.** `RpcCtx = { db, env, auth, headers, session: OrgSession, pool?, args }` (`worker/src/routes/types.ts:7-19`). `OrgSession = { userId, user{id,email,name}, organizationId, role, sessionId? }` (`worker/src/session.ts:18-24`).
 - **Session resolution.** Better Auth `getSession` runs first. Then raw SQL reads `"member"` to get the role (`worker/src/session.ts:48-52`). Writes require an editor role (`worker/src/session.ts:162-170`). Dispatch picks write or read gating with `MUTATION_NAMES` (`worker/src/index.ts:513-515`), validates with zod, and calls `handler({ db, env, auth, headers, session, args, pool })` (`worker/src/index.ts:580-581`).
-- **Idempotency.** Every mutation goes through `runOrgMutation`, `runOrgRawMutation` or `runUserMutation` (`worker/src/lib/mutation-executor.ts:218,274,406`). There are 122 call sites in 33 files (census). Inside one interactive transaction the executor:
+- **Idempotency.** Every mutation goes through `runMutation`, `runOrgRawMutation` or `runUserMutation` (`worker/src/lib/mutation-executor.ts:218,274,406`). There are 122 call sites in 33 files (census). Inside one interactive transaction the executor:
   - claims a receipt row with `INSERT … ON CONFLICT DO NOTHING RETURNING` (`worker/src/lib/sync.ts:218-246`);
   - runs the domain writes;
   - completes the receipt.

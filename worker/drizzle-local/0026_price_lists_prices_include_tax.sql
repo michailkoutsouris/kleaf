@@ -1,1 +1,0 @@
-ALTER TABLE `price_lists` ADD `prices_include_tax` integer DEFAULT true NOT NULL;

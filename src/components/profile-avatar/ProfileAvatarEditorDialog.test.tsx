@@ -6,7 +6,7 @@ import { ProfileAvatarEditorDialog } from "@/components/profile-avatar/ProfileAv
 describe("ProfileAvatarEditorDialog", () => {
   it("takes the photo only from a file chosen on the computer, never from a link", () => {
     render(
-      <ProfileAvatarEditorDialog open onOpenChange={vi.fn()} title="Profile photo" onSave={vi.fn()} />,
+      <ProfileAvatarEditorDialog open onClose={vi.fn()} title="Profile photo" onSave={vi.fn()} />,
     );
 
     expect(screen.getByRole("button", { name: "Upload image" })).toBeEnabled();

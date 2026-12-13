@@ -21,7 +21,7 @@ beta builds.
 ## Project structure
 
 The Electron desktop app serves a React interface from `src/`. The local
-service in `worker/src/` stores records in an encrypted SQLite business file.
+service in `service/src/` stores records in an encrypted SQLite business file.
 
 - `GLOSSARY.md`: the domain language.
 - `docs/adr/`: the decisions so far (desktop shell, encrypted SQLite, licence).

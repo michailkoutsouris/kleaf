@@ -1,6 +1,5 @@
 // The tax engine: one module that the local service and the window both use,
-// so a line's taxes come out the same on screen and in the business file. It
-// imports nothing, so the worker can import it too.
+// so a line's taxes come out the same on screen and in the business file.
 //
 // Tax codes and groups are business-file settings (seeded from the country
 // preset). A line's group is the first of: the line's own, the customer's, the
@@ -8,20 +7,32 @@
 // code flagged applyOnTop is computed on the net plus the taxes before it.
 // Exempt and reverse-charge codes put zero tax on the line and keep their note.
 //
-// Rounding: each code's tax is rounded to 2 decimals (half away from zero) on
-// each line, the line's tax is the sum of those, and a document's totals are
-// the sums of its rounded lines. A tax-included price stays the line's gross:
-// its tax is backed out and the net is the gross minus that tax.
+// Rounding: each code's tax is rounded to the currency's decimals (half away
+// from zero) on each line, the line's tax is the sum of those, and a
+// document's totals are the sums of its rounded lines. A tax-included price
+// stays the line's gross: its tax is backed out and the net is the gross minus
+// that tax.
+import { roundMoney, roundTo, type MoneyPrecision } from "./rounding";
+import { defineEnum, type EnumEntry, type EnumValue } from "./vocabulary";
 
-export type TaxKind = "standard" | "reduced" | "zero" | "exempt" | "reverse-charge";
-/** Each tax kind's name, a translation key for t(). */
-export const TAX_KIND_LABELS: Record<TaxKind, string> = {
-  standard: "Standard",
-  reduced: "Reduced",
-  zero: "Zero-rated",
-  exempt: "Exempt",
-  "reverse-charge": "Reverse charge",
-};
+export interface TaxKindEntry extends EnumEntry {
+  /** Whether this kind puts tax on a line; false kinds charge 0% regardless of stored rate. */
+  chargesTax: boolean;
+  /** Whether this kind carries a legal note printed on documents and required on country presets. */
+  printsNote: boolean;
+  /** Whether the accountant export names the kind on the column so untaxed codes read apart. */
+  untaxedColumn: boolean;
+}
+
+/** A tax code's kind; its label is a translation key for t(), and its traits drive tax calculation, documents, presets and the editor. */
+export const TAX_KINDS = defineEnum({
+  standard: { label: "Standard", chargesTax: true, printsNote: false, untaxedColumn: false },
+  reduced: { label: "Reduced", chargesTax: true, printsNote: false, untaxedColumn: false },
+  zero: { label: "Zero-rated", chargesTax: false, printsNote: false, untaxedColumn: true },
+  exempt: { label: "Exempt", chargesTax: false, printsNote: true, untaxedColumn: true },
+  "reverse-charge": { label: "Reverse charge", chargesTax: false, printsNote: true, untaxedColumn: true },
+} satisfies Record<string, TaxKindEntry>);
+export type TaxKind = EnumValue<typeof TAX_KINDS>;
 /** Text keyed by language code, as the country presets carry it. */
 export type Wording = Record<string, string>;
 export type TaxCode = { id: string; label: Wording; rate: number; kind: TaxKind; note: Wording; applyOnTop: boolean };
@@ -44,13 +55,6 @@ export type LineTax = {
 };
 export type LineTaxes = { taxGroupId: string | null; net: number; tax: number; gross: number; taxes: LineTax[] };
 
-/** Round half away from zero to 2 decimals, on the decimal digits a number prints as (1.005 → 1.01). */
-export function roundMoney(value: number): number {
-  const [mantissa, exponent = "0"] = String(Math.abs(value)).split("e");
-  const shifted = Math.round(Number(`${mantissa}e${Number(exponent) + 2}`));
-  return shifted === 0 ? 0 : Math.sign(value) * Number(`${shifted}e-2`);
-}
-
 /** The line's tax group: the first one given (line, customer, item), else the business default. */
 export function lineTaxGroupId(settings: TaxSettings, ...overrides: Array<string | null | undefined>): string | null {
   return overrides.find((id) => typeof id === "string" && id !== "") ?? settings.defaultTaxGroup ?? null;
@@ -59,8 +63,18 @@ export function lineTaxGroupId(settings: TaxSettings, ...overrides: Array<string
 export const findTaxGroup = (settings: TaxSettings, id: string | null | undefined) =>
   (settings.taxGroups ?? []).find((group) => group.id === id) ?? null;
 
-/** Exempt and reverse-charge codes carry their note and no tax, whatever rate they hold. */
-const taxRate = (code: TaxCode) => (code.kind === "exempt" || code.kind === "reverse-charge" ? 0 : code.rate / 100);
+/** Kinds that do not charge tax put 0 on the line, whatever rate they hold. */
+const taxRate = (code: Pick<TaxCode, "rate" | "kind">) => (TAX_KINDS.entries[code.kind].chargesTax ? code.rate / 100 : 0);
+
+/** Effective combined rate as a fraction (e.g. 0.24) of an ordered list of tax codes, with applyOnTop compounding. */
+const effectiveFraction = (codes: readonly Pick<TaxCode, "rate" | "kind" | "applyOnTop">[]): number => {
+  let total = 0;
+  for (const code of codes) {
+    const r = taxRate(code);
+    total += r * (1 + (code.applyOnTop ? total : 0));
+  }
+  return total;
+};
 
 /**
  * The taxes on one line of `amount` (quantity × price − discount) under the
@@ -70,7 +84,7 @@ const taxRate = (code: TaxCode) => (code.kind === "exempt" || code.kind === "rev
  */
 export function computeLineTaxes(
   settings: TaxSettings,
-  { amount, pricesIncludeTax, taxGroupId }: { amount: number; pricesIncludeTax: boolean; taxGroupId: string | null },
+  { amount, pricesIncludeTax, taxGroupId, currency }: { amount: number; pricesIncludeTax: boolean; taxGroupId: string | null; currency?: MoneyPrecision },
 ): LineTaxes {
   const byId = new Map((settings.taxCodes ?? []).map((code) => [code.id, code]));
   const group = findTaxGroup(settings, taxGroupId);
@@ -82,7 +96,7 @@ export function computeLineTaxes(
     kind: code.kind,
     note: code.note,
     applyOnTop: code.applyOnTop,
-    amount: roundMoney(value),
+    amount: roundMoney(value, currency),
   });
 
   let taxes: LineTax[];
@@ -101,10 +115,30 @@ export function computeLineTaxes(
       taxes.push(snapshot(code, (amount + earlier) * taxRate(code)));
     }
   }
-  const tax = roundMoney(taxes.reduce((sum, entry) => sum + entry.amount, 0));
-  const gross = pricesIncludeTax ? roundMoney(amount) : roundMoney(amount + tax);
-  return { taxGroupId: group?.id ?? null, net: roundMoney(gross - tax), tax, gross, taxes };
+  const tax = roundMoney(taxes.reduce((sum, entry) => sum + entry.amount, 0), currency);
+  const gross = pricesIncludeTax ? roundMoney(amount, currency) : roundMoney(amount + tax, currency);
+  return { taxGroupId: group?.id ?? null, net: roundMoney(gross - tax, currency), tax, gross, taxes };
 }
+
+/** A tax group's effective rate in percent (or the business default group when none is given); 0 with no tax setup. */
+export function taxGroupRate(settings: TaxSettings, taxGroupId?: string | null): number {
+  const byId = new Map((settings.taxCodes ?? []).map((code) => [code.id, code]));
+  const group = findTaxGroup(settings, lineTaxGroupId(settings, taxGroupId));
+  const codes = (group?.codes ?? []).flatMap((id) => byId.get(id) ?? []);
+  return roundTo(effectiveFraction(codes) * 100, 2);
+}
+
+/** The effective percentage rate of a document line's snapshotted taxes, matching taxGroupRate. */
+export const lineTaxesRate = (taxes: readonly LineTax[] | null | undefined): number =>
+  roundTo(effectiveFraction(taxes ?? []) * 100, 2);
+
+/** A document line's amount before tax: quantity × unit price less its discount, in money, never below zero. */
+export const lineAmount = (quantity: number, unitPrice: number, discountAmount = 0, currency?: MoneyPrecision): number =>
+  Math.max(0, roundMoney(quantity * unitPrice - discountAmount, currency));
+
+/** A line whose discount is a percent of it (a purchase order's), as lineAmount. */
+export const percentLineAmount = (quantity: number, unitPrice: number, discountPercent = 0, currency?: MoneyPrecision): number =>
+  Math.max(0, roundMoney(quantity * unitPrice * (1 - discountPercent / 100), currency));
 
 /**
  * A discount on a whole document (a repair order's own), spread over its
@@ -113,14 +147,14 @@ export function computeLineTaxes(
  * customer doesn't pay. Returns each line's share, in the lines' price basis;
  * the largest line takes the rounding remainder.
  */
-export function spreadDiscount(amounts: number[], discount: number): number[] {
+export function spreadDiscount(amounts: number[], discount: number, currency?: MoneyPrecision): number[] {
   const base = amounts.map((amount) => Math.max(0, amount));
-  const total = roundMoney(base.reduce((sum, amount) => sum + amount, 0));
-  const off = Math.min(Math.max(0, roundMoney(discount)), total);
+  const total = roundMoney(base.reduce((sum, amount) => sum + amount, 0), currency);
+  const off = Math.min(Math.max(0, roundMoney(discount, currency)), total);
   if (!off) return base.map(() => 0);
-  const shares = base.map((amount) => roundMoney((off * amount) / total));
+  const shares = base.map((amount) => roundMoney((off * amount) / total, currency));
   const largest = base.indexOf(Math.max(...base));
-  shares[largest] = roundMoney(shares[largest]! + off - shares.reduce((sum, share) => sum + share, 0));
+  shares[largest] = roundMoney(shares[largest]! + off - shares.reduce((sum, share) => sum + share, 0), currency);
   return shares;
 }
 
@@ -145,7 +179,7 @@ export function printedTaxes(taxes: LineTax[] | null | undefined, language: stri
     })
     .join(" + ");
   const notes = (taxes ?? [])
-    .filter((tax) => tax.kind === "exempt" || tax.kind === "reverse-charge")
+    .filter((tax) => TAX_KINDS.entries[tax.kind].printsNote)
     .map((tax) => pickWording(tax.note, language))
     .filter(Boolean);
   return { label, notes };

@@ -1,1 +1,0 @@
-ALTER TABLE `customer_sale_item_stock_impacts` ADD `tracking_detail` text;

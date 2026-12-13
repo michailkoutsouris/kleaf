@@ -2,6 +2,8 @@
 // them and tools/third-party-notices.mjs lists the packages they ship.
 import { join } from "node:path";
 
+import { BUILD } from "./layout.mjs";
+
 const common = { bundle: true, platform: "node", target: "node22", logLevel: "warning" };
 
 /**
@@ -10,14 +12,12 @@ const common = { bundle: true, platform: "node", target: "node22", logLevel: "wa
  * a staged app bundles everything but the SQLite addon.
  */
 export const desktopBundles = (root, staged) => [
-  { ...common, entryPoints: ["desktop/main.ts"], outfile: join(root, "desktop/build/main.cjs"), format: "cjs", external: ["electron"] },
-  { ...common, entryPoints: ["desktop/preload.ts"], outfile: join(root, "desktop/build/preload.cjs"), format: "cjs", external: ["electron"] },
-  // Two levels under worker/, like worker/src/local/service.ts: its migrations
-  // folder (../../drizzle-local) and its packages then resolve as from worker/.
+  { ...common, entryPoints: ["desktop/main.ts"], outfile: join(root, BUILD.main), format: "cjs", external: ["electron"] },
+  { ...common, entryPoints: ["desktop/preload.ts"], outfile: join(root, BUILD.preload), format: "cjs", external: ["electron"] },
   {
     ...common,
     entryPoints: ["desktop/service-process.ts"],
-    outfile: join(root, "worker/build/desktop/service.mjs"),
+    outfile: join(root, BUILD.service),
     format: "esm",
     ...(staged
       ? {

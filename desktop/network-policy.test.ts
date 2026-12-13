@@ -1,9 +1,10 @@
 // The update host is the one network destination (ADR-0004): which addresses
 // electron-updater's session may reach. The session block itself is covered on
 // the running app by desktop/e2e/offline.spec.ts and updates.spec.ts.
-import { describe, expect, it } from "vitest";
+import type { Session } from "electron";
+import { describe, expect, it, vi } from "vitest";
 
-import { isUpdateRequest, testFeed } from "./network-policy";
+import { applyNetworkPolicy, isUpdateRequest, testFeed } from "./network-policy";
 
 describe("the update host's endpoints", () => {
   it.each([
@@ -22,7 +23,7 @@ describe("the update host's endpoints", () => {
     "https://github.com/michailkoutsouris/kleaf/issues/new", // the project, but not its releases
     "https://github.com/michailkoutsouris/kleaf/releases-evil",
     "https://github.com/michailkoutsouris/kleaf/releases/../../other/releases/latest",
-    "https://github.com/someone-else/lm-korvin/releases/latest",
+    "https://github.com/someone-else/kleaf/releases/latest",
     "http://github.com/michailkoutsouris/kleaf/releases.atom", // not encrypted
     "https://github.com:8443/michailkoutsouris/kleaf/releases.atom",
     "https://user@github.com/michailkoutsouris/kleaf/releases.atom",
@@ -31,7 +32,7 @@ describe("the update host's endpoints", () => {
     "https://release-assets.githubusercontent.com/some-other-bucket/1234",
     "https://raw.githubusercontent.com/michailkoutsouris/kleaf/main/package.json",
     "https://example.com/",
-    "app://korvin/api/rpc/customers.listCustomers",
+    "app://kleaf/api/rpc/customers.listCustomers",
     "not a url",
   ])("refuses %s", (url) => {
     expect(isUpdateRequest(url)).toBe(false);
@@ -45,7 +46,7 @@ describe("the update host's endpoints", () => {
   });
 });
 
-describe("a test's release feed (KORVIN_UPDATE_FEED)", () => {
+describe("a test's release feed (KLEAF_UPDATE_FEED)", () => {
   it.each(["http://127.0.0.1:43123/", "http://localhost:9000/feed/", "http://[::1]:9000/"])("may be on this computer: %s", (url) => {
     expect(testFeed(url)).toBe(url);
   });
@@ -56,4 +57,36 @@ describe("a test's release feed (KORVIN_UPDATE_FEED)", () => {
       expect(testFeed(url)).toBeNull();
     },
   );
+});
+
+describe("a window's permissions", () => {
+  const ORIGIN = "app://kleaf";
+  // What the policy answers to `permission` asked from `requestingUrl` with `details`.
+  const answer = (permission: string, details: Record<string, unknown>) => {
+    let handler: (contents: unknown, permission: string, callback: (granted: boolean) => void, details: unknown) => void = () => {};
+    const session = {
+      webRequest: { onBeforeRequest: vi.fn() },
+      setPermissionRequestHandler: (fn: typeof handler) => (handler = fn),
+      setPermissionCheckHandler: vi.fn(),
+      setDevicePermissionHandler: vi.fn(),
+      setSpellCheckerEnabled: vi.fn(),
+      setSpellCheckerLanguages: vi.fn(),
+      setSpellCheckerDictionaryDownloadURL: vi.fn(),
+    } as unknown as Session;
+    applyNetworkPolicy(session, { origin: ORIGIN, files: "file:///app/dist/" });
+    let granted: boolean | undefined;
+    handler(null, permission, (value) => (granted = value), { requestingUrl: `${ORIGIN}/operations/customers`, ...details });
+    return granted;
+  };
+
+  it("hands a contact's email or phone link to the person's own app", () => {
+    expect(answer("openExternal", { externalURL: "mailto:maria@example.test" })).toBe(true);
+    expect(answer("openExternal", { externalURL: "tel:+302101234567" })).toBe(true);
+  });
+
+  it("opens nothing else outside the app", () => {
+    expect(answer("openExternal", { externalURL: "https://example.com/" })).toBe(false);
+    expect(answer("openExternal", { externalURL: "mailto:maria@example.test", requestingUrl: "https://example.com/" })).toBe(false);
+    expect(answer("notifications", {})).toBe(false);
+  });
 });

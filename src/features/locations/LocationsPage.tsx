@@ -1,0 +1,116 @@
+import { useTileFilters } from "@/components/ui/data-table/tile-filters";
+import { useMemo } from "react";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
+import { BuildingsIcon, MapPinIcon, StarIcon, WarehouseIcon } from "@/components/ui/phosphor-icons";
+
+import LocationsTable, { LOCATION_FILTERS } from "./LocationsTable";
+import { LocationDialog } from "./LocationDialog";
+import { ServicePageShell } from "@/components/ServicePageShell";
+import { AddRecordButton } from "@/components/ui/add-record-button";
+import { Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
+import { ZeroState } from "@/components/ui/state";
+import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+import { useSetPageActions } from "@/context/PageActionsContext";
+import { formatNumber } from "@/lib/formats";
+import { t } from "@/lib/i18n";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { api } from "@/lib/rpc-api";
+import type { LocationRecord } from "./locations-storage";
+
+const LocationsPage = () => {
+  const locationDialog = useDialogTarget<LocationRecord>();
+
+  const locationsRead = useRpcQuery(api.locations.listLocations, {});
+  const { data } = locationsRead;
+
+  const locations = useMemo(() => data ?? [], [data]);
+  const hasResolvedLocations = data !== undefined;
+
+  const handleAddLocation = locationDialog.openNew;
+  const handleEditLocation = locationDialog.openEdit;
+  const handleCloseDialog = locationDialog.close;
+
+
+  useSetPageActions(
+    <>
+      <AddRecordButton kind="location" onClick={handleAddLocation} />
+    </>,
+  );
+
+  const metrics = useMemo(
+    () => ({
+      total: locations.length,
+      warehouses: locations.filter((l) => l.type === "warehouse").length,
+      stores: locations.filter((l) => l.type === "store").length,
+      defaultName: locations.find((l) => l.isDefault)?.name ?? "—",
+    }),
+    [locations],
+  );
+
+  const tiles = useTileFilters();
+
+  // DESIGN.md, "List page": each state has one home. The shell draws
+  // loading and a failed first load, the zero state invites the first
+  // location, and the table owns "no match".
+  return (
+    <>
+      <ServicePageShell
+        module="locations"
+        reads={[locationsRead]}
+        metrics={
+          <div className="kleaf-metric-grid">
+            <MetricTile
+              title={t("Locations")}
+              value={formatNumber(metrics.total)}
+              icon={MapPinIcon}
+              onSelect={() => tiles.show()}
+            />
+            <MetricTile
+              title={t("Warehouses")}
+              variant="progress"
+              value={formatNumber(metrics.warehouses)}
+              unit={ofTotal(formatNumber(metrics.total))}
+              chart={<Meter part={metrics.warehouses} total={metrics.total} />}
+              icon={WarehouseIcon}
+              onSelect={() => tiles.show(LOCATION_FILTERS.warehouses)}
+            />
+            <MetricTile
+              title={t("Stores")}
+              variant="progress"
+              value={formatNumber(metrics.stores)}
+              unit={ofTotal(formatNumber(metrics.total))}
+              chart={<Meter part={metrics.stores} total={metrics.total} />}
+              icon={BuildingsIcon}
+              onSelect={() => tiles.show(LOCATION_FILTERS.stores)}
+            />
+            <MetricTile variant="status" title={t("Default location")} value={metrics.defaultName} hint={t("New records start here")} icon={StarIcon} />
+          </div>
+        }
+      >
+        {hasResolvedLocations && locations.length === 0 ? (
+          <ZeroState
+            icon={<StaticModuleIcon module="locations" />}
+            title={t("No locations yet")}
+            description={t(
+              "Create your first location — new products, personnel and orders require one.",
+            )}
+            action={
+              <AddRecordButton kind="location" onClick={handleAddLocation} />
+            }
+          />
+        ) : (
+          <LocationsTable locations={locations} onEdit={handleEditLocation} filterRequest={tiles.requested()} />
+        )}
+      </ServicePageShell>
+
+      <LocationDialog
+        open={locationDialog.open}
+        onClose={handleCloseDialog}
+        location={locationDialog.record}
+      />
+    </>
+  );
+};
+
+export default LocationsPage;

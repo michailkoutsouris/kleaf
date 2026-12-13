@@ -27,7 +27,7 @@ that made them).
 - **Updates.** The Store installs them. The app's own update check is off and cannot be turned on
   (`desktop/updates.ts`, `docs/updates.md`), so the Store copy asks no server for anything.
 - **User data.** Windows keeps a packaged app's `AppData` files in the package's own folder,
-  `%LOCALAPPDATA%\Packages\<package family>\LocalCache\Roaming\LM Korvin`, and deletes them when
+  `%LOCALAPPDATA%\Packages\<package family>\LocalCache\Roaming\kleaf`, and deletes them when
   the app is uninstalled. That folder holds settings only. Business files live where the person
   put them and are not touched.
 - **"Open in kleaf"** on a business file folder is written by the NSIS installer. The Store copy

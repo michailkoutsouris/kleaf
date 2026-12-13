@@ -1,15 +1,17 @@
 import * as React from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { PageSection } from "@/components/ui/section-header";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-/* ── THE settings surface ─────────────────────────────────────────────
-   Settings pages are a stack of SECTIONS, not a stack of Cards. Each
+/* Settings pages are a stack of SECTIONS, not a stack of Cards. Each
    section is a SectionHeader over one bordered PANEL, and the panel is a
    list of ROWS: label + description on the left, the control on the
-   right, hairline-separated. Reference: the appointments page's schedule-settings tab
-   (`appointments/ScheduleSettingsCard.tsx`).
+   right, hairline-separated. Reference: the appointments page's
+   schedule-settings tab (`features/appointments/ScheduleSettingsCard.tsx`).
 
    Use `stacked` for a row whose control is too wide to sit beside its
    label (pickers, previews, editors) — the control then spans the full
@@ -33,7 +35,7 @@ const SettingsPanel = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "overflow-hidden rounded-lg border border-border bg-card",
+      "kleaf-frame overflow-hidden",
       className,
     )}
     {...props}
@@ -50,8 +52,6 @@ type SettingsRowProps = Omit<React.HTMLAttributes<HTMLDivElement>, "title"> & {
    *  value would otherwise be clipped at the default width — e.g. an email
    *  address. The control stays beside the label; only its column grows. */
   wideControl?: boolean;
-  /** Classes for the control side only. */
-  controlClassName?: string;
 };
 
 const SettingsRow = React.forwardRef<HTMLDivElement, SettingsRowProps>(
@@ -62,7 +62,6 @@ const SettingsRow = React.forwardRef<HTMLDivElement, SettingsRowProps>(
       stacked = false,
       wideControl = false,
       className,
-      controlClassName,
       children,
       ...props
     },
@@ -85,7 +84,8 @@ const SettingsRow = React.forwardRef<HTMLDivElement, SettingsRowProps>(
       )}
       {...props}
     >
-      <div className="space-y-1">
+      {/* Stacked, the label sits over the control: in by the control's corner. */}
+      <div className={cn("space-y-1", stacked && "px-[var(--radius-md)]")}>
         <p className="text-sm font-medium text-heading">{title}</p>
         {description ? (
           <p className="max-w-2xl text-xs leading-relaxed text-muted-foreground">
@@ -97,12 +97,7 @@ const SettingsRow = React.forwardRef<HTMLDivElement, SettingsRowProps>(
           wideControl STRETCHES the cell so a w-full text field fills the whole
           wide column — justify-self-end would otherwise shrink the cell back to
           the input's default ~20ch width, re-clipping the value. */}
-      <div
-        className={cn(
-          !stacked && (wideControl ? "w-full" : "justify-self-end"),
-          controlClassName,
-        )}
-      >
+      <div className={cn(!stacked && (wideControl ? "w-full" : "justify-self-end"))}>
         {children}
       </div>
     </div>
@@ -111,7 +106,6 @@ const SettingsRow = React.forwardRef<HTMLDivElement, SettingsRowProps>(
 SettingsRow.displayName = "SettingsRow";
 
 type SettingsEmptyStateProps = React.HTMLAttributes<HTMLDivElement> & {
-  /** Domain icon for the section. */
   icon?: React.ComponentType<{ className?: string }>;
 };
 
@@ -133,8 +127,57 @@ const SettingsEmptyState = React.forwardRef<
 ));
 SettingsEmptyState.displayName = "SettingsEmptyState";
 
+/**
+ * A settings section's Save action, the same in every section: live once
+ * something changed (`dirty`) and nothing is wrong (`invalid`), busy while it
+ * saves, named after its section for screen readers. A section the owner edits
+ * in place passes `onDiscard`, which adds Discard changes while it is dirty.
+ * In a section whose fields are a `<form>`, `form` submits it.
+ */
+function SettingsSaveButton({
+  section,
+  dirty,
+  saving,
+  invalid = false,
+  onSave,
+  onDiscard,
+  form,
+}: {
+  section: string;
+  dirty: boolean;
+  saving: boolean;
+  invalid?: boolean;
+  onSave?: () => void;
+  onDiscard?: () => void;
+  form?: string;
+}) {
+  return (
+    <>
+      {onDiscard && dirty ? (
+        <Button variant="ghost" onClick={onDiscard} disabled={saving}>
+          <XIcon />
+          {t("Discard changes")}
+        </Button>
+      ) : null}
+      <Button
+        type={form ? "submit" : "button"}
+        form={form}
+        onClick={onSave}
+        disabled={!dirty || invalid || saving}
+        loading={saving}
+        loadingLabel={t("Saving…")}
+        aria-label={t("Save {{section}}", { section })}
+      >
+        <FloppyDiskIcon />
+        {t("Save")}
+      </Button>
+    </>
+  );
+}
+
 export {
   SettingsEmptyState,
+  SettingsSaveButton,
   SettingsPanel,
   SettingsRow,
   SettingsSection,

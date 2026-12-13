@@ -2,9 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
 
-import { setLanguage } from "@/lib/i18n";
-
-setLanguage("en");
+import { setPreference } from "@/lib/preferences";
 
 if (typeof window !== "undefined" && !window.matchMedia) {
   Object.defineProperty(window, "matchMedia", {
@@ -32,16 +30,12 @@ if (typeof globalThis.ResizeObserver === "undefined") {
   globalThis.ResizeObserver = ResizeObserver;
 }
 
-const versionGlobal = globalThis as typeof globalThis & {
-  __APP_VERSION__?: string;
-};
-
-if (typeof versionGlobal.__APP_VERSION__ === "undefined") {
-  versionGlobal.__APP_VERSION__ = "test";
-}
-
-if (typeof Element !== "undefined" && !Element.prototype.scrollIntoView) {
-  Element.prototype.scrollIntoView = () => {};
+if (typeof Element !== "undefined") {
+  // jsdom lacks scrolling and pointer capture, which Radix Select and the dividers call.
+  Element.prototype.scrollIntoView ??= () => {};
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.setPointerCapture ??= () => {};
+  Element.prototype.releasePointerCapture ??= () => {};
 }
 
 // jsdom doesn't ship a real canvas implementation. Some app code uses
@@ -65,6 +59,17 @@ if (
   } as typeof originalGetContext;
 }
 
+// Each test starts from a fresh window: nothing remembered, no marks on <html>.
+// The query cache is cleared by test/render.tsx, which provides it: importing
+// query-client here would read the desktop bridge before a test stubs it.
 afterEach(() => {
   cleanup();
+  // Back to following the computer's language (English in jsdom); setPreference also tells the hooks that read it.
+  setPreference("language", null);
+  // A file on the node environment (PDF rendering) has neither.
+  if (typeof localStorage !== "undefined") localStorage.clear();
+  if (typeof document !== "undefined") {
+    const root = document.documentElement;
+    for (const { name } of [...root.attributes]) root.removeAttribute(name);
+  }
 });

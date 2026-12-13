@@ -1,15 +1,34 @@
 import * as React from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { GlideHighlight } from "@/components/ui/glide-highlight";
-import { Check, ChevronDown, ChevronUp } from "@/components/ui/phosphor-icons";
+import { CheckIcon, CaretDownIcon, CaretUpIcon } from "@/components/ui/phosphor-icons";
 
-import { useFieldLabelId } from "@/components/ui/field";
+import { useFieldControl } from "@/components/ui/field";
 import { FIELD_TRIGGER_CLASS, FIELD_TRIGGER_ICON_CLASS } from "@/components/ui/field-trigger";
 import { cn } from "@/lib/utils";
 
-const Select = SelectPrimitive.Root;
+// Radix refuses "" as an item value, so the none row carries this one and Select maps it back to "".
+const NONE_VALUE = "\u0000none";
+const SelectNoneContext = React.createContext<string | undefined>(undefined);
 
-const SelectGroup = SelectPrimitive.Group;
+type SelectProps = React.ComponentProps<typeof SelectPrimitive.Root> & {
+  /** A first row that picks nothing, reading this; "" is then its value both ways. */
+  none?: string;
+};
+
+/** The select root. With `none` the list opens on a row of that label and "" is the none value. */
+function Select({ none, value, onValueChange, ...props }: SelectProps) {
+  if (none === undefined) return <SelectPrimitive.Root value={value} onValueChange={onValueChange} {...props} />;
+  return (
+    <SelectNoneContext.Provider value={none}>
+      <SelectPrimitive.Root
+        value={value === undefined ? undefined : value || NONE_VALUE}
+        onValueChange={(next) => onValueChange?.(next === NONE_VALUE ? "" : next)}
+        {...props}
+      />
+    </SelectNoneContext.Provider>
+  );
+}
 
 const SelectValue = SelectPrimitive.Value;
 
@@ -17,17 +36,17 @@ const SelectTrigger = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>
 >(({ className, children, ...props }, ref) => {
-  const fieldLabelId = useFieldLabelId();
+  const control = useFieldControl(props);
   return (
     <SelectPrimitive.Trigger
       ref={ref}
-      aria-labelledby={props["aria-label"] ? undefined : fieldLabelId}
       className={cn(FIELD_TRIGGER_CLASS, "[&>span]:line-clamp-1", className)}
       {...props}
+      {...control}
     >
       {children}
       <SelectPrimitive.Icon asChild>
-        <ChevronDown className={FIELD_TRIGGER_ICON_CLASS} />
+        <CaretDownIcon className={FIELD_TRIGGER_ICON_CLASS} />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   );
@@ -46,7 +65,7 @@ const SelectScrollUpButton = React.forwardRef<
     )}
     {...props}
   >
-    <ChevronUp className="h-4 w-4" />
+    <CaretUpIcon className="h-4 w-4" />
   </SelectPrimitive.ScrollUpButton>
 ));
 SelectScrollUpButton.displayName = SelectPrimitive.ScrollUpButton.displayName;
@@ -63,7 +82,7 @@ const SelectScrollDownButton = React.forwardRef<
     )}
     {...props}
   >
-    <ChevronDown className="h-4 w-4" />
+    <CaretDownIcon className="h-4 w-4" />
   </SelectPrimitive.ScrollDownButton>
 ));
 SelectScrollDownButton.displayName =
@@ -72,12 +91,14 @@ SelectScrollDownButton.displayName =
 const SelectContent = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
->(({ className, children, position = "popper", ...props }, ref) => (
+>(({ className, children, position = "popper", ...props }, ref) => {
+  const none = React.useContext(SelectNoneContext);
+  return (
   <SelectPrimitive.Portal>
     <SelectPrimitive.Content
       ref={ref}
       className={cn(
-        "kleaf-pop relative z-[70] max-h-96 overflow-hidden kleaf-popup",
+        "kleaf-pop relative z-popup max-h-96 overflow-hidden kleaf-popup",
         position === "popper" &&
           // Size to the widest item (content), never narrower than the trigger,
           // capped at a logical max (and never past the viewport edge).
@@ -95,25 +116,15 @@ const SelectContent = React.forwardRef<
         )}
       >
         <GlideHighlight />
+        {none !== undefined ? <SelectItem value={NONE_VALUE}>{none}</SelectItem> : null}
         {children}
       </SelectPrimitive.Viewport>
       <SelectScrollDownButton />
     </SelectPrimitive.Content>
   </SelectPrimitive.Portal>
-));
+  );
+});
 SelectContent.displayName = SelectPrimitive.Content.displayName;
-
-const SelectLabel = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Label>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Label>
->(({ className, ...props }, ref) => (
-  <SelectPrimitive.Label
-    ref={ref}
-    className={cn("py-1.5 pl-8 pr-2 text-xs font-semibold text-muted-foreground", className)}
-    {...props}
-  />
-));
-SelectLabel.displayName = SelectPrimitive.Label.displayName;
 
 const SelectItem = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Item>,
@@ -126,7 +137,7 @@ const SelectItem = React.forwardRef<
   >
     <span className="kleaf-option-check">
       <SelectPrimitive.ItemIndicator>
-        <Check className="h-4 w-4" />
+        <CheckIcon className="h-4 w-4" />
       </SelectPrimitive.ItemIndicator>
     </span>
 
@@ -135,22 +146,27 @@ const SelectItem = React.forwardRef<
 ));
 SelectItem.displayName = SelectPrimitive.Item.displayName;
 
-const SelectSeparator = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Separator>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Separator>
->(({ className, ...props }, ref) => (
-  <SelectPrimitive.Separator
-    ref={ref}
-    className={cn("-mx-1 my-1 h-px bg-border", className)}
-    {...props}
-  />
-));
-SelectSeparator.displayName = SelectPrimitive.Separator.displayName;
-
-export {
-  Select,
-  SelectValue,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
+type SelectOption = {
+  value: string;
+  label: string;
+  icon?: React.ComponentType<{ className?: string }>;
+  disabled?: boolean;
 };
+
+/** One item per option, such as a vocabulary's `options()`; an option's icon shows before its label. */
+function SelectOptions({ options }: { options: readonly SelectOption[] }) {
+  return options.map(({ value, label, icon: Icon, disabled }) => (
+    <SelectItem key={value} value={value} disabled={disabled}>
+      {Icon ? (
+        <span className="inline-flex items-center gap-2">
+          <Icon />
+          {label}
+        </span>
+      ) : (
+        label
+      )}
+    </SelectItem>
+  ));
+}
+
+export { Select, SelectValue, SelectTrigger, SelectContent, SelectItem, SelectOptions };

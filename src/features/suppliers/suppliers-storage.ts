@@ -1,0 +1,77 @@
+import { rpcMutation } from "@/lib/rpc-client";
+import { api, type RpcResult } from "@/lib/rpc-api";
+import { avatarUpload } from "@/lib/profile-image";
+
+
+export interface InventorySupplierContact {
+  id?: string;
+  name: string;
+  role?: string;
+  email?: string;
+  phone?: string;
+  mobile?: string;
+  isPrimary?: boolean;
+  notes?: string;
+}
+
+/** A supplier as suppliers.listSuppliers returns it. */
+export type InventorySupplier = RpcResult<"suppliers.listSuppliers">[number];
+
+export const saveInventorySupplier = async (
+  supplier: Partial<InventorySupplier> & { contacts?: InventorySupplierContact[] },
+) => {
+  const saved = await rpcMutation(
+    api.suppliers.upsertSupplier,
+    {
+      id: supplier.id,
+      name: supplier.name || "",
+      legalName: supplier.legalName,
+      taxId: supplier.taxId,
+      taxOffice: supplier.taxOffice,
+      email: supplier.email,
+      phone: supplier.phone || undefined,
+      mobile: supplier.mobile || undefined,
+      website: supplier.website,
+      address: supplier.address,
+      city: supplier.city,
+      postalCode: supplier.postalCode,
+      region: supplier.region,
+      country: supplier.country || undefined,
+      status: supplier.status,
+      supplierType: supplier.supplierType,
+      paymentTerms: supplier.paymentTerms,
+      paymentMethod: supplier.paymentMethod,
+      creditLimit: supplier.creditLimit,
+      currency: supplier.currency,
+      bankName: supplier.bankName,
+      bankIban: supplier.bankIban,
+      rating: supplier.rating,
+      notes: supplier.notes,
+      contacts: supplier.contacts?.map((contact) => ({
+        id: contact.id ? String(contact.id) : undefined,
+        name: contact.name,
+        role: contact.role,
+        email: contact.email,
+        phone: contact.phone || undefined,
+        mobile: contact.mobile || undefined,
+        isPrimary: contact.isPrimary,
+        notes: contact.notes,
+      })),
+      ...(supplier.version != null ? { expectedVersion: supplier.version } : {}),
+    },
+  );
+  return saved;
+};
+
+export const deleteInventorySupplier = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
+  await rpcMutation(api.suppliers.deleteSupplier, { id, ...options });
+};
+
+/** Sets (an image) or removes (null) a supplier's avatar; the server stores the image in the business file. */
+export const updateInventorySupplierAvatar = async (id: string, version: number, image: Blob | null): Promise<void> => {
+  await rpcMutation(api.suppliers.updateSupplierAvatar, {
+    id,
+    expectedVersion: version,
+    file: await avatarUpload(image),
+  });
+};

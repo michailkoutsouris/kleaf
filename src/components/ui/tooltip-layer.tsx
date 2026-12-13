@@ -84,7 +84,7 @@ function TooltipLayer() {
     <div
       data-kleaf-tip=""
       aria-hidden="true"
-      className="pointer-events-none fixed z-[200]"
+      className="pointer-events-none fixed z-tooltip"
       style={{
         left: tip.x,
         top: tip.y,

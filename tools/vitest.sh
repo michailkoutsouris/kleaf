@@ -1,4 +1,6 @@
 #!/bin/sh
+# The one way the window, tools and desktop tests run: vitest on Bun. Node 25+
+# has its own global localStorage, which shadows jsdom's and breaks the tests.
 set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)

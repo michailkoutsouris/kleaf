@@ -1,17 +1,9 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { useRef, type ReactNode } from "react";
 
+import { SlidingIndicator, useActiveBox } from "@/components/ui/sliding-indicator";
 import { cn } from "@/lib/utils";
 
-export type SegmentedControlItem<T extends string> = {
+type SegmentedControlItem<T extends string> = {
   value: T;
   label: string;
   content: ReactNode;
@@ -24,24 +16,12 @@ type SegmentedControlProps<T extends string> = {
   items: Array<SegmentedControlItem<T>>;
   ariaLabel: string;
   className?: string;
+  /** For segments drawn as pictures (Preferences' appearance choices). */
   itemClassName?: string;
+  /** Icon-only segments, as wide as they are tall. */
   square?: boolean;
-};
-
-type IndicatorGeometry = {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-  opacity: number;
-};
-
-const HIDDEN_INDICATOR: IndicatorGeometry = {
-  left: 0,
-  top: 0,
-  width: 0,
-  height: 0,
-  opacity: 0,
+  /** Across its container: the segments share the width. */
+  fill?: boolean;
 };
 
 export function SegmentedControl<T extends string>({
@@ -52,67 +32,15 @@ export function SegmentedControl<T extends string>({
   className,
   itemClassName,
   square = false,
+  fill = false,
 }: SegmentedControlProps<T>) {
   const controlRef = useRef<HTMLDivElement>(null);
-  const reducedMotion = useReducedMotion();
-  const [indicator, setIndicator] = useState(HIDDEN_INDICATOR);
-
-  const updateIndicator = useCallback(() => {
-    const control = controlRef.current;
-    const selected = control?.querySelector<HTMLElement>(
-      '[role="radio"][aria-checked="true"]',
-    );
-    if (!control || !selected) {
-      setIndicator(HIDDEN_INDICATOR);
-      return;
-    }
-    const next = {
-      left: selected.offsetLeft,
-      top: selected.offsetTop,
-      width: selected.offsetWidth,
-      height: selected.offsetHeight,
-      opacity: 1,
-    };
-    setIndicator((current) =>
-      current.left === next.left &&
-      current.top === next.top &&
-      current.width === next.width &&
-      current.height === next.height &&
-      current.opacity === next.opacity
-        ? current
-        : next,
-    );
-  }, []);
-
-  useLayoutEffect(() => {
-    updateIndicator();
-  }, [items.length, updateIndicator, value]);
-
-  useEffect(() => {
-    const control = controlRef.current;
-    if (!control) return undefined;
-    let animationFrame = 0;
-    const scheduleUpdate = () => {
-      cancelAnimationFrame(animationFrame);
-      animationFrame = window.requestAnimationFrame(updateIndicator);
-    };
-    const resizeObserver =
-      typeof ResizeObserver === "function"
-        ? new ResizeObserver(scheduleUpdate)
-        : null;
-    resizeObserver?.observe(control);
-    control
-      .querySelectorAll<HTMLElement>('[role="radio"]')
-      .forEach((item) => resizeObserver?.observe(item));
-    window.addEventListener("resize", scheduleUpdate);
-    return () => {
-      resizeObserver?.disconnect();
-      window.removeEventListener("resize", scheduleUpdate);
-      cancelAnimationFrame(animationFrame);
-    };
-  }, [items.length, updateIndicator]);
-
-  const indicatorTarget = useMemo(() => ({ ...indicator }), [indicator]);
+  const box = useActiveBox(controlRef, {
+    active: '[role="radio"][aria-checked="true"]',
+    items: '[role="radio"]',
+    attributes: ["aria-checked"],
+    deps: [items.length, value],
+  });
   const tabbable = items.find((item) => item.value === value && !item.disabled)
     ?? items.find((item) => !item.disabled);
 
@@ -121,7 +49,7 @@ export function SegmentedControl<T extends string>({
       ref={controlRef}
       className={cn(
         "relative inline-flex items-center gap-0.5 rounded-md bg-fill-sunken p-0.5",
-        square && "h-[var(--control-h)]",
+        fill && "flex w-full",
         className,
       )}
       role="radiogroup"
@@ -141,17 +69,7 @@ export function SegmentedControl<T extends string>({
         onValueChange(enabled[index].value);
       }}
     >
-      <motion.span
-        aria-hidden="true"
-        className="kleaf-segment-indicator pointer-events-none absolute left-0 top-0 z-0"
-        initial={false}
-        animate={indicatorTarget}
-        transition={
-          reducedMotion
-            ? { duration: 0 }
-            : { type: "spring", stiffness: 400, damping: 40 }
-        }
-      />
+      <SlidingIndicator box={box} className="kleaf-segment-indicator" />
       {items.map((item) => {
         const selected = value === item.value;
         return (
@@ -162,14 +80,14 @@ export function SegmentedControl<T extends string>({
             aria-checked={selected}
             tabIndex={tabbable === item ? 0 : -1}
             aria-label={item.label}
-            title={item.label}
+            data-tip={item.label}
             disabled={item.disabled}
             onClick={() => onValueChange(item.value)}
             className={cn(
-              "relative z-10 flex items-center justify-center rounded-[max(0px,calc(var(--radius-md)-2px))] text-xs transition-colors duration-fast ease-kleaf",
-              square
-                ? "h-[calc(var(--control-h)-0.375rem)] w-[calc(var(--control-h)-0.375rem)] p-0"
-                : "h-9 px-3",
+              // One control high, with the track's 2px padding round the segments.
+              "kleaf-segment relative z-10 flex h-[calc(var(--control-h)-0.25rem)] items-center justify-center gap-1.5 text-control transition-colors duration-fast ease-kleaf [&_svg]:size-4 [&_svg]:shrink-0",
+              square ? "w-[calc(var(--control-h)-0.25rem)] p-0" : "px-2.5",
+              fill && "min-w-0 flex-1",
               selected
                 ? "font-medium text-heading"
                 : "text-muted-foreground hover:bg-fill-hover hover:text-foreground",

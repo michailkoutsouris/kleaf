@@ -5,7 +5,7 @@ product/service template per NACE Rev. 2.1 class (`categoryCode`, the Greek
 class title as `categoryLabel`, `templateName`, `itemType` and `unitLabel`).
 The unit is a unit code (`pcs`, `service`, `night`) that the app shows in the
 interface language. The app ships it and lists it on the products and services
-page (`worker/src/routes/catalog.ts`); it is never copied into a business file.
+page (`service/src/routes/catalog.ts`); it is never copied into a business file.
 A template's item type is only the starting choice for an item made from it:
 the owner decides whether an item is a product or a service.
 
@@ -14,6 +14,18 @@ economic activities NACE Rev. 2.1 (Commission Delegated Regulation (EU)
 2023/137, Greek version), © European Union, reused under the Commission's
 reuse policy (Decision 2011/833/EU, CC BY 4.0). Modified: the item type and
 unit columns are kleaf's own additions.
+
+## Official job titles
+
+`official-job-titles.json` holds the optional official job titles the staff
+dialog offers: the ESCO occupations, each with its identifier and URI, its
+ESCO code, its ISCO-08 code and group, and its English and Greek preferred
+label. `source` records the release and the date it was downloaded.
+
+© European Union, ESCO v1.2.1, https://esco.ec.europa.eu/en/use-esco/download,
+reused under the Commission's reuse policy (Decision 2011/833/EU, CC BY 4.0).
+Modified: reduced to identifiers, codes and the Greek and English preferred
+labels, and exact duplicate rows dropped.
 
 ## Country presets
 
@@ -24,7 +36,10 @@ code (Greece is `GR`; its VAT prefix `EL` sits in the tax-ID definition), plus
 prices-include-tax default, the tax-ID label, format and checksum, the
 document-validity flag with its notice, the titles of the five business
 document kinds, locale hints and the wording of the generalised modules
-(tourist tax, vehicle check-in log). Setup copies a preset into the business
+(tourist tax, vehicle check-in log). A preset whose country has a business
+registry the business profile should ask for declares it as `businessRegistry`
+(the number's and the office's labels; Greece's GEMI); the fields show only
+there. Setup copies a preset into the business
 file, where everything stays editable. No code branches on a country.
 
 Sources and dates live in the file: `sourceDate` per preset, and `taxSources`,

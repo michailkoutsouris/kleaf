@@ -1,0 +1,110 @@
+import { useTileFilters } from "@/components/ui/data-table/tile-filters";
+import { useMemo } from "react";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
+import { useQuickCreate } from "@/lib/modules";
+import { useBusiness } from "@/context/BusinessContext";
+import { formatNumber } from "@/lib/formats";
+
+import { t } from "@/lib/i18n";
+import { FileTextIcon, CheckCircleIcon } from "@/components/ui/phosphor-icons";
+import type { Booking } from "./bookings-storage";
+import BookingsTable, { BOOKING_FILTERS } from "./BookingsTable";
+import BookingDialog from "./BookingDialog";
+import { AddRecordButton } from "@/components/ui/add-record-button";
+import { useSetPageActions } from "@/context/PageActionsContext";
+import { DayBars, Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal, seriesPeriods } from "@/components/ui/metric-tile";
+import { dailySeries, monthlySeries } from "@/lib/metric-series";
+import { ZeroState } from "@/components/ui/state";
+import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+import {
+  ServicePageShell,
+} from "@/components/ServicePageShell";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { api } from "@/lib/rpc-api";
+import { PageSkeleton } from "@/components/ui/skeleton";
+
+const AccommodationPage = () => {
+  const tiles = useTileFilters();
+  const bookingDialog = useDialogTarget<Booking>();
+
+  const pageRead = useRpcQuery(api.pageData.getAccommodationPageData, {});
+  const { data } = pageRead;
+
+  const bookings = useMemo(() => data?.bookings ?? [], [data?.bookings]);
+  const metrics = data?.metrics ?? { totalBookings: 0, confirmedBookings: 0 };
+  const { timeZone } = useBusiness();
+  const bookingSeries = useMemo(
+    () => ({
+      byDay: dailySeries(bookings, (booking) => booking.bookingDate, { timeZone }),
+      byMonth: monthlySeries(bookings, (booking) => booking.bookingDate, { timeZone }),
+    }),
+    [bookings, timeZone],
+  );
+
+  useQuickCreate({ booking: bookingDialog.openNew });
+
+  useSetPageActions(
+    <AddRecordButton kind="booking" onClick={bookingDialog.openNew} />,
+  );
+
+  // The list recipe (DESIGN.md): title and action in the page head, tiles, then
+  // the table with its own toolbar; each state has one home.
+  return (
+    <>
+      <ServicePageShell
+        module="accommodation"
+        reads={[pageRead]}
+        skeleton={<PageSkeleton metrics={2} />}
+        metrics={
+          <div className="kleaf-metric-grid">
+            <MetricTile
+              title={t("Total bookings")}
+              periods={{
+                all: {
+                  value: formatNumber(metrics.totalBookings),
+                  hint: t("By month"),
+                  chart: <DayBars values={bookingSeries.byMonth.slice(-12)} />,
+                },
+                // Bookings made in the period, by booking date.
+                ...seriesPeriods(bookingSeries.byDay, { format: (value) => formatNumber(value) }),
+              }}
+              icon={FileTextIcon}
+              onSelect={() => tiles.show()}
+            />
+            <MetricTile
+              variant="progress"
+              title={t("Confirmed")}
+              value={formatNumber(metrics.confirmedBookings)}
+              unit={ofTotal(formatNumber(metrics.totalBookings))}
+              chart={<Meter part={metrics.confirmedBookings} total={metrics.totalBookings} tone="success" />}
+              icon={CheckCircleIcon}
+              onSelect={() => tiles.show(BOOKING_FILTERS.confirmed)}
+            />
+          </div>
+        }
+      >
+        {data !== undefined && bookings.length === 0 ? (
+          <ZeroState
+            icon={<StaticModuleIcon module="accommodation" />}
+            title={t("No bookings available")}
+            description={t("Add your first booking to start tracking guest stays and revenue.")}
+            action={
+              <AddRecordButton kind="booking" onClick={bookingDialog.openNew} />
+            }
+          />
+        ) : (
+          <BookingsTable bookings={bookings} onEdit={bookingDialog.openEdit} filterRequest={tiles.requested()} />
+        )}
+      </ServicePageShell>
+
+      <BookingDialog
+        open={bookingDialog.open}
+        onClose={bookingDialog.close}
+        booking={bookingDialog.record}
+      />
+    </>
+  );
+};
+
+export default AccommodationPage;

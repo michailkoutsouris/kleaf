@@ -1,51 +1,32 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 
-/** GlideSelect's moving highlight, driven by the existing menu's active row. */
+import { SlidingIndicator, useActiveBox } from "@/components/ui/sliding-indicator";
+
+// The row the highlight sits under: the one the keyboard or pointer is on, or the chosen one.
+const ACTIVE_ROW =
+  '.kleaf-option:is([data-highlighted], [data-selected="true"]):not([aria-disabled="true"], [data-disabled]:not([data-disabled="false"]))';
+
+/**
+ * A menu's moving highlight (dropdown, context menu, select, command list):
+ * the shared sliding indicator, inside the list it is rendered in.
+ */
 export function GlideHighlight() {
-  const ref = useRef<HTMLSpanElement>(null);
+  const pill = useRef<HTMLSpanElement>(null);
+  // The list is whatever element the menu rendered this in; it has no ref of its own here.
+  const list = useMemo(() => ({ get current() { return pill.current?.parentElement ?? null; } }), []);
+  const box = useActiveBox(list, {
+    active: ACTIVE_ROW,
+    items: ".kleaf-option",
+    attributes: ["data-highlighted", "data-selected", "aria-disabled", "data-disabled"],
+  });
 
+  // While the highlight shows, the rows drop their own hover wash (index.css).
+  const shown = box.opacity > 0;
   useLayoutEffect(() => {
-    const pill = ref.current;
-    const list = pill?.parentElement;
-    if (!pill || !list) return;
+    const element = list.current;
+    element?.toggleAttribute("data-glide-active", shown);
+    return () => element?.removeAttribute("data-glide-active");
+  }, [list, shown]);
 
-    function update() {
-      if (!pill || !list) return;
-      const row = list.querySelector<HTMLElement>(
-        '.kleaf-option:is([data-highlighted], [data-selected="true"]):not([aria-disabled="true"], [data-disabled]:not([data-disabled="false"]))',
-      );
-      if (!row) {
-        delete list.dataset.glideActive;
-        return;
-      }
-      const frame = list.getBoundingClientRect();
-      const bounds = row.getBoundingClientRect();
-      const scaleX = (frame.width / list.offsetWidth) || 1;
-      const scaleY = (frame.height / list.offsetHeight) || 1;
-      const x = (bounds.left - frame.left) / scaleX + list.scrollLeft - list.clientLeft;
-      const y = (bounds.top - frame.top) / scaleY + list.scrollTop - list.clientTop;
-      pill.style.width = `${row.offsetWidth}px`;
-      pill.style.height = `${row.offsetHeight}px`;
-      pill.style.transform = `translate(${x}px, ${y}px)`;
-      list.dataset.glideActive = "";
-    }
-
-    const observer = new MutationObserver(update);
-    observer.observe(list, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ["data-highlighted", "data-selected", "aria-disabled", "data-disabled"],
-    });
-    const resize = new ResizeObserver(update);
-    resize.observe(list);
-    update();
-    return () => {
-      observer.disconnect();
-      resize.disconnect();
-      delete list.dataset.glideActive;
-    };
-  }, []);
-
-  return <span ref={ref} className="kleaf-glide-highlight" aria-hidden="true" />;
+  return <SlidingIndicator ref={pill} box={box} className="kleaf-glide-highlight" />;
 }

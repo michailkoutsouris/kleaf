@@ -1,0 +1,161 @@
+/* Toasts (ui/toaster.tsx).
+   Imported by index.css, so it shares Tailwind's layers and order. */
+
+/* Sileo injects its own sheet
+ * after this one, so every rule here starts at the viewport to outrank it.
+ * Sileo draws each toast as a head (the status badge and the title) joined
+ * to a body. They take the app's look: the floating surface and its edge,
+ * the popup radius, a solid badge in the status colour, the app's small
+ * buttons for the related actions and a ghost Dismiss. */
+[data-sileo-viewport] {
+  z-index: var(--z-toast);
+  --sileo-state-success: hsl(var(--toast-success));
+  --sileo-state-warning: hsl(var(--toast-warning));
+  --sileo-state-error: hsl(var(--toast-error));
+  --sileo-state-info: hsl(var(--toast-info));
+  --sileo-state-action: hsl(var(--toast-info));
+  --sileo-state-loading: hsl(var(--toast-muted));
+}
+
+[data-sileo-viewport] :is([data-sileo-pill], [data-sileo-body]) {
+  fill: hsl(var(--toast-fill));
+  rx: var(--radius-popup);
+  ry: var(--radius-popup);
+}
+
+[data-sileo-viewport] [data-sileo-toast][data-expanded="false"] [data-sileo-pill] {
+  rx: var(--radius-md);
+  ry: var(--radius-md);
+}
+
+/* The badge is a solid chip in its status colour with the glyph cut out of
+   it in the status's own foreground, the way the primary button is drawn:
+   the same in both themes. */
+[data-sileo-viewport] [data-sileo-badge] {
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  background-color: var(--sileo-tone);
+  color: hsl(var(--toast-on-status));
+}
+
+[data-sileo-viewport] [data-sileo-badge][data-state="error"] {
+  color: hsl(var(--destructive-foreground));
+}
+
+[data-sileo-viewport] [data-sileo-badge]:is([data-state="info"], [data-state="action"], [data-state="loading"]) {
+  color: hsl(var(--toast-fill));
+}
+
+/* The surface's edge and its shadow, drawn around the merged shape (a stroke
+   would seam where the head meets the body). */
+[data-sileo-viewport] [data-sileo-canvas] {
+  filter: drop-shadow(0 0 0.5px hsl(var(--toast-edge))) drop-shadow(0 0 0.5px hsl(var(--toast-edge)))
+    drop-shadow(0 6px 16px var(--toast-shadow));
+}
+
+/* Toasts sit in the page panel's bottom-right corner and rise into place;
+   done, each flies up into the top bar's bell (shrinking toward its top
+   right corner), so the eye follows it to the notification center. Sileo
+   transitions transform and opacity: these set where it starts and ends,
+   and give the flight a plain ease-in instead of Sileo's springy overshoot. */
+[data-sileo-viewport][data-position^="bottom"] [data-sileo-toast] {
+  transform-origin: top right;
+}
+
+[data-sileo-viewport][data-position^="bottom"] [data-sileo-toast]:not([data-ready="true"]) {
+  opacity: 0;
+  transform: translateY(1rem) scale(0.96);
+}
+
+[data-sileo-viewport][data-position^="bottom"] [data-sileo-toast][data-ready="true"][data-exiting="true"] {
+  opacity: 0;
+  transform: translate(calc(var(--panel-inset) + var(--layout-pad) - var(--bell-end, 0.5rem) - 0.5rem), calc(-100dvh + 5rem))
+    scale(0.12);
+  transition:
+    transform calc(var(--dur-slow) + var(--dur-instant)) var(--ease-in),
+    opacity calc(var(--dur-slow) + var(--dur-instant)) cubic-bezier(0.7, 0, 1, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sileo-viewport][data-position^="bottom"] [data-sileo-toast]:not([data-ready="true"]),
+  [data-sileo-viewport][data-position^="bottom"] [data-sileo-toast][data-ready="true"][data-exiting="true"] {
+    transform: none;
+  }
+}
+
+[data-sileo-viewport] [data-sileo-title] {
+  max-width: 17.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: hsl(var(--toast-text));
+  font-size: theme(fontSize.control);
+  font-weight: var(--font-weight-medium);
+  text-transform: none;
+}
+
+[data-sileo-viewport] [data-sileo-description] {
+  padding: 0.75rem 1rem 1rem;
+  color: hsl(var(--toast-muted));
+  font-size: theme(fontSize.control);
+  line-height: 1.25rem;
+}
+
+/* Sileo skips a folded body (content-visibility: hidden), which takes its
+   text from screen readers and its actions from the tab order. It stays
+   transparent instead; focus inside opens it (toaster.tsx). */
+[data-sileo-viewport] [data-sileo-content]:not([data-visible="true"]) {
+  content-visibility: visible;
+}
+
+.kleaf-toast-text {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.kleaf-toast-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.75rem;
+}
+
+.kleaf-toast-actions:first-child {
+  margin-top: 0;
+}
+
+/* The app's small outline button, Dismiss included. The first action is in the
+   accent's text colour. */
+[data-sileo-viewport] .kleaf-toast-action {
+  --sileo-btn-color: hsl(var(--toast-text));
+  --sileo-btn-bg: transparent;
+  --sileo-btn-bg-hover: hsl(var(--fill-hover));
+  display: inline-flex;
+  align-items: center;
+  height: 1.75rem;
+  margin-top: 0;
+  padding: 0 0.625rem;
+  border: 1px solid hsl(var(--border-strong));
+  border-radius: var(--radius-md);
+  font-size: theme(fontSize.xs);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+[data-sileo-viewport] .kleaf-toast-action:first-child:not([data-dismiss]) {
+  --sileo-btn-color: hsl(var(--toast-action));
+}
+
+/* A dismissed toast leaves as its pill. Sileo folds the shape at once as the toast starts to leave
+   but fades the body slowly, which left the text and buttons bare over the page: the body goes
+   with the shape. The viewport prefix outranks Sileo's own fade rule, which loads after this sheet. */
+[data-sileo-viewport] [data-sileo-toast][data-exiting="true"] [data-sileo-content] {
+  opacity: 0;
+  transition: none;
+}
+
+[data-sileo-viewport] .kleaf-toast-action:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}

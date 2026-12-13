@@ -1,0 +1,551 @@
+import { isEnumValue } from "@/shared/vocabulary";
+import {
+  VEHICLE_BODY_TYPES,
+  VEHICLE_DRIVE_TYPES,
+  type VehicleFuelType,
+  type VehicleOwnership,
+  type VehicleTransmission,
+} from "@/shared/vocabularies";
+import { vehicleHeadline } from "@/shared/vehicle-label";
+import { useMemo, useState, useId } from "react";
+
+import { useCustomerPicker } from "@/features/customers/customer-picker";
+import { useLocationPicker } from "@/features/locations/location-picker";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import {
+  type SidecarAction,
+} from "@/components/ui/dialog-sidecar";
+import {
+  Field,
+  FieldError,
+  FieldLabel,
+  FieldRow,
+  FieldSection,
+  NotesSection,
+  useFormFill,
+} from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
+import { Input, NumberInput } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectOptions,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { t } from "@/lib/i18n";
+import { maxLengths } from "@/lib/validation";
+import { vehicleSchema } from "./form-schemas";
+import { saveVehicle, type VehicleRecord } from "./vehicles-storage";
+import { EntityPicker } from "@/components/ui/entity-picker";
+import { ColorDot } from "@/components/ui/color-dot";
+import {
+  VEHICLE_BODY_TYPE,
+  VEHICLE_COLOR,
+  VEHICLE_DRIVE_TYPE,
+  VEHICLE_MAKES,
+  vehicleColorHex,
+  vehicleMakeLabel,
+  getModelsForMake,
+  vehicleYearOptions,
+} from "./vehicle-data";
+import { OTHER_MAKE } from "@/shared/vehicle-label";
+import {
+  VEHICLE_FUEL,
+  VEHICLE_OWNERSHIP,
+  VEHICLE_TRANSMISSION,
+} from "./vehicle-ui";
+import { useSave } from "@/hooks/use-save";
+import { numberOrUndefined, useDisplayMemo } from "@/lib/formats";
+import { recordSavedToast } from "@/lib/record-toasts";
+import { dialogWording } from "@/lib/record-wording";
+import { FIELD_LABELS } from "@/shared/field-labels";
+
+const MAX = maxLengths(vehicleSchema);
+
+interface VehicleDialogProps {
+  open: boolean;
+  onClose: () => void;
+  vehicle?: VehicleRecord;
+  onSaved?: (vehicle: VehicleRecord) => void;
+  /** A new vehicle's ownership, e.g. the rental fleet when added from a rental. */
+  defaultOwnership?: VehicleOwnership;
+}
+
+
+type VehicleField = "make" | "model" | "customerId";
+
+function toStringOrEmpty(value: number | undefined | null): string {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "";
+  return String(value);
+}
+
+const VehicleDialog = ({
+  open,
+  onClose,
+  vehicle,
+  onSaved,
+  defaultOwnership,
+}: VehicleDialogProps) => {
+  const uid = useId();
+  const form = useFormErrors<VehicleField>();
+  const { fields, errors } = form;
+  const isEdit = Boolean(vehicle);
+  const { saving: submitting, save, conflictDialog } = useSave();
+
+  const [ownership, setOwnership] = useState<VehicleOwnership>("customer");
+  const [customerId, setCustomerId] = useState("");
+  const [vin, setVin] = useState("");
+  const [licensePlate, setLicensePlate] = useState("");
+  const [make, setMake] = useState("");
+  const [model, setModel] = useState("");
+  const [year, setYear] = useState("");
+  const [trim, setTrim] = useState("");
+  const [bodyType, setBodyType] = useState("");
+  const [fuelType, setFuelType] = useState<VehicleFuelType | "">("");
+  const [transmission, setTransmission] =
+    useState<VehicleTransmission | "">("");
+  const [color, setColor] = useState("");
+  const [engineSizeCc, setEngineSizeCc] = useState("");
+  const [enginePowerKw, setEnginePowerKw] = useState("");
+  const [driveType, setDriveType] = useState("");
+  const [mileage, setMileage] = useState("");
+  const [firstRegistrationDate, setFirstRegistrationDate] = useState("");
+  const [nextServiceDueDate, setNextServiceDueDate] = useState("");
+  const [nextServiceDueMileage, setNextServiceDueMileage] = useState("");
+  const [inspectionDueDate, setInspectionDueDate] = useState("");
+  const [insuranceExpiryDate, setInsuranceExpiryDate] = useState("");
+  const [notes, setNotes] = useState("");
+  const [locationId, setLocationId] = useState("");
+
+  const customer = useCustomerPicker({
+    value: customerId,
+    onChange: (id) => {
+      setCustomerId(id);
+      form.clear("customerId");
+      // A customer added from the sidecar becomes the owner, whatever the ownership was.
+      if (id) setOwnership("customer");
+    },
+  });
+  const location = useLocationPicker({ value: locationId, onChange: setLocationId });
+
+  const makeOptions = useDisplayMemo(
+    () =>
+      VEHICLE_MAKES.map((value) => ({ value, label: vehicleMakeLabel(value), keywords: [vehicleMakeLabel(value)] })),
+    [],
+  );
+
+  const knownModels = useMemo(() => getModelsForMake(make), [make]);
+  const isOtherMake = make === OTHER_MAKE;
+  const modelOptions = useDisplayMemo(() => {
+    const seen = new Set<string>();
+    const list: Array<{ value: string; label: string; keywords?: string[] }> = [];
+    for (const candidate of knownModels) {
+      if (seen.has(candidate)) continue;
+      seen.add(candidate);
+      list.push({ value: candidate, label: candidate, keywords: [candidate] });
+    }
+    if (model && !seen.has(model)) {
+      list.unshift({
+        value: model,
+        label: `${model} (${t("Custom")})`,
+        keywords: [model],
+      });
+    }
+    return list;
+  }, [knownModels, model]);
+
+  const colorOptions = useDisplayMemo(
+    () =>
+      VEHICLE_COLOR.options().map((option) => ({
+        value: option.value,
+        label: option.label,
+        leftAdornment: <ColorDot color={vehicleColorHex(option.value)} />,
+      })),
+    [],
+  );
+
+  useFormFill(open, [vehicle, defaultOwnership], () => {
+    form.reset();
+    if (vehicle) {
+      setOwnership(vehicle.ownership);
+      setCustomerId(vehicle.customerId ?? "");
+      setVin(vehicle.vin ?? "");
+      setLicensePlate(vehicle.licensePlate ?? "");
+      setMake(vehicle.make);
+      setModel(vehicle.model);
+      setYear(toStringOrEmpty(vehicle.year));
+      setTrim(vehicle.trim ?? "");
+      setBodyType(vehicle.bodyType ?? "");
+      setFuelType(vehicle.fuelType ?? "");
+      setTransmission(vehicle.transmission ?? "");
+      setColor(vehicle.color ?? "");
+      setEngineSizeCc(toStringOrEmpty(vehicle.engineSizeCc));
+      setEnginePowerKw(toStringOrEmpty(vehicle.enginePowerKw));
+      setDriveType(vehicle.driveType ?? "");
+      setMileage(toStringOrEmpty(vehicle.mileage));
+      setFirstRegistrationDate(vehicle.firstRegistrationDate ?? "");
+      setNextServiceDueDate(vehicle.nextServiceDueDate ?? "");
+      setNextServiceDueMileage(toStringOrEmpty(vehicle.nextServiceDueMileage));
+      setInspectionDueDate(vehicle.inspectionDueDate ?? "");
+      setInsuranceExpiryDate(vehicle.insuranceExpiryDate ?? "");
+      setNotes(vehicle.notes ?? "");
+      setLocationId(vehicle.locationId ?? "");
+    } else {
+      setOwnership(defaultOwnership ?? "customer");
+      setCustomerId("");
+      setVin("");
+      setLicensePlate("");
+      setMake("");
+      setModel("");
+      setYear("");
+      setTrim("");
+      setBodyType("");
+      setFuelType("");
+      setTransmission("");
+      setColor("");
+      setEngineSizeCc("");
+      setEnginePowerKw("");
+      setDriveType("");
+      setMileage("");
+      setFirstRegistrationDate("");
+      setNextServiceDueDate("");
+      setNextServiceDueMileage("");
+      setInspectionDueDate("");
+      setInsuranceExpiryDate("");
+      setNotes("");
+      setLocationId("");
+    }
+  });
+
+  const onSubmit = async () => {
+    const data = form.check(vehicleSchema, {
+      ownership,
+      customerId: ownership === "customer" && customerId ? customerId : null,
+      vin: vin.trim() || undefined,
+      licensePlate: licensePlate.trim() || undefined,
+      make: make.trim(),
+      model: model.trim(),
+      year: numberOrUndefined(year),
+      trim: trim.trim() || undefined,
+      bodyType: isEnumValue(VEHICLE_BODY_TYPES, bodyType) ? bodyType : undefined,
+      fuelType: fuelType || undefined,
+      transmission: transmission || undefined,
+      color: color || undefined,
+      engineSizeCc: numberOrUndefined(engineSizeCc),
+      enginePowerKw: numberOrUndefined(enginePowerKw),
+      driveType: isEnumValue(VEHICLE_DRIVE_TYPES, driveType) ? driveType : undefined,
+      mileage: numberOrUndefined(mileage),
+      firstRegistrationDate: firstRegistrationDate || undefined,
+      nextServiceDueDate: nextServiceDueDate || undefined,
+      nextServiceDueMileage: numberOrUndefined(nextServiceDueMileage),
+      inspectionDueDate: inspectionDueDate || undefined,
+      insuranceExpiryDate: insuranceExpiryDate || undefined,
+      notes: notes.trim() || undefined,
+    });
+    if (!data) return;
+    await save(
+      async (atVersion) => {
+        const saved = await saveVehicle(
+          {
+            ...data,
+            locationId: locationId || undefined,
+          },
+          vehicle ? (atVersion != null ? { ...vehicle, version: atVersion } : vehicle) : undefined,
+        );
+        recordSavedToast("vehicle", { isNew: !vehicle, name: vehicleHeadline(saved) || saved.publicId, id: saved.publicId });
+        return saved;
+      },
+      {
+        silent: true,
+        onSaved: (saved) => {
+          onSaved?.(saved);
+          onClose();
+        },
+        onReload: onClose,
+      },
+    );
+  };
+
+  const sidecarActions: SidecarAction[] = [customer.quickAdd, location.quickAdd];
+
+  const optionalSelect = (
+    id: string,
+    value: string,
+    onValueChange: (value: string) => void,
+    options: Array<{ value: string; label: string }>,
+  ) => (
+    <Select none={t("None")} value={value} onValueChange={onValueChange}>
+      <SelectTrigger id={id}>
+        <SelectValue placeholder={t("None")} />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectOptions options={options} />
+      </SelectContent>
+    </Select>
+  );
+
+  return (
+    <>
+    <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={dialogWording("vehicle", !isEdit).title}>
+      <div>
+        <FieldSection title={t("Vehicle")}>
+          <FieldRow>
+            <EntityPicker
+              id={`${uid}-vehicle-make`}
+              name="make"
+              label={t("Make")}
+              required
+              error={errors.make}
+              options={makeOptions}
+              value={make}
+              onChange={(next) => {
+                setMake(next);
+                form.clear("make");
+                // The model chosen for another make may not exist for this one.
+                if (next !== make) setModel("");
+              }}
+              placeholder={t("Pick a make")}
+              searchPlaceholder={t("Search makes")}
+            />
+            <Field name="model" invalid={Boolean(errors.model)}>
+              <FieldLabel htmlFor={`${uid}-vehicle-model`} required>
+                {t("Model")}
+              </FieldLabel>
+              {isOtherMake ? (
+                <Input
+                  id={`${uid}-vehicle-model`}
+                  value={model}
+                  onChange={(event) => {
+                    setModel(event.target.value);
+                    form.clear("model");
+                  }}
+                  placeholder={t("Model")}
+                  maxLength={MAX.model}
+                  aria-required="true"
+                  aria-invalid={errors.model ? true : undefined}
+                  aria-describedby={errors.model ? `${uid}-vehicle-model-error` : undefined}
+                />
+              ) : (
+                <EntityPicker
+                  id={`${uid}-vehicle-model`}
+                  aria-describedby={errors.model ? `${uid}-vehicle-model-error` : undefined}
+                  options={modelOptions}
+                  value={model}
+                  onChange={(next) => {
+                    setModel(next);
+                    form.clear("model");
+                  }}
+                  placeholder={!make ? t("Pick a make first") : t("Pick a model")}
+                  searchPlaceholder={t("Search models")}
+                  disabled={!make}
+                />
+              )}
+              {errors.model ? <FieldError id={`${uid}-vehicle-model-error`}>{errors.model}</FieldError> : null}
+            </Field>
+          </FieldRow>
+          <FieldRow columns={3}>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-vehicle-plate`}>{t(FIELD_LABELS.licensePlate)}</FieldLabel>
+              <Input
+                id={`${uid}-vehicle-plate`}
+                value={licensePlate}
+                onChange={(event) => setLicensePlate(event.target.value.toUpperCase())}
+                placeholder={t("ABC-1234")}
+                maxLength={MAX.licensePlate}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-vehicle-year`}>{t("Year")}</FieldLabel>
+              {optionalSelect(
+                `${uid}-vehicle-year`,
+                year,
+                setYear,
+                vehicleYearOptions(year).map((option) => ({ value: option, label: option })),
+              )}
+            </Field>
+            <EntityPicker
+              id={`${uid}-vehicle-color`}
+              label={t("Color")}
+              options={colorOptions}
+              value={color}
+              onChange={setColor}
+              clearable
+            />
+          </FieldRow>
+          <div className="grid gap-4 grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <Field>
+              <FieldLabel htmlFor={`${uid}-vehicle-vin`}>{t("VIN")}</FieldLabel>
+              <Input
+                id={`${uid}-vehicle-vin`}
+                value={vin}
+                onChange={(event) => setVin(event.target.value.toUpperCase())}
+                placeholder={t("17 characters")}
+                maxLength={MAX.vin}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-vehicle-mileage`}>{t("Mileage")}</FieldLabel>
+              <NumberInput
+                id={`${uid}-vehicle-mileage`}
+                inputMode="numeric"
+                min="0"
+                value={mileage}
+                onChange={(event) => setMileage(event.target.value)}
+              />
+            </Field>
+          </div>
+        </FieldSection>
+
+        <FieldSection title={t("Owner")}>
+          <FieldRow>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-vehicle-ownership`}>{t("Ownership")}</FieldLabel>
+              <Select
+                value={ownership}
+                onValueChange={(value) => {
+                  setOwnership(value as VehicleOwnership);
+                  form.clear("customerId");
+                }}
+              >
+                <SelectTrigger id={`${uid}-vehicle-ownership`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectOptions options={VEHICLE_OWNERSHIP.options()} />
+                </SelectContent>
+              </Select>
+            </Field>
+            {ownership === "customer" ? (
+              <EntityPicker
+                {...customer.picker}
+                id={`${uid}-vehicle-customer`}
+                name="customerId"
+                label={t("Customer")}
+                required
+                error={errors.customerId}
+              />
+            ) : null}
+          </FieldRow>
+          <EntityPicker {...location.picker} id={`${uid}-vehicle-location`} label={t("Location")} required />
+        </FieldSection>
+
+        <FieldSection title={t("Specifications")}>
+          <FieldRow columns={3}>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-vehicle-fuel`}>{t("Fuel type")}</FieldLabel>
+              {optionalSelect(
+                `${uid}-vehicle-fuel`,
+                fuelType,
+                (value) => setFuelType(value as VehicleFuelType | ""),
+                VEHICLE_FUEL.options(),
+              )}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-vehicle-transmission`}>{t("Transmission")}</FieldLabel>
+              {optionalSelect(
+                `${uid}-vehicle-transmission`,
+                transmission,
+                (value) => setTransmission(value as VehicleTransmission | ""),
+                VEHICLE_TRANSMISSION.options(),
+              )}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-vehicle-body`}>{t("Body type")}</FieldLabel>
+              {optionalSelect(
+                `${uid}-vehicle-body`,
+                bodyType,
+                setBodyType,
+                VEHICLE_BODY_TYPE.options(),
+              )}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-vehicle-engine-cc`}>{t("Engine size (cc)")}</FieldLabel>
+              <NumberInput
+                id={`${uid}-vehicle-engine-cc`}
+                inputMode="numeric"
+                value={engineSizeCc}
+                onChange={(event) => setEngineSizeCc(event.target.value)}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-vehicle-engine-kw`}>{t("Engine power (kW)")}</FieldLabel>
+              <NumberInput
+                id={`${uid}-vehicle-engine-kw`}
+                inputMode="numeric"
+                value={enginePowerKw}
+                onChange={(event) => setEnginePowerKw(event.target.value)}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-vehicle-drive`}>{t("Drive type")}</FieldLabel>
+              {optionalSelect(
+                `${uid}-vehicle-drive`,
+                driveType,
+                setDriveType,
+                VEHICLE_DRIVE_TYPE.options(),
+              )}
+            </Field>
+          </FieldRow>
+          <Field>
+            <FieldLabel htmlFor={`${uid}-vehicle-trim`}>{t("Trim")}</FieldLabel>
+            <Input
+              id={`${uid}-vehicle-trim`}
+              value={trim}
+              onChange={(event) => setTrim(event.target.value)}
+              placeholder={t("GT-Line, RS, …")}
+              maxLength={MAX.trim}
+            />
+          </Field>
+        </FieldSection>
+
+        <FieldSection title={t("Service intervals")}>
+          <FieldRow>
+            <DatePickerField
+              label={t("Next service due")}
+              value={nextServiceDueDate}
+              onChange={setNextServiceDueDate}
+            />
+            <Field>
+              <FieldLabel htmlFor={`${uid}-vehicle-next-service-mileage`}>{t("Next service mileage")}</FieldLabel>
+              <NumberInput
+                id={`${uid}-vehicle-next-service-mileage`}
+                inputMode="numeric"
+                value={nextServiceDueMileage}
+                onChange={(event) => setNextServiceDueMileage(event.target.value)}
+              />
+            </Field>
+            <DatePickerField
+              label={t("Inspection due")}
+              value={inspectionDueDate}
+              onChange={setInspectionDueDate}
+            />
+            <DatePickerField
+              label={t("Insurance expiry")}
+              value={insuranceExpiryDate}
+              onChange={setInsuranceExpiryDate}
+            />
+            <DatePickerField
+              label={t("First registration")}
+              value={firstRegistrationDate}
+              onChange={setFirstRegistrationDate}
+            />
+          </FieldRow>
+        </FieldSection>
+
+        <NotesSection value={notes} onChange={setNotes} maxLength={MAX.notes} />
+
+        <FormDialogFooter cancel="Cancel" busy={submitting}>
+          <SaveButton isNew={!isEdit} onClick={() => void onSubmit()} loading={submitting}>
+            {dialogWording("vehicle", !isEdit).save}
+          </SaveButton>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
+    {conflictDialog}
+    </>
+  );
+};
+
+export default VehicleDialog;

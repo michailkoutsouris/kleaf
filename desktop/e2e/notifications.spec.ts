@@ -2,16 +2,12 @@
 // notification history (every toast shown, the update alert and each new
 // Needs attention item). The history lives in the encrypted business file, so
 // it survives a lock and a restart; each Needs attention item is recorded once.
-// With KORVIN_APP set this runs on the packaged test build.
+// With KLEAF_APP set this runs on the packaged test build.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
-import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
-import { holdToConfirm, addCustomer, clickMenu, createBusinessFile, goTo, launch, rpc, unlock, workspace } from "./app";
+import { addCustomer, clickMenu, createBusinessFile, goTo, holdToConfirm, launch, makeSampleBusiness, rpc, SAMPLE_PASSPHRASE, unlock, workspace } from "./app";
 
-const SAMPLE_PASSPHRASE = "sample business only";
-const WORKER = fileURLToPath(new URL("../../worker", import.meta.url));
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -38,11 +34,11 @@ async function openCenter() {
 
 test("a toast lands in the notification center and stays there across a lock and a restart; its action, Mark all read and Clear all work", async () => {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Notifications Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Notifications Test.kleaf"));
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Notified Customer");
 
-  const added = () => center().locator("[data-notification]", { hasText: "Customer added successfully" });
+  const added = () => center().locator("[data-notification]", { hasText: "Customer: Notified Customer" });
   await expect(bell()).toHaveAccessibleName(/^Notifications, \d+ unread$/);
   await openCenter();
   await expect(added()).toHaveCount(1);
@@ -96,7 +92,7 @@ test("a toast lands in the notification center and stays there across a lock and
 
 test("a toast that lands under a pointer at rest still leaves on time, and one the pointer moves onto stays", async () => {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Resting Pointer.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Resting Pointer.kleaf"));
   await goTo(page, "/operations/vehicles?tab=check-in-log");
   const toasts = page.locator("[data-sileo-toast]");
   // A switch worked from the keyboard shows a toast without the pointer moving.
@@ -126,26 +122,25 @@ test("a toast that lands under a pointer at rest still leaves on time, and one t
 });
 
 test("the sample business's overdue sale is recorded once, silently, and not again after another unlock", async () => {
-  const file = join(space.dir, "Sample.korvin");
-  const made = spawnSync("bun", ["run", "sample", file, "--seed", "1"], { cwd: WORKER, encoding: "utf8", timeout: 120_000 });
-  expect(made.status, made.stderr).toBe(0);
+  const file = join(space.dir, "Sample.kleaf");
+  makeSampleBusiness(file);
 
   ({ app, page } = await launch(space.userData, {}, [file]));
   await unlock(page, SAMPLE_PASSPHRASE);
-  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+  await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
 
-  const { reminders } = await rpc<{ reminders: Array<{ id: string; category: string; title: string }> }>(page, "reminders.listReminders");
+  const { reminders } = await rpc(page, "reminders.listReminders");
   const overdue = reminders.find((reminder) => reminder.category === "receivable");
   expect(overdue, "the sample business has an overdue sale").toBeTruthy();
   const key = `attention:${overdue!.id}:overdue`;
   const recorded = async () =>
-    (await rpc<Array<{ dedupeKey: string | null }>>(page, "notifications.list")).filter((row) => row.dedupeKey === key).length;
+    (await rpc(page, "notifications.list")).filter((row) => row.dedupeKey === key).length;
   await expect.poll(recorded).toBe(1);
   // Recorded silently: the bell counts it, no toast says so.
   await expect(bell()).toHaveAccessibleName(/^Notifications, \d+ unread$/);
   await expect(page.locator("[data-sileo-toast]")).toHaveCount(0);
 
-  const item = () => center().locator("[data-notification]", { hasText: overdue!.title }).filter({ hasText: "Owes" });
+  const item = () => center().locator("[data-notification]", { hasText: overdue!.name ?? "Walk-in customer" }).filter({ hasText: "Owes" });
   await openCenter();
   await expect(item()).toHaveCount(1);
   await expect(item().getByRole("button", { name: /^Open customer$|^View sales$/ })).toBeVisible();

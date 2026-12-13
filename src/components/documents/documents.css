@@ -1,0 +1,14 @@
+/* The printed documents' family (DocumentSheet), the same Noto Sans files the
+   PDF embeds (pdf-fonts.ts), so the preview and the printout set type as the PDF does. */
+@font-face {
+  font-family: "Noto Sans";
+  font-weight: 400;
+  font-display: block;
+  src: url("/fonts/NotoSans-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Noto Sans";
+  font-weight: 700;
+  font-display: block;
+  src: url("/fonts/NotoSans-Bold.ttf") format("truetype");
+}

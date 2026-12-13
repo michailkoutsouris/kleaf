@@ -1,0 +1,161 @@
+/* The shell (components/Layout.tsx): the page title in the panel head, the page panel
+   and its pinned head, the notification center's place, and the window buttons
+   (desktop/WindowControls.tsx).
+   Imported by index.css, so it shares Tailwind's layers and order. */
+
+@layer components {
+  /* The page's title in the panel head: 28px at rest, drawn at 15px once the
+     head has pinned as its slim strip (scaled, so the row never reflows). */
+  .kleaf-page-title {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 1.75rem;
+    font-weight: var(--font-weight-medium);
+    line-height: 2.25rem;
+    letter-spacing: var(--tracking-display);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transform-origin: left center;
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+
+  .kleaf-page-head[data-stuck] .kleaf-page-title {
+    transform: scale(0.536);
+  }
+}
+
+@layer components {
+  /* Page-content container: page grids respond to the actual content width
+     rather than the viewport. */
+  .kleaf-shell-content {
+    max-width: var(--content-max);
+    margin-inline: auto;
+    container-type: inline-size;
+    container-name: shell;
+  }
+
+  /* The page's own scroll container, a card inset from the window. Its
+     scrollbar starts under the pinned strip, so the thumb never runs under
+     the strip or the window buttons. */
+  .kleaf-shell-panel {
+    scrollbar-gutter: stable;
+    /* A control scrolled into view clears the pinned strip, ring and all. */
+    scroll-padding-top: calc(var(--page-strip-h) + var(--focus-room));
+  }
+
+  .kleaf-shell-panel::-webkit-scrollbar-track {
+    margin-block: var(--page-strip-h) var(--radius-xl);
+  }
+
+  /* The panel's head: the page's title row at the bottom of a 64px band.
+     Sticky with a negative top, so the band scrolls away until only the row
+     is left, pinned as a slim strip with a frosted fill and a hairline. */
+  .kleaf-page-head {
+    position: sticky;
+    top: calc(var(--page-strip-h) - var(--page-head-h));
+    z-index: var(--z-shell);
+    display: flex;
+    height: var(--page-head-h);
+    flex-direction: column;
+    justify-content: flex-end;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
+  }
+
+  /* Align the title and actions with the straight top edge of the page's cards. */
+  .kleaf-page-head-col {
+    display: flex;
+    width: 100%;
+    max-width: var(--content-max);
+    min-width: 0;
+    height: 100%;
+    margin-inline: auto;
+    padding-inline: var(--radius-lg);
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  :root[data-notifications-open] {
+    --notifications-room: calc(var(--notifications-w) + var(--panel-inset));
+  }
+
+  /* A card like the page panel, under the top bar at the window's right.
+     From 1360px it sits beside the page, which narrows to make room (the
+     page frame's right padding, .kleaf-shell-frame); below that it lies
+     over the page with the floating shadow. It slides 16px in from the
+     right and fades, on the motion tokens, and is out of the tab order
+     (visibility) once it has gone. */
+  .kleaf-shell-frame {
+    padding-right: var(--panel-inset);
+  }
+
+  @media (min-width: 1360px) {
+    .kleaf-shell-frame {
+      padding-right: calc(var(--panel-inset) + var(--notifications-room));
+    }
+  }
+
+  .kleaf-notifications {
+    transition:
+      transform var(--dur-med) var(--ease-out),
+      opacity var(--dur-med) var(--ease-out);
+  }
+
+  .kleaf-notifications[data-state="closed"] {
+    visibility: hidden;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateX(1rem);
+    transition:
+      transform var(--dur-fast) var(--ease-in),
+      opacity var(--dur-fast) var(--ease-in),
+      visibility 0s linear var(--dur-fast);
+  }
+
+  @media (max-width: 1359.98px) {
+    .kleaf-notifications {
+      box-shadow: var(--shadow-soft-lg);
+    }
+  }
+
+  .kleaf-page-head[data-stuck] {
+    background-color: hsl(var(--card) / 0.86);
+    box-shadow: inset 0 -1px 0 hsl(var(--border));
+    backdrop-filter: blur(12px);
+  }
+}
+
+/* Minimise, maximise and close, where the OS draws none (Windows, Linux). */
+.kleaf-window-control {
+  display: inline-flex;
+  width: var(--window-control-w);
+  height: var(--titlebar-h);
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  color: hsl(var(--muted-foreground));
+  outline-offset: -3px;
+  transition:
+    background-color var(--dur-instant) var(--ease-out),
+    color var(--dur-instant) var(--ease-out);
+}
+
+.kleaf-window-control:hover {
+  background-color: hsl(var(--foreground) / 0.08);
+  color: hsl(var(--foreground));
+}
+
+.kleaf-window-control:active {
+  background-color: hsl(var(--foreground) / 0.14);
+}
+
+.kleaf-window-control[data-control="close"]:hover {
+  background-color: #c42b1c;
+  color: #fff;
+}
+
+.kleaf-window-control[data-control="close"]:active {
+  background-color: #a52317;
+  color: #fff;
+}

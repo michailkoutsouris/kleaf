@@ -1,64 +1,24 @@
 import type { ReactNode } from "react";
 
-import { cn } from "@/lib/utils";
-
 interface EditableCollectionSectionProps {
-  title?: ReactNode;
-  description?: ReactNode;
+  /** The add action, at the section's top right. */
   action?: ReactNode;
   isEmpty?: boolean;
   emptyState?: ReactNode;
   children?: ReactNode;
-  className?: string;
-  headerClassName?: string;
-  bodyClassName?: string;
 }
 
+/** A list of records edited in place inside a dialog (an item's suppliers): the add action, then the rows 12px apart, or the empty state. */
 const EditableCollectionSection = ({
-  title,
-  description,
   action,
   isEmpty = false,
   emptyState,
   children,
-  className,
-  headerClassName,
-  bodyClassName,
-}: EditableCollectionSectionProps) => {
-  const hasHeader = title || description || action;
-  const body = isEmpty ? emptyState : children;
-
-  return (
-    <div className={cn("flex flex-col gap-4", className)}>
-      {hasHeader ? (
-        <div
-          className={cn(
-            "flex items-center justify-between gap-4",
-            headerClassName,
-          )}
-        >
-          <div className="space-y-0">
-            {title ? (
-              typeof title === "string" ? (
-                <h4 className="text-sm font-medium">{title}</h4>
-              ) : (
-                title
-              )
-            ) : null}
-            {description ? (
-              typeof description === "string" ? (
-                <p className="text-sm text-muted-foreground">{description}</p>
-              ) : (
-                description
-              )
-            ) : null}
-          </div>
-          {action ? <div className="flex-shrink-0">{action}</div> : null}
-        </div>
-      ) : null}
-      <div className={bodyClassName}>{body}</div>
-    </div>
-  );
-};
+}: EditableCollectionSectionProps) => (
+  <div className="flex flex-col gap-4">
+    {action ? <div className="flex justify-end">{action}</div> : null}
+    <div className="space-y-3">{isEmpty ? emptyState : children}</div>
+  </div>
+);
 
 export { EditableCollectionSection };

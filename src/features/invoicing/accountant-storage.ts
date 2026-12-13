@@ -1,0 +1,16 @@
+// A period's journals for the accountant, which the window writes into CSV
+// files (accountant-export.ts). Nothing is sent anywhere.
+import { rpcQuery } from "@/lib/rpc-client";
+
+import { api, type RpcResult } from "@/lib/rpc-api";
+
+/** accountant.getExport's answer: a period's journals, tax summary and worked hours. */
+export type AccountantExport = RpcResult<"accountant.getExport">;
+/** One currency's output tax per tax column against its input tax. */
+type TaxSummary = AccountantExport["taxSummary"][number];
+/** One column of the tax breakdown: a tax code at its rate (a line with no tax is under "0"). */
+export type TaxColumn = Omit<TaxSummary["sales"][number], "net" | "vat">;
+
+export function getAccountantExport(from: string, to: string) {
+  return rpcQuery(api.accountant.getExport, { from, to });
+}

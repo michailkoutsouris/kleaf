@@ -1,9 +1,8 @@
 import { useState, type ReactNode } from "react";
-import { Pencil, Trash2, User } from "@/components/ui/phosphor-icons";
+import { PencilIcon, TrashIcon, UserIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,120 +10,63 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { t } from "@/lib/i18n";
-import { type LocalAvatarKind, useLocalAvatarUrl } from "@/lib/local-media";
-import { cn } from "@/lib/utils";
 
 interface ProfileAvatarButtonProps {
   imageUrl?: string | null;
   name: string;
+  /** Initials, or a type's icon (sized here). */
   fallback: ReactNode;
-  localImage?: {
-    kind: LocalAvatarKind;
-    id: string;
-  };
-  onUpdate?: () => void | Promise<void>;
-  onRemove?: () => void | Promise<void>;
-  className?: string;
+  onUpdate: () => void;
+  onRemove: () => void | Promise<void>;
   ariaLabel: string;
-  shape?: "circle" | "square";
 }
 
+/** A record's round picture on its detail page, with a menu to update or remove it. */
 export function ProfileAvatarButton({
   imageUrl,
   name,
   fallback,
-  localImage,
   onUpdate,
   onRemove,
-  className,
   ariaLabel,
-  shape = "circle",
 }: ProfileAvatarButtonProps) {
   const [confirmRemoval, setConfirmRemoval] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const resolvedImageUrl = useLocalAvatarUrl(
-    localImage?.kind ?? "profile",
-    localImage?.id,
-    imageUrl,
-  );
-  const avatarMode = resolvedImageUrl ? "image" : "fallback";
+  const avatarMode = imageUrl ? "image" : "fallback";
   const avatar = (
-    <Avatar
-      key={avatarMode}
-      className={cn(
-        "h-full w-full",
-        shape === "square" ? "rounded-md" : "rounded-full",
-      )}
-    >
-      <AvatarImage
-        src={resolvedImageUrl ?? undefined}
-        alt={name}
-        referrerPolicy="no-referrer"
-      />
-      <AvatarFallback
-        className={cn(
-          "text-sm font-semibold [&_svg]:!size-6",
-          shape === "square" && "[&_svg]:!size-8",
-          shape === "square" ? "rounded-md" : "rounded-full",
-        )}
-      >
-        {fallback || <User className="h-5 w-5" />}
+    <Avatar key={avatarMode} className="h-full w-full">
+      <AvatarImage src={imageUrl ?? undefined} alt={name} />
+      <AvatarFallback className="text-sm font-semibold [&_svg]:size-6">
+        {fallback || <UserIcon />}
       </AvatarFallback>
     </Avatar>
   );
-  const surfaceClassName = cn(
-    "relative aspect-square h-14 w-14 border border-border bg-secondary p-0 text-muted-foreground",
-    shape === "square" ? "rounded-md" : "rounded-full",
-    className,
-  );
-  const canManageAvatar = Boolean(onUpdate || onRemove);
-  const hasImage = Boolean(resolvedImageUrl);
-
-  if (!canManageAvatar) {
-    return <span className={surfaceClassName}>{avatar}</span>;
-  }
+  const surfaceClassName =
+    "group relative aspect-square size-14 shrink-0 rounded-full border-hairline border-border bg-secondary p-0 text-muted-foreground";
 
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={ariaLabel}
-            className={cn(
-              "group hover:bg-fill-hover data-[state=open]:bg-fill-selected",
-              surfaceClassName,
-            )}
-          >
+          {/* The picture is the whole control; on hover, focus or while its menu is open a pencil shows over it. */}
+          <button type="button" aria-label={ariaLabel} className={surfaceClassName}>
             {avatar}
-            <span
-              className={cn(
-                "absolute inset-0 grid place-items-center bg-background/0 text-foreground opacity-0 transition-opacity group-hover:bg-background/70 group-hover:opacity-100 group-focus-visible:bg-background/70 group-focus-visible:opacity-100",
-                shape === "square" ? "rounded-md" : "rounded-full",
-              )}
-            >
-              <Pencil className="!h-6 !w-6" aria-hidden="true" />
+            <span className="absolute inset-0 grid place-items-center rounded-full bg-background/70 text-foreground opacity-0 transition-opacity duration-fast ease-kleaf group-hover:opacity-100 group-focus-visible:opacity-100 group-data-[state=open]:opacity-100">
+              <PencilIcon className="size-6" aria-hidden="true" />
             </span>
-          </Button>
+          </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="center" side="bottom">
-          <DropdownMenuItem
-            disabled={!onUpdate}
-            onClick={() => {
-              void onUpdate?.();
-            }}
-          >
-            <Pencil className="h-4 w-4" />
+          <DropdownMenuItem onClick={onUpdate}>
+            <PencilIcon />
             {t("Update")}
           </DropdownMenuItem>
           <DropdownMenuItem
-            disabled={!onRemove || !hasImage}
+            disabled={!imageUrl}
             onSelect={() => setConfirmRemoval(true)}
-            className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+            variant="danger"
           >
-            <Trash2 className="h-4 w-4" />
+            <TrashIcon />
             {t("Remove")}
           </DropdownMenuItem>
         </DropdownMenuContent>
@@ -141,7 +83,7 @@ export function ProfileAvatarButton({
         onConfirm={async () => {
           setRemoving(true);
           try {
-            await onRemove?.();
+            await onRemove();
             setConfirmRemoval(false);
           } finally {
             setRemoving(false);

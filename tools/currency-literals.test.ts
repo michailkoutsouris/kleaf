@@ -1,4 +1,3 @@
-// @vitest-environment node
 // One business currency per business file: every amount on screen, on a PDF or
 // in a saved record takes it (or its record's own currency), so no UI or handler
 // code names the euro. The euro lives only in the country preset data
@@ -12,8 +11,8 @@ const EURO_CODE = /€|\\u20ac|&euro;|\bEUR\b|CurrencyEur/i;
 const EURO_WORD = /\beuros?\b|ευρώ/i;
 
 const isCode = (path: string) =>
-  /^((src|worker\/src|desktop|public)\/.*\.(tsx?|m?js|cjs|css|html)|index\.html)$/.test(path) &&
-  !/\.test\.tsx?$|^desktop\/e2e\/|^worker\/tests\//.test(path);
+  /^((src|service\/src|desktop|public)\/.*\.(tsx?|m?js|cjs|css|html)|index\.html)$/.test(path) &&
+  !/\.test\.tsx?$|^desktop\/e2e\/|^service\/tests\//.test(path);
 
 const tracked = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" })
   .split("\0")
@@ -34,7 +33,7 @@ describe("the business currency", () => {
 
   it("covers the UI, the handlers and the desktop shell", () => {
     expect(tracked).toEqual(
-      expect.arrayContaining(["src/shared/currency.ts", "worker/src/routes/settings.ts", "desktop/main.ts", "src/lib/translations/en.ts"]),
+      expect.arrayContaining(["src/shared/currency.ts", "service/src/routes/settings.ts", "desktop/main.ts", "src/lib/translations/en.ts"]),
     );
     expect(tracked.filter((path) => path.includes(".test.") || path.startsWith("desktop/e2e/"))).toEqual([]);
   });

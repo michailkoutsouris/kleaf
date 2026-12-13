@@ -1,0 +1,178 @@
+import { useMemo } from "react";
+
+import { Alert } from "@/components/ui/alert";
+import { EmptyLine } from "@/components/ui/state";
+import { QUOTE_STATUS } from "./quote-status";
+import { quoteLifecycle } from "./QuoteActionsMenu";
+import { DocumentActions } from "@/components/documents/DocumentActions";
+import { noticeText } from "@/shared/business-documents";
+import { VocabularyBadge } from "@/components/ui/badge";
+import { type SidecarAction } from "@/components/ui/dialog-sidecar";
+import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FieldSection, NotesDisplay } from "@/components/ui/field";
+import { DocumentTotals } from "@/components/ui/line-items";
+import { FactList } from "@/components/ui/page-header";
+import { LinesSkeleton } from "@/components/ui/skeleton";
+import { DocumentLines } from "@/components/documents/DocumentLines";
+import { documentWording, lineName } from "@/shared/document-wording";
+import { FlowArrowIcon } from "@/components/ui/phosphor-icons";
+import { formatDate, formatMoney } from "@/lib/formats";
+import { t, useLanguage } from "@/lib/i18n";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { quoteDisplayNumber, quoteDocument } from "./quote-document";
+import { type QuoteRecord } from "./quotes-storage";
+import { printedTaxes } from "@/shared/tax-engine";
+import { useBusiness, useSettings } from "@/context/BusinessContext";
+import { Figure } from "@/components/ui/figure";
+import { customerOrWalkIn } from "@/lib/walk-in";
+
+
+interface QuoteDetailDialogProps {
+  open: boolean;
+  onClose: () => void;
+  /** The list-row summary — paints the header instantly while the full quote
+   *  (with line items) loads. */
+  quote: QuoteRecord | null;
+  /** While a lifecycle action runs, the actions menu is disabled. */
+  busy: boolean;
+  onSend: (quote: QuoteRecord) => void;
+  onAccept: (quote: QuoteRecord) => void;
+  onDecline: (quote: QuoteRecord) => void;
+}
+
+// Read-only overview of a quote; its actions are under the Actions sidecar button or the row.
+export function QuoteDetailDialog({
+  open,
+  onClose,
+  quote,
+  busy,
+  onSend,
+  onAccept,
+  onDecline,
+}: QuoteDetailDialogProps) {
+
+  // Fetch the full quote (line items + email are omitted from listQuotes) once
+  // open, for its items and email; status and totals come from the list row.
+  const { data: full } = useRpcQuery(
+    api.quotes.getQuote,
+    { id: quote?.id },
+    { enabled: open && Boolean(quote?.id) },
+  );
+
+  // The issuer details the quote's PDF, email draft and printout carry.
+  const { data: profile } = useRpcQuery(
+    api.businessProfile.getBusinessProfile,
+    {},
+    { enabled: open },
+  );
+
+  // The document titles (the country preset's) the quote's title comes from.
+  const { data: settings } = useSettings();
+  const { documentLocale } = useBusiness();
+
+  const language = useLanguage();
+
+  const items = useMemo(() => full?.items ?? [], [full]);
+  const customerEmail = full?.customerEmail ?? quote?.customerEmail;
+
+  const money = (value: number) =>
+    formatMoney(value, quote?.currency);
+
+  // Only while the dialog closes (open is Boolean(quote)): something to animate out.
+  if (!quote) {
+    return (
+      <FormDialogShell open={open} onClose={onClose} showsMoney size="3xl" allowDismiss>
+        <LinesSkeleton count={3} />
+        <FormDialogFooter cancel="Close" />
+      </FormDialogShell>
+    );
+  }
+
+  const status = quote.status;
+
+  // The sidecar Actions button opens the quote's lifecycle menu (the row's More actions);
+  // an action the status does not allow stays listed with its reason.
+  const lifecycle = quoteLifecycle(quote, { onSend, onAccept, onDecline });
+  const actions: SidecarAction[] = [
+    {
+      id: "actions",
+      label: t("Actions"),
+      icon: FlowArrowIcon,
+      menu: { sections: lifecycle.sections, onAction: lifecycle.run, disabled: busy },
+    },
+  ];
+
+  return (
+    <FormDialogShell open={open} onClose={onClose} quickAdd={actions} showsMoney
+      size="3xl"
+      allowDismiss
+      title={
+        <span className="inline-flex items-center gap-2">
+          {quoteDisplayNumber(quote)}
+          <VocabularyBadge vocabulary={QUOTE_STATUS} value={status} />
+        </span>
+      }
+      description={customerOrWalkIn(quote.customerName)}
+    >
+      <div>
+        {/* The validity notice it was issued with, as its PDF and printout carry it. */}
+        {quote.notice ? (
+          <Alert role="note" className="mb-4 text-center font-medium">
+            {noticeText(quote.notice, language)}
+          </Alert>
+        ) : null}
+
+        <FieldSection title={t("Details")}>
+          <FactList
+            items={[
+              { label: t("Customer"), value: customerOrWalkIn(quote.customerName) },
+              ...(customerEmail ? [{ label: t("Email"), value: customerEmail }] : []),
+              ...(quote.issueDate ? [{ label: t("Issue date"), value: formatDate(quote.issueDate) }] : []),
+              { label: t("Valid until"), value: formatDate(quote.validUntil) },
+              ...(quote.acceptedSaleId
+                ? [{ label: t("Converted to sale"), value: <Figure>{quote.acceptedSaleId}</Figure> }]
+                : []),
+            ]}
+          />
+        </FieldSection>
+
+        <FieldSection title={t("Items")} stacked>
+          {items.length > 0 ? (
+            <div className="kleaf-inset-list overflow-hidden">
+              <DocumentLines
+                money={money}
+                columns={{ discount: true }}
+                lines={items.map((item, index) => ({
+                  key: item.id ?? String(index),
+                  name: lineName([item.name, item.notes], documentWording(language)),
+                  detail: printedTaxes(item.taxes, language).label || undefined,
+                  quantity: item.quantity,
+                  unitPrice: item.unitPrice,
+                  discountAmount: item.discountAmount,
+                  lineTotal: item.lineTotal,
+                }))}
+              />
+            </div>
+          ) : full === undefined ? (
+            <LinesSkeleton count={2} />
+          ) : (
+            <EmptyLine>{t("No items on this quote.")}</EmptyLine>
+          )}
+
+          <DocumentTotals net={quote.subtotal} discount={quote.discountAmount} tax={quote.vatAmount} total={quote.total} currency={quote.currency} />
+        </FieldSection>
+
+        <NotesDisplay notes={quote.notes} />
+
+        {full ? (
+          <FieldSection title={t("For the customer")}>
+            <DocumentActions label={t("For the customer")} document={quoteDocument({ ...quote, items, customerEmail }, profile, settings?.documentTitles, documentLocale)} />
+          </FieldSection>
+        ) : null}
+      </div>
+
+      <FormDialogFooter cancel="Close" />
+    </FormDialogShell>
+  );
+}

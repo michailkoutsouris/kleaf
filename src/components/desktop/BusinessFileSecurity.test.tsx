@@ -4,16 +4,16 @@ import { describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 
 import { BusinessFileKeysSection, BusinessFileSecuritySection } from "@/components/desktop/BusinessFileSecurity";
-import type { KorvinDesktop } from "@/lib/desktop";
+import type { KleafDesktop } from "@/shared/desktop-contract";
 
 const toast = vi.fn();
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
 const NEW_KEY = "ABCD-EFGH-IJKL-MNOP-QRST-UVWX-YZ23-4567-ABCD-EFGH-IJKL-MNOP-QRST-UVWX";
 const OLD_KEY = "WXYZ-WXYZ-WXYZ-WXYZ-WXYZ-WXYZ-WXYZ-WXYZ-WXYZ-WXYZ-WXYZ-WXYZ-WXYZ-WXYZ";
 const DATABASE_KEY = "ab".repeat(32);
 
-function fakeDesktop(overrides: Partial<KorvinDesktop> = {}) {
+function fakeDesktop(overrides: Partial<KleafDesktop> = {}) {
   return {
     changePassphrase: vi.fn(async () => ({ status: 200, body: null })),
     reissueRecoveryKey: vi.fn(async () => ({ status: 200, body: { recoveryKey: NEW_KEY } })),
@@ -23,7 +23,7 @@ function fakeDesktop(overrides: Partial<KorvinDesktop> = {}) {
     rememberOnThisComputer: vi.fn(async () => ({ status: 200, body: null })),
     forgetOnThisComputer: vi.fn(async () => ({ status: 200, body: null })),
     ...overrides,
-  } as unknown as KorvinDesktop;
+  } as unknown as KleafDesktop;
 }
 
 function setup(api = fakeDesktop()) {
@@ -61,7 +61,7 @@ describe("Business file security settings", () => {
 
   it("says clearly when the current passphrase is wrong, and keeps the dialog open", async () => {
     const api = fakeDesktop({
-      changePassphrase: vi.fn(async () => ({ status: 401, body: { code: "WRONG_PASSPHRASE" } })),
+      changePassphrase: vi.fn(async () => ({ status: 401, body: { code: "WRONG_PASSPHRASE" as const } })),
     });
     const { user } = setup(api);
     await user.click(screen.getByRole("button", { name: "Change passphrase" }));
@@ -91,13 +91,14 @@ describe("Business file security settings", () => {
     await user.click(within(dialog).getByRole("button", { name: "Issue new recovery key" }));
 
     expect(api.reissueRecoveryKey).toHaveBeenCalledWith("the passphrase");
-    expect(within(dialog).getByLabelText("Recovery key")).toHaveTextContent(NEW_KEY);
-    expect(within(dialog).getByText(/keep it somewhere safe/)).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Print recovery key" })).toBeInTheDocument();
-    const confirm = within(dialog).getByRole("button", { name: "Hold to confirm" });
+    const shown = await screen.findByRole("alertdialog", { name: "Your new recovery key" });
+    expect(within(shown).getByLabelText("Recovery key")).toHaveTextContent(NEW_KEY);
+    expect(within(shown).getByText(/keep it somewhere safe/)).toBeInTheDocument();
+    expect(within(shown).getByRole("button", { name: "Print recovery key" })).toBeInTheDocument();
+    const confirm = within(shown).getByRole("button", { name: "Hold to confirm" });
     expect(confirm).toBeDisabled();
 
-    await user.click(within(dialog).getByLabelText("I have stored my recovery key somewhere safe"));
+    await user.click(within(shown).getByLabelText("I have stored my recovery key somewhere safe"));
     await holdToConfirm(confirm);
 
     expect(api.confirmRecoveryKey).toHaveBeenCalledWith(NEW_KEY);
@@ -172,7 +173,7 @@ describe("Business file security settings", () => {
     it("stays off when the passphrase is wrong, and says so", async () => {
       const api = fakeDesktop({
         keyringSettings: keyring(true, false),
-        rememberOnThisComputer: vi.fn(async () => ({ status: 401, body: { code: "WRONG_PASSPHRASE" } })),
+        rememberOnThisComputer: vi.fn(async () => ({ status: 401, body: { code: "WRONG_PASSPHRASE" as const } })),
       });
       const { user } = setup(api);
       await user.click(await screen.findByRole("switch", { name: "Remember on this computer" }));

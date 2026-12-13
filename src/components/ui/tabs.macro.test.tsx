@@ -1,50 +1,52 @@
 import { act, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { KeyboardMacroProvider } from "@/context/KeyboardMacroContext";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { installKeyboardLayer } from "@/lib/keyboard-macros";
 
-const holdMaster = (init: KeyboardEventInit) =>
+const press = (init: KeyboardEventInit) =>
   act(() => {
     window.dispatchEvent(new KeyboardEvent("keydown", init));
   });
-const renderTabs = (macroKeys = true) =>
+const renderTabs = (onValueChange?: (value: string) => void) =>
   render(
-    <KeyboardMacroProvider>
-      <Tabs defaultValue="a">
-        <TabsList macroKeys={macroKeys || undefined}>
-          <TabsTrigger value="a">Alpha</TabsTrigger>
-          <TabsTrigger value="b">Beta</TabsTrigger>
-        </TabsList>
-        <TabsContent value="a">A</TabsContent>
-        <TabsContent value="b">B</TabsContent>
-      </Tabs>
-    </KeyboardMacroProvider>,
+    <Tabs defaultValue="a" onValueChange={onValueChange}>
+      <TabsList>
+        <TabsTrigger value="a">Alpha</TabsTrigger>
+        <TabsTrigger value="b">Beta</TabsTrigger>
+        <TabsTrigger value="c" disabled>Gamma</TabsTrigger>
+      </TabsList>
+      <TabsContent value="a">A</TabsContent>
+      <TabsContent value="b">B</TabsContent>
+      <TabsContent value="c">C</TabsContent>
+    </Tabs>,
   );
+
+let uninstall = () => {};
 
 describe("TabsList keyboard macro", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    uninstall = installKeyboardLayer({
+      pages: () => [],
+      navigate: () => {},
+      currentPath: () => "/",
+      previousPath: () => null,
+      openPalette: () => {},
+      paletteOpen: () => false,
+    });
   });
+  afterEach(() => uninstall());
 
-  it("opts page tabs into shortcuts without adding badges while Alt is held", () => {
-    renderTabs();
-    holdMaster({ key: "Alt", code: "AltLeft", altKey: true });
+  it("picks a page tab on master + its letter, as a click would, and skips a disabled one", () => {
+    const picked: string[] = [];
+    renderTabs((value) => picked.push(value));
 
-    const list = screen.getByRole("tablist");
-    expect(list).toHaveAttribute("data-macro-tabs", "");
-    expect(list).not.toHaveAttribute("data-macro-active");
-    for (const tab of screen.getAllByRole("tab")) {
-      expect(tab).not.toHaveAttribute("data-macro-key");
-    }
-  });
+    press({ key: "w", code: "KeyW", altKey: true });
+    expect(screen.getByRole("tab", { name: "Beta" })).toHaveAttribute("data-state", "active");
+    expect(picked).toEqual(["b"]);
 
-  it("leaves tab bars without the macroKeys opt-in untouched", () => {
-    renderTabs(false);
-
-    holdMaster({ key: "Alt", code: "AltLeft", altKey: true });
-
-    expect(screen.getByRole("tablist")).not.toHaveAttribute("data-macro-tabs");
-    expect(screen.getAllByRole("tab")[0]).not.toHaveAttribute("data-macro-key");
+    press({ key: "e", code: "KeyE", altKey: true });
+    expect(screen.getByRole("tab", { name: "Beta" })).toHaveAttribute("data-state", "active");
   });
 });

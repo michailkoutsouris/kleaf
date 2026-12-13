@@ -1,0 +1,41 @@
+import { rpcMutation } from "@/lib/rpc-client";
+import { normalizeCurrencyCode } from "@/shared/currency";
+import { api, type RpcResult } from "@/lib/rpc-api";
+
+export type Booking = RpcResult<"bookings.listBookings">[number];
+
+export const saveBooking = async (booking: Partial<Booking>): Promise<void> => {
+  await rpcMutation(api.bookings.upsertBooking, {
+    id: booking.id || undefined,
+    platform: booking.platform || undefined,
+    platformBookingId: booking.platformBookingId,
+    propertyName: booking.propertyName,
+    guestName: booking.guestName || "",
+    guestEmail: booking.guestEmail || "",
+    guestPhone: booking.guestPhone || undefined,
+    guestCountry: booking.guestCountry || undefined,
+    guestTaxId: booking.guestTaxId,
+    checkInDate: booking.checkInDate || "",
+    checkOutDate: booking.checkOutDate || "",
+    numGuests: booking.numGuests ?? undefined,
+    totalPrice: booking.totalPrice || 0,
+    currency: normalizeCurrencyCode(booking.currency),
+    netAmount: booking.netAmount ?? undefined,
+    touristTax: booking.touristTax || 0,
+    guestServiceFee: booking.guestServiceFee ?? undefined,
+    hostServiceFee: booking.hostServiceFee ?? undefined,
+    grossRevenue: booking.grossRevenue ?? undefined,
+    bookingStatus: booking.bookingStatus,
+    bookingDate: booking.bookingDate,
+    // An edit saves on the version it was opened at: a newer save from another window refuses it.
+    expectedVersion: booking.id ? booking.version : undefined,
+  });
+};
+
+/** Saves an edit of `booking` (the row the window holds) on the version it was opened at. */
+export const updateBooking = (booking: Booking, edit: Partial<Booking>): Promise<void> =>
+  saveBooking({ ...edit, id: booking.id, version: booking.version });
+
+export const deleteBooking = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
+  await rpcMutation(api.bookings.deleteBooking, { id, ...options });
+};

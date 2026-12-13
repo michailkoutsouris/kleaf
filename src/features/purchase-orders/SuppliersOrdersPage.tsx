@@ -1,0 +1,283 @@
+import { useTileFilters } from "@/components/ui/data-table/tile-filters";
+import { useState, useMemo } from "react";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
+import { useModuleTab, useQuickCreate, useRequestedFilters } from "@/lib/modules";
+import { Button } from "@/components/ui/button";
+import { AddRecordButton } from "@/components/ui/add-record-button";
+import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
+import { formatNumber, formatTotalsByCurrency } from "@/lib/formats";
+import { dailySeries, monthlySeries } from "@/lib/metric-series";
+import { t } from "@/lib/i18n";
+import { ClockIcon, CoinsIcon, FactoryIcon, MailboxIcon, UploadIcon } from "@/components/ui/phosphor-icons";
+import type { PurchaseOrder } from "./purchase-orders-storage";
+import { billFromOrder, type BillTarget } from "./OrderPayment";
+import type { InventorySupplier } from "@/features/suppliers/suppliers-storage";
+import SuppliersTable from "@/features/suppliers/SuppliersTable";
+import SupplierDialog from "@/features/suppliers/SupplierDialog";
+import SupplierOrderHistoryDialog from "./SupplierOrderHistoryDialog";
+import { ImportDialog } from "@/components/import/ImportDialog";
+import { SUPPLIER_IMPORT } from "@/features/suppliers/supplier-import";
+import PurchaseOrdersTable from "./PurchaseOrdersTable";
+import PurchaseOrderDialog from "./PurchaseOrderDialog";
+import BillDialog from "./BillDialog";
+import BillsTable from "./BillsTable";
+import RecurringExpensesPanel from "./RecurringExpensesPanel";
+import ReceiveItemsDialog from "./ReceiveItemsDialog";
+import { DayBars, Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal, seriesPeriods } from "@/components/ui/metric-tile";
+import { ZeroState } from "@/components/ui/state";
+import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+import { ServicePageShell } from "@/components/ServicePageShell";
+import { useSetPageActions } from "@/context/PageActionsContext";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { api } from "@/lib/rpc-api";
+import { PURCHASE_ORDER_FILTERS } from "./purchase-order-ui";
+
+const TabsContent = moduleTabPanel("suppliers-orders");
+
+const SuppliersOrdersPage = () => {
+  const { timeZone } = useBusiness();
+  const [activeTab, handleTabChange] = useModuleTab("suppliers-orders");
+
+  const {
+    data: expensesData,
+    isPending: expensesPending,
+    error: expensesError,
+    refetch: reloadExpenses,
+  } = useRpcQuery(api.pageData.getExpensesPageData, {}, {
+    enabled: activeTab === "expenses",
+  });
+  const bills = useMemo(() => expensesData?.bills ?? [], [expensesData?.bills]);
+
+  const billDialog = useDialogTarget<BillTarget>();
+  const supplierDialog = useDialogTarget<InventorySupplier>();
+  const [importOpen, setImportOpen] = useState(false);
+  const [historyFor, setHistoryFor] = useState<InventorySupplier | null>(null);
+  const orderDialog = useDialogTarget<PurchaseOrder>();
+  const receiveDialog = useDialogTarget<PurchaseOrder>();
+
+  const supplierNameSort = useMemo(
+    () => (left: InventorySupplier, right: InventorySupplier) =>
+      left.name.localeCompare(right.name),
+    [],
+  );
+
+  // The dashboard's and the palette's quick actions open these forms on arrival.
+  useQuickCreate({ supplier: supplierDialog.openNew, order: orderDialog.openNew, bill: billDialog.openNew });
+
+  // The page's first load is the procurement read: the suppliers every tab names,
+  // the orders and their counts. The expenses load inside their own table.
+  const procurementRead = useRpcQuery(api.pageData.getProcurementPageData);
+  const { data: procurementData } = procurementRead;
+  const suppliers = useMemo(
+    () => [...(procurementData?.suppliers ?? [])].sort(supplierNameSort),
+    [procurementData?.suppliers, supplierNameSort],
+  );
+
+  const orders = useMemo(
+    () => procurementData?.orders ?? [],
+    [procurementData?.orders],
+  );
+  const hasResolvedProcurementPage = procurementData !== undefined;
+
+  // The Orders tab lists expenses too; an expense always opens the bill form, from either tab.
+  const handleEditOrder = (order: PurchaseOrder) => {
+    if (order.kind === "expense") billDialog.openEdit(billFromOrder(order));
+    else orderDialog.openEdit(order);
+  };
+
+  const { currencyCode } = useBusinessCurrency();
+  // The counts and the open orders' worth are the server's; the received pictures come from the orders.
+  const metrics = useMemo(() => {
+    const received = orders.filter((order) => order.status === "received");
+    const counts = procurementData?.metrics;
+    return {
+      suppliers: counts?.suppliers ?? 0,
+      totalOrders: counts?.totalOrders ?? 0,
+      activeOrders: counts?.activeOrders ?? 0,
+      receivedOrders: counts?.receivedOrders ?? 0,
+      receivedPerDay: dailySeries(received, (order) => order.receivedDate, { timeZone }),
+      receivedByMonth: monthlySeries(received, (order) => order.receivedDate, { timeZone }),
+      pendingValue: formatTotalsByCurrency(counts?.pendingValue ?? [], currencyCode),
+    };
+  }, [orders, procurementData?.metrics, currencyCode, timeZone]);
+
+  // A tile opens its tab with the filters it stands for.
+  const tiles = useTileFilters(handleTabChange);
+  // A link from another page (the dashboard's Outstanding payments) opens its tab filtered.
+  useRequestedFilters((filters) => tiles.show(filters, activeTab));
+
+  useSetPageActions(
+    <>
+      {activeTab === "suppliers" ? (
+        <>
+          <Button variant="ghost" onClick={() => setImportOpen(true)}>
+            <UploadIcon />
+            {t("Import")}
+          </Button>
+          <AddRecordButton kind="inventory_supplier" onClick={supplierDialog.openNew} />
+        </>
+      ) : activeTab === "orders" ? (
+        <AddRecordButton kind="purchase_order" onClick={orderDialog.openNew} />
+      ) : (
+        <AddRecordButton kind="bill" onClick={billDialog.openNew} />
+      )}
+    </>,
+  );
+
+  return (
+    <>
+      <ServicePageShell
+        module="suppliers-orders"
+        reads={[procurementRead]}
+        metrics={
+          <div className="kleaf-metric-grid">
+            <MetricTile
+              variant="status"
+              title={t("Total suppliers")}
+              value={formatNumber(metrics.suppliers)}
+              icon={FactoryIcon}
+              onSelect={() => tiles.show([], "suppliers")}
+            />
+            <MetricTile
+              variant="progress"
+              title={t("Active orders")}
+              value={formatNumber(metrics.activeOrders)}
+              unit={ofTotal(formatNumber(metrics.totalOrders))}
+              chart={<Meter part={metrics.activeOrders} total={metrics.totalOrders} />}
+              icon={ClockIcon}
+              onSelect={() => tiles.show(PURCHASE_ORDER_FILTERS.active, "orders")}
+            />
+            <MetricTile
+              title={t("Received")}
+              periods={{
+                all: {
+                  value: formatNumber(metrics.receivedOrders),
+                  hint: t("By month"),
+                  chart: <DayBars values={metrics.receivedByMonth.slice(-12)} />,
+                },
+                // Orders received in the period, by received date.
+                ...seriesPeriods(metrics.receivedPerDay, { format: (value) => formatNumber(value) }),
+              }}
+              icon={MailboxIcon}
+              onSelect={() => tiles.show(PURCHASE_ORDER_FILTERS.received, "orders")}
+            />
+            <MetricTile
+              title={t("Pending value")}
+              value={metrics.pendingValue}
+              icon={CoinsIcon}
+              onSelect={() => tiles.show(PURCHASE_ORDER_FILTERS.active, "orders")}
+            />
+          </div>
+        }
+      >
+        <ModuleTabs module="suppliers-orders">
+
+          {/* Each tab: its label, then one home per state (DESIGN.md, "List page"):
+              the zero state invites the first record, the table draws loading,
+              a failed load and "no match". */}
+          <TabsContent value="suppliers">
+            {procurementData !== undefined && suppliers.length === 0 ? (
+              <ZeroState
+                icon={<StaticModuleIcon module="suppliers-orders" />}
+                title={t("No suppliers available yet")}
+                description={t("Add your first supplier to start building procurement workflows.")}
+                action={
+                  <>
+                    <Button variant="outline" onClick={() => setImportOpen(true)}>
+                      <UploadIcon />
+                      {t("Import")}
+                    </Button>
+                    <AddRecordButton kind="inventory_supplier" onClick={supplierDialog.openNew} />
+                  </>
+                }
+              />
+            ) : (
+              <SuppliersTable
+                suppliers={suppliers}
+                onEdit={supplierDialog.openEdit}
+                onShowHistory={setHistoryFor}
+                filterRequest={tiles.requested("suppliers")}
+              />
+            )}
+          </TabsContent>
+
+          <TabsContent value="orders">
+            {hasResolvedProcurementPage && orders.length === 0 ? (
+              <ZeroState
+                icon={<StaticModuleIcon module="suppliers-orders" />}
+                title={t("No purchase orders yet")}
+                description={t("Create a purchase order once suppliers and items are ready.")}
+                action={
+                  <AddRecordButton kind="purchase_order" onClick={orderDialog.openNew} />
+                }
+              />
+            ) : (
+              <PurchaseOrdersTable
+                orders={orders}
+                suppliers={suppliers}
+                onEdit={handleEditOrder}
+                onReceive={receiveDialog.openEdit}
+                filterRequest={tiles.requested("orders")}
+              />
+            )}
+          </TabsContent>
+
+          {/* Expenses: every live purchase order as a bill; an expense is named by its title. */}
+          <TabsContent value="expenses">
+            <RecurringExpensesPanel />
+            {expensesData !== undefined && bills.length === 0 ? (
+              <ZeroState
+                icon={<StaticModuleIcon module="suppliers-orders" />}
+                title={t("No expenses yet")}
+                description={t("Record an expense when it arrives and mark it paid when you pay it.")}
+                action={
+                  <AddRecordButton kind="bill" onClick={billDialog.openNew} />
+                }
+              />
+            ) : (
+              <BillsTable
+                bills={bills}
+                suppliers={suppliers}
+                isLoading={expensesPending}
+                error={expensesError && expensesData === undefined ? t("Couldn't load data") : undefined}
+                onRetry={() => void reloadExpenses()}
+                onEdit={billDialog.openEdit}
+                filterRequest={tiles.requested("expenses")}
+              />
+            )}
+          </TabsContent>
+        </ModuleTabs>
+      </ServicePageShell>
+
+      <BillDialog
+        open={billDialog.open}
+        onClose={billDialog.close}
+        bill={billDialog.record}
+      />
+
+      <ImportDialog definition={SUPPLIER_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
+      <SupplierOrderHistoryDialog supplier={historyFor} suppliers={suppliers} onClose={() => setHistoryFor(null)} />
+      <SupplierDialog
+        open={supplierDialog.open}
+        onClose={supplierDialog.close}
+        supplier={supplierDialog.record}
+      />
+
+      <PurchaseOrderDialog
+        open={orderDialog.open}
+        onClose={orderDialog.close}
+        order={orderDialog.record}
+      />
+
+      <ReceiveItemsDialog
+        open={receiveDialog.open}
+        onClose={receiveDialog.close}
+        order={receiveDialog.record ?? null}
+      />
+    </>
+  );
+};
+
+export default SuppliersOrdersPage;

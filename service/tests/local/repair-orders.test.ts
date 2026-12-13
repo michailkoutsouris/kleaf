@@ -1,0 +1,327 @@
+// Repair orders through the local service's dispatch. Completing an order takes
+// its parts out of stock once; invoicing it takes nothing out again.
+import { describe, expect, it } from "vitest";
+
+import { PROFILE, VAT_24_ON_TOP } from "./document-fixture";
+import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf, refused, addLocation } from "./helpers";
+
+/**
+ * A garage with a business customer, a vehicle, 20 brake pads in stock and a
+ * labour service, with 24% VAT on top: the business default tax group (#45)
+ * on catalog prices that exclude tax.
+ */
+async function workshop() {
+  const file = await freshBusinessFile();
+  const { service } = file;
+  await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "EUR" });
+  await changeSettings(service, "settings.updateCountrySettings", VAT_24_ON_TOP);
+  await mutate(service, "businessProfile.saveBusinessProfile", PROFILE);
+  await addLocation(service, "Garage", "garage");
+  const customer = await mutate(service, "customers.upsertCustomer", {
+    customerType: "business",
+    fullName: "Acme Ltd",
+    companyName: "Acme Ltd",
+    taxId: "123456789",
+    country: "GRC",
+    preferredContactMethod: "email",
+    marketingConsent: false,
+  });
+  const vehicle = await mutate(service, "vehicles.upsertVehicle", {
+    ownership: "dealer_stock",
+    make: "VW",
+    model: "Golf",
+    year: 2021,
+    vin: "WAU9",
+    licensePlate: "ABC-123",
+  });
+  const part = await mutate(service, "inventory.upsertInventoryItem", { sku: "BRK", name: "Brake Pad", currentStock: 20, costPrice: 5 });
+  const labor = await mutate(service, "catalog.upsertCatalogItem", {
+    customName: "Labor",
+    defaultPrice: 50,
+    itemType: "service",
+    unitLabel: "hour",
+    manualTemplate: { categoryCode: "45.20", categoryLabel: "Service", templateName: "Labor" },
+  });
+  const db = await inspect(file.path);
+  const stock = () => db.all("SELECT current_stock AS n FROM inventory_items WHERE public_id = ?", part.id)[0].n;
+  const count = (table: string) => db.all(`SELECT count(*) AS n FROM ${table} WHERE deleted_at IS NULL`)[0].n;
+  // The opening stock is the item's `initial` movement; what repair orders took is the rest.
+  const partsTaken = () => db.all("SELECT count(*) AS n FROM inventory_stock_movements WHERE movement_type = 'out'")[0].n;
+  return { ...file, db, stock, count, partsTaken, customerId: customer.publicId as string, vehicleId: vehicle.id as string, partId: part.id as string, laborId: labor.id as string };
+}
+
+/** Labour 1 x 50 and two pads at 10, both at the default 24% VAT. */
+const lines = (laborId: string, partId: string, parts = 2) => [
+  { lineType: "labor", productServiceId: laborId, quantity: 1, unitPrice: 50 },
+  { lineType: "part", inventoryItemId: partId, quantity: parts, unitPrice: 10 },
+];
+
+describe("repair orders on the business file", () => {
+  it("refuses to complete a cancelled order, taking no parts", async () => {
+    const { service, stock, customerId, vehicleId, partId, laborId } = await workshop();
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "cancelled", items: lines(laborId, partId) });
+    await expect(
+      mutate(service, "repairOrders.completeRepairOrder", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id) }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(stock()).toBe(20);
+  });
+
+  it("saves an order with its lines and totals, completes it taking the parts out once, and invoices it taking nothing again", async () => {
+    const { service, stock, count, partsTaken, customerId, vehicleId, partId, laborId, db } = await workshop();
+
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", {
+      vehicleId,
+      customerId,
+      status: "in_progress",
+      serialNumber: "WARR-001",
+      isWarrantyWork: true,
+      items: lines(laborId, partId),
+    });
+    expect(order.id).toMatch(/^ROR-/);
+    expect(order).toMatchObject({ serialNumber: "WARR-001", isWarrantyWork: true, subtotalAmount: 70, vatAmount: 16.8, totalAmount: 86.8 });
+    expect(order.items).toHaveLength(2);
+    expect(order.items.find((item: any) => item.lineType === "part").consumedFromStock).toBe(false);
+    expect(stock()).toBe(20);
+
+    const completed = await mutate(service, "repairOrders.completeRepairOrder", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id) });
+    expect(completed.status).toBe("completed");
+    expect(completed.items.find((item: any) => item.lineType === "part").consumedFromStock).toBe(true);
+    expect(stock()).toBe(18);
+    expect(db.all("SELECT movement_type, quantity, stock_before, stock_after, reference_type, reference_id FROM inventory_stock_movements WHERE movement_type <> 'initial'")).toEqual([
+      // Signed like every other movement (regression: the out-going 2 was once stored as +2).
+      { movement_type: "out", quantity: -2, stock_before: 20, stock_after: 18, reference_type: "repair_order", reference_id: order.id },
+    ]);
+
+    await mutate(service, "repairOrders.completeRepairOrder", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id) });
+    expect(stock()).toBe(18);
+
+    // The owner may pick invoice or receipt on every document path, whatever the customer's type.
+    const document = await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash", kind: "invoice" });
+    expect(document.documentKind).toBe("invoice");
+    const invoiced = await call(service, "repairOrders.getRepairOrder", { id: order.id });
+    expect(invoiced.status).toBe("invoiced");
+    expect(invoiced.customerSaleId).toMatch(/^SAL-/);
+    expect(stock()).toBe(18);
+    expect(partsTaken()).toBe(1);
+    const [sale] = await call(service, "customerSales.listCustomerSales");
+    // The sale has the order's total with its VAT (#45).
+    expect(sale).toMatchObject({ id: invoiced.customerSaleId, amount: 86.8, netAmount: 70, taxAmount: 16.8, sourceType: "repair_order", sourceId: order.id });
+    // The service stores no words about the source: the window words it.
+    expect(sale.notes).toBeUndefined();
+    expect(db.all("SELECT notes FROM inventory_stock_movements")).toEqual([{ notes: null }, { notes: null }]);
+
+    await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
+    expect(count("customer_sales")).toBe(1);
+
+    expect((await refused(mutate(service, "repairOrders.upsertRepairOrder", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id), vehicleId, status: "in_progress", items: [] }))).message).toMatch(/cannot be edited/);
+    expect((await refused(mutate(service, "repairOrders.deleteRepairOrder", { id: order.id }))).message).toMatch(/cannot be deleted/);
+  });
+
+  it("refuses an edit of a cancelled order until a status change reopens it", async () => {
+    const { service, customerId, vehicleId, partId, laborId } = await workshop();
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "draft", items: lines(laborId, partId) });
+    const version = () => versionOf(service, "repairOrders.getRepairOrder", order.id);
+    await mutate(service, "repairOrders.updateRepairOrderStatus", { id: order.id, expectedVersion: await version(), status: "cancelled" });
+
+    const edit = async () => mutate(service, "repairOrders.upsertRepairOrder", { id: order.id, expectedVersion: await version(), vehicleId, customerId, items: lines(laborId, partId) });
+    expect((await refused(edit())).message).toBe("This record is closed and cannot be edited");
+    await mutate(service, "repairOrders.updateRepairOrderStatus", { id: order.id, expectedVersion: await version(), status: "draft" });
+    await edit();
+  });
+
+  // Regression: a plain status change once completed or invoiced an order without taking its parts or making its sale.
+  it("completes and invoices only through their own actions, never a plain status change", async () => {
+    const { service, stock, customerId, vehicleId, partId, laborId } = await workshop();
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: lines(laborId, partId) });
+
+    for (const status of ["completed", "invoiced"]) {
+      await expect(mutate(service, "repairOrders.updateRepairOrderStatus", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id), status })).rejects.toMatchObject({ status: 409 });
+      await expect(mutate(service, "repairOrders.upsertRepairOrder", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id), vehicleId, status, items: lines(laborId, partId) })).rejects.toMatchObject({ status: 409 });
+    }
+    expect((await call(service, "repairOrders.getRepairOrder", { id: order.id })).status).toBe("in_progress");
+    expect(stock()).toBe(20);
+  });
+
+  it("under the Greek preset's defaults the line prices include VAT: a 50 service and a 10 part total 60, of which 11.62 is VAT", async () => {
+    // The desktop vehicles e2e's order: catalog prices follow the preset's "prices include tax" and its 24% default group.
+    const { service } = await freshBusinessFile({}, { country: "GR" });
+    await mutate(service, "businessProfile.saveBusinessProfile", PROFILE);
+    await addLocation(service, "Garage", "garage");
+    const customer = await mutate(service, "customers.upsertCustomer", { fullName: "Nikos Papadopoulos", country: "GRC" });
+    const vehicle = await mutate(service, "vehicles.upsertVehicle", { make: "Toyota", model: "Corolla", licensePlate: "ABX-1234", customerId: customer.publicId });
+    const part = await mutate(service, "inventory.upsertInventoryItem", { sku: "BRK", name: "Brake Pad", currentStock: 20, costPrice: 5, sellingPrice: 10 });
+    const service50 = await mutate(service, "catalog.upsertCatalogItem", { customName: "Brake service", defaultPrice: 50, itemType: "service", manualTemplate: { templateName: "Brake service" } });
+
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", {
+      vehicleId: vehicle.id,
+      customerId: customer.publicId,
+      status: "in_progress",
+      items: lines(service50.id, part.id, 1),
+    });
+    // 50 / 1.24 = 40.32 and 10 / 1.24 = 8.06 net, per line; the order's net is their sum.
+    expect(order).toMatchObject({ subtotalAmount: 48.38, vatAmount: 11.62, totalAmount: 60 });
+    expect(order.items.map((item: any) => [item.lineTotal, item.netAmount, item.taxAmount])).toEqual([[50, 40.32, 9.68], [10, 8.06, 1.94]]);
+  });
+
+  it("an order invoiced without being completed takes its parts out when invoiced", async () => {
+    const { service, stock, count, customerId, vehicleId, partId } = await workshop();
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", {
+      vehicleId,
+      customerId,
+      status: "in_progress",
+      items: [{ lineType: "part", inventoryItemId: partId, quantity: 3, unitPrice: 10 }],
+    });
+    await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "card" });
+    expect(stock()).toBe(17);
+    expect(count("customer_sales")).toBe(1);
+  });
+
+  it("its invoice records a paid sale in the order's currency, listed in History like any sale", async () => {
+    const { service, db, customerId, vehicleId } = await workshop();
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: [{ lineType: "labor", description: "Work", quantity: 1, unitPrice: 50 }] });
+    await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
+    const [sale] = await call(service, "customerSales.listCustomerSales");
+    expect(sale).toMatchObject({ sourceType: "repair_order", sourceId: order.id, paymentStatus: "paid", paidAmount: sale.amount, currency: order.currency });
+    expect(db.all("SELECT entity_id FROM activity_log WHERE entity_type = 'customer_sale' AND action = 'create'")).toEqual([{ entity_id: sale.id }]);
+  });
+
+  it("invoicing an open order completes it on the way: the vehicle leaves the check-in log", async () => {
+    const { service, db, customerId, vehicleId } = await workshop();
+    await changeSettings(service, "settings.updateCountrySettings", { vehicleCheckInLog: { autoEntries: true } });
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: [] });
+    expect(db.all("SELECT checked_out_at IS NULL AS open FROM vehicle_check_ins")).toEqual([{ open: 1 }]);
+    await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
+    expect(db.all("SELECT checked_out_at IS NULL AS open FROM vehicle_check_ins")).toEqual([{ open: 0 }]);
+  });
+
+  it("the check-in entry follows the order's status: cancelling closes it, reopening and undoing the cancel open it again", async () => {
+    const { service, db, customerId, vehicleId } = await workshop();
+    await changeSettings(service, "settings.updateCountrySettings", { vehicleCheckInLog: { autoEntries: true } });
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: [] });
+    const open = () => db.all("SELECT checked_out_at IS NULL AS open FROM vehicle_check_ins WHERE deleted_at IS NULL");
+    const move = async (status: string) =>
+      mutate(service, "repairOrders.updateRepairOrderStatus", { id: order.id, status, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id) });
+    await move("cancelled");
+    expect(open()).toEqual([{ open: 0 }]);
+    await move("in_progress");
+    expect(open()).toEqual([{ open: 1 }]);
+    await move("cancelled");
+    const [cancel] = db.all("SELECT id FROM activity_log WHERE entity_type = 'repair_order' ORDER BY rowid DESC LIMIT 1") as Array<{ id: string }>;
+    await mutate(service, "activity.reverse", { id: cancel!.id });
+    expect(open()).toEqual([{ open: 1 }]);
+  });
+
+  it("a cancelled order is not invoiced: no parts leave stock and no sale is recorded", async () => {
+    const { service, stock, count, customerId, vehicleId, partId } = await workshop();
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", {
+      vehicleId,
+      customerId,
+      status: "cancelled",
+      items: [{ lineType: "part", inventoryItemId: partId, quantity: 3, unitPrice: 10 }],
+    });
+    await expect(mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" })).rejects.toMatchObject({
+      status: 409,
+      message: "Only an open or completed repair order can be invoiced",
+    });
+    expect(stock()).toBe(20);
+    expect([count("customer_sales"), count("invoices")]).toEqual([0, 0]);
+  });
+
+  it("issues a repair order's invoice once: the parts go out once and a repeated client mutation id or a second request issues nothing new", async () => {
+    const { service, stock, count, partsTaken, customerId, vehicleId, partId, laborId } = await workshop();
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: lines(laborId, partId) });
+
+    const args = { id: order.id, paymentMethod: "cash", clientMutationId: crypto.randomUUID() };
+    const invoice = await call(service, "invoices.createRepairOrderInvoice", args);
+    expect(invoice.id).toMatch(/^INV-/);
+    expect(invoice).toMatchObject({ documentKind: "invoice", sourceType: "vehicle_repair_order", documentNumber: "INV-00001" });
+    expect(invoice.totals.grossAmount).toBe(86.8);
+    expect(invoice.lineItems).toHaveLength(2);
+    // The labour line's unit is the same code as on the order's sale, and labels are in the
+    // business country's language: English for a file with no country.
+    expect(invoice.lineItems.map((line: any) => line.unit)).toEqual(["hour", "pcs"]);
+    expect(invoice.sourceMetadata[0]).toEqual({ key: "repairOrderId", value: order.id });
+    expect((await call(service, "repairOrders.getRepairOrder", { id: order.id })).status).toBe("invoiced");
+    expect(stock()).toBe(18);
+
+    // The order's sale counts in the customer's purchases like any other.
+    expect(await call(service, "customers.getCustomer", { id: customerId })).toMatchObject({ totalPurchases: 86.8, totalVisits: 1 });
+
+    expect(await call(service, "invoices.createRepairOrderInvoice", args)).toEqual(invoice);
+    const again = await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
+    expect(again.id).toBe(invoice.id);
+    expect(count("invoices")).toBe(1);
+    expect(count("customer_sales")).toBe(1);
+    expect(partsTaken()).toBe(1);
+    expect(stock()).toBe(18);
+    expect(await call(service, "customers.getCustomer", { id: customerId })).toMatchObject({ totalPurchases: 86.8, totalVisits: 1 });
+  });
+
+  it("invoicing a completed order through its document takes nothing out again", async () => {
+    const { service, stock, partsTaken, customerId, vehicleId, partId, laborId } = await workshop();
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: lines(laborId, partId) });
+    const completion = { id: order.id, expectedVersion: order.version, clientMutationId: crypto.randomUUID() };
+    await call(service, "repairOrders.completeRepairOrder", completion);
+    await call(service, "repairOrders.completeRepairOrder", completion);
+    await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
+    expect(stock()).toBe(18);
+    expect(partsTaken()).toBe(1);
+  });
+
+  it("editing a completed order keeps its consumed parts consumed, so reopening and completing again takes nothing twice", async () => {
+    const { service, stock, customerId, vehicleId, partId, laborId } = await workshop();
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: lines(laborId, partId) });
+    const completed = await mutate(service, "repairOrders.completeRepairOrder", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id) });
+    await mutate(service, "repairOrders.upsertRepairOrder", {
+      id: order.id,
+      expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id),
+      vehicleId,
+      customerId,
+      status: "in_progress",
+      diagnosis: "Pads were fine",
+      items: completed.items.map((item: any) => ({ ...item, id: item.publicId })),
+    });
+    await mutate(service, "repairOrders.completeRepairOrder", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id) });
+    expect(stock()).toBe(18);
+  });
+
+  it("starts a new repair order in estimate when no status is given", async () => {
+    const { service, customerId, vehicleId } = await workshop();
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, items: [] });
+    expect(order.status).toBe("estimate");
+  });
+
+  it("applies the customer's price list and tax-inclusive flag to catalog labor lines", async () => {
+    const { service, customerId, vehicleId, laborId, partId } = await workshop();
+    const list = await mutate(service, "priceLists.upsertPriceList", {
+      name: "Fleet inclusive",
+      adjustmentPercent: -10,
+      pricesIncludeTax: true,
+      items: [{ catalogItemId: laborId, minQuantity: 1, unitPrice: 62 }],
+    });
+    const cust = await call(service, "customers.getCustomer", { id: customerId });
+    await mutate(service, "customers.upsertCustomer", {
+      id: customerId,
+      expectedVersion: cust.version,
+      fullName: cust.fullName,
+      customerType: cust.customerType,
+      country: cust.country,
+      priceListId: list.id,
+    });
+    // Labor line uses the customer's tax-inclusive price list (62 gross -> 50 net + 12 VAT at 24%),
+    // while the part line still uses the business's tax-exclusive default (10 net + 2.4 VAT -> 12.4 gross).
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", {
+      vehicleId,
+      customerId,
+      items: [
+        { lineType: "labor", productServiceId: laborId, quantity: 1 },
+        { lineType: "part", inventoryItemId: partId, quantity: 1, unitPrice: 10 },
+      ],
+    });
+    expect(order.items[0]).toMatchObject({ unitPrice: 62, netAmount: 50, taxAmount: 12, lineTotal: 62 });
+    expect(order.items[1]).toMatchObject({ unitPrice: 10, netAmount: 10, taxAmount: 2.4, lineTotal: 12.4 });
+    expect(order.subtotalAmount).toBe(60);
+    expect(order.vatAmount).toBe(14.4);
+    expect(order.totalAmount).toBe(74.4);
+  });
+});

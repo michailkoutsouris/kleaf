@@ -1,8 +1,8 @@
-// Suppliers in the desktop window, on the business file (ticket "Suppliers on SQLite").
+// Suppliers in the desktop window, on the business file.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { holdToConfirm, clickMenu, createBusinessFile, goTo, launch, unlock, workspace } from "./app";
+import { clickMenu, createBusinessFile, goTo, holdToConfirm, launch, rpc, tableRow, unlock, watchApiFailures, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -17,14 +17,12 @@ test.afterEach(async () => {
 });
 
 /** The suppliers table's row for `name`. */
-const row = (page: Page, name: string) => page.getByRole("row").filter({ hasText: name });
-
 async function addSupplier(page: Page, supplier: { name: string; type?: string; email?: string; address?: string; contact?: string }) {
-  await page.getByRole("button", { name: "Add Supplier" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Add Supplier" });
-  await dialog.getByRole("textbox", { name: /Supplier Name/ }).fill(supplier.name);
+  await page.getByRole("button", { name: "Add supplier" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Add supplier" });
+  await dialog.getByRole("textbox", { name: /Supplier name/ }).fill(supplier.name);
   if (supplier.type) {
-    await dialog.getByRole("combobox", { name: "Supplier Type" }).click();
+    await dialog.getByRole("combobox", { name: "Supplier type" }).click();
     await page.getByRole("option", { name: supplier.type }).click();
   }
   if (supplier.email || supplier.address) {
@@ -32,24 +30,18 @@ async function addSupplier(page: Page, supplier: { name: string; type?: string; 
     if (supplier.address) await dialog.getByRole("textbox", { name: "Address" }).fill(supplier.address);
   }
   if (supplier.contact) {
-    await dialog.getByRole("button", { name: "Add Contact" }).click();
+    await dialog.getByRole("button", { name: "Add contact" }).click();
     await dialog.getByPlaceholder("Contact name").fill(supplier.contact);
   }
-  await dialog.getByRole("button", { name: "Add Supplier" }).click();
+  await dialog.getByRole("button", { name: "Add supplier" }).click();
   await expect(dialog).toBeHidden();
 }
 
 test("the owner lists, searches, filters, creates, edits, opens and deletes suppliers", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Suppliers Test.korvin"));
-  // A call to a module not on the business file yet answers 501; anything else failing is a fault.
-  const failures: string[] = [];
-  page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {
-      failures.push(`${response.status()} ${response.url()}`);
-    }
-  });
+  await createBusinessFile(app, page, join(space.dir, "Suppliers Test.kleaf"));
+  const failures = watchApiFailures(page);
   await goTo(page, "/operations/suppliers-orders");
   await expect(page.getByText("No suppliers available yet").first()).toBeVisible();
 
@@ -61,49 +53,47 @@ test("the owner lists, searches, filters, creates, edits, opens and deletes supp
     contact: "Bob Papas",
   });
   await addSupplier(page, { name: "Beta Oils" });
-  await expect(row(page, "Acme Parts")).toBeVisible();
-  await expect(row(page, "Beta Oils")).toBeVisible();
+  await expect(tableRow(page, "Acme Parts")).toBeVisible();
+  await expect(tableRow(page, "Beta Oils")).toBeVisible();
 
   // Search, then filter by type.
   const directory = page.getByRole("tabpanel", { name: "Suppliers" }).getByRole("toolbar");
   await directory.getByRole("button", { name: "Search" }).click();
-  await page.getByPlaceholder("Search suppliers (name, code, email, tax ID)...").fill("sales@acme");
-  await expect(row(page, "Beta Oils")).toHaveCount(0);
-  await expect(row(page, "Acme Parts")).toBeVisible();
+  await page.getByPlaceholder("Search suppliers").fill("sales@acme");
+  await expect(tableRow(page, "Beta Oils")).toHaveCount(0);
+  await expect(tableRow(page, "Acme Parts")).toBeVisible();
   await page.getByRole("button", { name: "Clear search" }).click();
-  await expect(row(page, "Beta Oils")).toBeVisible();
+  await expect(tableRow(page, "Beta Oils")).toBeVisible();
   await directory.getByRole("button", { name: "Type" }).click();
   await page.getByRole("group", { name: "Type" }).getByRole("option", { name: "Manufacturer" }).click();
   await page.keyboard.press("Escape");
-  await expect(row(page, "Beta Oils")).toHaveCount(0);
-  await expect(row(page, "Acme Parts")).toBeVisible();
+  await expect(tableRow(page, "Beta Oils")).toHaveCount(0);
+  await expect(tableRow(page, "Acme Parts")).toBeVisible();
   await directory.getByRole("button", { name: "Clear all" }).click();
-  await expect(row(page, "Beta Oils")).toBeVisible();
+  await expect(tableRow(page, "Beta Oils")).toBeVisible();
 
   // Edit: the contacts load into the form and stay with the supplier.
-  await row(page, "Beta Oils").getByRole("button", { name: "Edit supplier" }).click();
-  const edit = page.getByRole("dialog", { name: "Edit Supplier" });
-  await edit.getByRole("textbox", { name: /Supplier Name/ }).fill("Beta Lubricants");
-  await edit.getByRole("button", { name: "Update Supplier" }).click();
+  await tableRow(page, "Beta Oils").getByRole("button", { name: "Edit supplier" }).click();
+  const edit = page.getByRole("dialog", { name: "Edit supplier" });
+  await edit.getByRole("textbox", { name: /Supplier name/ }).fill("Beta Lubricants");
+  await edit.getByRole("button", { name: "Save changes" }).click();
   await expect(edit).toBeHidden();
-  await expect(row(page, "Beta Lubricants")).toBeVisible();
-  await expect(row(page, "Beta Oils")).toHaveCount(0);
+  await expect(tableRow(page, "Beta Lubricants")).toBeVisible();
+  await expect(tableRow(page, "Beta Oils")).toHaveCount(0);
 
   // Open: the detail page shows the hand-typed address and the contact.
-  await row(page, "Acme Parts").getByText("Acme Parts").first().click();
+  await tableRow(page, "Acme Parts").getByText("Acme Parts").first().click();
   await expect(page.getByRole("heading", { name: /Acme Parts/ }).first()).toBeVisible();
   await expect(page.getByText("Odos Ermou 12").first()).toBeVisible();
   await expect(page.getByText("Bob Papas").first()).toBeVisible();
 
   await goTo(page, "/operations/suppliers-orders");
-  const suppliers: Array<{ id: string; name: string }> = await page.evaluate(() =>
-    fetch("/api/rpc/inventory.listInventorySuppliers", { method: "POST", body: "{}" }).then((r) => r.json()),
-  );
+  const suppliers = await rpc(page, "suppliers.listSuppliers");
   const deletedId = suppliers.find((s) => s.name === "Beta Lubricants")!.id;
-  await row(page, "Beta Lubricants").getByRole("button", { name: "Delete supplier" }).click();
+  await tableRow(page, "Beta Lubricants").getByRole("button", { name: "Delete supplier" }).click();
   await holdToConfirm(page.getByRole("alertdialog").getByRole("button", { name: "Hold to delete" }));
-  await expect(row(page, "Beta Lubricants")).toHaveCount(0);
-  await expect(row(page, "Acme Parts")).toBeVisible();
+  await expect(tableRow(page, "Beta Lubricants")).toHaveCount(0);
+  await expect(tableRow(page, "Acme Parts")).toBeVisible();
   await goTo(page, `/operations/suppliers-orders/supplier/${deletedId}`);
   await expect(page.getByText("No supplier found").first()).toBeVisible();
   expect(failures).toEqual([]);
@@ -112,12 +102,10 @@ test("the owner lists, searches, filters, creates, edits, opens and deletes supp
 test("a supplier's avatar is set from a local file and survives lock and restart", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Supplier Avatar.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Supplier Avatar.kleaf"));
   await goTo(page, "/operations/suppliers-orders");
   await addSupplier(page, { name: "Avatar Supplies" });
-  const [{ id }] = await page.evaluate(() =>
-    fetch("/api/rpc/inventory.listInventorySuppliers", { method: "POST", body: "{}" }).then((r) => r.json()),
-  );
+  const [{ id }] = await rpc(page, "suppliers.listSuppliers");
   const detail = `/operations/suppliers-orders/supplier/${id}`;
   // Radix renders an avatar's <img> only once its bytes have loaded.
   const avatar = (p: Page) => p.getByRole("img", { name: "Avatar Supplies" }).first();

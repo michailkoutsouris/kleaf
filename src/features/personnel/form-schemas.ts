@@ -1,0 +1,29 @@
+// This feature's form schemas: each picks its fields from the RPC it saves
+// through (the helpers that read what was typed are in src/lib/validation.ts).
+import { argsOf } from "@/lib/validation";
+import { employmentInOrder } from "@/shared/rpc-schemas/personnel";
+
+const personnelArgs = argsOf("personnel.upsertPersonnel");
+export const personnelSchema = personnelArgs
+  .pick({
+    firstName: true,
+    lastName: true,
+    preferredName: true,
+    officialTitleCode: true,
+    department: true,
+    employmentType: true,
+    employmentStatus: true,
+    startDate: true,
+    endDate: true,
+    payType: true,
+    salaryAmount: true,
+    hourlyRate: true,
+    phone: true,
+    taxId: true,
+    socialInsuranceNumber: true,
+    emergencyContactName: true,
+    emergencyContactPhone: true,
+    notes: true,
+    email: true,
+  })
+  .refine(...employmentInOrder);

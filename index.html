@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-density="compact">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -12,9 +12,10 @@
       content="kleaf, an offline desktop ERP for small businesses"
     />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <!-- Applies this computer's theme, corners and language before the first
-         paint, and keeps the window title in step. A file, not an inline
-         script: the desktop app's Content Security Policy refuses inline code. -->
+    <!-- Applies this computer's preferences (theme, corners, language) before
+         the first paint; built from src/boot.ts. A file, not an inline script:
+         the desktop app's Content Security Policy refuses inline code. The
+         window title is the app shell's (Layout). -->
     <script src="/boot.js"></script>
   </head>
 
@@ -125,11 +126,6 @@
         50% {
           opacity: 0.4;
         }
-      }
-      #boot-loader.boot-hiding {
-        opacity: 0;
-        transition: opacity 80ms ease-out;
-        pointer-events: none;
       }
       @media (prefers-reduced-motion: reduce) {
         .boot-logo-wrap,

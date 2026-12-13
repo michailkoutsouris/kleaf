@@ -1,0 +1,67 @@
+// The Inventory page's low-stock figures follow the service's rule: the
+// lowStock flag it sends on each item, never a client re-count.
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+
+import { renderPage as renderInShell } from "@/test/render";
+import { serveRpc } from "@/test/service";
+import InventoryPage from "./InventoryPage";
+
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
+
+const item = (id: string, name: string, currentStock: number, minimumStock: number, lowStock: boolean) => ({
+  id,
+  sku: id,
+  name,
+  unit: "pcs",
+  costPrice: 1,
+  sellingPrice: 2,
+  currentStock,
+  minimumStock,
+  reorderQuantity: 0,
+  status: "active",
+  trackStock: true,
+  allowNegativeStock: false,
+  lowStock,
+  createdAt: 0,
+  version: 1,
+});
+
+// The service marks Bolt and Washer low; Hinge sits under its minimum too, but the service does not count it.
+const ITEMS = [
+  item("ITM-WASHER01", "Washer", 3, 5, true),
+  item("ITM-BOLT0001", "Bolt", 1, 4, true),
+  item("ITM-HINGE001", "Hinge", 2, 10, false),
+  item("ITM-NAIL0001", "Nail", 50, 10, false),
+];
+
+const serve = () => serveRpc({ "inventory.listInventoryItems": ITEMS as never, "settings.getSettings": { currency: "EUR" } });
+
+const renderPage = () => renderInShell(<InventoryPage />);
+
+describe("the Inventory page's low stock", () => {
+  it("counts and lists the items the service marks low, the emptiest first, and offers to replenish them", async () => {
+    serve();
+    renderPage();
+
+    const tile = await screen.findByRole("button", { name: "Low stock" });
+    await waitFor(() => expect(tile).toHaveAccessibleDescription(/^2\b/));
+    expect(tile).toHaveAccessibleDescription(/Bolt.*1 \(min 4\).*Washer.*3 \(min 5\)/);
+    expect(tile).not.toHaveAccessibleDescription(/Hinge/);
+    expect(within(screen.getByRole("banner", { name: "Page head" })).getByRole("button", { name: "Replenish 2" })).toBeInTheDocument();
+  });
+
+  it("opens the items filtered to those the service marks low", async () => {
+    const user = userEvent.setup();
+    serve();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Low stock" }));
+
+    await waitFor(() => expect(screen.queryByRole("row", { name: /Nail/ })).not.toBeInTheDocument());
+    expect(screen.getByRole("row", { name: /Bolt/ })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /Washer/ })).toBeInTheDocument();
+    expect(screen.queryByRole("row", { name: /Hinge/ })).not.toBeInTheDocument();
+  });
+});

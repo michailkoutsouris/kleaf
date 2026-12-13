@@ -1,0 +1,201 @@
+import type { TileFilters } from "@/components/ui/data-table/tile-filters";
+import { formatDate, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
+import { recordPath } from "@/lib/modules";
+import type { ColumnFiltersState, ColumnDef } from "@tanstack/react-table";
+import { useNavigate } from "react-router-dom";
+import { PencilIcon, ShoppingCartIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+
+import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import {
+  CustomerSegmentBadge,
+  CUSTOMER_SEGMENT,
+  CUSTOMER_TYPE,
+} from "./customer-ui";
+import { useBusinessCurrency } from "@/context/BusinessContext";
+import { useRowDelete } from "@/hooks/use-row-delete";
+import { t } from "@/lib/i18n";
+import { deleteCustomer, type Customer } from "./customers-storage";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
+import { DataTable } from "@/components/ui/data-table/data-table";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
+import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
+import { arrIncludesExact } from "@/components/ui/data-table/filters";
+import { DataTableAmountText, DataTableContactLink, DataTableDateText, DataTablePrimaryText, DataTableSecondaryText, DataTableTextStack } from "@/components/ui/data-table-content";
+import { RecordAvatar } from "@/components/ui/record";
+import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
+import { RECORD_WORDING } from "@/lib/record-wording";
+import { SEARCH_FIELDS } from "@/shared/search";
+
+/** The filters a metric tile opens this table with (useTileFilters). */
+export const CUSTOMER_FILTERS = {
+  vip: [{ id: "segment", value: ["vip"] }],
+} satisfies Record<string, TileFilters>;
+
+interface CustomersTableProps {
+  customers: Customer[];
+  onEdit: (customer: Customer) => void;
+  /** Opens the customer's purchase history (the page owns that dialog). */
+  onShowHistory: (customer: Customer) => void;
+  /** Filters a metric tile asked for (DataTable `filterRequest`). */
+  filterRequest?: ColumnFiltersState;
+}
+
+const CustomersTable = ({
+  customers,
+  onEdit,
+  onShowHistory,
+  filterRequest,
+}: CustomersTableProps) => {
+  const navigate = useNavigate();
+  const { formatAmount } = useBusinessCurrency();
+  const remove = useRowDelete<Customer>(
+    customers,
+    (customer, options) => deleteCustomer(customer.id, options),
+    { kind: "customer", rowId: (customer) => customer.id, name: customerDisplayName },
+  );
+  const askDelete = remove.ask;
+
+  const tableColumns = useDisplayMemo<ColumnDef<Customer>[]>(() => {
+    const defs: ColumnDef<Customer>[] = [
+      {
+        id: "customer",
+        accessorFn: customerDisplayName,
+        cell: ({ row }) => {
+          const customer = row.original;
+          // A business is listed under its company, a private customer under their name; the other name follows.
+          const other = customerOtherName(customer);
+          return (
+            <div className="flex min-w-0 items-center gap-2.5">
+              <RecordAvatar
+                src={customer.avatarUrl}
+                name={customerDisplayName(customer)}
+                icon={customer.customerType === "business" ? CUSTOMER_TYPE.icon("business") : null}
+              />
+              <DataTableTextStack>
+                <DataTablePrimaryText>{customerDisplayName(customer)}</DataTablePrimaryText>
+                {other ? <DataTableSecondaryText>{other}</DataTableSecondaryText> : null}
+              </DataTableTextStack>
+            </div>
+          );
+        },
+        enableHiding: false,
+        meta: {
+          label: t("Customer"),
+          variant: "text",
+          placeholder: t(RECORD_WORDING.customer.search),
+          search: SEARCH_FIELDS.customer,
+          searchPhones: (customer) => [customer.phone],
+        },
+      },
+      {
+        id: "type",
+        accessorFn: (customer) => customer.customerType,
+        cell: ({ row }) => {
+          const TypeIcon = CUSTOMER_TYPE.icon(row.original.customerType) ?? CUSTOMER_TYPE.icon("individual")!;
+          return (
+            <div className="flex items-center gap-1.5 whitespace-nowrap text-muted-foreground">
+              <TypeIcon className="h-3.5 w-3.5" />
+              {CUSTOMER_TYPE.label(row.original.customerType)}
+            </div>
+          );
+        },
+        filterFn: arrIncludesExact,
+        meta: {
+          label: t("Type"),
+          variant: "multiSelect",
+          options: CUSTOMER_TYPE.options(),
+        },
+      },
+      {
+        id: "email",
+        accessorFn: (customer) => customer.email ?? "",
+        cell: ({ row }) => <DataTableContactLink kind="email" value={row.original.email} />,
+        meta: { label: t("Email"), truncate: true },
+      },
+      {
+        id: "phone",
+        accessorFn: (customer) => customer.phone ?? "",
+        cell: ({ row }) => <DataTableContactLink kind="phone" value={row.original.phone} />,
+        meta: { label: t("Phone") },
+      },
+      {
+        id: "lastPurchase",
+        accessorFn: (customer) => customer.lastPurchaseDate ?? "",
+        cell: ({ row }) => (
+          <DataTableDateText>
+            {formatDate(row.original.lastPurchaseDate, RECORD_DATE)}
+          </DataTableDateText>
+        ),
+        meta: { label: t("Last purchase") },
+      },
+      {
+        id: "totalPurchases",
+        accessorFn: (customer) => customer.totalPurchases || 0,
+        cell: ({ row }) => (
+          <DataTableAmountText>{formatAmount(row.original.totalPurchases)}</DataTableAmountText>
+        ),
+        meta: { label: t("Total purchases"), align: "right", money: true },
+      },
+      {
+        id: "segment",
+        accessorFn: (customer) => customer.customerSegment,
+        cell: ({ row }) => (
+          <CustomerSegmentBadge segment={row.original.customerSegment} />
+        ),
+        filterFn: arrIncludesExact,
+        meta: {
+          label: t("Segment"),
+          variant: "multiSelect",
+          options: CUSTOMER_SEGMENT.options(),
+        },
+      },
+      rowActionsColumn<Customer>(
+        (customer) => (
+          <>
+            <IconActionButton onClick={() => onShowHistory(customer)} aria-label={t("Purchase history")}>
+              <ShoppingCartIcon />
+            </IconActionButton>
+            <IconActionButton onClick={() => onEdit(customer)} aria-label={t(RECORD_WORDING.customer.edit)}>
+              <PencilIcon />
+            </IconActionButton>
+            <IconActionButton tone="danger" onClick={() => askDelete(customer)} aria-label={t(RECORD_WORDING.customer.delete)}>
+              <TrashIcon />
+            </IconActionButton>
+          </>
+        ),
+        { buttons: 3 },
+      ),
+    ];
+    return defs;
+  }, [onEdit, onShowHistory, formatAmount, askDelete]);
+
+  const customerTable = useDataTable({
+    data: customers,
+    columns: tableColumns,
+    getRowId: (row) => row.id,
+    initialState: {
+      sorting: [{ id: "customer", desc: false }],
+      // The avatar already tells a person from a business; the column is one click away in Columns.
+      columnVisibility: { type: false },
+    },
+  });
+
+  return (
+    <>
+      <DataTable
+        table={customerTable}
+        pendingRowIds={remove.pendingRowIds}
+        filterRequest={filterRequest}
+        onRowClick={(customer) => navigate(recordPath("customers", customer.id))}
+      >
+        <DataTableToolbar table={customerTable} exportName="customers" />
+      </DataTable>
+
+      <DeleteConfirmDialog {...remove.dialogProps} title={t(RECORD_WORDING.customer.delete)} />
+
+    </>
+  );
+};
+
+export default CustomersTable;

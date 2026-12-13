@@ -1,0 +1,216 @@
+import { useMemo, useState, useId } from "react";
+
+import { Badge, VocabularyBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { Input } from "@/components/ui/input";
+import { Field, FieldLabel, useFormFill } from "@/components/ui/field";
+import { MagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
+import { LinesSkeleton } from "@/components/ui/skeleton";
+import { EmptyLine, EmptyState, ErrorState } from "@/components/ui/state";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatDate, formatNumber } from "@/lib/formats";
+import { t } from "@/lib/i18n";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import type { InventoryItem } from "./inventory-storage";
+import {
+  lookupSerial,
+  type SerialLookupMatch,
+} from "./tracking-storage";
+import { errorToast } from "@/lib/errors";
+import { formatSerialWarranty, itemTitle, SERIAL_NOT_FOUND, SERIAL_STATUS } from "./inventory-ui";
+import { TRACKING_CODE_MAX } from "@/shared/field-limits";
+import { Code } from "@/components/ui/figure";
+
+const dateFmt = (ms: number | null) => (ms ? formatDate(new Date(ms)) : "—");
+
+/** Serial/lot register for one tracked item, plus a business-wide serial lookup
+ *  (warranty check: "a customer walks in with a unit"). */
+export function TrackingDialog({
+  open,
+  onClose,
+  item,
+}: {
+  open: boolean;
+  onClose: () => void;
+  item: InventoryItem | null;
+}) {
+  const uid = useId();
+  const mode = item?.trackingMode === "serial" || item?.trackingMode === "lot" ? item.trackingMode : null;
+  const { data: serialData, error: serialError, refetch: refetchSerials } = useRpcQuery(
+    api.tracking.listSerials,
+    { itemId: item?.id ?? "" },
+    { enabled: open && mode === "serial" },
+  );
+  const { data: lotData, error: lotError, refetch: refetchLots } = useRpcQuery(
+    api.tracking.listLots,
+    { itemId: item?.id ?? "", includeEmpty: true },
+    { enabled: open && mode === "lot" },
+  );
+  const serials = useMemo(() => serialData ?? [], [serialData]);
+  const lots = useMemo(() => lotData ?? [], [lotData]);
+
+  const [search, setSearch] = useState("");
+  const [lookupResult, setLookupResult] = useState<SerialLookupMatch[] | null>(null);
+  const [looking, setLooking] = useState(false);
+
+  useFormFill(open, [item?.id], () => {
+    setSearch("");
+    setLookupResult(null);
+  });
+
+  const onLookup = async () => {
+    if (!search.trim()) return;
+    setLooking(true);
+    try {
+      const result = await lookupSerial(search.trim());
+      setLookupResult(result.matches);
+    } catch (error) {
+      setLookupResult(null);
+      errorToast(t("Couldn't look up the serial"), error);
+    } finally {
+      setLooking(false);
+    }
+  };
+
+  if (!item) return null;
+
+  // The register's rows keep their place while they load.
+  const loading = mode === "serial" ? serialData === undefined : lotData === undefined;
+  const loadFailed = loading && Boolean(mode === "serial" ? serialError : lotError);
+
+  return (
+    <FormDialogShell
+      open={open}
+      onClose={onClose}
+      title={mode === "lot" ? t("Lot register") : t("Serial register")}
+      description={itemTitle(item)}
+      size="2xl"
+      allowDismiss
+    >
+      <div className="space-y-4">
+        {mode === "serial" ? (
+          <Field>
+            <FieldLabel htmlFor={`${uid}-serial-lookup`}>{t("Warranty check")}</FieldLabel>
+            <div className="flex items-center gap-2">
+              <Input
+                id={`${uid}-serial-lookup`}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t("Look up any serial number (warranty check)")}
+                maxLength={TRACKING_CODE_MAX}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void onLookup();
+                  }
+                }}
+              />
+              <Button type="button" variant="outline" onClick={onLookup} loading={looking} disabled={!search.trim()}>
+                <MagnifyingGlassIcon />
+                {t("Look up")}
+              </Button>
+            </div>
+            {lookupResult !== null ? (
+              <div className="space-y-1 text-sm" role="status">
+                {lookupResult.length === 0 ? (
+                  <EmptyLine>{t(SERIAL_NOT_FOUND)}</EmptyLine>
+                ) : (
+                  lookupResult.map((m) => (
+                    <p key={m.id}>
+                      <Code>{m.serialNumber}</Code> · {m.itemName} ·{" "}
+                      {SERIAL_STATUS.label(m.status)} · {formatSerialWarranty(m) ?? t("No warranty")}
+                    </p>
+                  ))
+                )}
+              </div>
+            ) : null}
+          </Field>
+        ) : null}
+
+        {loadFailed ? (
+          <ErrorState onRetry={() => void (mode === "serial" ? refetchSerials() : refetchLots())} />
+        ) : loading ? (
+          <LinesSkeleton controls count={3} />
+        ) : mode === "serial" ? (
+          serials.length === 0 ? (
+            <EmptyState
+              density="compact"
+              title={t("No serials yet")}
+              description={t("Receive stock with serial numbers to register units.")}
+            />
+          ) : (
+            <div className="kleaf-inset-list max-h-[45vh] overflow-y-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("Serial number")}</TableHead>
+                    <TableHead>{t("Status")}</TableHead>
+                    <TableHead>{t("Received")}</TableHead>
+                    <TableHead>{t("Out")}</TableHead>
+                    <TableHead>{t("Warranty")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {serials.map((s) => (
+                    <TableRow key={s.id}>
+                      <TableCell className="text-xs font-medium"><Code>{s.serialNumber}</Code></TableCell>
+                      <TableCell>
+                        <VocabularyBadge vocabulary={SERIAL_STATUS} value={s.status} />
+                      </TableCell>
+                      <TableCell>{dateFmt(s.receivedAt)}</TableCell>
+                      <TableCell>{dateFmt(s.soldAt)}</TableCell>
+                      <TableCell className={s.warrantyUntil && !s.warrantyActive ? "text-muted-foreground" : undefined}>
+                        {formatSerialWarranty(s) ?? "—"}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )
+        ) : lots.length === 0 ? (
+          <EmptyState
+            density="compact"
+            title={t("No lots yet")}
+            description={t("Receive stock with lot allocations to register batches.")}
+          />
+        ) : (
+          <div className="kleaf-inset-list max-h-[50vh] overflow-y-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("Lot number")}</TableHead>
+                  <TableHead align="right">{t("Remaining")}</TableHead>
+                  <TableHead align="right">{t("Received")}</TableHead>
+                  <TableHead>{t("Expires")}</TableHead>
+                  <TableHead>{t("Received on")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {lots.map((l) => (
+                  <TableRow key={l.id}>
+                    <TableCell className="text-xs font-medium"><Code>{l.lotNumber}</Code></TableCell>
+                    <TableCell numeric className="text-xs">{formatNumber(l.quantityRemaining)}</TableCell>
+                    <TableCell numeric className="text-xs">{formatNumber(l.quantityReceived)}</TableCell>
+                    <TableCell>
+                      <span className="inline-flex items-center gap-2">
+                        {l.expiryDate ? formatDate(l.expiryDate) : t("No expiry")}
+                        {l.expired ? (
+                          <Badge tone="danger">{t("Expired")}</Badge>
+                        ) : null}
+                      </span>
+                    </TableCell>
+                    <TableCell>{dateFmt(l.receivedAt)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </div>
+      <FormDialogFooter cancel="Close" />
+    </FormDialogShell>
+  );
+}

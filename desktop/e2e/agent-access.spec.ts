@@ -1,7 +1,7 @@
 // Agent access in the desktop app (spec stories 125-135): the local connector
 // is off until it is turned on in Settings, and a grant made there lets the
 // bridge an agent's client starts search the catalog, until the business file
-// locks. Packaged (KORVIN_APP), it drives the bridge the package ships, and
+// locks. Packaged (KLEAF_APP), it drives the bridge the package ships, and
 // records its size for docs/adr/0005-mcp-bridge-native-relay.md.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { spawn } from "node:child_process";
@@ -11,6 +11,10 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
 import { clickMenu, createBusinessFile, goTo, launch, PACKAGED, recordMeasurements, unlock, workspace } from "./app";
+import { SHELL_ENV } from "../env";
+import { APP_NAME, BUILD, CONNECTOR, bridgeFile } from "../layout.mjs";
+import { CONNECTOR_ENV } from "../../src/shared/connector";
+import packageJson from "../../package.json" with { type: "json" };
 
 let space: Awaited<ReturnType<typeof workspace>>;
 const WINDOWS = process.platform === "win32";
@@ -28,9 +32,9 @@ test.afterEach(async () => {
 
 /** The bridge: the package's, or the one desktop/build.mjs built for running from source. */
 async function bridgePath(app: ElectronApplication) {
-  const bridge = WINDOWS ? "kleaf-mcp.exe" : "kleaf-mcp";
+  const bridge = bridgeFile(process.platform);
   if (PACKAGED) return join(await app.evaluate(() => process.resourcesPath), bridge);
-  return fileURLToPath(new URL(`../../worker/build/native/${process.platform}-${process.arch}/${bridge}`, import.meta.url));
+  return fileURLToPath(new URL(`../../${BUILD.native}/${process.platform}-${process.arch}/${bridge}`, import.meta.url));
 }
 
 /** Starts the bridge as an agent's MCP client does and sends it JSON-RPC requests, one per line. */
@@ -62,13 +66,13 @@ function agent(bridge: string, env: Record<string, string>) {
 
 test("the local connector is off until turned on, and a grant made in Settings lets the bridge do what its switches allow until the business file locks", async () => {
   const connectorDir = join(space.dir, "connector");
-  const socket = join(connectorDir, "agent.sock");
-  ({ app, page } = await launch(space.userData, { LMK_CONNECTOR_DIR: connectorDir }));
-  await createBusinessFile(app, page, join(space.dir, "Agents.korvin"));
+  const socket = join(connectorDir, CONNECTOR.socket);
+  ({ app, page } = await launch(space.userData, { [SHELL_ENV.connectorDir]: connectorDir }));
+  await createBusinessFile(app, page, join(space.dir, "Agents.kleaf"));
   // macOS and Linux listen on a socket in a folder of this user's; Windows on a named pipe, which is no file.
   if (!WINDOWS) expect(existsSync(socket)).toBe(false);
 
-  await goTo(page, "/settings/organization?tab=settings-agents");
+  await goTo(page, "/settings/organization?tab=agents");
   const section = page.getByRole("region", { name: "Agent access" });
   const connector = section.getByRole("switch", { name: "Local connector" });
   await expect(connector).not.toBeChecked();
@@ -81,8 +85,8 @@ test("the local connector is off until turned on, and a grant made in Settings l
   await dialog.getByLabel("Agent name").fill("Claude Desktop");
   await dialog.getByRole("button", { name: "Create grant" }).click();
   const config = JSON.parse(await dialog.locator("pre").innerText()).mcpServers["kleaf"];
-  expect(config.env.LMK_GRANT).toMatch(/^lmk_/);
-  expect(config.env.LMK_CONNECTOR_DIR).toBe(connectorDir);
+  expect(config.env[CONNECTOR_ENV.grant]).toMatch(/^kleaf_/);
+  expect(config.env[CONNECTOR_ENV.dir]).toBe(connectorDir);
   expect(config.command).toBe(await bridgePath(app));
   if (!WINDOWS) {
     expect(statSync(socket).isSocket()).toBe(true);
@@ -101,13 +105,16 @@ test("the local connector is off until turned on, and a grant made in Settings l
       capabilities: {},
       clientInfo: { name: "e2e-client", version: "1.0.0" },
     });
-    expect(opened.result.serverInfo).toEqual({ name: "kleaf", version: "1.0.0" });
+    expect(opened.result.serverInfo).toEqual({ name: APP_NAME, version: packageJson.version });
     expect(await client.search("anything")).toEqual({ items: [] });
     await expect(section.getByText(/Last connected from e2e-client 1\.0\.0/)).toBeVisible();
-    await expect(indicator).toHaveAccessibleName("MCP: Claude Desktop");
+    // The top bar names the agent and how long ago it called, and pulses while its calls come.
+    await expect(indicator).toHaveAccessibleName(/^MCP: Claude Desktop · /);
+    await expect(indicator).toHaveAttribute("data-state", "working");
 
-    // The grant's switches decide what the same agent reaches, from its next call.
+    // The grant's switches decide what the same agent reaches, from its next call. Its section opens folded.
     const grant = section.getByRole("group", { name: "Claude Desktop" });
+    await grant.getByRole("button", { name: "Claude Desktop", exact: true }).click();
     const turn = async (name: string, on: boolean) => {
       await grant.getByRole("switch", { name }).click();
       await expect(grant.getByRole("switch", { name })).toBeChecked({ checked: on });
@@ -116,11 +123,13 @@ test("the local connector is off until turned on, and a grant made in Settings l
     expect(await add()).toEqual({ error: expect.stringContaining("does not include the sales area") });
     // The areas sit under Advanced, folded away until asked for.
     await grant.getByRole("button", { name: "Advanced settings for Claude Desktop" }).click();
-    await turn("Claude Desktop: Sales and customers", true);
+    await turn("Claude Desktop: Sales", true);
     expect(await add()).toEqual({ error: expect.stringContaining("does not allow adding or changing records") });
     await turn("Claude Desktop may add and change records", true);
     expect(await add()).toMatchObject({ result: { fullName: "Agent Made Co" } });
     await expect(grant.getByText(/Changes: 1, today 1/)).toBeVisible();
+    // The person sees what the agent changed as it happens.
+    await expect(page.getByText("Claude Desktop made a change")).toBeVisible();
     const listed = await client.call("read_records", { operation: "customers.listCustomers" });
     expect(listed.result.map((customer: { fullName: string }) => customer.fullName)).toEqual(["Agent Made Co"]);
     expect(await client.call("change_records", { operation: "customers.deleteCustomer", arguments: { id: listed.result[0].id } })).toEqual({
@@ -135,10 +144,9 @@ test("the local connector is off until turned on, and a grant made in Settings l
     await unlock(page);
     // The same agent, with no restart, reads again once the business file is unlocked.
     await expect.poll(() => client.search("anything")).toEqual({ items: [] });
-    // The agent's client leaves: the top bar follows, with no reload.
-    await expect(indicator).toHaveAttribute("data-state", "connected");
+    // The agent's client leaves: the top bar still names the agent last used, and how long ago.
     client.stop();
-    await expect(indicator).toHaveAccessibleName("MCP ready");
+    await expect(indicator).toHaveAccessibleName(/^MCP: Claude Desktop · /);
     await connector.click();
     await expect(indicator).toHaveAccessibleName("MCP off");
   } finally {

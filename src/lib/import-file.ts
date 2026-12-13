@@ -4,14 +4,24 @@
 // read in the sandboxed window, refused over the size, row or column limits
 // before it is fully parsed, and its formulas are kept as text, never run.
 // The local service checks the same row and column limits again
-// (worker/src/validation/customers.ts).
+// (src/shared/rpc-schemas/customers.ts).
 import { strFromU8, unzipSync } from "fflate";
 import Papa from "papaparse";
 
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import { IMPORT_LIMITS } from "@/shared/import-limits";
 
-export const IMPORT_LIMITS = { bytes: 5 * 1024 * 1024, rows: 5_000, columns: 100 } as const;
+export { IMPORT_LIMITS };
+
+/** Accepted import file kinds: one list for the file picker's `accept` attribute and `readImportFile`. */
+const IMPORT_FILE_TYPES = [
+  { kind: "csv", extension: ".csv", mime: "text/csv" },
+  { kind: "xlsx", extension: ".xlsx", mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
+] as const;
+
+export const IMPORT_FILE_ACCEPT = IMPORT_FILE_TYPES.flatMap(({ extension, mime }) => [extension, mime]).join(",");
+
 /** What a workbook's parts may unpack to: a few-MB workbook unpacks to tens of MB. */
 const XLSX_UNPACKED_BYTES = 100 * 1024 * 1024;
 
@@ -23,10 +33,7 @@ export type ImportTable = { columns: string[]; rows: string[][] };
 
 const refuse = (message: string, values: Record<string, string | number> = {}) =>
   new ImportFileError(
-    Object.entries(values).reduce(
-      (text, [name, value]) => text.replace(`{{${name}}}`, typeof value === "number" ? formatNumber(value) : value),
-      t(message),
-    ),
+    t(message, Object.fromEntries(Object.entries(values).map(([name, value]) => [name, typeof value === "number" ? formatNumber(value) : value]))),
   );
 const tooManyRows = () =>
   refuse("This file has more than {{rows}} rows. Split it into smaller files and import each one.", {
@@ -37,14 +44,15 @@ const unreadableWorkbook = () =>
 
 export async function readImportFile(file: File): Promise<ImportTable> {
   const name = file.name.toLowerCase();
-  if (!name.endsWith(".csv") && !name.endsWith(".xlsx")) throw refuse("Choose a CSV or Excel (.xlsx) file.");
+  const fileType = IMPORT_FILE_TYPES.find(({ extension }) => name.endsWith(extension));
+  if (!fileType) throw refuse("Choose a CSV or Excel (.xlsx) file.");
   if (file.size > IMPORT_LIMITS.bytes) {
     throw refuse("This file is larger than {{size}} MB. Split it into smaller files and import each one.", {
       size: IMPORT_LIMITS.bytes / 1024 / 1024,
     });
   }
   const bytes = await readBytes(file);
-  const rows = name.endsWith(".csv") ? readCsv(bytes) : readXlsx(bytes);
+  const rows = fileType.kind === "csv" ? readCsv(bytes) : readXlsx(bytes);
 
   while (rows.length > 0 && rows[rows.length - 1].every((cell) => !cell.trim())) rows.pop();
   if (rows.length - 1 > IMPORT_LIMITS.rows) throw tooManyRows();

@@ -1,0 +1,402 @@
+/* The calendar page's FullCalendar (CalendarPage.tsx, calendar-layout.tsx).
+   Imported by index.css, so it shares Tailwind's layers and order. */
+
+/* One frame: the date and the view switch as its header, the grid under
+   it, scrolling inside the frame so the day names stay in sight. Every
+   rule names `.fc` too, so it outranks the styles FullCalendar injects.
+   An event takes its calendar's colour (the owner's own choice, set as
+   --kleaf-event-color by the page) as a quiet tint and edge. */
+.kleaf-calendar-frame {
+  display: flex;
+  flex-direction: column;
+  height: max(26rem, calc(100dvh - var(--shell-chrome-h) - 7.25rem));
+  overflow: hidden;
+  @apply kleaf-frame;
+}
+
+.kleaf-calendar-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  border-bottom: 1px solid hsl(var(--border));
+  padding: 0.5rem 0.75rem;
+}
+
+/* Holds the period navigator and pushes the view switch to the far end; no clipping here, so focus rings show whole. */
+.kleaf-calendar-title {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+}
+
+.kleaf-calendar-note {
+  flex: none;
+  border-bottom: 1px solid hsl(var(--border));
+  padding: 0.5rem 0.75rem;
+  color: hsl(var(--muted-foreground));
+  font-size: theme(fontSize.control);
+}
+
+.kleaf-calendar-shell {
+  --fc-border-color: hsl(var(--border));
+  --fc-page-bg-color: hsl(var(--card));
+  --fc-neutral-bg-color: hsl(var(--fill-sunken));
+  --fc-list-event-hover-bg-color: hsl(var(--fill-hover));
+  --fc-today-bg-color: hsl(var(--accent-soft) / 0.45);
+  --fc-highlight-color: hsl(var(--accent-soft) / 0.8);
+  --fc-now-indicator-color: hsl(var(--primary));
+  --fc-event-selected-overlay-color: transparent;
+  min-height: 0;
+  flex: 1;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* A week or month never squeezes a day under six rem. The day columns' width
+   the person set (--kleaf-calendar-col, calendar-layout.tsx) makes the
+   calendar at least that wide a column, and the frame scrolls sideways. */
+.kleaf-calendar-shell {
+  --kleaf-calendar-days: 7;
+  --kleaf-calendar-axis: 0px;
+}
+
+.kleaf-calendar-view-dayGridMonth,
+.kleaf-calendar-view-timeGridWeek {
+  --kleaf-calendar-floor: 42rem;
+}
+
+.kleaf-calendar-view-timeGridWeek,
+.kleaf-calendar-view-timeGridDay {
+  /* About the width FullCalendar gives the hour labels. */
+  --kleaf-calendar-axis: 4rem;
+}
+
+.kleaf-calendar-view-timeGridDay {
+  --kleaf-calendar-days: 1;
+}
+
+.kleaf-calendar-shell .fc {
+  height: 100%;
+  min-width: max(
+    100%,
+    var(--kleaf-calendar-floor, 0px),
+    calc(var(--kleaf-calendar-axis) + var(--kleaf-calendar-days) * var(--kleaf-calendar-col, 0px))
+  );
+  color: hsl(var(--foreground));
+  font-family: inherit;
+  font-size: theme(fontSize.control);
+}
+
+/* The frame draws the outer edge. */
+.kleaf-calendar-shell .fc .fc-scrollgrid {
+  border-width: 0;
+}
+
+.kleaf-calendar-shell .fc .fc-scrollgrid > * > tr > * {
+  border-right-width: 0;
+}
+
+.kleaf-calendar-shell .fc .fc-scrollgrid > tbody > tr:last-child > * {
+  border-bottom-width: 0;
+}
+
+.kleaf-calendar-shell .fc .fc-col-header-cell:last-child,
+.kleaf-calendar-shell .fc .fc-daygrid-day:last-child,
+.kleaf-calendar-shell .fc .fc-timegrid-col:last-child,
+.kleaf-calendar-shell .fc .fc-timegrid-slot-lane,
+.kleaf-calendar-shell .fc .fc-list {
+  border-right-width: 0;
+}
+
+.kleaf-calendar-shell .fc .fc-list {
+  border-width: 0;
+}
+
+/* Day names: a table header's type, with no band (like the list tables). The
+   cell holds its column's divider. */
+.kleaf-calendar-shell .fc .fc-col-header-cell {
+  position: relative;
+  background: transparent;
+}
+
+.kleaf-calendar-shell .fc .fc-col-header-cell-cushion {
+  padding: 0.4375rem 0.5rem;
+  color: hsl(var(--muted-foreground));
+  font-size: theme(fontSize.control);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.kleaf-calendar-shell .fc .fc-day-today .fc-col-header-cell-cushion {
+  /* Text on today's tint: the deeper accent keeps 4.5:1 in both themes. */
+  color: hsl(var(--primary-hover));
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Month: the day's number, and today's in the accent. */
+.kleaf-calendar-shell .fc .fc-daygrid-day-number {
+  min-width: 1.5rem;
+  margin: 0.25rem;
+  border-radius: 999px;
+  padding: 0.125rem 0.375rem;
+  color: hsl(var(--foreground));
+  font-size: theme(fontSize.xs);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.kleaf-calendar-shell .fc .fc-day-today .fc-daygrid-day-number {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-weight: var(--font-weight-semibold);
+}
+
+.kleaf-calendar-shell .fc .fc-day-other .fc-daygrid-day-top {
+  opacity: 1;
+}
+
+.kleaf-calendar-shell .fc .fc-day-other .fc-daygrid-day-number {
+  color: hsl(var(--muted-foreground));
+}
+
+/* Week and day: half-hour slots (the height the person set, else 1.75rem),
+   quiet hour labels, each holding the rows' divider. */
+.kleaf-calendar-shell .fc .fc-timegrid-slot {
+  height: var(--kleaf-calendar-row, 1.75rem);
+}
+
+.kleaf-calendar-shell .fc .fc-timegrid-slot-label {
+  position: relative;
+}
+
+/* Month: a week at least as tall as the person set. The day's number holds
+   the rows' divider; unpositioned (it keeps its z-index as a flex item), it
+   lets the divider sit on the day's own bottom edge. */
+.kleaf-calendar-view-dayGridMonth .fc .fc-daygrid-day-frame {
+  min-height: var(--kleaf-calendar-row, 100%);
+}
+
+.kleaf-calendar-view-dayGridMonth .fc .fc-daygrid-day-number {
+  position: static;
+}
+
+.kleaf-calendar-shell .fc .fc-timegrid-slot-label-cushion,
+.kleaf-calendar-shell .fc .fc-timegrid-axis-cushion {
+  color: hsl(var(--muted-foreground));
+  font-size: theme(fontSize.mini);
+  font-variant-numeric: tabular-nums;
+}
+
+.kleaf-calendar-shell .fc .fc-timegrid-now-indicator-line {
+  border-width: 1px 0 0;
+}
+
+.kleaf-calendar-shell .fc .fc-h-event,
+.kleaf-calendar-shell .fc .fc-v-event {
+  --kleaf-event-color: hsl(var(--muted-foreground));
+  border: 0 solid var(--kleaf-event-color) !important;
+  border-inline-start-width: var(--event-edge) !important;
+  border-radius: var(--radius-sm);
+  background-color: color-mix(
+    in srgb,
+    var(--kleaf-event-color) var(--event-tint),
+    hsl(var(--card))
+  ) !important;
+  box-shadow: none;
+  cursor: pointer;
+  font-size: theme(fontSize.xs);
+  font-weight: var(--font-weight-medium);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+/* An event sits flush with its day's edge, inside a clipped scroller. */
+.kleaf-calendar-shell .fc .fc-event:focus-visible {
+  outline-offset: -2px;
+}
+
+.kleaf-calendar-shell .fc .fc-h-event:hover,
+.kleaf-calendar-shell .fc .fc-v-event:hover,
+.kleaf-calendar-shell .fc .fc-event-mirror {
+  background-color: color-mix(
+    in srgb,
+    var(--kleaf-event-color) var(--event-tint-hover),
+    hsl(var(--card))
+  ) !important;
+}
+
+.kleaf-calendar-shell .fc .fc-h-event .fc-event-main,
+.kleaf-calendar-shell .fc .fc-v-event .fc-event-main {
+  padding: 1px 0.3125rem;
+  color: hsl(var(--foreground)) !important;
+}
+
+.kleaf-calendar-shell .fc .fc-event-time {
+  color: hsl(var(--muted-foreground));
+  font-size: theme(fontSize.mini);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-regular);
+}
+
+.kleaf-calendar-shell .fc .fc-h-event {
+  overflow: hidden;
+}
+
+.kleaf-calendar-shell .fc .fc-v-event .fc-event-time {
+  white-space: nowrap;
+}
+
+.kleaf-calendar-shell .fc .fc-h-event .fc-event-time {
+  flex: none;
+  margin-inline-end: 0.25rem;
+  overflow: visible;
+}
+
+.kleaf-calendar-shell .fc .fc-h-event .fc-event-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kleaf-calendar-shell .fc .fc-daygrid-event-harness + .fc-daygrid-event-harness {
+  margin-top: 1px;
+}
+
+/* A packed day's "+N": opens the day's full list. */
+.kleaf-calendar-shell .fc .fc-daygrid-more-link {
+  margin: 1px 0.125rem;
+  border-radius: var(--radius-sm);
+  padding: 0 0.375rem;
+  color: hsl(var(--muted-foreground));
+  font-size: theme(fontSize.mini);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.kleaf-calendar-shell .fc .fc-daygrid-more-link:hover {
+  background: hsl(var(--fill-hover));
+  color: hsl(var(--foreground));
+}
+
+.kleaf-calendar-shell .fc .fc-more-popover {
+  @apply kleaf-popup;
+  overflow: hidden;
+  max-height: 60vh;
+  animation: kleaf-pop-in var(--dur-fast) var(--ease-out);
+}
+
+.kleaf-calendar-shell .fc .fc-more-popover .fc-popover-header {
+  border-bottom: 1px solid hsl(var(--border));
+  background: transparent;
+  padding: 0.5rem 0.75rem;
+  font-size: theme(fontSize.control);
+  font-weight: var(--font-weight-medium);
+}
+
+.kleaf-calendar-shell .fc .fc-more-popover .fc-popover-body {
+  max-height: calc(60vh - 2.5rem);
+  overflow-y: auto;
+  padding: 0.375rem;
+}
+
+/* Agenda: one row per event, grouped by day. */
+.kleaf-calendar-shell .fc .fc-list-day-cushion {
+  background: hsl(var(--fill-sunken));
+  padding: 0.375rem 0.75rem;
+  font-size: theme(fontSize.control);
+}
+
+.kleaf-calendar-shell .fc .fc-list-day-text,
+.kleaf-calendar-shell .fc .fc-list-day-side-text {
+  color: hsl(var(--foreground));
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.kleaf-calendar-shell .fc .fc-list-day-side-text {
+  color: hsl(var(--muted-foreground));
+  font-weight: var(--font-weight-regular);
+}
+
+.kleaf-calendar-shell .fc .fc-list-day.fc-day-today .fc-list-day-text {
+  color: hsl(var(--accent-text));
+}
+
+.kleaf-calendar-shell .fc .fc-list-event {
+  cursor: pointer;
+}
+
+.kleaf-calendar-shell .fc .fc-list-event td {
+  padding: 0.4375rem 0.75rem;
+  font-size: theme(fontSize.control);
+}
+
+.kleaf-calendar-shell .fc .fc-list-event-time {
+  color: hsl(var(--muted-foreground));
+  font-variant-numeric: tabular-nums;
+}
+
+.kleaf-calendar-shell .fc .fc-list-event-title {
+  font-weight: var(--font-weight-medium);
+}
+
+.kleaf-calendar-shell .fc .fc-list-event-dot {
+  border-width: 4px;
+}
+
+.kleaf-calendar-shell .fc .fc-list-empty {
+  background: transparent;
+  color: hsl(var(--muted-foreground));
+  font-size: theme(fontSize.control);
+}
+
+/* The dividers the person drags to resize the day columns or the rows, on the
+   trailing edge of a day name, an hour label or a month day. */
+.kleaf-resize-handle {
+  position: absolute;
+  z-index: 6;
+  touch-action: none;
+  user-select: none;
+}
+
+.kleaf-resize-handle--col {
+  top: 0;
+  right: -3px;
+  bottom: 0;
+  width: 7px;
+  cursor: col-resize;
+}
+
+.kleaf-resize-handle--row {
+  right: 0;
+  bottom: -3px;
+  left: 0;
+  height: 7px;
+  cursor: row-resize;
+}
+
+.kleaf-resize-handle::after {
+  position: absolute;
+  margin: auto;
+  border-radius: 999px;
+  content: "";
+  inset: 0;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.kleaf-resize-handle--col::after {
+  width: 2px;
+  height: 60%;
+}
+
+.kleaf-resize-handle--row::after {
+  width: 60%;
+  height: 2px;
+}
+
+.kleaf-resize-handle:hover::after,
+.kleaf-resize-handle[data-active="true"]::after {
+  background-color: hsl(var(--primary));
+}

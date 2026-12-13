@@ -1,0 +1,261 @@
+import { useTileFilters } from "@/components/ui/data-table/tile-filters";
+import { useMemo } from "react";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
+import { PAYMENT_METHOD } from "@/lib/payment-vocabularies";
+import { useQuickCreate } from "@/lib/modules";
+import { WarningIcon, MoneyIcon, CreditCardIcon, CoinsIcon} from "@/components/ui/phosphor-icons";
+
+import RegisterClosuresTable from "./RegisterClosuresTable";
+import RegisterClosureDialog, {
+  type RegisterClosureRecord,
+  type RegisterClosureReconciliationData,
+} from "./RegisterClosureDialog";
+import {
+  ServicePageShell,
+} from "@/components/ServicePageShell";
+import { AddRecordButton } from "@/components/ui/add-record-button";
+import { Breakdown, DayChecks, Meter } from "@/components/ui/metric-charts";
+import { MetricTile, type MetricView, ofTotal, seriesPeriods, shareOfTotal } from "@/components/ui/metric-tile";
+import { dailySeries, lastDayKeys } from "@/lib/metric-series";
+import { ZeroState } from "@/components/ui/state";
+import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+import { useSetPageActions } from "@/context/PageActionsContext";
+import { t } from "@/lib/i18n";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { useBusiness } from "@/context/BusinessContext";
+import { businessToday, formatDate, formatMoney, formatTotalsByCurrency, useDisplayMemo } from "@/lib/formats";
+import { amountIn, inCurrency, type CurrencyTotal } from "@/shared/balances";
+import { cashMismatch } from "@/shared/register-closure";
+import { api } from "@/lib/rpc-api";
+
+/** How far a closure's drawer was off (cash total mismatches), as an absolute amount. */
+const closureMismatch = (closure: RegisterClosureRecord) => cashMismatch(closure.warnings);
+
+const RegisterClosurePage = () => {
+  const { timeZone } = useBusiness();
+  // Every tile opens the list below it unfiltered.
+  const tiles = useTileFilters();
+  const closureDialog = useDialogTarget<RegisterClosureRecord>();
+
+  const pageRead = useRpcQuery(api.pageData.getRegisterClosurePageData, {});
+  const { data: pageData } = pageRead;
+
+  const closures = useMemo(
+    () => pageData?.closures ?? [],
+    [pageData?.closures],
+  );
+
+  // Location names for the closures' Location column.
+  const { data: locations } = useRpcQuery(api.locations.listLocations, {});
+  const locationNames = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const location of locations ?? []) {
+      map[location.publicId] = location.name;
+    }
+    return map;
+  }, [locations]);
+  const suggestions = useMemo(
+    () => pageData?.suggestions ?? [],
+    [pageData?.suggestions],
+  );
+
+  // Closures carry the server's expected* for their date; suggestions cover
+  // dates with recorded sales but no closure yet.
+  const reconciliation = useMemo<RegisterClosureReconciliationData>(() => {
+    const expectedByDate: RegisterClosureReconciliationData["expectedByDate"] =
+      {};
+    const closuresByDate: RegisterClosureReconciliationData["closuresByDate"] =
+      {};
+    for (const closure of closures) {
+      expectedByDate[closure.date] = {
+        totalSales: closure.expectedTotalSales,
+        cashSales: closure.expectedCashSales,
+        cardSales: closure.expectedCardSales,
+      };
+      (closuresByDate[closure.date] ??= []).push({
+        id: closure.id,
+        totalSales: closure.totalSales,
+        cardSales: closure.cardSales,
+      });
+    }
+    for (const suggestion of suggestions) {
+      expectedByDate[suggestion.date] ??= {
+        totalSales: suggestion.totalSales,
+        cashSales: suggestion.cashSales,
+        cardSales: suggestion.cardSales,
+      };
+    }
+    return { expectedByDate, closuresByDate };
+  }, [closures, suggestions]);
+  const hasResolvedRegisterClosurePage = pageData !== undefined;
+
+  const handleAddClosure = closureDialog.openNew;
+  useQuickCreate({ closure: handleAddClosure });
+
+  const handleEditClosure = closureDialog.openEdit;
+  const handleCloseDialog = closureDialog.close;
+
+  // A suggested day shows in the table but is no closure: the export leaves it out.
+
+  useSetPageActions(
+    <>
+      <AddRecordButton kind="register_closure" onClick={handleAddClosure} />
+    </>,
+  );
+
+  // The page's totals are the server's; the tiles' daily pictures come from the closures below.
+  const metrics = pageData?.metrics ?? { totalCashSales: [], totalDeclaredSales: [], totalCardSales: [], totalCashMismatch: [] };
+  const currency = pageData?.currency ?? null;
+
+  const formatMetricAmount = useDisplayMemo(() => (amount: number) => formatMoney(amount, currency), [currency]);
+  // A total lists every currency; the charts and meters plot the business currency's.
+  const totals = (amounts: CurrencyTotal[]) => formatTotalsByCurrency(amounts, currency);
+  const inBusiness = (amounts: CurrencyTotal[]) => amountIn(amounts, currency);
+
+  // The register's last week: a check for each day it was closed.
+  const closedDays = useMemo(() => {
+    const dates = new Set(closures.map((closure) => closure.date));
+    return lastDayKeys(7, businessToday(timeZone)).map((day) => dates.has(day));
+  }, [closures, timeZone]);
+  // The closures whose cash did not add up, the latest first.
+  const mismatchedClosures = closures
+    .filter((closure) => closureMismatch(closure) > 0)
+    .sort((left, right) => right.date.localeCompare(left.date));
+  const series = useMemo(() => {
+    const byDay = (valueOf: (closure: RegisterClosureRecord) => number) =>
+      dailySeries(inCurrency(closures, currency, currency), (closure) => closure.date, { timeZone, value: valueOf });
+    return {
+      declared: byDay((closure) => closure.totalSales),
+      card: byDay((closure) => closure.cardSales),
+      cash: byDay((closure) => closure.cashSales),
+      mismatch: byDay(closureMismatch),
+    };
+  }, [closures, timeZone, currency]);
+  const cardSales = inBusiness(metrics.totalCardSales);
+  const cashSales = inBusiness(metrics.totalCashSales);
+  const tenderTotal = cardSales + cashSales;
+
+  // A tile's all-time view, then the last day, 7 and 30 days of its series.
+  const periods = (all: MetricView, daily: number[], chart: "line" | "bars" = "line") => ({
+    all,
+    ...seriesPeriods(daily, { format: formatMetricAmount, chart }),
+  });
+
+  const hasRegisterClosureRows = closures.length > 0 || suggestions.length > 0;
+
+  return (
+    <>
+      <ServicePageShell
+        module="register-closure"
+        reads={[pageRead]}
+        metrics={
+          <div className="kleaf-metric-grid">
+            <MetricTile
+              variant="hero"
+              title={t("Total declared sales")}
+              icon={CoinsIcon}
+              onSelect={() => tiles.show()}
+              periods={periods(
+                {
+                  value: totals(metrics.totalDeclaredSales),
+                  hint: t("Closed {{count}} of 7 days", { count: closedDays.filter(Boolean).length }),
+                  chart: <DayChecks days={closedDays} />,
+                },
+                series.declared,
+              )}
+            />
+            <MetricTile
+              variant="breakdown"
+              title={t("Total card/bank sales")}
+              icon={CreditCardIcon}
+              onSelect={() => tiles.show()}
+              periods={periods(
+                {
+                  value: totals(metrics.totalCardSales),
+                  hint: shareOfTotal(cardSales, tenderTotal),
+                  chart: (
+                    <Breakdown
+                      vocabulary={PAYMENT_METHOD}
+                      counts={{ card: cardSales, cash: cashSales }}
+                      format={formatMetricAmount}
+                      values={["card", "cash"]}
+                    />
+                  ),
+                },
+                series.card,
+              )}
+            />
+            <MetricTile
+              variant="progress"
+              title={t("Total cash sales")}
+              icon={MoneyIcon}
+              onSelect={() => tiles.show()}
+              periods={periods(
+                {
+                  value: totals(metrics.totalCashSales),
+                  unit: ofTotal(formatMetricAmount(tenderTotal)),
+                  chart: <Meter part={cashSales} total={tenderTotal} />,
+                },
+                series.cash,
+              )}
+            />
+            <MetricTile
+              variant="attention"
+              tone="danger"
+              title={t("Total cash mismatch")}
+              icon={WarningIcon}
+              onSelect={() => tiles.show()}
+              periods={periods(
+                {
+                  value: totals(metrics.totalCashMismatch),
+                  hint: t("{{count}} with a mismatch", { count: mismatchedClosures.length }),
+                  items: mismatchedClosures.map((closure) => ({
+                    key: closure.id,
+                    label: formatDate(closure.date),
+                    detail: formatMoney(closureMismatch(closure), closure.currency),
+                  })),
+                },
+                series.mismatch,
+                "bars",
+              )}
+            />
+          </div>
+        }
+      >
+        {!hasRegisterClosureRows && hasResolvedRegisterClosurePage ? (
+          <ZeroState
+            icon={<StaticModuleIcon module="register-closure" />}
+            title={t("No register closures yet")}
+            description={t(
+              "Add your first register closure to start tracking daily reconciliation.",
+            )}
+            action={
+              <AddRecordButton kind="register_closure" onClick={handleAddClosure} />
+            }
+          />
+        ) : (
+          <RegisterClosuresTable
+            closures={closures}
+            suggestions={suggestions}
+            // The shell renders the table only once the page data, with the setting, has arrived.
+            baseRegisterAmount={pageData?.baseRegisterAmount ?? 0}
+            locationNames={locationNames}
+            onEdit={handleEditClosure}
+            filterRequest={tiles.requested()}
+           
+          />
+        )}
+      </ServicePageShell>
+
+      <RegisterClosureDialog
+        open={closureDialog.open}
+        onClose={handleCloseDialog}
+        closure={closureDialog.record}
+        baseRegisterAmount={pageData?.baseRegisterAmount}
+        reconciliation={reconciliation}
+      />
+    </>
+  );
+};
+
+export default RegisterClosurePage;

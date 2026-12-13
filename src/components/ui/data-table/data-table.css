@@ -1,0 +1,102 @@
+/* The list-table frame and frosted-glass pinned column (data-table.tsx, data-table-expansion.tsx).
+   Imported by index.css, so it shares Tailwind's layers and order. */
+
+@layer components {
+  /* The list-table frame carries the SAME opaque surface the pinned cells
+     paint, so a pinned cell never leaves a sub-pixel shade seam against its
+     transparent neighbour over a page accent/gradient. */
+  .kleaf-dt-frame {
+    background-color: var(--dt-surface, hsl(var(--card)));
+  }
+
+  /* The header row has no band: it reads as the first row, its labels muted
+     (DATA_TABLE_HEAD_CELL_CLASS). The class stays as the header cells' hook. */
+
+  /* ── List-table pinned column (frosted glass — shadcn/data-table29) ────
+     The pinned column is a FROSTED-GLASS panel, not an opaque mask: a
+     translucent surface plus a backdrop blur, so the columns scrolling
+     UNDER it stay visible through it, blurred, instead of being hidden.
+
+     COLOUR: --dt-row is the OPAQUE colour the row itself renders at for the
+     current state; --dt-glass is that SAME colour at the glass alpha. That
+     identity is what makes the pinned cell composite to exactly the row
+     colour over its own row — a·C + (1−a)·C = C — so the actions column
+     hovers identically to the rest of the row instead of landing a few
+     levels off. Each state therefore only restates --dt-row; --dt-glass
+     follows automatically (custom properties resolve after the cascade).
+
+     BLUR: lives on a ::before layer, NOT on the cell. Gecko (Firefox/Zen)
+     does not apply backdrop-filter to table cells, but does apply it to an
+     ordinary box, so the pseudo-element is what makes this work there.
+     inset:0 keeps it wholly inside the cell (no overhang ⇒ no phantom
+     scrollbar, no seam); z-index:-1 puts it above the cell's own fill but
+     below its content (the cell is a stacking context — sticky + z-index).
+     Both the -webkit- (Safari) and unprefixed (Firefox) properties are set.
+     saturate keeps the blurred colours from washing out to grey. */
+  [data-dt-pinned] {
+    --dt-row: var(--dt-surface, hsl(var(--card)));
+    --dt-glass: color-mix(in srgb, var(--dt-row) 58%, transparent);
+    background-color: var(--dt-glass);
+  }
+
+  /* The row fill and its pinned-cell glass must change in the SAME paint.
+     Transitioning both layers separately makes the translucent pinned cell
+     visibly trail because it composites over an independently transitioning
+     row. List-table hover is therefore intentionally immediate on both the
+     row and pinned cells; bare presentation tables keep their normal motion. */
+  .kleaf-dt-frame tbody tr,
+  .kleaf-dt-frame tbody td[data-dt-pinned] {
+    transition-property: none;
+  }
+  [data-dt-pinned]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(8px) saturate(1.4);
+    backdrop-filter: blur(8px) saturate(1.4);
+  }
+  /* Row tones (DataTable rowTone, ROW_TONE_CLASS): a muted row sits on the
+     sunken wash, and the pinned cell lays the same wash over its glass. */
+  tr[data-dt-tone="muted"] > td[data-dt-pinned] {
+    background-image: linear-gradient(hsl(var(--fill-sunken)), hsl(var(--fill-sunken)));
+  }
+  /* Row hover is the hover wash (TableRow). The pinned cell lays the same
+     wash over its glass, so the actions column hovers with its row (the
+     glass lets a little of the row's own wash through, well under a step). */
+  tr:hover > td[data-dt-pinned] {
+    background-image: linear-gradient(hsl(var(--fill-hover)), hsl(var(--fill-hover)));
+  }
+  /* An attention row hovers at bg-warning/5 (ROW_TONE_CLASS). */
+  tr[data-dt-tone="attention"]:hover > td[data-dt-pinned] {
+    --dt-row: color-mix(
+      in srgb,
+      hsl(var(--warning)) 5%,
+      var(--dt-surface, hsl(var(--card)))
+    );
+  }
+  /* Scrolled to that side's end (or no overflow at all) there is nothing
+     left under the pinned column, so the glass has nothing to reveal: drop
+     the blur and go fully opaque. Collapsing --dt-glass onto --dt-row keeps
+     the cell exactly its row's colour in EVERY state at once. */
+  [data-dt-scroll-end="true"] [data-dt-pinned="right"],
+  [data-dt-scroll-start="true"] [data-dt-pinned="left"] {
+    --dt-glass: var(--dt-row);
+  }
+  [data-dt-scroll-end="true"] [data-dt-pinned="right"]::before,
+  [data-dt-scroll-start="true"] [data-dt-pinned="left"]::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* If backdrop-filter is unavailable entirely, never leave the cell
+     translucent — the columns underneath would show through SHARP and
+     unreadable. Render it opaque (exactly its row's colour) instead. */
+  @supports not (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+  ) {
+    [data-dt-pinned] {
+      --dt-glass: var(--dt-row);
+    }
+  }
+}

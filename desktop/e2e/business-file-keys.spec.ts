@@ -1,4 +1,4 @@
-// Settings > Business file security in the unpackaged desktop app: the key
+// Settings > Business file security in the desktop app: the key
 // lifecycle operations through the preload API, the main process and the
 // local service, checked afterwards on the unlock screen.
 import { expect, test, type ElectronApplication } from "@playwright/test";
@@ -23,8 +23,8 @@ test.afterEach(async () => {
 test("settings change the passphrase, issue a new recovery key and reveal the database key", async () => {
   let page;
   ({ app, page } = await launch(space.userData));
-  const oldRecoveryKey = await createBusinessFile(app, page, join(space.dir, "Keys Test.korvin"));
-  await goTo(page, "/settings/organization?tab=settings-security");
+  const oldRecoveryKey = await createBusinessFile(app, page, join(space.dir, "Keys Test.kleaf"));
+  await goTo(page, "/settings/organization?tab=security");
   const dialog = page.getByRole("dialog");
 
   // Change the passphrase: a wrong current one is refused clearly first.
@@ -43,12 +43,13 @@ test("settings change the passphrase, issue a new recovery key and reveal the da
   await page.getByRole("button", { name: "Issue new recovery key" }).click();
   await dialog.getByLabel("Passphrase", { exact: true }).fill(NEW_PASSPHRASE);
   await dialog.getByRole("button", { name: "Issue new recovery key" }).click();
-  const shown = dialog.getByLabel("Recovery key", { exact: true });
+  const keyDialog = page.getByRole("alertdialog", { name: "Your new recovery key" });
+  const shown = keyDialog.getByLabel("Recovery key", { exact: true });
   await expect(shown).toHaveText(/^[A-Z2-7]{4}(-[A-Z2-7]{4}){13}$/);
   const newRecoveryKey = (await shown.textContent())!;
-  await expect(dialog.getByText(/keep it somewhere safe/)).toBeVisible();
-  await dialog.getByLabel("I have stored my recovery key somewhere safe").check();
-  await holdToConfirm(dialog.getByRole("button", { name: "Hold to confirm" }));
+  await expect(keyDialog.getByText(/keep it somewhere safe/)).toBeVisible();
+  await keyDialog.getByLabel("I have stored my recovery key somewhere safe").check();
+  await holdToConfirm(keyDialog.getByRole("button", { name: "Hold to confirm" }));
   await expect(page.getByText(/The next backup uses the new recovery key/)).toBeVisible();
 
   // Reveal the database key with the passphrase.
@@ -71,10 +72,10 @@ test("settings change the passphrase, issue a new recovery key and reveal the da
   await page.getByRole("button", { name: "Unlock" }).click();
   // The locked window keeps its route, so the URL alone does not say it unlocked.
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeHidden();
-  await expect(page).toHaveURL(/\/settings\/organization\?tab=settings-security$/);
+  await expect(page).toHaveURL(/\/settings\/organization\?tab=security$/);
 
   await clickMenu(app, "lock");
   await unlock(page, NEW_PASSPHRASE);
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeHidden();
-  await expect(page).toHaveURL(/\/settings\/organization\?tab=settings-security$/);
+  await expect(page).toHaveURL(/\/settings\/organization\?tab=security$/);
 });

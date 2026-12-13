@@ -1,12 +1,34 @@
 ---
 name: kleaf
-description: Work with an unlocked kleaf business file through its local MCP server, as far as the grant's switches allow: read records, add and change them, look up catalog items and stock.
+description: Work with an unlocked kleaf business file through its local MCP server, "kleaf", as far as the agent grant's switches allow. Use it to read records, add and change them, and look up catalog items and stock.
 ---
 
-The person who runs kleaf decides what this grant allows in Settings → Agents: reading, adding and changing records, seeing prices, and which areas (sales, stock, purchasing, schedule, workshop, stays, business). Call list_operations first: it lists the operations this grant allows, with their arguments. A name ending in ? may be left out.
+# kleaf
 
-Use read_records with an operation's name to read. Use change_records to add or change a record. A change applies at once and shows in History under your name, where the person can reverse it. To change a record, read it first and send the whole record back with the changes made: most operations replace the record, so a field left out is cleared. Nothing can be deleted, and invoices cannot be issued.
+kleaf is a business app that runs offline on the person's computer. Its MCP server, "kleaf", is a local stdio command (kleaf-mcp). The person sets it up in kleaf under Settings → Agents → Set up MCP, which gives the command and the grant's token, KLEAF_GRANT. The server answers only while kleaf is open, its business file is unlocked and the local connector is on.
 
-Use search_catalog for products, services and bundles, and stock_summary for quantities by item and location. Each call returns at most 50 rows: narrow the query when a response is truncated. Keep quantities with their unit and location. Without the grant's See prices switch, money fields are left out and cannot be sent, and some priced records can be added but not edited.
+## What the grant allows
 
-When a call is refused, tell the person what the message says: it names the switch to change. For a locked connection, ask them to open the intended business file, unlock it and turn on the local connector in Settings → Agents. For a revoked grant, they use Set up MCP to create a replacement. Keep the token in the client's private server configuration.
+The person who runs kleaf decides what the grant allows, in Settings → Agents: reading records, adding and changing them, seeing prices, and which areas you reach (sales, stock, purchasing, schedule, workshop, stays, business). Call list_operations first. It lists the operations this grant allows, with their arguments. An argument whose name ends in ? may be left out.
+
+## Reading
+
+- search_catalog finds products, services and bundles by name or classification. stock_summary lists quantities by item and location. Neither includes prices.
+- read_records runs a reading operation from list_operations: `{ "operation": "customers.listCustomers", "arguments": { … } }`.
+- Each call returns at most 50 rows. `truncated` is true when there were more, so narrow the query. Keep quantities with their unit and location.
+- Without the grant's See prices switch, money fields are left out of every answer.
+
+## Changing
+
+- change_records runs an operation that adds or changes a record. The change applies at once and shows in kleaf's History under your name, where the person can reverse it. The person also sees a notice of it as it happens.
+- To change a record, read it first, then send the whole record back with your changes. Most operations replace the record, so a field you leave out is cleared.
+- Nothing can be deleted, and invoices cannot be issued. Without See prices, money fields cannot be sent, and some priced records, such as orders, quotes and stock items, can be added but not edited.
+- Make the changes the person asked for. Before several changes at once, say what you will change.
+
+## Limits and refusals
+
+- A grant may make at most 60 calls in any minute. Past that, calls are refused for a moment: wait, then try again.
+- A refused call's message names the switch to change. Tell the person what it says.
+- "kleaf is locked": ask the person to open the business file in kleaf, unlock it and turn on the local connector in Settings → Agents.
+- A revoked or unknown grant: the person creates a new one with Set up MCP and gives you its token.
+- Keep the token only in the client's private server configuration.

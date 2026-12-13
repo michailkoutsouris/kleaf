@@ -1,10 +1,9 @@
-// The calendar and CRM in the desktop window, on the business file (ticket
-// "Calendar and CRM on SQLite; staff timeline removed").
+// The calendar and CRM in the desktop window, on the business file.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { holdToConfirm, answerSaveDialog, createBusinessFile, goTo, launch, workspace } from "./app";
+import { holdToConfirm, answerSaveDialog, createBusinessFile, goTo, launch, rpc, storePreference, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -20,7 +19,7 @@ test.afterEach(async () => {
 
 /** The calendar page in its Agenda view, which lists every event of the week whatever its time of day. */
 async function openCalendar(page: Page) {
-  await page.evaluate(() => localStorage.setItem("korvin_operations_calendar_view", "listWeek"));
+  await storePreference(page, "calendarView", "listWeek");
   await goTo(page, "/operations/calendar");
   await expect(page.getByRole("heading", { name: "Calendar", level: 1 })).toBeVisible();
 }
@@ -34,26 +33,29 @@ async function openEvent(page: Page, title: string) {
 test("the owner adds, edits and deletes events and local calendars, sees them in History and exports the calendar", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Calendar Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Calendar Test.kleaf"));
   await openCalendar(page);
   await expect(page.getByRole("radio", { name: /Timeline/ })).toHaveCount(0);
 
   // An event on a new local calendar.
-  await page.getByRole("button", { name: "Add Event" }).first().click();
-  let dialog = page.getByRole("dialog", { name: "Add Event" });
+  await page.getByRole("button", { name: "Add event" }).first().click();
+  let dialog = page.getByRole("dialog", { name: "Add event" });
   await dialog.getByPlaceholder("Event title").fill("Team meeting");
-  await dialog.getByRole("button", { name: "New Calendar" }).click();
-  await dialog.getByPlaceholder("New Calendar").fill("Workshop");
-  await dialog.getByRole("button", { name: "Add Event" }).click();
+  // The new calendar's form opens as a pane beside the event form, and the event takes it.
+  await page.getByRole("button", { name: "New calendar" }).click();
+  await page.getByRole("textbox", { name: /Calendar name/ }).fill("Workshop");
+  await page.getByRole("button", { name: "Add calendar" }).click();
+  await expect(page.getByRole("button", { name: "Add calendar" })).toBeHidden();
+  await dialog.getByRole("button", { name: "Add event" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.locator(".fc-list-event").filter({ hasText: "Team meeting" }).first()).toBeVisible();
 
   dialog = await openEvent(page, "Team meeting");
   await expect(dialog.getByText("Workshop").first()).toBeVisible();
   await dialog.getByRole("button", { name: "Edit" }).click();
-  dialog = page.getByRole("dialog", { name: "Edit Event" });
+  dialog = page.getByRole("dialog", { name: "Edit event" });
   await dialog.getByPlaceholder("Event title").fill("Team sync");
-  await dialog.getByRole("button", { name: "Update Event" }).click();
+  await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.locator(".fc-list-event").filter({ hasText: "Team sync" }).first()).toBeVisible();
 
@@ -76,8 +78,8 @@ test("the owner adds, edits and deletes events and local calendars, sees them in
   await page.getByRole("dialog", { name: "Local calendars" }).getByRole("button", { name: "Close", exact: true }).click();
 
   // The calendar file holds the visible events, saved where the native dialog says.
-  await page.getByRole("button", { name: "Export Calendar" }).click();
-  const exportDialog = page.getByRole("dialog", { name: "Export Calendar" });
+  await page.getByRole("button", { name: "Export calendar" }).click();
+  const exportDialog = page.getByRole("dialog", { name: "Export calendar" });
   await exportDialog.getByRole("switch", { name: "Separate files" }).click();
   const icsPath = join(space.dir, "exported.ics");
   await answerSaveDialog(app, icsPath);
@@ -118,29 +120,27 @@ test("the owner adds, edits and deletes events and local calendars, sees them in
   await expect(page.getByText("Desktop app").first()).toBeVisible();
   for (const label of ["Deleted · Calendar", "Deleted · Calendar event"]) {
     await entry(label).getByRole("button", { name: "Reverse" }).click();
-    const reverse = page.getByRole("dialog", { name: "Reverse action?" });
-    await reverse.getByRole("button", { name: "Reverse" }).click();
+    const reverse = page.getByRole("alertdialog", { name: "Reverse action?" });
+    await holdToConfirm(reverse.getByRole("button", { name: "Hold to reverse" }));
     await expect(reverse).toBeHidden();
   }
-  const data = await page.evaluate(() =>
-    fetch("/api/rpc/calendar.listCalendarPageData", { method: "POST", body: "{}" }).then((r) => r.json()),
-  );
-  const garage = data.calendars.find((c: { title: string }) => c.title === "Garage");
-  expect(data.events.map((e: { title: string; calendarId: string }) => [e.title, e.calendarId])).toEqual([["Team sync", garage?.id]]);
+  const data = await rpc(page, "calendar.listCalendarPageData");
+  const garage = data.calendars.find((c) => c.title === "Garage");
+  expect(data.events.map((e) => [e.title, e.calendarId])).toEqual([["Team sync", garage?.id]]);
 });
 
 test("the owner works a lead through the pipeline to a customer", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "CRM Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "CRM Test.kleaf"));
   await goTo(page, "/operations/crm");
 
-  await page.getByRole("button", { name: "New lead" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "New lead" });
+  await page.getByRole("button", { name: "Add lead" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Add lead" });
   await dialog.getByLabel(/Title/).fill("Fleet service contract");
   await dialog.getByLabel("Contact name").fill("Kostas P.");
   await dialog.getByLabel("Company").fill("TransHellas");
-  await dialog.getByRole("button", { name: "Create lead" }).click();
+  await dialog.getByRole("button", { name: "Add lead" }).click();
   await expect(dialog).toBeHidden();
 
   const stage = (name: string) => page.getByRole("region", { name });
@@ -161,18 +161,13 @@ test("the owner works a lead through the pipeline to a customer", async () => {
   await card.dragTo(stage("Won"));
   await expect(page.getByText("Lead won!").first()).toBeVisible();
   await expect(stage("Won").locator("[data-lead-id]")).toHaveCount(1);
-  const customers = await page.evaluate(() =>
-    fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.json()),
-  );
-  expect(customers.map((c: { fullName: string; companyName: string }) => [c.fullName, c.companyName])).toEqual([
+  const customers = await rpc(page, "customers.listCustomers");
+  expect(customers.map((c) => [c.fullName, c.companyName])).toEqual([
     ["Kostas P.", "TransHellas"],
   ]);
 
-  // The activity log is behind the card's More actions.
-  await card.getByRole("button", { name: "More actions" }).click();
-  const more = page.getByRole("dialog", { name: /^More actions/ });
-  await more.getByRole("radio", { name: /Open activity/ }).click();
-  await more.getByRole("button", { name: "Open activity" }).click();
+  // A click on the card opens its activity log.
+  await card.getByRole("heading").click();
   const timeline = page.getByRole("dialog").filter({ hasText: "Activity log" });
   await expect(timeline.getByText("Discussed pricing")).toBeVisible();
   await expect(timeline.getByText(/offer → won/)).toBeVisible();

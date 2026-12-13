@@ -5,18 +5,19 @@
 // menu, which a frameless window has nowhere to show.
 import type { BrowserWindowConstructorOptions } from "electron";
 
-/** "native": the OS draws the window buttons. "custom": the app draws them. */
-export type WindowControls = "native" | "custom";
+import {
+  MENU_COMMANDS,
+  WINDOW_COMMANDS,
+  type MenuCommand,
+  type WindowCommand,
+  type WindowControls,
+  type WindowState,
+} from "../src/shared/desktop-contract";
+import { TRAFFIC_LIGHT_POSITION } from "../src/shared/shell-chrome";
 
-/** Where the traffic lights sit: centred in the 48px top bar (and the gate's logo bar), 16px in. */
-export const TRAFFIC_LIGHT_POSITION = { x: 16, y: 17 };
-
-/**
- * Who draws the window buttons. `override` is KORVIN_WINDOW_CONTROLS, which
- * lets the tests drive the app's own buttons on macOS.
- */
-export function windowControls(platform: NodeJS.Platform, override?: string): WindowControls {
-  return platform !== "darwin" || override === "custom" ? "custom" : "native";
+/** Who draws the window buttons. `custom` (a test knob, env.ts) draws the app's own on macOS too. */
+export function windowControls(platform: NodeJS.Platform, custom = false): WindowControls {
+  return platform !== "darwin" || custom ? "custom" : "native";
 }
 
 /** The BrowserWindow options that take the native title bar away. */
@@ -26,17 +27,8 @@ export function frameOptions(controls: WindowControls): BrowserWindowConstructor
     : { frame: false };
 }
 
-export const WINDOW_COMMANDS = ["minimize", "toggle-maximize", "close"] as const;
-export type WindowCommand = (typeof WINDOW_COMMANDS)[number];
 export const isWindowCommand = (value: unknown): value is WindowCommand => WINDOW_COMMANDS.includes(value as WindowCommand);
-
-/** The application menu's items the app's menu button can run, by their id in the menu. */
-export const MENU_COMMANDS = ["new-window", "open-business-file", "lock", "quit", "zoom-in", "zoom-out", "reset-zoom", "toggle-full-screen"] as const;
-export type MenuCommand = (typeof MENU_COMMANDS)[number];
-export const isMenuCommand = (value: unknown): value is MenuCommand => MENU_COMMANDS.includes(value as MenuCommand);
-
-/** What the window buttons need to know to draw the window's state. */
-export type WindowState = { maximized: boolean; fullScreen: boolean };
+export const isMenuCommand = (value: unknown): value is MenuCommand => MENU_COMMANDS.some(({ id }) => id === value);
 
 type Controllable = {
   minimize(): void;

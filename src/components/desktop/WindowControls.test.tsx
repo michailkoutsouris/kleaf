@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { hasTrafficLights, WindowControls } from "@/components/desktop/WindowControls";
-import type { KorvinDesktop, WindowState } from "@/lib/desktop";
+import type { KleafDesktop, WindowState } from "@/shared/desktop-contract";
 
 function fakeDesktop(controls: "native" | "custom", platform = "win32") {
   let notify: (state: WindowState) => void = () => {};
@@ -16,7 +16,7 @@ function fakeDesktop(controls: "native" | "custom", platform = "win32") {
       notify = callback;
       return () => {};
     }),
-  } as unknown as KorvinDesktop;
+  } as unknown as KleafDesktop;
   return { api, setState: (state: WindowState) => act(() => notify(state)) };
 }
 
@@ -45,12 +45,23 @@ describe("WindowControls", () => {
     render(<WindowControls api={api} />);
 
     const user = userEvent.setup();
-    for (const name of ["Zoom In", "Zoom Out", "Actual Size", "Toggle Full Screen"]) {
+    for (const name of ["Zoom in", "Zoom out", "Actual size", "Toggle full screen"]) {
       await user.click(screen.getByRole("button", { name: "Application menu" }));
       await user.click(await screen.findByRole("menuitem", { name: new RegExp(`^${name}`) }));
     }
 
     expect(vi.mocked(api.menuCommand).mock.calls.map(([id]) => id)).toEqual(["zoom-in", "zoom-out", "reset-zoom", "toggle-full-screen"]);
+  });
+
+  it("lists the commands in the native menus' order, File then View, with Quit last", async () => {
+    const { api } = fakeDesktop("custom");
+    render(<WindowControls api={api} />);
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Application menu" }));
+    const items = await screen.findAllByRole("menuitem");
+    expect(items.map((item) => item.textContent?.replace(/\s+/g, " ").trim())).toEqual([
+      "New window", "Open business file…", "Lock", "Actual size", "Zoom in", "Zoom out", "Toggle full screen", "Quit",
+    ]);
   });
 
   it("offers Restore in place of Maximize while the window is maximised or full screen", async () => {

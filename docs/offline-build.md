@@ -13,7 +13,7 @@ then installs from the cache with `--offline` and runs `bun run build`,
 | Package | Command | Output |
 | --- | --- | --- |
 | The app's interface (a single-page app) | `bun run build` | `dist/` |
-| The desktop app from source: the interface, the Electron shell and the local service | `bun run desktop:build` | `dist/`, `desktop/build/` and `worker/build/desktop/` |
+| The desktop app from source: the interface, the Electron shell and the local service | `bun run desktop:build` | `dist/`, `desktop/build/` and `service/build/desktop/` |
 | The unsigned installers for this operating system: dmg (and the zip macOS updates from) on macOS, NSIS and the Microsoft Store's appx on Windows, AppImage, deb and rpm on Linux | `bun run desktop:package` (add `--x64` or `--arm64`) | `desktop/build/release/` |
 
 `bun run desktop` builds the desktop app the same way and starts it with
@@ -33,9 +33,9 @@ Electron. Signed checksums, the SBOM and build attestations arrive with ticket
 
 - On macOS and Linux, a C compiler as `cc` (the Xcode Command Line Tools on
   macOS, gcc or clang on Linux). It builds the local connector's two small
-  native parts from `worker/native/` (ADR-0005): the MCP bridge `kleaf-mcp` and
+  native parts from `service/native/` (ADR-0005): the MCP bridge `kleaf-mcp` and
   the addon that checks a connecting peer's OS user. They need only the C
-  library and the Node-API headers (`node-api-headers`, a worker dependency).
+  library and the Node-API headers (`node-api-headers`, a service dependency).
 
 Nothing else: no Python or other native toolchain. The encrypted SQLite
 module (`better-sqlite3-multiple-ciphers`) ships prebuilt for every supported
@@ -49,7 +49,7 @@ With network access:
 git clone https://github.com/michailkoutsouris/kleaf.git
 cd kleaf
 bun install --frozen-lockfile
-bun install --cwd worker --frozen-lockfile
+bun install --cwd service --frozen-lockfile
 node node_modules/electron/install.js
 ```
 
@@ -95,7 +95,7 @@ like the one that filled them. Then, on the offline computer:
 
 ```sh
 bun install --frozen-lockfile --offline
-bun install --cwd worker --frozen-lockfile --offline
+bun install --cwd service --frozen-lockfile --offline
 node node_modules/electron/install.js
 ```
 
@@ -115,7 +115,7 @@ The tests need no network either:
 
 ```sh
 bun run test:frontend
-bun run --cwd worker test:local
+bun run --cwd service test:local
 bun run test:desktop
 ```
 

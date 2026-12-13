@@ -1,12 +1,11 @@
 import { Component } from "react";
 import type { ReactNode, ErrorInfo } from "react";
 
-import { Button } from "@/components/ui/button";
+import { ErrorState } from "@/components/ui/state";
 import { t } from "@/lib/i18n";
 
 interface Props {
   children: ReactNode;
-  fallback?: ReactNode;
 }
 
 interface State {
@@ -26,11 +25,8 @@ export class AppErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.warn(
-      "[AppErrorBoundary] Caught error:",
-      error.message,
-      info.componentStack,
-    );
+    // The person sees the error state; the console keeps the cause for a bug report.
+    console.error("[AppErrorBoundary]", error, info.componentStack);
   }
 
   private handleRetry = () => {
@@ -39,24 +35,13 @@ export class AppErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
-      if (this.props.fallback) return this.props.fallback;
-
       return (
-        <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 px-6 text-center">
-          <div className="rounded-lg border border-destructive/30 bg-destructive/8 p-6">
-            <h2 className="mb-2 text-lg font-semibold text-foreground">
-              {t("Unable to load this section")}
-            </h2>
-            <p className="mb-4 text-sm text-muted-foreground">
-              {t(
-                "A connection issue prevented the page from loading. This is usually temporary.",
-              )}
-            </p>
-            <Button type="button" onClick={this.handleRetry}>
-              {t("Try again")}
-            </Button>
-          </div>
-        </div>
+        <ErrorState
+          className="min-h-[50vh]"
+          title={t("Unable to load this section")}
+          message={t("Something went wrong. Please try again.")}
+          onRetry={this.handleRetry}
+        />
       );
     }
     return this.props.children;

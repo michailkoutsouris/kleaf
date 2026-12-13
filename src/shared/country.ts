@@ -1,14 +1,19 @@
-import * as countries from "i18n-iso-countries";
-import elLocale from "i18n-iso-countries/langs/el.json";
-import enLocale from "i18n-iso-countries/langs/en.json";
+import countries from "i18n-iso-countries";
+import deLocale from "i18n-iso-countries/langs/de.json" with { type: "json" };
+import elLocale from "i18n-iso-countries/langs/el.json" with { type: "json" };
+import enLocale from "i18n-iso-countries/langs/en.json" with { type: "json" };
+import esLocale from "i18n-iso-countries/langs/es.json" with { type: "json" };
+import frLocale from "i18n-iso-countries/langs/fr.json" with { type: "json" };
+import itLocale from "i18n-iso-countries/langs/it.json" with { type: "json" };
 
-import { countryName } from "@/lib/formats";
+import { LANGUAGE_CODES, type Language } from "./i18n-core";
+import { searchKey } from "./search";
 
-countries.registerLocale(enLocale);
-countries.registerLocale(elLocale);
-
-// Bundled names only to read typed input; displayed names come from the platform.
-const COUNTRY_LOOKUP_LANGUAGES = ["en", "el"] as const;
+// Bundled names only to read typed input (an import's "Deutschland"), in every
+// language the app ships; displayed names come from the platform.
+const LOCALES: Record<Language, countries.LocaleData> = { de: deLocale, el: elLocale, en: enLocale, es: esLocale, fr: frLocale, it: itLocale };
+for (const language of LANGUAGE_CODES) countries.registerLocale(LOCALES[language]);
+const COUNTRY_LOOKUP_LANGUAGES = LANGUAGE_CODES;
 
 const MANUAL_COUNTRY_ALIASES: Record<string, string> = {
   "czech republic": "CZ",
@@ -62,11 +67,17 @@ function normalizeIsoNumericCode(value: string) {
   return value.padStart(3, "0");
 }
 
-export function normalizeCountrySearchToken(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
+/** A region's name (ISO alpha-2) from the platform, in `language`; undefined when it has none. */
+export function regionName(alpha2: string, language: string): string | undefined {
+  try {
+    return new Intl.DisplayNames([language], { type: "region", fallback: "none" }).of(alpha2.toUpperCase());
+  } catch {
+    return undefined;
+  }
+}
+
+function normalizeCountrySearchToken(value: string) {
+  return searchKey(value)
     .replace(/&/g, " and ")
     .replace(/[^a-z0-9\u0370-\u03ff]+/g, " ")
     .trim()
@@ -231,6 +242,11 @@ export function resolveCountryInput(
   };
 }
 
+/** Every country the app reads and stores, as its ISO codes: the one list a country picker offers. */
+export const COUNTRY_CODES: ReadonlyArray<{ alpha2: string; alpha3: string }> = Object.entries(countries.getAlpha3Codes()).map(
+  ([alpha3, alpha2]) => ({ alpha2, alpha3 }),
+);
+
 export function normalizeCountryToAlpha3(
   rawInput: string | number | null | undefined,
 ) {
@@ -239,12 +255,12 @@ export function normalizeCountryToAlpha3(
 }
 
 /**
- * A country's name from the platform's display names, in the interface language;
- * input it cannot resolve is shown as typed.
+ * A country's name from the platform's display names in `language` (the
+ * interface language on screen); input it cannot resolve is shown as typed.
  */
-export function formatCountryDisplayName(rawInput: string | number | null | undefined) {
+export function formatCountryDisplayName(rawInput: string | number | null | undefined, language: string) {
   const resolved = resolveCountryInput(rawInput);
-  if (resolved.status === "resolved") return countryName(resolved.alpha2) || resolved.name;
+  if (resolved.status === "resolved") return regionName(resolved.alpha2, language) || resolved.name;
 
   const fallback = rawInput === null || rawInput === undefined ? "" : String(rawInput).trim();
   return fallback || undefined;

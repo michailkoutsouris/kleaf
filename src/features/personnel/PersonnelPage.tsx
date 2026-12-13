@@ -1,0 +1,147 @@
+import { useMemo } from "react";
+import { useTileFilters } from "@/components/ui/data-table/tile-filters";
+import { WarningCircleIcon, CalendarDotsIcon, UserCheckIcon, UsersThreeIcon } from "@/components/ui/phosphor-icons";
+
+import OfficialJobTitleLibrary from "./OfficialJobTitleLibrary";
+import PersonnelDialog from "./PersonnelDialog";
+import PersonnelTable, { PERSONNEL_FILTERS } from "./PersonnelTable";
+import { ShiftsSection } from "./ShiftsSection";
+import { ServicePageShell } from "@/components/ServicePageShell";
+import { AddRecordButton } from "@/components/ui/add-record-button";
+import { ZeroState } from "@/components/ui/state";
+import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+import { Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
+import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
+import { useModuleTab } from "@/lib/modules";
+import { useSetPageActions } from "@/context/PageActionsContext";
+import { DAY_MONTH, formatDate, formatNumber } from "@/lib/formats";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
+import { t } from "@/lib/i18n";
+import type { OfficialJobTitle } from "@/shared/official-job-titles";
+import { CONTRACT_ENDING_DAYS } from "@/shared/schedule";
+import type { Personnel } from "./personnel-storage";
+import { api } from "@/lib/rpc-api";
+
+const TabsContent = moduleTabPanel("personnel");
+
+const PersonnelPage = () => {
+  // A staff member to edit, or a new one, maybe started from an official title.
+  const staffDialog = useDialogTarget<{ person?: Personnel; title?: OfficialJobTitle }>();
+  const pageRead = useRpcQuery(api.pageData.getPersonnelPageData, {});
+  const { data: pageData } = pageRead;
+  const personnelRows = pageData?.personnel;
+  // The service's order (active first, then by name); the table sorts on its own.
+  const personnel = useMemo(() => personnelRows ?? [], [personnelRows]);
+
+  // The counts are the service's; the contracts ending soon come as ids, the soonest first.
+  const metrics = useMemo(() => {
+    const counts = pageData?.metrics;
+    const byId = new Map(personnel.map((person) => [person.id, person]));
+    return {
+      totalPersonnel: counts?.totalPersonnel ?? 0,
+      activePersonnel: counts?.activePersonnel ?? 0,
+      onLeavePersonnel: counts?.onLeavePersonnel ?? 0,
+      endingSoon: (counts?.contractsEndingSoon ?? []).flatMap((id) => byId.get(id) ?? []),
+    };
+  }, [pageData?.metrics, personnel]);
+  const hasResolvedPersonnelPage = personnelRows !== undefined;
+  const [, setTab] = useModuleTab("personnel");
+  // A tile opens the team tab with the filters it stands for.
+  const tiles = useTileFilters(setTab);
+
+  const handleAddPersonnel = (title?: OfficialJobTitle) => staffDialog.openEdit({ title });
+  const handleEditPersonnel = (person: Personnel) => staffDialog.openEdit({ person });
+
+  useSetPageActions(
+    <AddRecordButton kind="personnel" onClick={() => handleAddPersonnel()} />,
+  );
+
+  // DESIGN.md, "List page", on a tabbed page: the team is the page's list;
+  // what each person can be booked for, the hours they worked and the job
+  // title library are one tab away.
+  return (
+    <>
+      <ServicePageShell
+        module="personnel"
+        reads={[pageRead]}
+        metrics={
+          <div className="kleaf-metric-grid">
+            <MetricTile
+              title={t("Total personnel")}
+              value={formatNumber(metrics.totalPersonnel)}
+              icon={UsersThreeIcon}
+              onSelect={() => tiles.show([], "team")}
+            />
+            <MetricTile
+              variant="progress"
+              title={t("Active personnel")}
+              value={formatNumber(metrics.activePersonnel)}
+              unit={ofTotal(formatNumber(metrics.totalPersonnel))}
+              chart={<Meter part={metrics.activePersonnel} total={metrics.totalPersonnel} tone="success" />}
+              icon={UserCheckIcon}
+              onSelect={() => tiles.show(PERSONNEL_FILTERS.active, "team")}
+            />
+            <MetricTile
+              variant="progress"
+              title={t("On leave")}
+              value={formatNumber(metrics.onLeavePersonnel)}
+              unit={ofTotal(formatNumber(metrics.totalPersonnel))}
+              chart={<Meter part={metrics.onLeavePersonnel} total={metrics.totalPersonnel} tone="neutral" />}
+              icon={CalendarDotsIcon}
+              onSelect={() => tiles.show(PERSONNEL_FILTERS.onLeave, "team")}
+            />
+            <MetricTile
+              variant="attention"
+              title={t("Ending soon")}
+              value={formatNumber(metrics.endingSoon.length)}
+              hint={t("Next {{count}} days", { count: CONTRACT_ENDING_DAYS })}
+              items={metrics.endingSoon.map((person) => ({
+                key: person.id,
+                label: person.fullName,
+                detail: formatDate(person.endDate, DAY_MONTH),
+              }))}
+              icon={WarningCircleIcon}
+            />
+          </div>
+        }
+      >
+        <ModuleTabs module="personnel" counts={{ team: personnel.length }}>
+
+          <TabsContent value="team">
+            {hasResolvedPersonnelPage && personnel.length === 0 ? (
+              <ZeroState
+                icon={<StaticModuleIcon module="personnel" />}
+                title={t("No personnel yet")}
+                description={t("Add your first personnel record with an official ESCO title.")}
+                action={
+                  <AddRecordButton kind="personnel" onClick={() => handleAddPersonnel()} />
+                }
+              />
+            ) : (
+              <PersonnelTable personnel={personnel} onEdit={handleEditPersonnel} filterRequest={tiles.requested("team")} />
+            )}
+          </TabsContent>
+
+          <TabsContent value="shifts">
+            <ShiftsSection personnel={personnel} />
+          </TabsContent>
+
+          <TabsContent value="job-titles">
+            <OfficialJobTitleLibrary onAddWithTitle={handleAddPersonnel} />
+          </TabsContent>
+        </ModuleTabs>
+      </ServicePageShell>
+
+      <PersonnelDialog
+        open={staffDialog.open}
+        onClose={staffDialog.close}
+        personnel={staffDialog.record?.person}
+        initialTitle={staffDialog.record?.title ?? null}
+      />
+    </>
+  );
+};
+
+export default PersonnelPage;

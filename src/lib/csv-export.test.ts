@@ -64,19 +64,21 @@ describe("discreet mode", () => {
   it("lets no export leave the app while it is on", async () => {
     const { downloadCsv } = await import("./csv-export");
     const { setDiscreet } = await import("@/lib/formats");
+    // jsdom has no object URLs: a URL class with them stands in, unstubbed after the test.
     const made = vi.fn(() => "blob:made");
-    vi.stubGlobal("URL", Object.assign(window.URL, { createObjectURL: made, revokeObjectURL: vi.fn() }));
+    vi.stubGlobal("URL", Object.assign(class extends URL {}, { createObjectURL: made, revokeObjectURL: vi.fn() }));
+    // The download is the link's click (jsdom cannot navigate).
+    const clicked = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     try {
       setDiscreet(true);
       downloadCsv("sales.csv", ["Total"], [[12]]);
-      expect(made).not.toHaveBeenCalled();
+      expect(clicked).not.toHaveBeenCalled();
 
       setDiscreet(false);
       downloadCsv("sales.csv", ["Total"], [[12]]);
-      expect(made).toHaveBeenCalledTimes(1);
+      expect(clicked.mock.contexts).toEqual([expect.objectContaining({ download: "sales.csv", href: "blob:made" })]);
     } finally {
       setDiscreet(false);
-      vi.unstubAllGlobals();
     }
   });
 });

@@ -1,11 +1,10 @@
-// Accommodation bookings in the desktop window, on the business file (ticket
-// "Accommodation bookings with a per-stay tourist tax on SQLite"): the owner
+// Accommodation bookings in the desktop window, on the business file: the owner
 // books a stay with the business country's tourist tax (Greece's climate
 // resilience fee), edits and deletes it, and History has each, undoable.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { holdToConfirm, createBusinessFile, goTo, launch, rpc, workspace } from "./app";
+import { createBusinessFile, goTo, holdToConfirm, launch, pickDate, rpc, watchApiFailures, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -19,38 +18,26 @@ test.afterEach(async () => {
   await space.cleanup();
 });
 
-/** Picks a day of the month the date picker opens on. */
-async function pickDay(page: Page, trigger: string, day: string) {
-  await page.getByRole("dialog").getByRole("button", { name: trigger }).first().click();
-  await page.getByRole("grid").getByText(day, { exact: true }).click();
-  await expect(page.getByRole("grid")).toBeHidden();
-}
-
 test("the owner books a stay with its climate resilience fee, edits it, deletes it and undoes the deletion from History", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Stays Test.korvin"));
-  // A call to a module not on the business file yet answers 501; anything else failing is a fault.
-  const failures: string[] = [];
-  page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {
-      failures.push(`${response.status()} ${response.url()}`);
-    }
-  });
+  await createBusinessFile(app, page, join(space.dir, "Stays Test.kleaf"));
+  const failures = watchApiFailures(page);
 
   await goTo(page, "/operations/accommodation");
   await expect(page.getByText("No bookings available")).toBeVisible();
-  await page.getByRole("button", { name: "Add Booking" }).first().click();
-  let dialog = page.getByRole("dialog", { name: "Add Booking" });
-  await dialog.getByLabel(/^Guest Name/).fill("Ann Guest");
-  await pickDay(page, "Pick a date", "10");
-  await pickDay(page, "Pick a date", "14");
+  await page.getByRole("button", { name: "Add booking" }).first().click();
+  let dialog = page.getByRole("dialog", { name: "Add booking" });
+  await dialog.getByLabel(/^Guest name/).fill("Ann Guest");
+  const year = new Date().getFullYear();
+  await pickDate(dialog.getByRole("button", { name: "Check-in" }).first(), `${year}-03-10`);
+  await pickDate(dialog.getByRole("button", { name: "Check-out" }).first(), `${year}-03-14`);
   await expect(dialog.getByLabel("Nights")).toHaveValue("4");
-  await dialog.getByLabel("Total Paid by Guest").fill("400");
+  await dialog.getByLabel("Total paid by guest").fill("400");
   // A Greek business file names the per-stay tax after its country's preset.
   await dialog.getByLabel("Climate resilience fee").fill("8");
-  await dialog.getByLabel("Listing Name").fill("Sea View");
-  await dialog.getByRole("button", { name: "Add Booking" }).click();
+  await dialog.getByLabel("Listing name").fill("Sea View");
+  await dialog.getByRole("button", { name: "Add booking" }).click();
   await expect(dialog).toBeHidden();
 
   const row = page.getByRole("row").filter({ hasText: "Ann Guest" });
@@ -61,24 +48,24 @@ test("the owner books a stay with its climate resilience fee, edits it, deletes 
   let [booking] = await rpc(page, "bookings.listBookings");
   expect(booking).toMatchObject({ guestName: "Ann Guest", propertyName: "Sea View", numNights: 4, totalPrice: 400, touristTax: 8, currency: "EUR" });
 
-  await row.getByRole("button", { name: "Edit Booking" }).click();
-  dialog = page.getByRole("dialog", { name: "Edit Booking" });
+  await row.getByRole("button", { name: "Edit booking" }).click();
+  dialog = page.getByRole("dialog", { name: "Edit booking" });
   await expect(dialog.getByLabel("Climate resilience fee")).toHaveValue("8");
   await dialog.getByLabel("Climate resilience fee").fill("10");
-  await dialog.getByRole("button", { name: "Update Booking" }).click();
+  await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(dialog).toBeHidden();
   await expect(row).toContainText("10.00");
   [booking] = await rpc(page, "bookings.listBookings");
   expect(booking).toMatchObject({ id: booking.id, touristTax: 10, totalPrice: 400 });
 
-  await row.getByRole("button", { name: "Delete Booking" }).click();
+  await row.getByRole("button", { name: "Delete booking" }).click();
   await holdToConfirm(page.getByRole("alertdialog").getByRole("button", { name: "Hold to delete" }));
   await expect(row).toHaveCount(0);
   await expect(page.getByText("No bookings available")).toBeVisible();
   expect(await rpc(page, "bookings.listBookings")).toEqual([]);
 
-  const history = (await rpc(page, "activity.list")).entries.filter((e: { entityType: string }) => e.entityType === "booking");
-  expect(history.map((e: { action: string; changeSource: string; reversible: boolean }) => [e.action, e.changeSource, e.reversible])).toEqual([
+  const history = (await rpc(page, "activity.list")).entries.filter((e) => e.entityType === "booking");
+  expect(history.map((e) => [e.action, e.changeSource, e.reversible])).toEqual([
     ["delete", "desktop", true],
     ["update", "desktop", true],
     ["create", "desktop", true],
@@ -96,8 +83,8 @@ test("the owner books a stay with its climate resilience fee, edits it, deletes 
     .last()
     .getByRole("button", { name: "Reverse" })
     .click();
-  const reverse = page.getByRole("dialog", { name: "Reverse action?" });
-  await reverse.getByRole("button", { name: "Reverse" }).click();
+  const reverse = page.getByRole("alertdialog", { name: "Reverse action?" });
+  await holdToConfirm(reverse.getByRole("button", { name: "Hold to reverse" }));
   await expect(reverse).toBeHidden();
   expect(await rpc(page, "bookings.listBookings")).toEqual([expect.objectContaining({ id: booking.id, touristTax: 10 })]);
   await goTo(page, "/operations/accommodation");
@@ -109,9 +96,9 @@ test("a business file from another country words its tourist tax in the interfac
   let page: Page;
   ({ app, page } = await launch(space.userData));
   // Germany's preset words the tax in German and English; the English interface takes the English.
-  await createBusinessFile(app, page, join(space.dir, "Ortstaxe Test.korvin"), undefined, { country: "Germany" });
+  await createBusinessFile(app, page, join(space.dir, "Ortstaxe Test.kleaf"), undefined, { country: "Germany" });
   await goTo(page, "/operations/accommodation");
-  await page.getByRole("button", { name: "Add Booking" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Add Booking" });
+  await page.getByRole("button", { name: "Add booking" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Add booking" });
   await expect(dialog.getByLabel("Tourist tax", { exact: true })).toBeVisible();
 });

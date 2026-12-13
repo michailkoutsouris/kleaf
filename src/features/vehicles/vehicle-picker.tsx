@@ -1,0 +1,66 @@
+import { useMemo } from "react";
+
+import { useAddedRecords, type DomainPicker } from "@/components/ui/entity-picker";
+import VehicleDialog from "./VehicleDialog";
+import { vehicleHeadline } from "@/shared/vehicle-label";
+import { MODULES } from "@/lib/modules";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import type { VehicleRecord } from "./vehicles-storage";
+import type { VehicleOwnership } from "@/shared/vocabularies";
+import { addWording, pickerWording } from "@/lib/record-wording";
+import { SEARCH_FIELDS } from "@/shared/search";
+
+interface VehiclePickerArgs {
+  value: string;
+  /** Gets the picked id ("" for none) and its record. */
+  onChange: (id: string, record?: VehicleRecord) => void;
+  /** Lists only this fleet (a rental's, a listing's), and a quick-added vehicle joins it. */
+  ownership?: VehicleOwnership;
+}
+
+/** THE vehicle picker: every dialog that picks a vehicle lists, searches and quick-adds them alike. */
+export function useVehiclePicker({ value, onChange, ownership }: VehiclePickerArgs): DomainPicker<VehicleRecord> {
+  const { data } = useRpcQuery(api.vehicles.listVehicles, {});
+  const [merged, add] = useAddedRecords(data, (vehicle) => vehicle.publicId);
+  const all = useMemo(
+    // The current pick stays listed even when it has left the fleet (a sold car's old listing).
+    () => (ownership ? merged.filter((vehicle) => vehicle.ownership === ownership || vehicle.publicId === value) : merged),
+    [merged, ownership, value],
+  );
+  const options = useMemo(
+    () =>
+      all.map((vehicle) => ({
+        value: vehicle.publicId,
+        label: vehicleHeadline(vehicle) || vehicle.publicId,
+        description: [vehicle.licensePlate, vehicle.vin].filter(Boolean).join(" · "),
+        keywords: SEARCH_FIELDS.vehicle(vehicle).filter((entry): entry is string => Boolean(entry)),
+      })),
+    [all],
+  );
+  return {
+    records: all,
+    picker: {
+      options,
+      value,
+      onChange: (id) => onChange(id, all.find((vehicle) => vehicle.publicId === id)),
+      ...pickerWording("vehicle", all.length > 0),
+    },
+    quickAdd: {
+      id: "vehicle",
+      label: addWording("vehicle"),
+      icon: MODULES.vehicles.icon,
+      render: ({ close }) => (
+        <VehicleDialog
+          open
+          onClose={close}
+          defaultOwnership={ownership}
+          onSaved={(created) => {
+            add(created);
+            onChange(created.publicId, created);
+          }}
+        />
+      ),
+    },
+  };
+}

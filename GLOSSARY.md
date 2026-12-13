@@ -39,14 +39,17 @@ A person recorded by a business for operational purposes such as shifts or repai
 The owner's own appointment book: staff members' free slots, generated from their working hours and the schedule settings, which the owner books customers into. Customers never book themselves.  
 _Avoid_: booking page, online booking
 
-**Staff closure**  
-Time a staff member is off, one-off or repeating weekly or monthly, all day or by hours. It removes their slots from the internal schedule.  
-_Avoid_: holiday, absence (when meaning the rule)
+**Staff availability**  
+One entry of time off or special hours, for one or several staff members or for everyone. Time off runs once over a span of days or repeats by the calendar's repeat rule (daily, weekly, monthly or yearly), all day or by hours; it removes their slots from the internal schedule. Special hours replace their weekly hours on the days the entry covers.  
+_Avoid_: staff closure, holiday, absence (when meaning the entry)
+
+**Special hours**  
+Working hours that replace the usual weekly hours on given dates: the business's own, set in the schedule settings, or a staff member's, set as a staff availability entry.
 
 ### Vehicles
 
 **Vehicle check-in log**  
-The record of each vehicle's arrival at the premises and its departure. A new repair order or rental agreement opens an entry on its own while automatic entries are on (the Greek preset's default); walk-ins are checked in by hand. Nothing in it is transmitted.  
+The record of each vehicle's arrival at the premises and its departure. An open repair order, or a rental agreement while its vehicle is out, keeps an entry open on its own while automatic entries are on (the Greek preset's default); walk-ins are checked in by hand. Nothing in it is transmitted.  
 _Avoid_: client registry, digital client registry, πελατολόγιο
 
 **Rental agreement**  
@@ -60,7 +63,7 @@ _Avoid_: ad, advert
 ### Purchasing
 
 **Expense**  
-A bill the business pays, recorded on the Expenses tab: a purchase order with no lines, only an amount, a supplier and a title. It never changes stock.  
+A bill the business pays, recorded on the Expenses tab: a purchase order of kind expense: no lines, only an amount, a supplier and a title. It never changes stock.  
 _Avoid_: core bill
 
 **Recurring expense**  
@@ -71,7 +74,7 @@ _Avoid_: automatic bill, scheduled payment
 
 **Register closure**  
 A location's end-of-day record of its cash and card takings and the cash counted in the drawer, reconciled against the sales recorded that day. One per location per day.  
-_Avoid_: Z report, daily sales (when meaning the record); closure alone (a staff closure is something else)
+_Avoid_: Z report, daily sales (when meaning the record); closure alone (staff time off is something else)
 
 ### Accommodation
 

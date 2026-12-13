@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import config, { windowsTargets } from "./electron-builder.config";
@@ -24,14 +25,16 @@ describe("the installers electron-builder writes", () => {
   });
 
   it("give macOS its own icon, with Apple's padding", () => {
-    expect(config.mac?.icon).toBe("icon-mac.png");
-    expect(existsSync("desktop/resources/icon-mac.png")).toBe(true);
+    const icon = config.mac?.icon;
+    expect(icon).toBeTruthy();
+    expect(icon).not.toBe("icon.png"); // the Windows and Linux icon has no padding
+    expect(existsSync(join(config.directories!.buildResources!, icon!))).toBe(true);
   });
 
-  it("keep the NSIS installer's Open in kleaf verb for .korvin folders (story 18)", () => {
+  it("keep the NSIS installer's Open in kleaf verb for .kleaf folders (story 18)", () => {
     expect(config.nsis?.include).toBe("desktop/resources/installer.nsh");
     const nsh = readFileSync(config.nsis!.include as string, "utf8");
-    expect(nsh).toContain('"Software\\Classes\\Directory\\shell\\LMKorvin.Open" "AppliesTo" \'System.FileName:"*.korvin"\'');
-    expect(nsh).toMatch(/!macro customUnInstall\s+DeleteRegKey SHELL_CONTEXT "Software\\Classes\\Directory\\shell\\LMKorvin.Open"/);
+    expect(nsh).toContain('"Software\\Classes\\Directory\\shell\\kleaf.Open" "AppliesTo" \'System.FileName:"*.kleaf"\'');
+    expect(nsh).toMatch(/!macro customUnInstall\s+DeleteRegKey SHELL_CONTEXT "Software\\Classes\\Directory\\shell\\kleaf.Open"/);
   });
 });

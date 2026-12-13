@@ -84,58 +84,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-20",
-          "label": {
-            "de": "USt. 20%",
-            "en": "VAT 20%"
-          },
-          "codes": [
-            "vat-20"
-          ]
-        },
-        {
-          "id": "vat-13",
-          "label": {
-            "de": "USt. 13%",
-            "en": "VAT 13%"
-          },
-          "codes": [
-            "vat-13"
-          ]
-        },
-        {
-          "id": "vat-10",
-          "label": {
-            "de": "USt. 10%",
-            "en": "VAT 10%"
-          },
-          "codes": [
-            "vat-10"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "de": "Innergemeinschaftliche Lieferung",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "de": "Steuerschuldnerschaft des Leistungsempfängers",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-20",
       "taxSources": [
         {
@@ -185,15 +133,15 @@
         "de": {
           "invoice": "Rechnung",
           "receipt": "Quittung",
-          "creditNote": "Rechnungskorrektur",
-          "deliveryNote": "Lieferschein",
+          "credit_note": "Rechnungskorrektur",
+          "delivery_note": "Lieferschein",
           "quote": "Angebot / Proformarechnung"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Corrected invoice",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Corrected invoice",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -205,10 +153,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "de": "Fahrzeugannahme-Protokoll",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -308,63 +252,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-21",
-          "label": {
-            "nl": "Btw 21%",
-            "fr": "TVA 21%",
-            "en": "VAT 21%"
-          },
-          "codes": [
-            "vat-21"
-          ]
-        },
-        {
-          "id": "vat-12",
-          "label": {
-            "nl": "Btw 12%",
-            "fr": "TVA 12%",
-            "en": "VAT 12%"
-          },
-          "codes": [
-            "vat-12"
-          ]
-        },
-        {
-          "id": "vat-6",
-          "label": {
-            "nl": "Btw 6%",
-            "fr": "TVA 6%",
-            "en": "VAT 6%"
-          },
-          "codes": [
-            "vat-6"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "nl": "Intracommunautaire levering",
-            "fr": "Livraison intracommunautaire",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "nl": "Btw verlegd",
-            "fr": "Autoliquidation",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-21",
       "taxSources": [
         {
@@ -405,8 +292,7 @@
             "nl": "GEEN FISCAAL DOCUMENT",
             "fr": "DOCUMENT SANS VALEUR FISCALE",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "Structured B2B e-invoices exchanged over Peppol are mandatory between VAT-liable businesses since 1 January 2026; B2C invoices are not covered. Rules for cash registers and retail receipts were not researched for this preset.",
         "sources": [
@@ -427,22 +313,22 @@
         "nl": {
           "invoice": "Factuur",
           "receipt": "Kassabon",
-          "creditNote": "Creditnota",
-          "deliveryNote": "Pakbon",
+          "credit_note": "Creditnota",
+          "delivery_note": "Pakbon",
           "quote": "Offerte / Pro-formafactuur"
         },
         "fr": {
           "invoice": "Facture",
           "receipt": "Reçu",
-          "creditNote": "Note de crédit",
-          "deliveryNote": "Bon de livraison",
+          "credit_note": "Note de crédit",
+          "delivery_note": "Bon de livraison",
           "quote": "Devis / Facture pro forma"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -455,11 +341,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "nl": "Register voertuigontvangst",
-            "fr": "Registre d'entrée des véhicules",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -534,48 +415,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-20",
-          "label": {
-            "bg": "ДДС 20%",
-            "en": "VAT 20%"
-          },
-          "codes": [
-            "vat-20"
-          ]
-        },
-        {
-          "id": "vat-9",
-          "label": {
-            "bg": "ДДС 9%",
-            "en": "VAT 9%"
-          },
-          "codes": [
-            "vat-9"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "bg": "Вътреобщностна доставка",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "bg": "Обратно начисляване",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-20",
       "taxSources": [
         {
@@ -630,15 +469,15 @@
         "bg": {
           "invoice": "Фактура",
           "receipt": "Разписка",
-          "creditNote": "Кредитно известие",
-          "deliveryNote": "Стокова разписка",
+          "credit_note": "Кредитно известие",
+          "delivery_note": "Стокова разписка",
           "quote": "Оферта / Проформа фактура"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -650,10 +489,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "bg": "Дневник за приемане на превозни средства",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -757,68 +592,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-19",
-          "label": {
-            "el": "ΦΠΑ 19%",
-            "en": "VAT 19%"
-          },
-          "codes": [
-            "vat-19"
-          ]
-        },
-        {
-          "id": "vat-9",
-          "label": {
-            "el": "ΦΠΑ 9%",
-            "en": "VAT 9%"
-          },
-          "codes": [
-            "vat-9"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "el": "ΦΠΑ 5%",
-            "en": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "vat-3",
-          "label": {
-            "el": "ΦΠΑ 3%",
-            "en": "VAT 3%"
-          },
-          "codes": [
-            "vat-3"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "el": "Ενδοκοινοτική παράδοση",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "el": "Αντίστροφη επιβάρυνση",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-19",
       "taxSources": [
         {
@@ -868,15 +641,15 @@
         "el": {
           "invoice": "Τιμολόγιο",
           "receipt": "Απόδειξη",
-          "creditNote": "Πιστωτικό σημείωμα",
-          "deliveryNote": "Δελτίο αποστολής",
+          "credit_note": "Πιστωτικό σημείωμα",
+          "delivery_note": "Δελτίο αποστολής",
           "quote": "Προσφορά / Προτιμολόγιο"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -888,10 +661,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "el": "Βιβλίο παραλαβής οχημάτων",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -980,58 +749,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-21",
-          "label": {
-            "cs": "DPH 21%",
-            "en": "VAT 21%"
-          },
-          "codes": [
-            "vat-21"
-          ]
-        },
-        {
-          "id": "vat-12",
-          "label": {
-            "cs": "DPH 12%",
-            "en": "VAT 12%"
-          },
-          "codes": [
-            "vat-12"
-          ]
-        },
-        {
-          "id": "vat-0",
-          "label": {
-            "cs": "DPH 0%",
-            "en": "VAT 0%"
-          },
-          "codes": [
-            "vat-0"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "cs": "Dodání zboží do jiného členského státu",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "cs": "Daň odvede zákazník",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-21",
       "taxSources": [
         {
@@ -1081,15 +798,15 @@
         "cs": {
           "invoice": "Faktura",
           "receipt": "Účtenka",
-          "creditNote": "Dobropis",
-          "deliveryNote": "Dodací list",
+          "credit_note": "Dobropis",
+          "delivery_note": "Dodací list",
           "quote": "Nabídka / Proforma faktura"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -1101,10 +818,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "cs": "Kniha příjmu vozidel",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -1179,48 +892,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-19",
-          "label": {
-            "de": "USt. 19%",
-            "en": "VAT 19%"
-          },
-          "codes": [
-            "vat-19"
-          ]
-        },
-        {
-          "id": "vat-7",
-          "label": {
-            "de": "USt. 7%",
-            "en": "VAT 7%"
-          },
-          "codes": [
-            "vat-7"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "de": "Innergemeinschaftliche Lieferung",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "de": "Steuerschuldnerschaft des Leistungsempfängers",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-19",
       "taxSources": [
         {
@@ -1270,15 +941,15 @@
         "de": {
           "invoice": "Rechnung",
           "receipt": "Quittung",
-          "creditNote": "Rechnungskorrektur",
-          "deliveryNote": "Lieferschein",
+          "credit_note": "Rechnungskorrektur",
+          "delivery_note": "Lieferschein",
           "quote": "Angebot / Proformarechnung"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -1290,10 +961,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "de": "Fahrzeugannahme-Protokoll",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -1368,48 +1035,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-25",
-          "label": {
-            "da": "Moms 25%",
-            "en": "VAT 25%"
-          },
-          "codes": [
-            "vat-25"
-          ]
-        },
-        {
-          "id": "vat-0",
-          "label": {
-            "da": "Moms 0%",
-            "en": "VAT 0%"
-          },
-          "codes": [
-            "vat-0"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "da": "Varesalg til andre EU-lande",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "da": "Omvendt betalingspligt",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-25",
       "taxSources": [
         {
@@ -1459,15 +1084,15 @@
         "da": {
           "invoice": "Faktura",
           "receipt": "Kvittering",
-          "creditNote": "Kreditnota",
-          "deliveryNote": "Følgeseddel",
+          "credit_note": "Kreditnota",
+          "delivery_note": "Følgeseddel",
           "quote": "Tilbud / Proformafaktura"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -1479,10 +1104,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "da": "Log over modtagne køretøjer",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -1557,48 +1178,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-24",
-          "label": {
-            "et": "KM 24%",
-            "en": "VAT 24%"
-          },
-          "codes": [
-            "vat-24"
-          ]
-        },
-        {
-          "id": "vat-9",
-          "label": {
-            "et": "KM 9%",
-            "en": "VAT 9%"
-          },
-          "codes": [
-            "vat-9"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "et": "Ühendusesisene kaubatarne",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "et": "Pöördmaksustamine",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-24",
       "taxSources": [
         {
@@ -1648,15 +1227,15 @@
         "et": {
           "invoice": "Arve",
           "receipt": "Kviitung",
-          "creditNote": "Kreeditarve",
-          "deliveryNote": "Saateleht",
+          "credit_note": "Kreeditarve",
+          "delivery_note": "Saateleht",
           "quote": "Hinnapakkumine / Ettemaksuarve"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -1668,10 +1247,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "et": "Sõidukite vastuvõtu logi",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -1760,58 +1335,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-21",
-          "label": {
-            "es": "IVA 21%",
-            "en": "VAT 21%"
-          },
-          "codes": [
-            "vat-21"
-          ]
-        },
-        {
-          "id": "vat-10",
-          "label": {
-            "es": "IVA 10%",
-            "en": "VAT 10%"
-          },
-          "codes": [
-            "vat-10"
-          ]
-        },
-        {
-          "id": "vat-4",
-          "label": {
-            "es": "IVA 4%",
-            "en": "VAT 4%"
-          },
-          "codes": [
-            "vat-4"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "es": "Entrega intracomunitaria",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "es": "Inversión del sujeto pasivo",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-21",
       "taxSources": [
         {
@@ -1850,8 +1373,7 @@
           "text": {
             "es": "DOCUMENTO SIN VALIDEZ FISCAL",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "Billing software must meet the SIF / VERI*FACTU requirements (Real Decreto 1007/2023) from 1 January 2027 for corporate-tax payers and from 1 July 2027 for everyone else (Real Decreto-ley 15/2025). On 5 October 2026 the Ministry of Finance announced a further extension; that note could not be fetched, so check the dates. The flag is set because the app does not meet those requirements. TicketBAI (Basque Country) was not researched.",
         "sources": [
@@ -1873,15 +1395,15 @@
         "es": {
           "invoice": "Factura",
           "receipt": "Factura simplificada",
-          "creditNote": "Factura rectificativa",
-          "deliveryNote": "Albarán",
+          "credit_note": "Factura rectificativa",
+          "delivery_note": "Albarán",
           "quote": "Presupuesto / Factura proforma"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Simplified invoice",
-          "creditNote": "Corrective invoice",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Corrective invoice",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -1893,10 +1415,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "es": "Registro de entrada de vehículos",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -1996,63 +1514,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-25-5",
-          "label": {
-            "fi": "ALV 25,5%",
-            "sv": "Moms 25,5%",
-            "en": "VAT 25.5%"
-          },
-          "codes": [
-            "vat-25-5"
-          ]
-        },
-        {
-          "id": "vat-13-5",
-          "label": {
-            "fi": "ALV 13,5%",
-            "sv": "Moms 13,5%",
-            "en": "VAT 13.5%"
-          },
-          "codes": [
-            "vat-13-5"
-          ]
-        },
-        {
-          "id": "vat-10",
-          "label": {
-            "fi": "ALV 10%",
-            "sv": "Moms 10%",
-            "en": "VAT 10%"
-          },
-          "codes": [
-            "vat-10"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "fi": "Yhteisömyynti",
-            "sv": "Gemenskapsintern leverans",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "fi": "Käännetty verovelvollisuus",
-            "sv": "Omvänd betalningsskyldighet",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-25-5",
       "taxSources": [
         {
@@ -2103,22 +1564,22 @@
         "fi": {
           "invoice": "Lasku",
           "receipt": "Kuitti",
-          "creditNote": "Hyvityslasku",
-          "deliveryNote": "Lähete",
+          "credit_note": "Hyvityslasku",
+          "delivery_note": "Lähete",
           "quote": "Tarjous / Ennakkolasku"
         },
         "sv": {
           "invoice": "Faktura",
           "receipt": "Kvitto",
-          "creditNote": "Kreditfaktura",
-          "deliveryNote": "Följesedel",
+          "credit_note": "Kreditfaktura",
+          "delivery_note": "Följesedel",
           "quote": "Offert / Proformafaktura"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -2131,11 +1592,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "fi": "Ajoneuvojen vastaanottoloki",
-            "sv": "Logg för fordonsmottagning",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -2238,68 +1694,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-20",
-          "label": {
-            "fr": "TVA 20%",
-            "en": "VAT 20%"
-          },
-          "codes": [
-            "vat-20"
-          ]
-        },
-        {
-          "id": "vat-10",
-          "label": {
-            "fr": "TVA 10%",
-            "en": "VAT 10%"
-          },
-          "codes": [
-            "vat-10"
-          ]
-        },
-        {
-          "id": "vat-5-5",
-          "label": {
-            "fr": "TVA 5,5%",
-            "en": "VAT 5.5%"
-          },
-          "codes": [
-            "vat-5-5"
-          ]
-        },
-        {
-          "id": "vat-2-1",
-          "label": {
-            "fr": "TVA 2,1%",
-            "en": "VAT 2.1%"
-          },
-          "codes": [
-            "vat-2-1"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "fr": "Livraison intracommunautaire",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "fr": "Autoliquidation",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-20",
       "taxSources": [
         {
@@ -2338,8 +1732,7 @@
           "text": {
             "fr": "DOCUMENT SANS VALEUR FISCALE",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "All businesses must receive B2B e-invoices from 1 September 2026; large and mid-sized businesses issue them through an approved platform from 1 September 2026 and all others from 1 September 2027 (art. 91, loi 2023-1322). Separately, VAT-liable businesses that record non-invoiced sales to consumers in software must use certified or attested cash software (art. 286 I 3° bis CGI).",
         "sources": [
@@ -2361,15 +1754,15 @@
         "fr": {
           "invoice": "Facture",
           "receipt": "Reçu",
-          "creditNote": "Avoir",
-          "deliveryNote": "Bon de livraison",
+          "credit_note": "Avoir",
+          "delivery_note": "Bon de livraison",
           "quote": "Devis / Facture pro forma"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -2381,10 +1774,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "fr": "Registre d'entrée des véhicules",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -2463,53 +1852,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-20",
-          "label": {
-            "en": "VAT 20%"
-          },
-          "codes": [
-            "vat-20"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "en": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "vat-0",
-          "label": {
-            "en": "VAT 0%"
-          },
-          "codes": [
-            "vat-0"
-          ]
-        },
-        {
-          "id": "exempt",
-          "label": {
-            "en": "Exempt"
-          },
-          "codes": [
-            "exempt"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-20",
       "taxSources": [
         {
@@ -2569,8 +1911,8 @@
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -2581,9 +1923,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -2715,88 +2054,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-24",
-          "label": {
-            "el": "ΦΠΑ 24%",
-            "en": "VAT 24%"
-          },
-          "codes": [
-            "vat-24"
-          ]
-        },
-        {
-          "id": "vat-13",
-          "label": {
-            "el": "ΦΠΑ 13%",
-            "en": "VAT 13%"
-          },
-          "codes": [
-            "vat-13"
-          ]
-        },
-        {
-          "id": "vat-6",
-          "label": {
-            "el": "ΦΠΑ 6%",
-            "en": "VAT 6%"
-          },
-          "codes": [
-            "vat-6"
-          ]
-        },
-        {
-          "id": "vat-17-islands",
-          "label": {
-            "el": "ΦΠΑ 17% (νησιά)",
-            "en": "VAT 17% (islands)"
-          },
-          "codes": [
-            "vat-17-islands"
-          ]
-        },
-        {
-          "id": "vat-9-islands",
-          "label": {
-            "el": "ΦΠΑ 9% (νησιά)",
-            "en": "VAT 9% (islands)"
-          },
-          "codes": [
-            "vat-9-islands"
-          ]
-        },
-        {
-          "id": "vat-4-islands",
-          "label": {
-            "el": "ΦΠΑ 4% (νησιά)",
-            "en": "VAT 4% (islands)"
-          },
-          "codes": [
-            "vat-4-islands"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "el": "Ενδοκοινοτική παράδοση",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "el": "Αντίστροφη επιβάρυνση",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-24",
       "taxSources": [
         {
@@ -2860,8 +2117,7 @@
           "text": {
             "el": "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "Every sales document must reach myDATA through an AADE channel (provider, timologio, ERP API, fiscal device or special form); B2B invoices are e-invoices through a provider or timologio only, for all businesses from 1.2.2027 at the latest; delivery notes and the vehicle client registry are real-time. A document with all invoice or receipt data can count as one, so non-fiscal output carries the banner. Not legal advice; see docs/offline-research/greek-fiscal-offline.md.",
         "sources": [
@@ -2892,16 +2148,38 @@
         "el": {
           "invoice": "Σημείωμα χρέωσης",
           "receipt": "Σημείωμα πώλησης",
-          "creditNote": "Σημείωμα πίστωσης",
-          "deliveryNote": "Λίστα συσκευασίας",
+          "credit_note": "Σημείωμα πίστωσης",
+          "delivery_note": "Λίστα συσκευασίας",
           "quote": "Προσφορά / Προτιμολόγιο"
         },
         "en": {
           "invoice": "Statement of charges",
           "receipt": "Sales record",
-          "creditNote": "Credit statement",
-          "deliveryNote": "Packing list",
+          "credit_note": "Credit statement",
+          "delivery_note": "Packing list",
           "quote": "Quote / Pro-forma invoice"
+        }
+      },
+      "businessRegistry": {
+        "number": {
+          "label": {
+            "el": "Αριθμός ΓΕΜΗ",
+            "en": "GEMI number",
+            "de": "GEMI-Nummer",
+            "fr": "Numéro GEMI",
+            "es": "Número GEMI",
+            "it": "Numero GEMI"
+          }
+        },
+        "office": {
+          "label": {
+            "el": "Αρμόδια Υπηρεσία ΓΕΜΗ",
+            "en": "Competent GEMI service",
+            "de": "Zuständige GEMI-Dienststelle",
+            "fr": "Service GEMI compétent",
+            "es": "Servicio GEMI competente",
+            "it": "Ufficio GEMI competente"
+          }
         }
       },
       "modules": {
@@ -2912,10 +2190,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "el": "Βιβλίο παραλαβής οχημάτων",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": true
         }
       }
@@ -3004,58 +2278,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-25",
-          "label": {
-            "hr": "PDV 25%",
-            "en": "VAT 25%"
-          },
-          "codes": [
-            "vat-25"
-          ]
-        },
-        {
-          "id": "vat-13",
-          "label": {
-            "hr": "PDV 13%",
-            "en": "VAT 13%"
-          },
-          "codes": [
-            "vat-13"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "hr": "PDV 5%",
-            "en": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "hr": "Isporuka unutar Europske unije",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "hr": "Prijenos porezne obveze",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-25",
       "taxSources": [
         {
@@ -3094,8 +2316,7 @@
           "text": {
             "hr": "OVO NIJE POREZNI DOKUMENT",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "Structured B2B e-invoices (Fiscalisation 2.0) are mandatory for VAT-registered businesses from 1 January 2026, extending to small VAT-exempt businesses from 1 January 2027. Invoices paid in cash or by card are fiscalised online. The cash-payment fiscalisation was not read from a primary source for this file.",
         "sources": [
@@ -3111,15 +2332,15 @@
         "hr": {
           "invoice": "Račun",
           "receipt": "Blagajnički račun",
-          "creditNote": "Knjižno odobrenje",
-          "deliveryNote": "Otpremnica",
+          "credit_note": "Knjižno odobrenje",
+          "delivery_note": "Otpremnica",
           "quote": "Ponuda / Predračun"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -3131,10 +2352,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "hr": "Evidencija prijema vozila",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -3223,58 +2440,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-27",
-          "label": {
-            "hu": "ÁFA 27%",
-            "en": "VAT 27%"
-          },
-          "codes": [
-            "vat-27"
-          ]
-        },
-        {
-          "id": "vat-18",
-          "label": {
-            "hu": "ÁFA 18%",
-            "en": "VAT 18%"
-          },
-          "codes": [
-            "vat-18"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "hu": "ÁFA 5%",
-            "en": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "hu": "Közösségen belüli termékértékesítés",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "hu": "Fordított adózás",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-27",
       "taxSources": [
         {
@@ -3313,8 +2478,7 @@
           "text": {
             "hu": "NEM ADÓÜGYI BIZONYLAT",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "Since 2018 every invoice's data must be reported to NAV (Online Számla) electronically and without human intervention; since 2021 this covers B2B, B2C, intra-Community and export invoices. The tax-ID format is the 8-digit EU VAT number, not the 11-digit domestic adószám. Rules for cash registers and retail receipts were not researched for this preset.",
         "sources": [
@@ -3330,15 +2494,15 @@
         "hu": {
           "invoice": "Számla",
           "receipt": "Nyugta",
-          "creditNote": "Helyesbítő számla",
-          "deliveryNote": "Szállítólevél",
+          "credit_note": "Helyesbítő számla",
+          "delivery_note": "Szállítólevél",
           "quote": "Árajánlat / Díjbekérő"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Corrective invoice",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Corrective invoice",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -3350,10 +2514,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "hu": "Járműátvételi napló",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -3456,71 +2616,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-23",
-          "label": {
-            "en": "VAT 23%"
-          },
-          "codes": [
-            "vat-23"
-          ]
-        },
-        {
-          "id": "vat-13-5",
-          "label": {
-            "en": "VAT 13.5%"
-          },
-          "codes": [
-            "vat-13-5"
-          ]
-        },
-        {
-          "id": "vat-9",
-          "label": {
-            "en": "VAT 9%"
-          },
-          "codes": [
-            "vat-9"
-          ]
-        },
-        {
-          "id": "vat-4-8",
-          "label": {
-            "en": "VAT 4.8%"
-          },
-          "codes": [
-            "vat-4-8"
-          ]
-        },
-        {
-          "id": "vat-0",
-          "label": {
-            "en": "VAT 0%"
-          },
-          "codes": [
-            "vat-0"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-23",
       "taxSources": [
         {
@@ -3575,8 +2670,8 @@
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -3587,9 +2682,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -3692,68 +2784,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-22",
-          "label": {
-            "it": "IVA 22%",
-            "en": "VAT 22%"
-          },
-          "codes": [
-            "vat-22"
-          ]
-        },
-        {
-          "id": "vat-10",
-          "label": {
-            "it": "IVA 10%",
-            "en": "VAT 10%"
-          },
-          "codes": [
-            "vat-10"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "it": "IVA 5%",
-            "en": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "vat-4",
-          "label": {
-            "it": "IVA 4%",
-            "en": "VAT 4%"
-          },
-          "codes": [
-            "vat-4"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "it": "Cessione intracomunitaria",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "it": "Inversione contabile",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-22",
       "taxSources": [
         {
@@ -3792,8 +2822,7 @@
           "text": {
             "it": "DOCUMENTO PRIVO DI VALORE FISCALE",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "All VAT-registered businesses issue B2B and B2C invoices as FatturaPA e-invoices through the Sistema di Interscambio (SdI) since 1 January 2019. Rules for cash registers and retail receipts were not researched for this preset.",
         "sources": [
@@ -3814,15 +2843,15 @@
         "it": {
           "invoice": "Fattura",
           "receipt": "Ricevuta",
-          "creditNote": "Nota di credito",
-          "deliveryNote": "Documento di trasporto",
+          "credit_note": "Nota di credito",
+          "delivery_note": "Documento di trasporto",
           "quote": "Preventivo / Fattura proforma"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -3834,10 +2863,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "it": "Registro accettazione veicoli",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -3926,58 +2951,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-21",
-          "label": {
-            "lt": "PVM 21%",
-            "en": "VAT 21%"
-          },
-          "codes": [
-            "vat-21"
-          ]
-        },
-        {
-          "id": "vat-12",
-          "label": {
-            "lt": "PVM 12%",
-            "en": "VAT 12%"
-          },
-          "codes": [
-            "vat-12"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "lt": "PVM 5%",
-            "en": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "lt": "Prekių tiekimas į kitą valstybę narę",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "lt": "Atvirkštinis apmokestinimas",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-21",
       "taxSources": [
         {
@@ -4027,15 +3000,15 @@
         "lt": {
           "invoice": "Sąskaita faktūra",
           "receipt": "Kvitas",
-          "creditNote": "Kreditinė sąskaita faktūra",
-          "deliveryNote": "Važtaraštis",
+          "credit_note": "Kreditinė sąskaita faktūra",
+          "delivery_note": "Važtaraštis",
           "quote": "Komercinis pasiūlymas / Išankstinė sąskaita"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -4047,10 +3020,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "lt": "Transporto priemonių priėmimo žurnalas",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -4166,74 +3135,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-17",
-          "label": {
-            "fr": "TVA 17%",
-            "de": "USt. 17%",
-            "en": "VAT 17%"
-          },
-          "codes": [
-            "vat-17"
-          ]
-        },
-        {
-          "id": "vat-14",
-          "label": {
-            "fr": "TVA 14%",
-            "de": "USt. 14%",
-            "en": "VAT 14%"
-          },
-          "codes": [
-            "vat-14"
-          ]
-        },
-        {
-          "id": "vat-8",
-          "label": {
-            "fr": "TVA 8%",
-            "de": "USt. 8%",
-            "en": "VAT 8%"
-          },
-          "codes": [
-            "vat-8"
-          ]
-        },
-        {
-          "id": "vat-3",
-          "label": {
-            "fr": "TVA 3%",
-            "de": "USt. 3%",
-            "en": "VAT 3%"
-          },
-          "codes": [
-            "vat-3"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "fr": "Livraison intracommunautaire",
-            "de": "Innergemeinschaftliche Lieferung",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "fr": "Autoliquidation",
-            "de": "Steuerschuldnerschaft des Leistungsempfängers",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-17",
       "taxSources": [
         {
@@ -4284,22 +3185,22 @@
         "fr": {
           "invoice": "Facture",
           "receipt": "Reçu",
-          "creditNote": "Note de crédit",
-          "deliveryNote": "Bon de livraison",
+          "credit_note": "Note de crédit",
+          "delivery_note": "Bon de livraison",
           "quote": "Devis / Facture pro forma"
         },
         "de": {
           "invoice": "Rechnung",
           "receipt": "Quittung",
-          "creditNote": "Rechnungskorrektur",
-          "deliveryNote": "Lieferschein",
+          "credit_note": "Rechnungskorrektur",
+          "delivery_note": "Lieferschein",
           "quote": "Angebot / Proformarechnung"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -4312,11 +3213,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "fr": "Registre d'entrée des véhicules",
-            "de": "Fahrzeugannahme-Protokoll",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -4405,58 +3301,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-21",
-          "label": {
-            "lv": "PVN 21%",
-            "en": "VAT 21%"
-          },
-          "codes": [
-            "vat-21"
-          ]
-        },
-        {
-          "id": "vat-12",
-          "label": {
-            "lv": "PVN 12%",
-            "en": "VAT 12%"
-          },
-          "codes": [
-            "vat-12"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "lv": "PVN 5%",
-            "en": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "lv": "Preču piegāde Kopienas iekšienē",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "lv": "Nodokļa apgrieztā maksāšana",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-21",
       "taxSources": [
         {
@@ -4495,8 +3339,7 @@
           "text": {
             "lv": "NAV NODOKĻU DOKUMENTS",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "Amendments to the Accounting Law require structured B2B e-invoices with their data submitted to the State Revenue Service from 1 January 2028; until then self-issued invoices remain valid, so the flag is set ahead of that date. Rules for cash registers and retail receipts were not researched for this preset.",
         "sources": [
@@ -4512,15 +3355,15 @@
         "lv": {
           "invoice": "Rēķins",
           "receipt": "Čeks",
-          "creditNote": "Kredītrēķins",
-          "deliveryNote": "Pavadzīme",
+          "credit_note": "Kredītrēķins",
+          "delivery_note": "Pavadzīme",
           "quote": "Piedāvājums / Avansa rēķins"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -4532,10 +3375,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "lv": "Transportlīdzekļu pieņemšanas žurnāls",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -4639,68 +3478,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-18",
-          "label": {
-            "en": "VAT 18%",
-            "mt": "VAT 18%"
-          },
-          "codes": [
-            "vat-18"
-          ]
-        },
-        {
-          "id": "vat-12",
-          "label": {
-            "en": "VAT 12%",
-            "mt": "VAT 12%"
-          },
-          "codes": [
-            "vat-12"
-          ]
-        },
-        {
-          "id": "vat-7",
-          "label": {
-            "en": "VAT 7%",
-            "mt": "VAT 7%"
-          },
-          "codes": [
-            "vat-7"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "en": "VAT 5%",
-            "mt": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "en": "Intra-Community supply",
-            "mt": "Provvista intra-Komunitarja"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "en": "Reverse charge",
-            "mt": "Inverżjoni tal-ħlas"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-18",
       "taxSources": [
         {
@@ -4750,15 +3527,15 @@
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         },
         "mt": {
           "invoice": "Fattura",
           "receipt": "Riċevuta",
-          "creditNote": "Nota ta' kreditu",
-          "deliveryNote": "Nota ta' kunsinna",
+          "credit_note": "Nota ta' kreditu",
+          "delivery_note": "Nota ta' kunsinna",
           "quote": "Kwotazzjoni / Fattura pro forma"
         }
       },
@@ -4770,10 +3547,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "en": "Vehicle check-in log",
-            "mt": "Reġistru tad-dħul tal-vetturi"
-          },
           "autoEntries": false
         }
       }
@@ -4848,48 +3621,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-21",
-          "label": {
-            "nl": "Btw 21%",
-            "en": "VAT 21%"
-          },
-          "codes": [
-            "vat-21"
-          ]
-        },
-        {
-          "id": "vat-9",
-          "label": {
-            "nl": "Btw 9%",
-            "en": "VAT 9%"
-          },
-          "codes": [
-            "vat-9"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "nl": "Intracommunautaire levering",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "nl": "Btw verlegd",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-21",
       "taxSources": [
         {
@@ -4939,15 +3670,15 @@
         "nl": {
           "invoice": "Factuur",
           "receipt": "Kassabon",
-          "creditNote": "Creditnota",
-          "deliveryNote": "Pakbon",
+          "credit_note": "Creditnota",
+          "delivery_note": "Pakbon",
           "quote": "Offerte / Pro-formafactuur"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -4959,10 +3690,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "nl": "Register voertuigontvangst",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -5051,58 +3778,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-23",
-          "label": {
-            "pl": "VAT 23%",
-            "en": "VAT 23%"
-          },
-          "codes": [
-            "vat-23"
-          ]
-        },
-        {
-          "id": "vat-8",
-          "label": {
-            "pl": "VAT 8%",
-            "en": "VAT 8%"
-          },
-          "codes": [
-            "vat-8"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "pl": "VAT 5%",
-            "en": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "pl": "Wewnątrzwspólnotowa dostawa towarów",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "pl": "Odwrotne obciążenie",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-23",
       "taxSources": [
         {
@@ -5141,8 +3816,7 @@
           "text": {
             "pl": "TO NIE JEST DOKUMENT PODATKOWY",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "Structured B2B invoices through KSeF are mandatory from 1 February 2026 (largest businesses) and 1 April 2026 (most others), and for all remaining businesses from 1 January 2027. Rules for cash registers and retail receipts were not researched for this preset.",
         "sources": [
@@ -5164,15 +3838,15 @@
         "pl": {
           "invoice": "Faktura",
           "receipt": "Paragon",
-          "creditNote": "Faktura korygująca",
-          "deliveryNote": "Dowód dostawy",
+          "credit_note": "Faktura korygująca",
+          "delivery_note": "Dowód dostawy",
           "quote": "Oferta / Faktura proforma"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Corrective invoice",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Corrective invoice",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -5184,10 +3858,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "pl": "Rejestr przyjęć pojazdów",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -5276,58 +3946,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-23",
-          "label": {
-            "pt": "IVA 23%",
-            "en": "VAT 23%"
-          },
-          "codes": [
-            "vat-23"
-          ]
-        },
-        {
-          "id": "vat-13",
-          "label": {
-            "pt": "IVA 13%",
-            "en": "VAT 13%"
-          },
-          "codes": [
-            "vat-13"
-          ]
-        },
-        {
-          "id": "vat-6",
-          "label": {
-            "pt": "IVA 6%",
-            "en": "VAT 6%"
-          },
-          "codes": [
-            "vat-6"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "pt": "Transmissão intracomunitária",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "pt": "Autoliquidação",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-23",
       "taxSources": [
         {
@@ -5366,8 +3984,7 @@
           "text": {
             "pt": "ESTE DOCUMENTO NÃO SERVE DE FATURA",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "Invoices issued by software must come from a program certified by the tax authority (AT), which signs each document and adds the ATCUD and QR code; the turnover threshold below which paper invoice books may be used was not verified for this file. Rules for cash registers and retail receipts were not researched for this preset.",
         "sources": [
@@ -5389,15 +4006,15 @@
         "pt": {
           "invoice": "Fatura",
           "receipt": "Fatura simplificada",
-          "creditNote": "Nota de crédito",
-          "deliveryNote": "Guia de remessa",
+          "credit_note": "Nota de crédito",
+          "delivery_note": "Guia de remessa",
           "quote": "Orçamento / Fatura pró-forma"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Simplified invoice",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -5409,10 +4026,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "pt": "Registo de entrada de viaturas",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -5487,48 +4100,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-21",
-          "label": {
-            "ro": "TVA 21%",
-            "en": "VAT 21%"
-          },
-          "codes": [
-            "vat-21"
-          ]
-        },
-        {
-          "id": "vat-11",
-          "label": {
-            "ro": "TVA 11%",
-            "en": "VAT 11%"
-          },
-          "codes": [
-            "vat-11"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "ro": "Livrare intracomunitară",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "ro": "Taxare inversă",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-21",
       "taxSources": [
         {
@@ -5567,8 +4138,7 @@
           "text": {
             "ro": "DOCUMENT FĂRĂ VALOARE FISCALĂ",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "B2B invoices go through RO e-Factura since 1 January 2024 (Law 296/2023), and B2C invoices since January 2025. Rules for cash registers and retail receipts were not researched for this preset.",
         "sources": [
@@ -5584,15 +4154,15 @@
         "ro": {
           "invoice": "Factură",
           "receipt": "Chitanță",
-          "creditNote": "Factură de stornare",
-          "deliveryNote": "Aviz de însoțire a mărfii",
+          "credit_note": "Factură de stornare",
+          "delivery_note": "Aviz de însoțire a mărfii",
           "quote": "Ofertă / Factură proformă"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Reversal invoice",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Reversal invoice",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -5604,10 +4174,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "ro": "Registru de primire a vehiculelor",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -5696,58 +4262,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-25",
-          "label": {
-            "sv": "Moms 25%",
-            "en": "VAT 25%"
-          },
-          "codes": [
-            "vat-25"
-          ]
-        },
-        {
-          "id": "vat-12",
-          "label": {
-            "sv": "Moms 12%",
-            "en": "VAT 12%"
-          },
-          "codes": [
-            "vat-12"
-          ]
-        },
-        {
-          "id": "vat-6",
-          "label": {
-            "sv": "Moms 6%",
-            "en": "VAT 6%"
-          },
-          "codes": [
-            "vat-6"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "sv": "Gemenskapsintern leverans",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "sv": "Omvänd betalningsskyldighet",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-25",
       "taxSources": [
         {
@@ -5797,15 +4311,15 @@
         "sv": {
           "invoice": "Faktura",
           "receipt": "Kvitto",
-          "creditNote": "Kreditfaktura",
-          "deliveryNote": "Följesedel",
+          "credit_note": "Kreditfaktura",
+          "delivery_note": "Följesedel",
           "quote": "Offert / Proformafaktura"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -5817,10 +4331,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "sv": "Logg för fordonsmottagning",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -5909,58 +4419,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-22",
-          "label": {
-            "sl": "DDV 22%",
-            "en": "VAT 22%"
-          },
-          "codes": [
-            "vat-22"
-          ]
-        },
-        {
-          "id": "vat-9-5",
-          "label": {
-            "sl": "DDV 9,5%",
-            "en": "VAT 9.5%"
-          },
-          "codes": [
-            "vat-9-5"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "sl": "DDV 5%",
-            "en": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "sl": "Dobava blaga znotraj Unije",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "sl": "Obrnjena davčna obveznost",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-22",
       "taxSources": [
         {
@@ -5999,8 +4457,7 @@
           "text": {
             "sl": "TO NI DAVČNI DOKUMENT",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "Invoices paid in cash must be issued through an electronic device that has each invoice verified by FURS in real time (or from a bound invoice book). Structured B2B e-invoices are mandatory from 1 January 2028.",
         "sources": [
@@ -6021,15 +4478,15 @@
         "sl": {
           "invoice": "Račun",
           "receipt": "Blagajniški račun",
-          "creditNote": "Dobropis",
-          "deliveryNote": "Dobavnica",
+          "credit_note": "Dobropis",
+          "delivery_note": "Dobavnica",
           "quote": "Ponudba / Predračun"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -6041,10 +4498,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "sl": "Dnevnik sprejema vozil",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -6133,58 +4586,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-23",
-          "label": {
-            "sk": "DPH 23%",
-            "en": "VAT 23%"
-          },
-          "codes": [
-            "vat-23"
-          ]
-        },
-        {
-          "id": "vat-19",
-          "label": {
-            "sk": "DPH 19%",
-            "en": "VAT 19%"
-          },
-          "codes": [
-            "vat-19"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "sk": "DPH 5%",
-            "en": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "sk": "Dodanie tovaru do iného členského štátu",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "sk": "Prenesenie daňovej povinnosti",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-23",
       "taxSources": [
         {
@@ -6234,15 +4635,15 @@
         "sk": {
           "invoice": "Faktúra",
           "receipt": "Pokladničný doklad",
-          "creditNote": "Dobropis",
-          "deliveryNote": "Dodací list",
+          "credit_note": "Dobropis",
+          "delivery_note": "Dodací list",
           "quote": "Cenová ponuka / Proforma faktúra"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -6254,10 +4655,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "sk": "Kniha príjmu vozidiel",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -6299,8 +4696,7 @@
         "notice": {
           "text": {
             "en": "This document has not been registered with or checked by any tax authority."
-          },
-          "canTurnOff": true
+          }
         },
         "note": "No preset covers this country. Check locally whether self-issued documents are valid for tax purposes.",
         "sources": [
@@ -6316,8 +4712,8 @@
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -6328,9 +4724,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }

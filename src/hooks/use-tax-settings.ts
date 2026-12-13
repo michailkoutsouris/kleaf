@@ -1,7 +1,9 @@
+import { useMemo } from "react";
+
 import { t, useLanguage } from "@/lib/i18n";
-import { api } from "@/lib/rpc-api";
-import { useRpcQuery } from "@/lib/rpc-hooks";
-import { computeLineTaxes, lineTaxGroupId, pickWording, roundMoney, type TaxSettings, type Wording } from "@/shared/tax-engine";
+import { computeLineTaxes, lineTaxGroupId, pickWording, type TaxSettings, type Wording } from "@/shared/tax-engine";
+import { roundMoney } from "@/shared/rounding";
+import { useSettings } from "@/context/BusinessContext";
 
 /**
  * The business file's tax codes, tax groups and default group (from
@@ -10,18 +12,20 @@ import { computeLineTaxes, lineTaxGroupId, pickWording, roundMoney, type TaxSett
  */
 export function useTaxSettings() {
   const language = useLanguage();
-  const { data } = useRpcQuery<TaxSettings & { pricesIncludeTax?: boolean | null }>(api.settings.getSettings, {});
-  const settings: TaxSettings = {
-    taxCodes: data?.taxCodes ?? [],
-    taxGroups: data?.taxGroups ?? [],
-    defaultTaxGroup: data?.defaultTaxGroup ?? null,
-  };
+  const { data } = useSettings();
+  const settings: TaxSettings = useMemo(
+    () => ({
+      taxCodes: data?.taxCodes ?? [],
+      taxGroups: data?.taxGroups ?? [],
+      defaultTaxGroup: data?.defaultTaxGroup ?? null,
+    }),
+    [data?.taxCodes, data?.taxGroups, data?.defaultTaxGroup],
+  );
   const wording = (text: Wording | null | undefined) => pickWording(text, language);
   return {
     settings,
-    // A business file from before setup asked keeps them tax-included, as the local service does.
-    pricesIncludeTax: data?.pricesIncludeTax !== false,
-    loaded: data !== undefined,
+    // As the business country's preset seeded it (false only until the settings load).
+    pricesIncludeTax: data?.pricesIncludeTax === true,
     language,
     wording,
     /** A tax group's name in the interface language, or "No tax" for none. */
@@ -31,11 +35,17 @@ export function useTaxSettings() {
      * the first of `groups` that names one (line, customer, item), else the
      * business default.
      */
-    lineTaxes: (amount: number, pricesIncludeTax: boolean, ...groups: Array<string | null | undefined>) =>
+    lineTaxes: (
+      amount: number,
+      pricesIncludeTax: boolean,
+      groups: Array<string | null | undefined>,
+      currency: string | null = data?.currency ?? null,
+    ) =>
       computeLineTaxes(settings, {
-        amount: Math.max(0, roundMoney(amount)),
+        amount: Math.max(0, roundMoney(amount, currency)),
         pricesIncludeTax,
         taxGroupId: lineTaxGroupId(settings, ...groups),
+        currency,
       }),
   };
 }

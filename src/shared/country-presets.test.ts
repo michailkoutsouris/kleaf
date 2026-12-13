@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { taxIdWarning } from "@/lib/tax-id-warning";
 import { documentTitle } from "@/shared/business-documents";
-import { checkTaxId, type CountryPreset, findCountryPresetProblems } from "@/shared/country-presets";
+import { checkTaxId, type CountryPreset, findCountryPresetProblems, businessDocumentLanguage, businessFormatLocale } from "@/shared/country-presets";
 
 import presetFile from "../../data/country-presets.json";
 
@@ -23,7 +23,6 @@ describe("country presets", () => {
     expect(documentValidity.requiresCertifiedChannel).toBe(true);
     expect(documentValidity.notice).toEqual({
       text: { el: "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ", en: "NOT A TAX DOCUMENT" },
-      canTurnOff: false,
     });
   });
 
@@ -35,8 +34,27 @@ describe("country presets", () => {
   it("give Other no tax codes and a neutral notice that can be turned off", () => {
     const other = presets.OTHER;
     expect(other.taxCodes).toEqual([]);
+    // No known rule (null): its notice is the neutral one the owner may turn off.
     expect(other.documentValidity.requiresCertifiedChannel).toBeNull();
-    expect(other.documentValidity.notice.canTurnOff).toBe(true);
+    expect(other.documentValidity.notice).not.toBeNull();
+  });
+});
+
+describe("a business's document language", () => {
+  it("is its country preset's first document language, English without one", () => {
+    expect(businessDocumentLanguage("GR")).toBe("el");
+    expect(businessDocumentLanguage("DE")).toBe("de");
+    expect(businessDocumentLanguage(null)).toBe("en");
+  });
+});
+
+describe("a business's document format", () => {
+  it("is the format chosen in Settings, else its country preset's locale, British English for Other", () => {
+    expect(businessFormatLocale("AT")).toBe("de-AT");
+    expect(businessFormatLocale("AT", "fr-FR")).toBe("fr-FR");
+    expect(businessFormatLocale(null)).toBe("en-GB");
+    // A format no preset offers is not one the documents print in.
+    expect(businessFormatLocale("AT", "en-US")).toBe("de-AT");
   });
 });
 
@@ -55,7 +73,7 @@ describe("country preset data checks", () => {
     ["a negative rate", (p) => (p.taxCodes[0].rate = -1)],
     ["a rate with 5 decimals", (p) => (p.taxCodes[0].rate = 24.00001)],
     ["an unknown currency", (p) => (p.currency = "EUD")],
-    ["a group naming a missing code", (p) => p.taxGroups[0].codes.push("vat-99")],
+    ["a group naming a missing code", (p) => (p.taxGroups = [{ id: "both", label: { el: "Και τα δύο", en: "Both" }, codes: ["vat-24", "vat-99"] }])],
     ["a default group that does not exist", (p) => (p.defaultTaxGroup = "nope")],
     ["a tax-ID format that does not compile", (p) => (p.taxId.format = "^(\\d{9}$")],
     ["an unanchored tax-ID format", (p) => (p.taxId.format = "\\d{9}")],
@@ -73,7 +91,7 @@ describe("country preset data checks", () => {
   // A document in English (the fallback for any language a preset lacks) must not mix in another language.
   it.each([
     ["a tax label", (p: any) => delete p.taxCodes[0].label.en],
-    ["a tax group label", (p: any) => delete p.taxGroups[0].label.en],
+    ["a tax group label", (p: any) => (p.taxGroups = [{ id: "both", label: { fr: "Les deux" }, codes: [p.taxCodes[0].id] }])],
     ["an exemption note", (p: any) => delete p.taxCodes.find((code: any) => code.kind === "exempt").note.en],
     ["the tax-ID label", (p: any) => delete p.taxId.label.en],
     ["the document titles", (p: any) => delete p.documentTitles.en],
@@ -94,7 +112,7 @@ describe("country preset data checks", () => {
 });
 
 describe("Greek tax ID (ΑΦΜ)", () => {
-  const afm = presets.GR.taxId;
+  const afm = presets.GR.taxId!;
 
   it("accepts fabricated, checksum-valid numbers, with or without the EL prefix", () => {
     expect(checkTaxId(afm, "123456783")).toBe(true);
@@ -153,7 +171,7 @@ describe("EU and UK VAT-number formats", () => {
   });
 
   it.each(Object.entries(cases))("%s accepts its sample with and without the prefix, rejects mistypes", (key, [sample, ...mistyped]) => {
-    const { taxId } = presets[key];
+    const taxId = presets[key].taxId!;
     expect(checkTaxId(taxId, sample)).toBe(true);
     expect(checkTaxId(taxId, sample.slice(2))).toBe(true);
     for (const typo of mistyped) expect(checkTaxId(taxId, typo), typo).toBe(false);

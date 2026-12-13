@@ -1,16 +1,13 @@
-// Recorded fiscal documents in the desktop window (ticket "Recorded fiscal
-// documents; tax-authority transmission removed"): the owner records a tax
+// Recorded fiscal documents in the desktop window: the owner records a tax
 // document issued elsewhere from the sale it covers and from the business
 // document it covers, sees each listed there as entered by them and not
 // verified, and History has the change from the desktop app.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, mutate, rowAction, rpc, workspace } from "./app";
+import { createBusinessFile, goTo, ISSUER_PROFILE, launch, mutate, rowAction, rpc, watchApiFailures, workspace } from "./app";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
-const PROFILE = { companyName: "Korvin Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
-
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
 
@@ -40,14 +37,9 @@ async function record(page: Page, channel: string, documentNumber: string, autho
 test("the owner records a fiscal document from the sale and from the business document it covers, and sees each listed there", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Fiscal Test.korvin"));
-  const failures: string[] = [];
-  page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {
-      failures.push(`${response.status()} ${response.url()}`);
-    }
-  });
-  await mutate(page, "businessProfile.saveBusinessProfile", PROFILE);
+  await createBusinessFile(app, page, join(space.dir, "Fiscal Test.kleaf"));
+  const failures = watchApiFailures(page);
+  await mutate(page, "businessProfile.saveBusinessProfile", ISSUER_PROFILE);
   await mutate(page, "locations.upsertLocation", { name: "Cafe", type: "store" });
   const customer = await mutate(page, "customers.upsertCustomer", { customerType: "individual", fullName: "Eleni Fiscal", country: "GRC" });
   const coffee = await mutate(page, "catalog.upsertCatalogItem", { customName: "Coffee", defaultPrice: 3, itemType: "service", manualTemplate: { templateName: "Coffee" } });
@@ -78,7 +70,7 @@ test("the owner records a fiscal document from the sale and from the business do
   await goTo(page, "/operations/invoicing");
   await rowAction(page, page.getByRole("row").filter({ hasText: "Eleni Fiscal" }), "Recorded fiscal documents");
   dialog = page.getByRole("dialog", { name: "Recorded fiscal documents" });
-  await expect(dialog.getByText(invoice.documentNumber)).toBeVisible();
+  await expect(dialog.getByText(invoice.documentNumber!)).toBeVisible();
   await expect(dialog.getByText("No fiscal documents recorded yet.")).toBeVisible();
   dialog = await record(page, "Fiscal device", "Z-0007/118", "400001234567891");
 
@@ -88,8 +80,8 @@ test("the owner records a fiscal document from the sale and from the business do
   expect(await rpc(page, "fiscalDocuments.listFiscalDocuments", { invoiceId: invoice.id })).toEqual([
     expect.objectContaining({ channel: "fiscal_device", documentNumber: "Z-0007/118", authorityMark: "400001234567891", invoiceId: invoice.id }),
   ]);
-  const history = (await rpc(page, "activity.list")).entries.filter((e: { entityType: string }) => e.entityType === "fiscal_document");
-  expect(history.map((e: { action: string; changeSource: string; reversible: boolean }) => [e.action, e.changeSource, e.reversible])).toEqual([
+  const history = (await rpc(page, "activity.list")).entries.filter((e) => e.entityType === "fiscal_document");
+  expect(history.map((e) => [e.action, e.changeSource, e.reversible])).toEqual([
     ["create", "desktop", true],
     ["create", "desktop", true],
   ]);

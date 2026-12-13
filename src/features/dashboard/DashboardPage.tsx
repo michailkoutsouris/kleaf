@@ -1,0 +1,329 @@
+import { useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { PAYMENT_STATUS } from "@/lib/payment-vocabularies";
+import { countBy } from "@/lib/vocabulary";
+
+import { NeedsAttentionCard } from "./NeedsAttentionCard";
+import { ServicePageShell } from "@/components/ServicePageShell";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { compactTick } from "@/components/ui/chart";
+import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
+import { Breakdown, CompareBars, Sparkline } from "@/components/ui/metric-charts";
+import { MetricTile, seriesPeriods } from "@/components/ui/metric-tile";
+import { CoinsIcon, ShoppingCartIcon, StorefrontIcon, TrendUpIcon } from "@/components/ui/phosphor-icons";
+import { BILL_FILTERS } from "@/features/purchase-orders/purchase-order-ui";
+import { moduleFilters, modulePath, QUICK_CREATE, quickCreate, type QuickCreateId } from "@/lib/modules";
+import { SectionHeader } from "@/components/ui/section-header";
+import { useSetPageActions } from "@/context/PageActionsContext";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { DashboardSkeleton } from "@/components/ui/skeleton";
+import { EmptyState, ZeroState } from "@/components/ui/state";
+import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
+import { CHART_DAY, CHART_MONTH, DAY_HEADING, businessToday, businessTodayDate, formatDate, formatTotalsByCurrency, numberFormat, useDisplayMemo } from "@/lib/formats";
+import { addMonths, daysBetween, hourInTimeZone } from "@/shared/business-dates";
+import { amountIn, inCurrency, type CurrencyTotal } from "@/shared/balances";
+import { labelValue, t } from "@/lib/i18n";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { dailySeries, lastDayKeys, monthlySeries } from "@/lib/metric-series";
+import { buildSeasonalWeekdaySeries, SEASON_MONTHS, type SeasonTimeframe } from "./sales-trend";
+import type { DailySale } from "@/features/register-closure/register-closures-storage";
+
+type RevenueTimeframe = "1" | "3" | "6" | "12" | "all";
+
+type RevenueDatum = { label: string; value: number };
+
+const SEASONS: Array<{ value: SeasonTimeframe; label: string }> = [
+  { value: "spring", label: "Spring" },
+  { value: "summer", label: "Summer" },
+  { value: "fall", label: "Fall" },
+  { value: "winter", label: "Winter" },
+];
+
+const REVENUE_TIMEFRAMES: Array<{ value: RevenueTimeframe; label: string }> = [
+  { value: "1", label: "1 month" },
+  { value: "3", label: "3 months" },
+  { value: "6", label: "6 months" },
+  { value: "12", label: "12 months" },
+  { value: "all", label: "All time" },
+];
+
+/** The season the business is in today: what the weekday chart opens on. */
+const currentSeason = (timeZone: string): SeasonTimeframe => {
+  const month = businessTodayDate(timeZone).getMonth() + 1;
+  return SEASONS.find(({ value }) => SEASON_MONTHS[value].includes(month))?.value ?? "fall";
+};
+
+// Where the day's frequent tasks start; each opens its form on arrival.
+const QUICK_ACTIONS: QuickCreateId[] = ["sale", "closure", "order", "bill"];
+const REGISTER_CLOSURE_PATH = modulePath("register-closure");
+
+const clampMoney = (value: number) => (Number.isFinite(value) ? value : 0);
+const saleDate = (sale: DailySale) => sale.date;
+const saleTotal = (sale: DailySale) => clampMoney(sale.totalSales);
+
+/** The first day of the month `months` months before today's. */
+const monthStart = (today: string, monthsBack: number) => addMonths(`${today.slice(0, 7)}-01`, -monthsBack);
+
+/** Each day's takings, from the first of the month `months - 1` months back to today. */
+const dailyRevenue = (sales: DailySale[], months: number, timeZone: string): RevenueDatum[] => {
+  const today = businessToday(timeZone);
+  const days = daysBetween(monthStart(today, months - 1), today) + 1;
+  const totals = dailySeries(sales, saleDate, { timeZone, value: saleTotal, days, end: today });
+  return lastDayKeys(days, today).map((day, index) => ({ label: formatDate(day, CHART_DAY), value: totals[index] }));
+};
+
+/** Each month's takings: the last `months` months, or every month since the first sale. */
+const monthlyRevenue = (sales: DailySale[], timeZone: string, months?: number): RevenueDatum[] => {
+  const today = businessToday(timeZone);
+  const totals = monthlySeries(sales, saleDate, { timeZone, value: saleTotal });
+  const count = months ?? totals.length;
+  return Array.from({ length: count }, (_, index) => {
+    const monthsBack = count - 1 - index;
+    return { label: formatDate(monthStart(today, monthsBack), CHART_MONTH), value: totals[totals.length - 1 - monthsBack] ?? 0 };
+  });
+};
+
+// The first screen after unlock, in the order it is read: what needs attention,
+// the few figures of the day, then where sales are going. The day's frequent
+// tasks start from the buttons beside the greeting.
+const DashboardPage = () => {
+  const navigate = useNavigate();
+  const { timeZone } = useBusiness();
+  const dashboardRead = useRpcQuery(api.pageData.getDashboardPageData, {});
+  const { data: dashboardData } = dashboardRead;
+
+  const bills = dashboardData?.bills ?? [];
+  const allSales = dashboardData?.sales;
+  const loaded = dashboardData !== undefined;
+
+  const [seasonTimeframe, setSeasonTimeframe] = useState<SeasonTimeframe>(() => currentSeason(timeZone));
+  const [revenueTimeframe, setRevenueTimeframe] = useState<RevenueTimeframe>("12");
+
+  const { currencyCode, formatAmount: formatMoney } = useBusinessCurrency();
+  // Today's, this month's and all-time figures are the server's, counted on the business day, one per currency.
+  const metrics = dashboardData?.metrics;
+  const totals = (amounts: CurrencyTotal[]) => formatTotalsByCurrency(amounts, currencyCode);
+  // The charts plot the takings in the business currency.
+  const sales = useMemo(() => inCurrency(allSales ?? [], currencyCode, currencyCode), [allSales, currencyCode]);
+
+  // The tiles' pictures: the days' takings, and every month's since the first sale.
+  const salesSeries = useMemo(
+    () => dailySeries(sales, saleDate, { timeZone, value: saleTotal }),
+    [sales, timeZone],
+  );
+  const monthlyIncome = useMemo(
+    () => monthlySeries(sales, saleDate, { timeZone, value: saleTotal }),
+    [sales, timeZone],
+  );
+
+  // Weekday names and the week's first day follow the format language.
+  const salesTrendData = useDisplayMemo(
+    () => buildSeasonalWeekdaySeries(sales, seasonTimeframe).map(({ label, revenue }) => ({ label, value: revenue })),
+    [sales, seasonTimeframe],
+  );
+
+  const revenueData = useDisplayMemo(() => {
+    if (revenueTimeframe === "1" || revenueTimeframe === "3") return dailyRevenue(sales, Number(revenueTimeframe), timeZone);
+    return monthlyRevenue(sales, timeZone, revenueTimeframe === "all" ? undefined : Number(revenueTimeframe));
+  }, [sales, revenueTimeframe, timeZone]);
+
+  const hasAnyData = (allSales?.length ?? 0) > 0 || bills.length > 0;
+  const sellingPeriods = seriesPeriods(salesSeries, { format: formatMoney, chart: "line" });
+    if (metrics) {
+    sellingPeriods.today = {
+      ...sellingPeriods.today,
+      value: totals(metrics.todaySales),
+      hint: labelValue(t("Yesterday"), totals(metrics.yesterdaySales)),
+      change: { current: amountIn(metrics.todaySales, currencyCode), previous: amountIn(metrics.yesterdaySales, currencyCode) },
+    };
+  }
+
+  const greeting = (() => {
+    const hour = hourInTimeZone(timeZone);
+    if (hour < 12) return t("Good morning");
+    if (hour < 17) return t("Good afternoon");
+    return t("Good evening");
+  })();
+
+  // The quick actions are the page's actions: they sit in the page head and stay in its pinned strip.
+  useSetPageActions(
+    <>
+      {QUICK_ACTIONS.map((id) => {
+        const { label, icon: Icon } = QUICK_CREATE[id];
+        return (
+          <Button key={id} variant="ghost" onClick={() => navigate(quickCreate(id).to, { state: quickCreate(id).state })}>
+            <Icon />
+            {t(label)}
+          </Button>
+        );
+      })}
+    </>,
+  );
+
+  return (
+    <ServicePageShell
+      module="dashboard"
+      reads={[dashboardRead]}
+      skeleton={<DashboardSkeleton />}
+    >
+      {loaded && metrics ? (
+        <>
+          <SectionHeader
+            title={greeting}
+            description={formatDate(businessTodayDate(timeZone), DAY_HEADING)}
+          />
+
+          <NeedsAttentionCard />
+
+          {!hasAnyData ? (
+            <ZeroState
+              icon={<StaticModuleIcon module="sales" />}
+              title={t("No data")}
+              description={t(
+                "No sales or expenses have been recorded yet. Add entries to unlock dashboard analytics.",
+              )}
+              action={
+                <>
+                  {(["bill", "closure"] as const).map((id) => {
+                    const { label, icon: Icon } = QUICK_CREATE[id];
+                    return (
+                      <Button key={id} asChild variant={id === "bill" ? "outline" : "default"}>
+                        <Link {...quickCreate(id)}>
+                          <Icon />
+                          {t(label)}
+                        </Link>
+                      </Button>
+                    );
+                  })}
+                </>
+              }
+            />
+          ) : (
+            <>
+              <div className="kleaf-metric-grid">
+                <MetricTile
+                  variant="hero"
+                  title={t("Sales")}
+                  periods={sellingPeriods}
+                  icon={ShoppingCartIcon}
+                  to={REGISTER_CLOSURE_PATH}
+                />
+                <MetricTile
+                  variant="compare"
+                  title={t("This month")}
+                  value={totals(metrics.monthSales)}
+                  hint={labelValue(t("Last month"), totals(metrics.lastMonthSales))}
+                  // No change chip: the month so far against a whole month would read as a fall.
+                  chart={<CompareBars current={amountIn(metrics.monthSales, currencyCode)} previous={amountIn(metrics.lastMonthSales, currencyCode)} labels={[t("This month"), t("Last month")]} />}
+                  icon={TrendUpIcon}
+                  to={REGISTER_CLOSURE_PATH}
+                />
+                <MetricTile
+                  variant="breakdown"
+                  title={t("Outstanding payments")}
+                  value={totals(metrics.unpaidAmounts)}
+                  chart={
+                    // Bills still owed against bills settled: counts, so currencies never mix.
+                    <Breakdown
+                      vocabulary={PAYMENT_STATUS}
+                      counts={countBy(bills, (bill) => bill.status)}
+                      format={(count) => numberFormat().format(count)}
+                    />
+                  }
+                  icon={CoinsIcon}
+                  {...moduleFilters("suppliers-orders", "expenses", BILL_FILTERS.owing)}
+                />
+                <MetricTile
+                  title={t("All time income")}
+                  value={totals(metrics.allTimeIncome)}
+                  hint={t("By month")}
+                  chart={<Sparkline values={monthlyIncome} />}
+                  icon={StorefrontIcon}
+                  to={REGISTER_CLOSURE_PATH}
+                />
+              </div>
+
+              <div className="grid gap-4 xl:grid-cols-3">
+                <Card className="min-w-0 xl:col-span-2">
+                  <ValueLineBarChart
+                    title={t("Revenue")}
+                    average
+                    size="default"
+                    data={revenueData}
+                    formatValue={formatMoney}
+                    formatAxis={(value) => compactTick(value, currencyCode)}
+                    headerAction={
+                      <Select value={revenueTimeframe} onValueChange={(value) => setRevenueTimeframe(value as RevenueTimeframe)}>
+                        <SelectTrigger className="w-36 shrink-0" aria-label={t("Period")}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {REVENUE_TIMEFRAMES.map(({ value, label }) => (
+                            <SelectItem key={value} value={value}>
+                              {t(label)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    }
+                    empty={
+                      <EmptyState
+                        density="compact"
+                        title={t("No data")}
+                        description={t("No revenue records are available for the selected timeframe.")}
+                      />
+                    }
+                  />
+                </Card>
+
+                <Card className="min-w-0">
+                  <ValueLineBarChart
+                    title={t("Sales trend")}
+                    valueLabel={t("Revenue")}
+                    description={t("Revenue by day of week")}
+                    size="default"
+                    highlightMax
+                    data={salesTrendData}
+                    formatValue={formatMoney}
+                    headerAction={
+                      <Select value={seasonTimeframe} onValueChange={(value) => setSeasonTimeframe(value as SeasonTimeframe)}>
+                        <SelectTrigger className="w-28 shrink-0" aria-label={t("Season")}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {SEASONS.map(({ value, label }) => (
+                            <SelectItem key={value} value={value}>
+                              {t(label)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    }
+                    empty={
+                      <EmptyState
+                        density="compact"
+                        title={t("No data")}
+                        description={t("No sales data exists for this seasonal window yet.")}
+                      />
+                    }
+                  />
+                </Card>
+              </div>
+            </>
+          )}
+        </>
+      ) : null}
+    </ServicePageShell>
+  );
+};
+
+export default DashboardPage;

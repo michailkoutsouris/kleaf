@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "moduleResolution": "Bundler",
+    // field-limits.test.ts and blocker-labels.test.ts read the window's own modules.
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "paths": { "@/*": ["../../src/*"] }
+  },
+  "include": ["./**/*.ts"]
+}

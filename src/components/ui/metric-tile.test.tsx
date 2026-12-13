@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { defineVocabulary } from "@/lib/vocabulary";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
@@ -10,10 +11,10 @@ const figure = (title: string) => screen.getByText(title).closest<HTMLElement>("
 
 describe("MetricTile", () => {
   it("shows its label, figure, unit and line without adding a heading to the page outline", () => {
-    render(<MetricTile title="Total Customers" value="42" unit="people" hint="Last 30 days" />);
+    render(<MetricTile title="Total customers" value="42" unit="people" hint="Last 30 days" />);
 
-    expect(screen.getByText("Total Customers")).toBeInTheDocument();
-    expect(figure("Total Customers")).toHaveTextContent("42people");
+    expect(screen.getByText("Total customers")).toBeInTheDocument();
+    expect(figure("Total customers")).toHaveTextContent("42people");
     expect(screen.getByText("Last 30 days")).toBeInTheDocument();
     // A label is not a section: as a heading it would skip levels under the page's h1.
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
@@ -29,7 +30,6 @@ describe("MetricTile", () => {
     expect(screen.queryByText("€10.00")).not.toBeInTheDocument();
     expect(screen.queryByText("Yesterday €5.00")).not.toBeInTheDocument();
     expect(screen.queryByTestId("chart")).not.toBeInTheDocument();
-    expect(figure("Sales").querySelectorAll(".kleaf-skeleton")).toHaveLength(3);
   });
 
   it("cycles its periods from the switch, which names what it changes", async () => {
@@ -62,12 +62,6 @@ describe("MetricTile", () => {
     // Back round to the start.
     await user.click(switcher);
     expect(figure("Revenue")).toHaveTextContent("€900.00");
-  });
-
-  it("opens on the period it is given", () => {
-    render(<MetricTile title="Sales" periods={{ today: { value: "1" }, "7d": { value: "7" } }} defaultPeriod="7d" />);
-    expect(screen.getByRole("button", { name: /^7 days\./ })).toBeInTheDocument();
-    expect(figure("Sales")).toHaveTextContent("7");
   });
 
   it("is one link to the list behind it, described by its figure, and the switch does not follow it", async () => {
@@ -103,9 +97,9 @@ describe("MetricTile", () => {
 
   it("is one button when its list is on the same page", async () => {
     const onSelect = vi.fn();
-    render(<MetricTile title="VIP Customers" value="2" onSelect={onSelect} />);
+    render(<MetricTile title="VIP customers" value="2" onSelect={onSelect} />);
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "VIP Customers" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "VIP customers" }));
     expect(onSelect).toHaveBeenCalledOnce();
   });
 });
@@ -154,17 +148,17 @@ describe("MetricTile variants", () => {
   });
 
   it("a progress tile reads as a part of its whole, with the meter's share", () => {
-    render(<MetricTile variant="progress" title="Active Items" value="42" unit={ofTotal("120")} chart={<Meter part={42} total={120} />} />);
-    expect(figure("Active Items")).toHaveTextContent("42of 12035%");
+    render(<MetricTile variant="progress" title="Active items" value="42" unit={ofTotal("120")} chart={<Meter part={42} total={120} />} />);
+    expect(figure("Active items")).toHaveTextContent("42of 12035%");
   });
 
   it("a linked progress tile is described by its share too", () => {
     render(
       <MemoryRouter>
-        <MetricTile variant="progress" title="Active Items" value="42" unit={ofTotal("120")} to="/items" chart={<Meter part={42} total={120} />} />
+        <MetricTile variant="progress" title="Active items" value="42" unit={ofTotal("120")} to="/items" chart={<Meter part={42} total={120} />} />
       </MemoryRouter>,
     );
-    expect(screen.getByRole("link", { name: "Active Items" })).toHaveAccessibleDescription("42 of 120 35%");
+    expect(screen.getByRole("link", { name: "Active items" })).toHaveAccessibleDescription("42 of 120 35%");
   });
 
   it("a breakdown tile names each part with its figure, and a linked tile is described by them", () => {
@@ -177,11 +171,9 @@ describe("MetricTile variants", () => {
           to="/quotes"
           chart={
             <Breakdown
-              segments={[
-                { key: "draft", label: "Draft", value: 3, display: "3", tone: "muted" },
-                { key: "sent", label: "Sent", value: 2, display: "2", tone: "accent" },
-                { key: "accepted", label: "Accepted", value: 0, display: "0", tone: "success" },
-              ]}
+              vocabulary={defineVocabulary({ draft: { label: "Draft", tone: "neutral" }, sent: { label: "Sent", tone: "info" }, accepted: { label: "Accepted", tone: "success" } })}
+              counts={{ draft: 3, sent: 2 }}
+              format={String}
             />
           }
         />

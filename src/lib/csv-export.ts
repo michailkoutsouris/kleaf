@@ -8,7 +8,7 @@
  * trigger (=, +, -, @, tab, carriage return) gets a leading apostrophe so a
  * spreadsheet shows it as text instead of running it (OWASP CSV injection).
  */
-import { blockedByDiscreetMode } from "@/lib/discreet-mode";
+import { downloadBlob } from "@/lib/download";
 
 export type CsvCell = string | number | null | undefined;
 
@@ -53,21 +53,4 @@ export function downloadCsv(
   format?: CsvFormat,
 ): void {
   downloadBlob(filename, new Blob([buildCsvContent(headers, rows, format)], { type: "text/csv;charset=utf-8" }));
-}
-
-/** A browser-style download; the desktop app asks where to save it in a native dialog. */
-export function downloadBlob(filename: string, blob: Blob): void {
-  // Discreet mode: no document or export leaves the app, whatever made it.
-  if (blockedByDiscreetMode()) return;
-  const url = window.URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.style.display = "none";
-  document.body.appendChild(link);
-  link.click();
-  window.setTimeout(() => {
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
-  }, 1000);
 }

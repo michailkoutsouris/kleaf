@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { motionMs, prefersReducedMotion } from "@/lib/motion";
 
 // The gate's backdrop: a mosaic of rounded tiles on a grid whose cell is half
 // the panel's width, so the panel always sits on its seams. Every screen has
@@ -46,15 +47,6 @@ function cellOf(col: number, row: number, pattern: number): Cell {
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 const easeIn = (t: number) => t ** 3;
-
-/** A motion token (`--dur-slow`) in milliseconds, so the canvas keeps time with the CSS. */
-export function motionMs(token: string, fallback: number): number {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
-  const ms = value.endsWith("ms") ? parseFloat(value) : value.endsWith("s") ? parseFloat(value) * 1000 : NaN;
-  return Number.isFinite(ms) ? ms : fallback;
-}
-
-export const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 type Change = { from: number | null; start: number; flip: number; spread: number; inward: boolean };
 
@@ -217,8 +209,8 @@ export function GateBackdrop({
       : {
           from,
           start: performance.now(),
-          flip: motionMs("--dur-slow", 320),
-          spread: motionMs("--dur-slow", 320) * (from === null ? 1.5 : 1.15),
+          flip: motionMs("--dur-slow"),
+          spread: motionMs("--dur-slow") * (from === null ? 1.5 : 1.15),
           inward: direction < 0 && from !== null,
         };
     current.paint?.(performance.now());

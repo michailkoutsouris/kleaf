@@ -1,0 +1,301 @@
+import { useMemo, useState } from "react";
+import { followUpState, LEAD_MACHINE, type LeadStage } from "@/shared/vocabularies";
+import { CLOSED_LEAD_STAGES } from "@/shared/vocabularies";
+import { statusMove } from "@/shared/vocabulary";
+import { LeadActivityDialog, LeadTimelineDialog } from "./LeadActivityDialog";
+import { LeadBoard } from "./LeadBoard";
+import { LeadDialog } from "./LeadDialog";
+import { formatFollowUp, isClosedStage, LEAD_SOURCE, LEAD_STAGE } from "./lead-ui";
+import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import { ServicePageShell } from "@/components/ServicePageShell";
+import { AddRecordButton } from "@/components/ui/add-record-button";
+import { Button } from "@/components/ui/button";
+import { FilterToolbar, type FilterValues } from "@/components/ui/data-table/data-table-toolbar";
+import { Breakdown, Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal, shareOfTotal } from "@/components/ui/metric-tile";
+import {
+  ArrowRightIcon,
+  CheckCircleIcon,
+  ChatCircleIcon,
+  HandshakeIcon,
+  XIcon } from "@/components/ui/phosphor-icons";
+import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+import { ZeroState } from "@/components/ui/state";
+import { useSetPageActions } from "@/context/PageActionsContext";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
+import { convertLead, deleteLead, updateLeadStage, type LeadRecord } from "./crm-storage";
+import { businessToday, formatMoney, formatNumber, useDisplayMemo } from "@/lib/formats";
+import { labelValue, t } from "@/lib/i18n";
+import { RECORD_WORDING } from "@/lib/record-wording";
+import { useLinkedRecord } from "@/lib/modules";
+import { queryClient, rpcQueryKey } from "@/lib/query-client";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { toast } from "@/lib/toast";
+import { toastLinks } from "@/lib/toast-actions";
+import { errorToast } from "@/lib/errors";
+import { useRowDelete } from "@/hooks/use-row-delete";
+
+const EMPTY_FILTERS: FilterValues = {
+  source: [],
+  followUp: [],
+};
+
+export default function CrmPage() {
+  const { timeZone } = useBusiness();
+  const { currencyCode } = useBusinessCurrency();
+
+  const leadsRead = useRpcQuery(api.crm.listLeads, {});
+  const { data } = leadsRead;
+  const serverLeads = useMemo(() => data ?? [], [data]);
+
+  // The lead dialog: open with a lead to edit it, without one for a new lead.
+  const [editing, setEditing] = useState<{ lead?: LeadRecord } | null>(null);
+  const leadDelete = useRowDelete(
+    serverLeads,
+    async (lead: LeadRecord, options) => {
+      await deleteLead(lead.id, options);
+      // It was deleted from its own dialog: that closes with it.
+      setEditing((current) => (current?.lead?.id === lead.id ? null : current));
+    },
+    { kind: "lead", rowId: (lead) => lead.id, name: (lead) => lead.title },
+  );
+  const [timelineLead, setTimelineLead] = useState<LeadRecord | null>(null);
+  const [activityLead, setActivityLead] = useState<LeadRecord | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filters, setFilters] = useState<FilterValues>(EMPTY_FILTERS);
+  const [movingLeadId, setMovingLeadId] = useState<string | null>(null);
+
+  // A link to one lead (Needs attention's due follow-ups) opens it to edit.
+  useLinkedRecord("crm", serverLeads, (lead) => lead.id, (lead) => setEditing({ lead }));
+
+  const today = businessToday(timeZone);
+  const metrics = useMemo(() => {
+    const open = serverLeads.filter((lead) => !isClosedStage(lead.stage));
+    return {
+      total: serverLeads.length,
+      lost: serverLeads.filter((lead) => lead.stage === "lost").length,
+      open: open.length,
+      openValue: open.reduce((sum, lead) => sum + (lead.valueEstimate ?? 0), 0),
+      won: serverLeads.filter((lead) => lead.stage === "won").length,
+      // The open leads whose follow-up is today or past, the longest waiting first.
+      dueToday: open
+        .filter((lead) => followUpState(lead, today) === "due")
+        .sort((left, right) => left.nextFollowUpAt!.localeCompare(right.nextFollowUpAt!)),
+    };
+  }, [serverLeads, today]);
+
+  const sourceOptions = useDisplayMemo(
+    () =>
+      LEAD_SOURCE.options().map(({ value, label }) => ({
+        value,
+        label,
+        count: serverLeads.filter((lead) => (lead.source ?? "other") === value).length,
+      })),
+    [serverLeads],
+  );
+
+  const filteredLeads = useMemo(() => {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    const selectedSources = filters.source ?? [];
+    const selectedFollowUps = filters.followUp ?? [];
+
+    return serverLeads.filter((lead) => {
+      const searchable = [
+        lead.title,
+        lead.contactName,
+        lead.companyName,
+        lead.phone,
+        lead.email,
+        lead.notes,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLocaleLowerCase();
+      if (query && !searchable.includes(query)) return false;
+      if (selectedSources.length > 0 && !selectedSources.includes(lead.source ?? "other")) {
+        return false;
+      }
+      if (selectedFollowUps.length > 0) {
+        if (!selectedFollowUps.includes(followUpState(lead, today))) return false;
+      }
+      return true;
+    });
+  }, [filters, serverLeads, searchQuery, today]);
+
+  useSetPageActions(
+    <AddRecordButton kind="lead" onClick={() => setEditing({})} />,
+  );
+
+  const money = (value: number) =>
+    formatMoney(value, currencyCode);
+
+  const onStage = async (lead: LeadRecord, stage: LeadStage) => {
+    setMovingLeadId(lead.id);
+    try {
+      if (statusMove(LEAD_MACHINE, lead.stage, stage) === "action") {
+        const result = await convertLead(lead.id, lead.version);
+        toast({
+          title: t("Lead won!"),
+          description: labelValue(t("Customer"), result.customerId),
+          actions: [toastLinks.customer(result.customerId)],
+        });
+      } else {
+        await updateLeadStage(lead.id, lead.version, stage);
+      }
+      return true;
+    } catch (err) {
+      errorToast(t("Couldn't update the lead"), err, "We couldn't update this lead. Reload the pipeline and try again.");
+      return false;
+    } finally {
+      setMovingLeadId(null);
+    }
+  };
+
+  // A dragged card lands in its new column at once; a failed move puts the pipeline back.
+  const moveLead = async (lead: LeadRecord, stage: LeadStage) => {
+    if (lead.stage === stage || movingLeadId === lead.id) return;
+    const key = rpcQueryKey(api.crm.listLeads, {});
+    await queryClient.cancelQueries({ queryKey: key });
+    const before = queryClient.getQueryData<LeadRecord[]>(key);
+    queryClient.setQueryData<LeadRecord[]>(key, (rows) => rows?.map((row) => (row.id === lead.id ? { ...row, stage } : row)));
+    if (!(await onStage(lead, stage))) queryClient.setQueryData(key, before);
+  };
+
+  const filterSections = [
+    {
+      key: "source",
+      title: t("Source"),
+      options: sourceOptions,
+    },
+    {
+      key: "followUp",
+      title: t("Next follow-up"),
+      options: [
+        { value: "due", label: t("Due now") },
+        { value: "upcoming", label: t("Upcoming") },
+        { value: "unscheduled", label: t("Not scheduled") },
+      ],
+    },
+  ];
+
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 || Object.values(filters).some((value) => value.length > 0);
+
+  return (
+    <>
+      <ServicePageShell
+        module="crm"
+        reads={[leadsRead]}
+        metrics={
+          <div className="kleaf-metric-grid">
+            <MetricTile
+              variant="progress"
+              title={t("Open leads")}
+              value={formatNumber(metrics.open)}
+              unit={ofTotal(formatNumber(metrics.total))}
+              chart={<Meter part={metrics.open} total={metrics.total} />}
+              icon={HandshakeIcon}
+              onSelect={() => setFilters(EMPTY_FILTERS)}
+            />
+            <MetricTile
+              title={t("Pipeline value")}
+              value={money(metrics.openValue)}
+              icon={ArrowRightIcon}
+              onSelect={() => setFilters(EMPTY_FILTERS)}
+            />
+            <MetricTile
+              variant="breakdown"
+              title={t("Won")}
+              value={formatNumber(metrics.won)}
+              chart={
+                <Breakdown vocabulary={LEAD_STAGE} counts={metrics} format={formatNumber} values={CLOSED_LEAD_STAGES} />
+              }
+              icon={CheckCircleIcon}
+            />
+            <MetricTile
+              variant="attention"
+              title={t("Follow-ups due")}
+              value={formatNumber(metrics.dueToday.length)}
+              items={metrics.dueToday.map((lead) => ({
+                key: lead.id,
+                label: lead.title,
+                detail: formatFollowUp(lead),
+              }))}
+              hint={shareOfTotal(metrics.dueToday.length, metrics.open)}
+              icon={ChatCircleIcon}
+              onSelect={() => setFilters({ ...EMPTY_FILTERS, followUp: ["due"] })}
+            />
+          </div>
+        }
+      >
+        {serverLeads.length === 0 ? (
+          <ZeroState
+            icon={<StaticModuleIcon module="crm" />}
+            title={t("No leads yet")}
+            description={t("Capture your first sales opportunity and move it through the pipeline.")}
+            action={
+              <AddRecordButton kind="lead" onClick={() => setEditing({})} />
+            }
+          />
+        ) : (
+          <div className="space-y-4">
+            <FilterToolbar
+              searchValue={searchQuery}
+              onSearchChange={setSearchQuery}
+              searchPlaceholder={t("Search leads")}
+              filters={filterSections}
+              filterValues={filters}
+              onFiltersChange={setFilters}
+              summary={t("Showing {{shown}} of {{total}} leads", { shown: formatNumber(filteredLeads.length), total: formatNumber(serverLeads.length) })}
+            />
+
+            {filteredLeads.length === 0 ? (
+              <ZeroState
+                icon={<StaticModuleIcon module="crm" />}
+                title={t("No leads match your search")}
+                description={t("Try changing your search or filters.")}
+                action={
+                  hasActiveFilters ? (
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setSearchQuery("");
+                        setFilters(EMPTY_FILTERS);
+                      }}
+                    >
+                      <XIcon />
+                      {t("Clear all")}
+                    </Button>
+                  ) : null
+                }
+              />
+            ) : (
+              <LeadBoard
+                leads={filteredLeads}
+                today={today}
+                money={money}
+                movingLeadId={movingLeadId}
+                onMove={(lead, stage) => void moveLead(lead, stage)}
+                onOpen={setTimelineLead}
+                onActivity={setActivityLead}
+                onEdit={(lead) => setEditing({ lead })}
+                onDelete={leadDelete.ask}
+              />
+            )}
+          </div>
+        )}
+      </ServicePageShell>
+
+      {editing ? (
+        <LeadDialog key={editing.lead?.id ?? "new"} lead={editing.lead} onClose={() => setEditing(null)} onDelete={leadDelete.ask} />
+      ) : null}
+
+      <DeleteConfirmDialog title={t(RECORD_WORDING.lead.delete)} {...leadDelete.dialogProps} />
+
+      {activityLead ? <LeadActivityDialog lead={activityLead} onClose={() => setActivityLead(null)} /> : null}
+
+      {timelineLead ? <LeadTimelineDialog lead={timelineLead} onClose={() => setTimelineLead(null)} /> : null}
+    </>
+  );
+}

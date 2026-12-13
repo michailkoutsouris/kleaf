@@ -7,7 +7,7 @@ This folder contains the reusable UI primitives used across kleaf.
 - Typography: `Inter` for UI text and `JetBrains Mono` for numeric/tabular content (see `DESIGN.md`).
 - Tokens: all colors, radii, shadows, and density values come from CSS variables in `src/index.css`.
 - Theming: light/dark themes are handled with the `.dark` class on `html`.
-- Density: the app runs with compact spacing tokens (`html[data-density="compact"]`).
+- Density: one compact spacing scale on a 4px grid, set on `:root`.
 
 ## Core primitives
 
@@ -18,8 +18,8 @@ recipes); `AGENTS.md`, "Shared UI primitives", lists each pattern's one home.
 - Inputs: `input.tsx`, `textarea.tsx`, `select.tsx`, `password-input.tsx`, `field.tsx`
 - Actions: `button.tsx` (states, `loading`, tooltip), `dropdown-menu.tsx`, `command.tsx`
 - Feedback: `toaster.tsx` (toasts, Sileo), `alert.tsx`, `skeleton.tsx`, `badge.tsx`, `state.tsx`, `tooltip-layer.tsx`
-- Overlays: `dialog.tsx`, `form-dialog-shell.tsx`, `alert-dialog.tsx`, `sheet.tsx`, `popover.tsx`, `tooltip.tsx`
-- Data display: `table.tsx`, `data-table/`, `data-table-state.tsx`, `metric-tile.tsx` (+ `metric-charts.tsx`), `card.tsx`
+- Overlays: `dialog.tsx`, `form-dialog-shell.tsx`, `confirm-dialog.tsx`, `dialog-keys.ts`, `popover.tsx`
+- Data display: `table.tsx`, `data-table/`, `state.tsx`, `metric-tile.tsx` (+ `metric-charts.tsx`), `card.tsx`
 
 ## Usage notes
 
@@ -39,7 +39,7 @@ recipes); `AGENTS.md`, "Shared UI primitives", lists each pattern's one home.
 
 ## Canonical shared building blocks
 
-- Typography: `typography.tsx` (`Text` variants for section titles, body, captions, metric values).
+- Typography: `typography.tsx` (`Text`: section title, body, muted). The in-between sizes are tokens: `text-micro`, `text-mini`, `text-control`, `text-figure`, `text-title`.
 - Section headings: `section-header.tsx` (`SectionHeader` title/description/actions pattern).
 - Empty states: `state.tsx` (`EmptyState`, `StaleDataNotice`); loading: `skeleton.tsx`.
 - List tables: `data-table/` (TanStack kit — `DataTable`, `DataTableToolbar`, `DataTableColumnHeader`, faceted filters, pagination).

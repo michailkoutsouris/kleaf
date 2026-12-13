@@ -6,12 +6,6 @@
    on a canvas (UnlockPattern.tsx) and a panel that sits on the mosaic's grid.
    Screens only change what is inside the panel. */
 
-:root {
-  /* A whole scene changing (the gate opening onto the app): the one move
-     longer than --dur-slow, because the entire window takes part in it. */
-  --dur-scene: 480ms;
-}
-
 @layer components {
   .kleaf-gate {
     --gate-window-surface: hsl(var(--background));
@@ -43,7 +37,7 @@
 
   /* macOS: the traffic lights own the bar's left corner; the logo sits after them. */
   .kleaf-gate-bar[data-traffic-lights] {
-    padding-left: 5.25rem;
+    padding-left: var(--traffic-lights-w);
   }
 
   .kleaf-gate-frame {
@@ -119,7 +113,7 @@
     align-items: center;
     gap: 0.25rem;
     border-radius: var(--radius-sm);
-    font-size: 0.75rem;
+    font-size: theme(fontSize.xs);
     font-weight: var(--font-weight-medium);
     color: hsl(var(--muted-foreground));
     transition: color var(--dur-fast) var(--ease-out);
@@ -197,7 +191,7 @@
     border: 1px solid hsl(var(--border));
     border-radius: var(--radius-md);
     background: hsl(var(--fill-sunken));
-    font-size: 0.875rem;
+    font-size: theme(fontSize.sm);
     font-weight: var(--font-weight-medium);
     color: hsl(var(--card-foreground));
   }
@@ -218,7 +212,7 @@
     gap: 0.375rem;
     margin-top: -0.5rem;
     text-align: center;
-    font-size: 0.75rem;
+    font-size: theme(fontSize.xs);
     line-height: 1.4;
     color: hsl(var(--muted-foreground));
   }
@@ -234,8 +228,7 @@
   }
 }
 
-/* ── Motion ───────────────────────────────────────────────────────────────
-   Four moves, each one piece:
+/* Motion: four moves, each one piece.
 
    1. Arriving (the window opens on the gate): the tiles ripple out from the
       panel while the panel and the bar's tools fade in and the first
@@ -344,7 +337,7 @@
   .kleaf-gate[data-leaving] {
     position: fixed;
     inset: 0;
-    z-index: 130;
+    z-index: var(--z-gate);
     pointer-events: none;
     transform-origin: 50% 45%;
     animation: kleaf-gate-lift var(--dur-scene) var(--ease-in-out) var(--dur-med) forwards;
@@ -382,7 +375,7 @@
   .kleaf-gate[data-leaving] {
     position: fixed;
     inset: 0;
-    z-index: 130;
+    z-index: var(--z-gate);
     pointer-events: none;
     animation: kleaf-gate-dissolve var(--dur-fast) var(--ease-in) forwards !important;
   }

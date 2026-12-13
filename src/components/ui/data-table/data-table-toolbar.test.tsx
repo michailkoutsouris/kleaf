@@ -1,6 +1,6 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   getCoreRowModel,
   getFacetedMinMaxValues,
@@ -12,7 +12,7 @@ import {
 } from "@tanstack/react-table";
 
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import { KeyboardMacroProvider } from "@/context/KeyboardMacroContext";
+import { installKeyboardLayer } from "@/lib/keyboard-macros";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import "@/components/ui/data-table/types";
 
@@ -28,13 +28,24 @@ const ROWS: Row[] = [
   { id: "3", name: "Gamma", status: "active" },
 ];
 
+const STATUS_OPTIONS = [
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
+];
+
 /** Renders the toolbar over a real TanStack table and exposes the rows. */
 function Harness({
   withFilter = true,
   withSearch = true,
+  exportName,
+  rows = ROWS,
+  options = STATUS_OPTIONS,
 }: {
   withFilter?: boolean;
   withSearch?: boolean;
+  exportName?: string;
+  rows?: Row[];
+  options?: { value: string; label: string }[];
 }) {
   const columns: ColumnDef<Row>[] = [
     {
@@ -55,17 +66,14 @@ function Harness({
         ? {
             label: "Status",
             variant: "multiSelect",
-            options: [
-              { value: "active", label: "Active" },
-              { value: "inactive", label: "Inactive" },
-            ],
+            options,
           }
         : { label: "Status" },
     },
   ];
 
   const table = useReactTable({
-    data: ROWS,
+    data: rows,
     columns,
     getRowId: (row) => row.id,
     getCoreRowModel: getCoreRowModel(),
@@ -76,7 +84,7 @@ function Harness({
 
   return (
     <div>
-      <DataTableToolbar table={table} />
+      <DataTableToolbar table={table} exportName={exportName} />
       <ul data-testid="rows">
         {table.getRowModel().rows.map((row) => (
           <li key={row.id}>{row.original.name}</li>
@@ -85,6 +93,22 @@ function Harness({
     </div>
   );
 }
+
+const downloadCsv = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/csv-export", () => ({ downloadCsv }));
+
+describe("the toolbar's CSV export", () => {
+  it("shows when the table is named and saves what the table shows under that name", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<Harness />);
+    expect(screen.queryByRole("button", { name: "Export CSV" })).toBeNull();
+    unmount();
+
+    render(<Harness exportName="widgets" />);
+    await user.click(screen.getByRole("button", { name: "Export CSV" }));
+    expect(downloadCsv).toHaveBeenCalledWith(expect.stringMatching(/^kleaf-widgets-\d{4}-\d{2}-\d{2}\.csv$/), ["Name", "Status"], [["Alpha", "Active"], ["Beta", "Inactive"], ["Gamma", "Active"]]);
+  });
+});
 
 const visibleNames = () =>
   within(screen.getByTestId("rows"))
@@ -157,27 +181,32 @@ describe("DataTableToolbar", () => {
     expect(screen.getByPlaceholderText("Search rows...")).toBeInTheDocument();
   });
 
-  it("exposes the trigger the master + / macro clicks", () => {
-    render(<Harness />);
-
-    // Layout's macro engine finds a collapsed search by this attribute and
-    // clicks it, since the hidden input itself cannot take focus.
-    expect(screen.getByRole("button", { name: "Search" })).toHaveAttribute(
-      "data-kleaf-search-trigger",
-      "true",
-    );
-  });
-
-  it("keeps the Search button free of shortcut badges while the master key is held", () => {
-    render(<KeyboardMacroProvider><Harness /></KeyboardMacroProvider>);
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", {
-        key: "Alt", code: "AltLeft", altKey: true,
-      }));
+  it("opens and focuses the collapsed search on master + /, with its chip while the master key is held", async () => {
+    const uninstall = installKeyboardLayer({
+      pages: () => [],
+      navigate: () => {},
+      currentPath: () => "/",
+      previousPath: () => null,
+      openPalette: () => {},
+      paletteOpen: () => false,
     });
-    expect(
-      within(screen.getByRole("button", { name: "Search" })).queryByText("/"),
-    ).not.toBeInTheDocument();
+    try {
+      render(<Harness />);
+      const button = screen.getByRole("button", { name: "Search" });
+      button.getClientRects = () => [{}] as unknown as DOMRectList;
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Alt", code: "AltLeft", altKey: true }));
+      });
+      expect(within(button).getByText(/^(⌥|Alt\+)\/$/)).toBeInTheDocument();
+
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "/", code: "Slash", altKey: true }));
+      });
+      expect(button).toHaveAttribute("aria-expanded", "true");
+      await waitFor(() => expect(screen.getByPlaceholderText("Search rows...")).toHaveFocus());
+    } finally {
+      uninstall();
+    }
   });
 
   it("filters rows through the expanded search field", async () => {
@@ -209,14 +238,45 @@ describe("DataTableToolbar", () => {
     const user = userEvent.setup();
     render(<Harness />);
 
-    expect(screen.getByTestId("rows")).toBeVisible();
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
 
     await user.click(screen.getByRole("button", { name: /Status/ }));
-    await screen.findByRole("group", { name: "Status" });
+    await screen.findByRole("dialog");
 
-    // Radix modal marks everything outside the popover inert, which is what
-    // holds the page still while values are being picked.
-    expect(screen.getByTestId("rows").closest("[aria-hidden]")).not.toBeNull();
+    // Radix modal hides everything outside the popover, which is what holds
+    // the page still while values are being picked.
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+  });
+
+  it("names a filter's list and group after the filter", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await user.click(screen.getByRole("button", { name: /Status/ }));
+    const popover = await screen.findByRole("dialog");
+    expect(within(popover).getByRole("listbox", { name: "Status" })).toBeInTheDocument();
+    expect(within(within(popover).getByRole("group", { name: "Status" })).getByRole("option", { name: /^Active/ })).toBeInTheDocument();
+  });
+
+  it("says which values are ticked, not which row the keys are on, and names a row by its label", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await user.click(screen.getByRole("button", { name: /Status/ }));
+    const popover = await screen.findByRole("dialog");
+    const active = within(popover).getByRole("option", { name: "Active" });
+    const inactive = within(popover).getByRole("option", { name: "Inactive" });
+    // The first row is under the keys (cmdk's aria-selected) yet ticked off.
+    expect(active).toHaveAttribute("aria-selected", "true");
+    expect(active).toHaveAttribute("aria-checked", "false");
+    // The count describes the row; it is not part of its name.
+    expect(active).toHaveAccessibleDescription(/\d/);
+
+    await user.click(active);
+    expect(active).toHaveAttribute("aria-checked", "true");
+    expect(inactive).toHaveAttribute("aria-checked", "false");
+    // The tick is only its look: no unnamed checkbox in the list.
+    expect(within(popover).queryByRole("checkbox")).toBeNull();
   });
 
   it("matches faceted filter values exactly, never as substrings", async () => {
@@ -224,7 +284,7 @@ describe("DataTableToolbar", () => {
     render(<Harness />);
 
     await user.click(screen.getByRole("button", { name: /Status/ }));
-    const popover = await screen.findByRole("group", { name: "Status" });
+    const popover = await screen.findByRole("dialog");
     await user.click(within(popover).getByText("Active"));
     await user.keyboard("{Escape}");
 
@@ -232,12 +292,28 @@ describe("DataTableToolbar", () => {
     expect(visibleNames()).toEqual(["Alpha", "Gamma"]);
   });
 
+  it("filters by a \"\" option, the value a row with nothing in the column has", async () => {
+    const user = userEvent.setup();
+    render(
+      <Harness
+        rows={[...ROWS, { id: "4", name: "Delta", status: "" }]}
+        options={[...STATUS_OPTIONS, { value: "", label: "No status" }]}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /Status/ }));
+    await user.click(within(await screen.findByRole("dialog")).getByText("No status"));
+    await user.keyboard("{Escape}");
+
+    expect(visibleNames()).toEqual(["Delta"]);
+  });
+
   it("toggles a faceted value off on a second click (no stale selection)", async () => {
     const user = userEvent.setup();
     render(<Harness />);
 
     await user.click(screen.getByRole("button", { name: /Status/ }));
-    const popover = await screen.findByRole("group", { name: "Status" });
+    const popover = await screen.findByRole("dialog");
 
     // On: only actives remain.
     await user.click(within(popover).getByText("Active"));
@@ -250,7 +326,7 @@ describe("DataTableToolbar", () => {
       screen.getByRole("button", { name: /Status/, expanded: false }),
     );
     await user.click(
-      within(await screen.findByRole("group", { name: "Status" })).getByText(
+      within(await screen.findByRole("dialog")).getByText(
         "Active",
       ),
     );
@@ -263,7 +339,7 @@ describe("DataTableToolbar", () => {
     render(<Harness />);
 
     await user.click(screen.getByRole("button", { name: /Status/ }));
-    const popover = await screen.findByRole("group", { name: "Status" });
+    const popover = await screen.findByRole("dialog");
     await user.click(within(popover).getByText("Inactive"));
     await user.keyboard("{Escape}");
     expect(visibleNames()).toEqual(["Beta"]);

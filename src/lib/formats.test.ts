@@ -5,9 +5,9 @@ import presetFile from "../../data/country-presets.json";
 const presets = presetFile.presets;
 
 // The desktop shell hands the computer's locale to the UI as
-// `korvinDesktop.systemLocale` (desktop/preload.ts); the helper reads it on load.
+// `kleafDesktop.systemLocale` (desktop/preload.ts); the helper reads it on load.
 async function formatsOn(systemLocale: string | undefined) {
-  vi.stubGlobal("korvinDesktop", systemLocale === undefined ? undefined : { systemLocale });
+  vi.stubGlobal("kleafDesktop", systemLocale === undefined ? undefined : { systemLocale, setLanguage: () => {} });
   vi.resetModules();
   return import("@/lib/formats");
 }
@@ -20,10 +20,11 @@ afterEach(() => {
 
 describe("formats follow the computer's locale", () => {
   it("formats numbers and dates the German way on a de-DE computer", async () => {
-    const { formatNumber, formatDate } = await formatsOn("de-DE");
+    const { formatNumber, formatDate, formatTaxRate } = await formatsOn("de-DE");
 
     expect(formatNumber(1234.56, { minimumFractionDigits: 2 })).toBe("1.234,56");
     expect(formatDate(NOV_25)).toBe("25.11.2026");
+    expect(formatTaxRate(13.5)).toBe("13,5\u00a0%");
   });
 
   it("formats numbers and dates the US way on an en-US computer", async () => {
@@ -48,8 +49,6 @@ describe("formats follow the computer's locale", () => {
 
 describe("the format override in Settings", () => {
   it("formats in Greek with English as the interface language, keeps it across a restart and can follow the computer again", async () => {
-    const { setLanguage } = await import("@/lib/i18n");
-    setLanguage("en");
     const formats = await formatsOn("en-US");
     const changed = vi.fn();
     formats.subscribeFormats(changed);
@@ -79,6 +78,32 @@ describe("the first day of the week", () => {
     us.setFormatOverride("de-DE");
     expect(us.weekStartsOn()).toBe(1);
   });
+
+  it("starts the week holding a day on that first day, at local midnight", async () => {
+    const de = await formatsOn("de-DE");
+    // 25 November 2026 is a Wednesday: its week starts on Monday the 23rd, ends on Sunday the 29th.
+    expect(de.toDateValue(de.startOfLocalWeek(NOV_25))).toBe("2026-11-23");
+    expect(de.toDateValue(de.addLocalDays(de.startOfLocalWeek(NOV_25), 6))).toBe("2026-11-29");
+    expect(de.startOfLocalWeek(NOV_25).getHours()).toBe(0);
+    const us = await formatsOn("en-US");
+    expect(us.toDateValue(us.startOfLocalWeek(NOV_25))).toBe("2026-11-22");
+  });
+});
+
+describe("durations", () => {
+  it("read in the interface language, whole hours as hours and the rest in minutes", async () => {
+    const { formatDuration } = await formatsOn("en-US");
+    const { setLanguage } = await import("@/lib/i18n");
+
+    setLanguage("en");
+    expect(formatDuration(45)).toBe("45 minutes");
+    expect(formatDuration(90)).toBe("90 minutes");
+    expect(formatDuration(120)).toBe("2 hours");
+    expect(formatDuration(0)).toBe("0 minutes");
+    setLanguage("de");
+    expect(formatDuration(60)).toBe("1 Stunde");
+    setLanguage("en");
+  });
 });
 
 describe("country names", () => {
@@ -98,7 +123,7 @@ describe("country names", () => {
 describe("amounts", () => {
   it("use the format locale with the business currency", async () => {
     await formatsOn("de-DE");
-    const { formatMoney } = await import("@/shared/currency");
+    const { formatMoney } = await import("@/lib/formats");
 
     expect(formatMoney(1234.5, "EUR")).toBe("1.234,50\u00a0€");
     expect(formatMoney(1234.5, "USD")).toBe("1.234,50\u00a0$");
@@ -130,7 +155,7 @@ describe("the locales Settings offers", () => {
 describe("discreet mode", () => {
   it("hides every amount in its currency's place, and leaves plain numbers, percentages and dates", async () => {
     const formats = await formatsOn("en-US");
-    const { formatMoney } = await import("@/shared/currency");
+    const { formatMoney } = await import("@/lib/formats");
     const changed = vi.fn();
     formats.subscribeFormats(changed);
     expect(formatMoney(1234.5, "EUR")).toBe("€1,234.50");
@@ -157,9 +182,53 @@ describe("discreet mode", () => {
     formats.setDiscreet(true);
 
     const restarted = await formatsOn("de-DE");
-    const { formatMoney } = await import("@/shared/currency");
+    const { formatMoney } = await import("@/lib/formats");
     expect(restarted.isDiscreet()).toBe(true);
     expect(formatMoney(1234.5, "EUR")).toBe(`${restarted.HIDDEN_MARK}•••••\u00a0€`);
     restarted.setDiscreet(false);
+  });
+});
+
+describe("numberOrUndefined", () => {
+  it("reads a typed number and leaves blank or junk undefined", async () => {
+    const { numberOrUndefined } = await formatsOn("en-US");
+    expect(numberOrUndefined("12.5")).toBe(12.5);
+    expect(numberOrUndefined("0")).toBe(0);
+    expect(numberOrUndefined("  ")).toBeUndefined();
+    expect(numberOrUndefined("abc")).toBeUndefined();
+  });
+});
+
+describe("afterBusinessToday", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("disables the days after today in the business time zone, not the computer's", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 02:30 on 1 April in Athens, still 31 March in New York.
+    vi.setSystemTime(new Date("2026-03-31T23:30:00Z"));
+    const { afterBusinessToday } = await formatsOn("en-US");
+
+    const athens = afterBusinessToday("Europe/Athens");
+    expect(athens(new Date(2026, 2, 31))).toBe(false);
+    expect(athens(new Date(2026, 3, 1))).toBe(false);
+    expect(athens(new Date(2026, 3, 2))).toBe(true);
+    expect(afterBusinessToday("America/New_York")(new Date(2026, 3, 1))).toBe(true);
+  });
+});
+
+describe("businessNow", () => {
+  it("reads the business's wall clock, whatever the computer's zone", async () => {
+    const { businessNow } = await formatsOn("en-GB");
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-12T23:30:00Z"));
+    try {
+      // Half past one the next morning in Athens (UTC+2), half past six the evening before in New York.
+      const athens = businessNow("Europe/Athens");
+      expect([athens.getDate(), athens.getHours(), athens.getMinutes()]).toEqual([13, 1, 30]);
+      const newYork = businessNow("America/New_York");
+      expect([newYork.getDate(), newYork.getHours(), newYork.getMinutes()]).toEqual([12, 18, 30]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
