@@ -57,7 +57,7 @@ test("the owner records stock into a lot with an expiry date, looks up a serial 
   const lots = page.getByRole("dialog", { name: "Lot register" });
   const lot = lots.getByRole("row").filter({ hasText: "L-2401" });
   await expect(lot.getByRole("cell", { name: "12", exact: true })).toHaveCount(2); // remaining and received
-  await expect(lot).toContainText("2027-09-15");
+  await expect(lot).toContainText(/(15[./-]09[./-]2027|09[./-]15[./-]2027|2027[./-]09[./-]15)/);
   await lots.getByRole("button", { name: "Close", exact: true }).click();
   await expect(lots).toBeHidden();
 

@@ -5,6 +5,8 @@ import {
   StackPlusIcon,
   WarningIcon,
 } from "@/components/ui/phosphor-icons";
+import { formatDate } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { INVENTORY_ITEM_STATUSES, SERIAL_STATUSES, STOCK_MOVEMENT_TYPES, TRACKING_MODES } from "@/shared/vocabularies";
 import type { InventoryCategory } from "./inventory-storage";
@@ -45,3 +47,18 @@ export const itemTitle = (item: { name: string; sku: string }) => `${item.name} 
 /** The order categories list in, on the page and in every picker: their sort order, then by name. */
 export const compareCategories = (left: InventoryCategory, right: InventoryCategory): number =>
   (left.sortOrder ?? 0) - (right.sortOrder ?? 0) || left.name.localeCompare(right.name);
+
+/** A serial unit's warranty status and formatted end date, or null when it carries no warranty. */
+export const formatSerialWarranty = (serial: {
+  warrantyUntil?: string | null;
+  warrantyActive?: boolean | null;
+}): string | null => {
+  if (!serial.warrantyUntil) return null;
+  const date = formatDate(serial.warrantyUntil);
+  return serial.warrantyActive
+    ? t("Warranty active until {{date}}", { date })
+    : t("Warranty expired on {{date}}", { date });
+};
+
+/** Wording when a serial-register lookup finds no matching unit. */
+export const SERIAL_NOT_FOUND = "Serial not found in the register" as const;

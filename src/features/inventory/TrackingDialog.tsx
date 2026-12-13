@@ -19,7 +19,7 @@ import {
   type SerialLookupMatch,
 } from "./tracking-storage";
 import { errorToast } from "@/lib/errors";
-import { itemTitle, SERIAL_STATUS } from "./inventory-ui";
+import { formatSerialWarranty, itemTitle, SERIAL_NOT_FOUND, SERIAL_STATUS } from "./inventory-ui";
 import { TRACKING_CODE_MAX } from "@/shared/field-limits";
 import { Code } from "@/components/ui/figure";
 
@@ -110,15 +110,12 @@ export function TrackingDialog({
             {lookupResult !== null ? (
               <div className="space-y-1 text-sm" role="status">
                 {lookupResult.length === 0 ? (
-                  <EmptyLine>{t("No serial found with that number.")}</EmptyLine>
+                  <EmptyLine>{t(SERIAL_NOT_FOUND)}</EmptyLine>
                 ) : (
                   lookupResult.map((m) => (
                     <p key={m.id}>
                       <Code>{m.serialNumber}</Code> · {m.itemName} ·{" "}
-                      {SERIAL_STATUS.label(m.status)}
-                      {m.warrantyUntil
-                        ? ` · ${m.warrantyActive ? t("Warranty active until") : t("Warranty expired on")} ${m.warrantyUntil}`
-                        : ` · ${t("No warranty")}`}
+                      {SERIAL_STATUS.label(m.status)} · {formatSerialWarranty(m) ?? t("No warranty")}
                     </p>
                   ))
                 )}
@@ -160,9 +157,7 @@ export function TrackingDialog({
                       <TableCell>{dateFmt(s.receivedAt)}</TableCell>
                       <TableCell>{dateFmt(s.soldAt)}</TableCell>
                       <TableCell className={s.warrantyUntil && !s.warrantyActive ? "text-muted-foreground" : undefined}>
-                        {s.warrantyUntil
-                          ? `${s.warrantyActive ? t("Warranty until") : t("Warranty expired")} ${s.warrantyUntil}`
-                          : "—"}
+                        {formatSerialWarranty(s) ?? "—"}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -196,7 +191,7 @@ export function TrackingDialog({
                     <TableCell numeric className="text-xs">{l.quantityReceived}</TableCell>
                     <TableCell>
                       <span className="inline-flex items-center gap-2">
-                        {l.expiryDate ?? t("No expiry")}
+                        {l.expiryDate ? formatDate(l.expiryDate) : t("No expiry")}
                         {l.expired ? (
                           <Badge tone="danger">{t("Expired")}</Badge>
                         ) : null}

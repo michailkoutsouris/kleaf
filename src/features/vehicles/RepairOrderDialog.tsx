@@ -48,6 +48,7 @@ import { repairOrderSchema } from "./form-schemas";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import { REPAIR_ORDER_MACHINE, REPAIR_ORDER_STATUSES, type RepairOrderLineType } from "@/shared/vocabularies";
 import { lookupSerial } from "@/features/inventory/tracking-storage";
+import { formatSerialWarranty, SERIAL_NOT_FOUND } from "@/features/inventory/inventory-ui";
 import { Switch } from "@/components/ui/switch";
 import {
   saveRepairOrder,
@@ -165,18 +166,12 @@ const RepairOrderDialog = ({
       const result = await lookupSerial(serial);
       const match = result.matches[0];
       if (!match) {
-        setWarrantyInfo(t("Serial not found in the register"));
+        setWarrantyInfo(t(SERIAL_NOT_FOUND));
         return;
       }
-      if (match.warrantyUntil) {
-        const active = match.warrantyActive === true;
-        setWarrantyInfo(
-          `${match.itemName} · ${active ? t("Warranty active until") : t("Warranty expired on")} ${match.warrantyUntil}`,
-        );
-        setIsWarrantyWork(active);
-      } else {
-        setWarrantyInfo(`${match.itemName} · ${t("No warranty")}`);
-      }
+      const warranty = formatSerialWarranty(match);
+      setWarrantyInfo(`${match.itemName} · ${warranty ?? t("No warranty")}`);
+      if (warranty) setIsWarrantyWork(match.warrantyActive === true);
     } catch (error) {
       setWarrantyInfo(null);
       errorToast(t("Couldn't look up the serial"), error);
