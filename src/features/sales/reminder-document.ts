@@ -2,7 +2,7 @@
 // the facts receivables.getReminder returns (a read that writes nothing), in
 // the chosen document language, its amounts in the business's format
 // (Business.documentLocale), like every customer letter.
-import { formatDocumentMoney } from "@/shared/document-format";
+import { formatDocumentTotalsByCurrency } from "@/shared/document-format";
 import { documentWording } from "@/shared/document-wording";
 import { fileName } from "@/shared/file-name";
 import type { Language } from "@/shared/i18n-core";
@@ -17,7 +17,7 @@ export function reminderDocument(
 ): LetterDocument {
   const wording = documentWording(language).reminder;
   // One amount per currency: what is owed in two currencies is never added up.
-  const amount = reminder.owed.map((total) => formatDocumentMoney(total.amount, total.currency, locale)).join(" + ");
+  const amount = formatDocumentTotalsByCurrency(reminder.owed, locale);
   const subject = wording.subject(amount);
   const body = wording.body(reminder.customerName, amount);
   return {

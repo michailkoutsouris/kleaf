@@ -8,7 +8,8 @@ import { currentLanguage, getPreference, setPreference, subscribePreference, use
 import { DAY_MS, MINUTE_MS, dateInTimeZone, isCalendarDate, wallClockInTimeZone } from "@/shared/business-dates";
 import { regionName } from "@/shared/country";
 import { COUNTRY_PRESETS } from "@/shared/country-presets";
-import { currencyDecimals, getCurrencyData, getCurrencyInputSuffix, normalizeCurrencyCode } from "@/shared/currency";
+import { currencyDecimals, getCurrencyData, getCurrencyInputSuffix } from "@/shared/currency";
+import { CURRENCY_TOTAL_SEPARATOR, sumByCurrency } from "@/shared/document-format";
 
 /**
  * A BCP 47 tag for what the shell reports, or undefined. macOS reports its
@@ -394,14 +395,10 @@ export const csvAmount = (amount: number | null | undefined, currencyCode: strin
  * `emptyCurrency` (the business currency).
  */
 export function formatTotalsByCurrency(
-  rows: Array<{ amount: number | null | undefined; currency?: string | null }>,
+  rows: ReadonlyArray<{ amount: number | null | undefined; currency?: string | null }>,
   emptyCurrency: string | null,
 ) {
-  const totals = new Map<string | null, number>();
-  for (const { amount, currency } of rows) {
-    const code = normalizeCurrencyCode(currency) ?? null;
-    totals.set(code, (totals.get(code) ?? 0) + (amount ?? 0));
-  }
-  if (totals.size === 0) return formatMoney(0, emptyCurrency);
-  return [...totals].map(([code, total]) => formatMoney(total, code)).join(" · ");
+  const totals = sumByCurrency(rows);
+  if (totals.length === 0) return formatMoney(0, emptyCurrency);
+  return totals.map(({ currency, amount }) => formatMoney(amount, currency)).join(CURRENCY_TOTAL_SEPARATOR);
 }

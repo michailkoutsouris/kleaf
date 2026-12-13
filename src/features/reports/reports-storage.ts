@@ -2,6 +2,7 @@ import { formatMoney, formatNumber } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
 import { rpcMutation } from "@/lib/rpc-client";
 import { api, type RpcResult } from "@/lib/rpc-api";
+import { CURRENCY_TOTAL_SEPARATOR } from "@/shared/document-format";
 import { REPORT_AGGREGATIONS } from "@/shared/vocabularies";
 
 /** The server's report catalog: sources with their metrics, dimensions and filters, and the chart types. */
@@ -71,7 +72,7 @@ export const formatReportValue = (value: number, currency: string | null, money:
 export function reportSummary(result: ReportResult, money: boolean, emptyCurrency: string | null) {
   const totals = result.meta.totals.length ? result.meta.totals : [{ currency: emptyCurrency, total: 0 }];
   const join = (value: (t: { currency: string | null; total: number }) => number) =>
-    totals.map((t) => formatReportValue(value(t), money ? t.currency : null, money)).join(" · ");
+    totals.map((t) => formatReportValue(value(t), money ? t.currency : null, money)).join(CURRENCY_TOTAL_SEPARATOR);
   const groups = (currency: string | null) => result.rows.filter((r) => r.currency === currency).length;
   return {
     total: join((t) => t.total),

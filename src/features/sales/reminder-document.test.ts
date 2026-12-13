@@ -28,6 +28,6 @@ describe("the payment reminder letter", () => {
 
   it("writes each currency's amount with its own decimals and never adds currencies up", () => {
     const owed = [{ currency: "GBP", amount: 550 }, { currency: "JPY", amount: 1200 }];
-    expect(reminderDocument({ ...acme, owed }, "en", "en-GB").subject).toBe("Payment reminder: £550.00 + JP¥1,200 outstanding");
+    expect(reminderDocument({ ...acme, owed }, "en", "en-GB").subject).toBe("Payment reminder: £550.00 · JP¥1,200 outstanding");
   });
 });

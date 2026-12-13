@@ -17,7 +17,7 @@ import {
 import { CheckCircleIcon, EnvelopeIcon } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
 import { t } from "@/lib/i18n";
-import { formatMoney, formatNumber, useDisplayMemo } from "@/lib/formats";
+import { formatMoney, formatNumber, formatTotalsByCurrency, useDisplayMemo } from "@/lib/formats";
 import { ZeroState } from "@/components/ui/state";
 import { Figure } from "@/components/ui/figure";
 import { AGING_BUCKETS, OVERDUE_AGING_BUCKETS } from "@/shared/vocabularies";
@@ -159,7 +159,10 @@ export function ReceivablesSection({
             <p className="text-control text-muted-foreground">
               <LabelValue label={t("Outstanding")}>
                 <Figure className="font-semibold text-foreground">
-                  {totals.map((total) => money(total.outstanding, total.currency)).join(" · ")}
+                  {formatTotalsByCurrency(
+                    totals.map((total) => ({ amount: total.outstanding, currency: total.currency ?? currency })),
+                    currency,
+                  )}
                 </Figure>
               </LabelValue>
               {overdue.length > 0 ? (
@@ -167,7 +170,12 @@ export function ReceivablesSection({
                   {" · "}
                   <span className="text-destructive">
                     <LabelValue label={t("Overdue")}>
-                      <Figure>{overdue.map((total) => money(total.amount, total.currency)).join(" + ")}</Figure>
+                      <Figure>
+                        {formatTotalsByCurrency(
+                          overdue.map((total) => ({ amount: total.amount, currency: total.currency ?? currency })),
+                          currency,
+                        )}
+                      </Figure>
                     </LabelValue>
                   </span>
                 </>

@@ -4,7 +4,22 @@
 // currency's own decimals. The window's sheets and the service's letters
 // both use these; the screen uses src/lib/formats.ts.
 import { isCalendarDate } from "./business-dates";
-import { currencyDecimals, getCurrencyData } from "./currency";
+import { currencyDecimals, getCurrencyData, normalizeCurrencyCode } from "./currency";
+
+/** Separator between per-currency totals on screen and on documents ("£120.00 · US$50.25"). */
+export const CURRENCY_TOTAL_SEPARATOR = " · ";
+
+/** Amounts summed once per normalised currency (never across currencies), in order of first appearance. */
+export function sumByCurrency(
+  rows: ReadonlyArray<{ amount: number | null | undefined; currency?: string | null }>,
+): Array<{ currency: string | null; amount: number }> {
+  const totals = new Map<string | null, number>();
+  for (const { amount, currency } of rows) {
+    const code = normalizeCurrencyCode(currency) ?? null;
+    totals.set(code, (totals.get(code) ?? 0) + (amount ?? 0));
+  }
+  return [...totals].map(([currency, amount]) => ({ currency, amount }));
+}
 
 /** An amount: the currency's own decimals, two without a currency. */
 export function formatDocumentMoney(amount: number, currencyCode: string | null | undefined, locale: string): string {
@@ -15,6 +30,19 @@ export function formatDocumentMoney(amount: number, currencyCode: string | null 
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   }).format(amount);
+}
+
+/** Document amounts totalled per currency and joined ("£120.00 · US$50.25"); never added across currencies. */
+export function formatDocumentTotalsByCurrency(
+  rows: ReadonlyArray<{ amount: number | null | undefined; currency?: string | null }>,
+  locale: string,
+  emptyCurrency: string | null = null,
+): string {
+  const totals = sumByCurrency(rows);
+  if (totals.length === 0) return formatDocumentMoney(0, emptyCurrency, locale);
+  return totals
+    .map(({ currency, amount }) => formatDocumentMoney(amount, currency, locale))
+    .join(CURRENCY_TOTAL_SEPARATOR);
 }
 
 /** A tax rate (24 for 24%), always with two decimals. */
