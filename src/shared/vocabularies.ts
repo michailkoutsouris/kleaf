@@ -310,10 +310,8 @@ export const RECEIVABLE_PURCHASE_ORDER_STATUSES: readonly PurchaseOrderStatus[] 
 export const CLOSED_PURCHASE_ORDER_STATUSES: readonly PurchaseOrderStatus[] = ["received", "cancelled", "closed"];
 /** An order placed and not yet fully received: the Active orders count and a supplier's open orders, in its list and on its page. */
 export const ACTIVE_PURCHASE_ORDER_STATUSES: readonly PurchaseOrderStatus[] = ["pending", "approved", "ordered", "partial"];
-/** An order not yet closed or cancelled: what a supplier's or an item's delete has to deal with (the delete guard). */
-export const UNCLOSED_PURCHASE_ORDER_STATUSES: readonly PurchaseOrderStatus[] = PURCHASE_ORDER_STATUSES.values.filter(
-  (status) => status !== "cancelled" && status !== "closed",
-);
+/** An order with nothing received yet: safe operational drafts/orders that a supplier or item cascade-delete can remove without touching received stock or expenses. */
+export const UNRECEIVED_PURCHASE_ORDER_STATUSES: readonly PurchaseOrderStatus[] = PURCHASE_ORDER_MACHINE.starts;
 
 /**
  * What a purchase order is, fixed when it is created: an order of item lines,

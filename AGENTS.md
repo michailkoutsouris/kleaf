@@ -776,7 +776,7 @@ business file with their contacts (`inventory_supplier_contacts`): a save that
 sends `contacts` replaces them, and deleting a supplier deletes them. Their
 item and catalog product link counts read those modules' tables; the open
 order count is its orders in `ACTIVE_PURCHASE_ORDER_STATUSES`, as on its page
-(the delete guard uses `UNCLOSED_PURCHASE_ORDER_STATUSES`). Tests: `service/tests/local/suppliers.test.ts`, the supplier cases in
+(the delete guard uses `UNRECEIVED_PURCHASE_ORDER_STATUSES` for `kind = 'order'` rows). Tests: `service/tests/local/suppliers.test.ts`, the supplier cases in
 `deletes.test.ts` and `desktop/e2e/suppliers.spec.ts`.
 
 Inventory (`routes/inventory.ts`, the other `inventory.*` RPCs) runs on the

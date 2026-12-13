@@ -29,7 +29,7 @@ import { vehicleHeadline } from "../../../src/shared/vehicle-label";
 import { isEntityType, type EntityType } from "../../../src/shared/entity-types";
 import {
   LISTING_MACHINE,
-  UNCLOSED_PURCHASE_ORDER_STATUSES,
+  UNRECEIVED_PURCHASE_ORDER_STATUSES,
   OPEN_RENTAL_STATUSES,
   OPEN_REPAIR_ORDER_STATUSES,
   PURCHASE_ORDER_MACHINE,
@@ -67,7 +67,7 @@ interface BlockerRule {
 // into the SQL as literals. Each is a status condition only: the rule adds
 // `deleted_at IS NULL` itself.
 const inList = (values: readonly string[]) => `(${values.map((value) => `'${value}'`).join(",")})`;
-const PO_UNCLOSED = `status IN ${inList(UNCLOSED_PURCHASE_ORDER_STATUSES)}`;
+const PO_UNRECEIVED = `kind = 'order' AND status IN ${inList(UNRECEIVED_PURCHASE_ORDER_STATUSES)}`;
 const RO_OPEN = `status IN ${inList(OPEN_REPAIR_ORDER_STATUSES)}`;
 const APPOINTMENT_UPCOMING = `status IN ${inList(UPCOMING_APPOINTMENT_STATUSES)}`;
 const RENTAL_OPEN = `agreement_status IN ${inList(OPEN_RENTAL_STATUSES)}`;
@@ -185,7 +185,6 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     label: (r) => firstOf(customerDisplayName(r), r.email, r.publicId),
     blockRefs: [
       { table: "customer_sales", column: "customer_id", label: "Sale" },
-      { table: "invoices", column: "source_id", label: "Invoice" },
       { table: "vehicles", column: "customer_id", label: "Vehicle" },
       { table: "repair_orders", column: "customer_id", label: "Repair order" },
       { table: "service_appointments", column: "customer_id", label: "Appointment" },
@@ -308,11 +307,19 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
           cascade: { op: "delete" },
         },
         {
+          key: "item_links",
+          label: "Item link",
+          kind: "cascade",
+          table: "inventory_item_suppliers",
+          where: "supplier_id = $1 AND deleted_at IS NULL",
+          cascade: { op: "delete" },
+        },
+        {
           key: "open_pos",
           label: "Open purchase order",
           kind: "cascade",
           table: "purchase_orders",
-          where: `supplier_id = $1 AND deleted_at IS NULL AND ${PO_UNCLOSED}`,
+          where: `supplier_id = $1 AND deleted_at IS NULL AND ${PO_UNRECEIVED}`,
           cascade: { op: "delete" },
         },
         // Each expense it posts names the supplier, so the owner moves or ends it first.
@@ -637,7 +644,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
           label: "Open purchase order",
           kind: "cascade",
           table: "purchase_order_items",
-          where: `inventory_item_id = $1 AND purchase_order_id IN (SELECT public_id FROM purchase_orders WHERE deleted_at IS NULL AND ${PO_UNCLOSED})`,
+          where: `inventory_item_id = $1 AND deleted_at IS NULL AND purchase_order_id IN (SELECT public_id FROM purchase_orders WHERE deleted_at IS NULL AND ${PO_UNRECEIVED})`,
           cascade: { op: "delete" },
         },
         {

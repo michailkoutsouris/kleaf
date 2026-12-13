@@ -11,7 +11,8 @@ import { roundQuantity } from "../../../src/shared/rounding";
 import { eq, sql, type SQL, type SQLChunk } from "drizzle-orm";
 
 import { ENTITY_TYPES, isEntityType, SNAPSHOT_META_FIELDS, type EntityType, type ImportEntityType } from "../../../src/shared/entity-types";
-import { descriptorFor, ownedBy, refersTo, type EntityDescriptor, type EntityRef } from "./activity";
+import { descriptorFor, ENTITY_REGISTRY, ownedBy, refersTo, type EntityDescriptor, type EntityRef } from "./activity";
+import { guardWhereSql } from "./deleteGuard";
 import { allocatePublicId } from "../lib/publicIds";
 import { applyCustomerDelta } from "../routes/customerSales";
 import { invertTrackedDetail, itemTrackingMode, mergeTrackingDetails, type TrackingDetail } from "./stock";
@@ -360,6 +361,29 @@ function undelete(db: LocalDb, desc: EntityDescriptor, entity: Row | null, now: 
     db.run(sql`
       UPDATE ${sql.identifier(ref.table)} SET ${list(sets)}
       WHERE ${ownedBy(ref, entity.public_id)} AND "deleted_at" = ${entity.deleted_at}`);
+  }
+  // Dependents removed by guardDelete (cascade: delete) share the same deleted_at and come back with it too.
+  for (const rule of entity.deleted_at == null ? [] : desc.deleteBlockers ?? []) {
+    if (rule.cascade?.op !== "delete") continue;
+    const restoredWhere = rule.where.replace("deleted_at IS NULL", `deleted_at = ${Number(entity.deleted_at)}`);
+    const whereSql = guardWhereSql(restoredWhere, entity.public_id);
+    const childDesc = Object.values(ENTITY_REGISTRY).find((d) => d.table === rule.table);
+    const childRows =
+      childDesc && (childDesc.cascadeRefs.length > 0 || childDesc.recheck)
+        ? db.all<Row>(sql`SELECT * FROM ${sql.identifier(rule.table)} WHERE ${whereSql}`)
+        : [];
+    const sets = [sql`"deleted_at" = NULL`, ...touched(columnsOf(db, rule.table), now)];
+    db.run(sql`UPDATE ${sql.identifier(rule.table)} SET ${list(sets)} WHERE ${whereSql}`);
+    for (const childRow of childRows) {
+      for (const ref of childDesc!.cascadeRefs) {
+        if (ref.undoOnly) continue;
+        const childSets = [sql`"deleted_at" = NULL`, ...touched(columnsOf(db, ref.table), now)];
+        db.run(sql`
+          UPDATE ${sql.identifier(ref.table)} SET ${list(childSets)}
+          WHERE ${ownedBy(ref, childRow.public_id)} AND "deleted_at" = ${entity.deleted_at}`);
+      }
+      childDesc!.recheck?.(db, childRow);
+    }
   }
   db.run(sql`UPDATE ${sql.identifier(desc.table)} SET ${list([sql`"deleted_at" = NULL`, ...touched(columnsOf(db, desc.table), now)])} WHERE "id" = ${entity.id}`);
 }

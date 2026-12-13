@@ -13,7 +13,8 @@
 // writer there is nothing to lock.
 import { sql, type SQL } from "drizzle-orm";
 
-import { descriptorFor, type BlockerKind } from "./activity";
+import { descriptorFor, ENTITY_REGISTRY, ownedBy, type BlockerKind } from "./activity";
+import { settleCheckIn } from "./checkIns";
 import { RpcError } from "../lib/rpc-error";
 import type { LocalDb } from "./database";
 import { NEXT_VERSION } from "./mutations";
@@ -35,7 +36,7 @@ export interface DeleteAnalysis {
   canCascade: boolean; // has cascadeable blockers AND no manual blockers
 }
 
-function guardWhereSql(where: string, publicId: string): SQL {
+export function guardWhereSql(where: string, publicId: string): SQL {
   const chunks = where.split(/(\$1)/g).filter(Boolean).map((chunk) =>
     chunk === "$1" ? sql`${publicId}` : sql.raw(chunk),
   );
@@ -105,6 +106,18 @@ export function guardDelete(
   for (const rule of descriptorFor(entityType)?.deleteBlockers ?? []) {
     if (!rule.cascade) continue;
     const where = guardWhereSql(rule.where, publicId);
+    const childDesc =
+      rule.cascade.op === "delete"
+        ? Object.values(ENTITY_REGISTRY).find((d) => d.table === rule.table)
+        : undefined;
+    const cascadedIds =
+      childDesc && (childDesc.cascadeRefs.length > 0 || childDesc.type === "repair_order")
+        ? tx
+            .all<{ public_id: string }>(
+              sql`SELECT public_id FROM ${sql.identifier(rule.table)} WHERE ${where}`,
+            )
+            .map((r) => r.public_id)
+        : [];
     const set =
       rule.cascade.op === "delete"
         ? sql`deleted_at = ${now}`
@@ -113,6 +126,18 @@ export function guardDelete(
       UPDATE ${sql.identifier(rule.table)}
       SET ${set}, version = ${NEXT_VERSION}, updated_at = ${now}
       WHERE ${where}`);
+    for (const cascadedId of cascadedIds) {
+      for (const ref of childDesc!.cascadeRefs) {
+        if (ref.undoOnly) continue;
+        tx.run(sql`
+          UPDATE ${sql.identifier(ref.table)}
+          SET deleted_at = ${now}, version = ${NEXT_VERSION}, updated_at = ${now}
+          WHERE ${ownedBy(ref, cascadedId)} AND deleted_at IS NULL`);
+      }
+      if (childDesc!.type === "repair_order") {
+        settleCheckIn(tx, { relatedEntityType: "repair_order", relatedId: cascadedId }, false);
+      }
+    }
   }
   return analysis;
 }
