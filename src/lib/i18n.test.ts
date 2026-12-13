@@ -159,7 +159,7 @@ describe("translation files", () => {
       if (key.split(/\s+/).length > 6 || key.endsWith(".")) continue;
       const clean = key.replace(/\{\{[^}]+\}\}/g, "").replace(/^e\.g\.,?\s+\S+/, "eg");
       for (const clause of clean.split(/(?:[.!?]\s+|—\s+|–\s+|:\s+|·\s+|>\s+)/)) {
-        const words = clause.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9'.-]*/g) ?? [];
+        const words = clause.match(/[A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9'.-]*/g) ?? [];
         const bad = words.slice(1).filter((word) => {
           const core = word.replace(/^['.-]+|['.-]+$/g, "");
           if (!core || core.length === 1) return false;

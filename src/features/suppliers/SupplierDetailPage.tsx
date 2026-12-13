@@ -33,7 +33,7 @@ import { PageSection, NotesPageSection } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, ZeroState } from "@/components/ui/state";
 import { useBusiness } from "@/context/BusinessContext";
-import { CHART_DAY, formatDate, formatMoney, formatTimeAgo, formatTotalsByCurrency, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
+import { CHART_DAY, formatDate, formatMoney, formatNumber, formatTimeAgo, formatTotalsByCurrency, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { dayTotals } from "@/lib/metric-series";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { taxIdLabel } from "@/lib/tax-id-warning";
@@ -160,7 +160,7 @@ const SupplierDetailPage = () => {
                 variant="progress"
                 title={t("Open orders")}
                 value={openOrders.length}
-                unit={ofTotal(String(orders.length))}
+                unit={ofTotal(formatNumber(orders.length))}
                 chart={<Meter part={openOrders.length} total={orders.length} />}
                 icon={ClipboardTextIcon}
               />

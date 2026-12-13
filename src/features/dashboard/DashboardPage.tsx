@@ -49,10 +49,10 @@ const SEASONS: Array<{ value: SeasonTimeframe; label: string }> = [
 ];
 
 const REVENUE_TIMEFRAMES: Array<{ value: RevenueTimeframe; label: string }> = [
-  { value: "1", label: "1 Month" },
-  { value: "3", label: "3 Months" },
-  { value: "6", label: "6 Months" },
-  { value: "12", label: "12 Months" },
+  { value: "1", label: "1 month" },
+  { value: "3", label: "3 months" },
+  { value: "6", label: "6 months" },
+  { value: "12", label: "12 months" },
   { value: "all", label: "All time" },
 ];
 

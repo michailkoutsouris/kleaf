@@ -413,7 +413,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
                 discount={rows.reduce((sum, row) => sum + (Number(row.discountAmount) || 0), 0)}
                 tax={pricing.tax}
                 total={pricing.gross}
-                currency={currencyCode}
+                currency={quoteCurrency}
               />
             ) : null}
           </LineItemsFooter>

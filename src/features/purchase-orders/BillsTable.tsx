@@ -152,7 +152,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         id: "amount",
         accessorKey: "amount",
         cell: ({ row }) => (
-          <DataTableAmountText>{formatMoney(row.original.amount, businessCurrency)}</DataTableAmountText>
+          <DataTableAmountText>{formatMoney(row.original.amount, row.original.currency ?? businessCurrency)}</DataTableAmountText>
         ),
         meta: { label: t("Amount"), align: "right" },
       },
@@ -160,7 +160,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         id: "paidAmount",
         accessorKey: "paidAmount",
         cell: ({ row }) => (
-          <DataTableAmountText>{formatMoney(row.original.paidAmount, businessCurrency)}</DataTableAmountText>
+          <DataTableAmountText>{formatMoney(row.original.paidAmount, row.original.currency ?? businessCurrency)}</DataTableAmountText>
         ),
         meta: { label: t("Paid"), align: "right" },
       },
@@ -180,12 +180,15 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
       },
       {
         id: "remaining",
-        accessorFn: (bill) => owed(bill.amount, bill.paidAmount, bill.status),
-        cell: ({ row }) => (
-          <DataTableAmountText>
-            {formatMoney(owed(row.original.amount, row.original.paidAmount, row.original.status), businessCurrency)}
-          </DataTableAmountText>
-        ),
+        accessorFn: (bill) => owed(bill.amount, bill.paidAmount, bill.status, bill.currency ?? businessCurrency),
+        cell: ({ row }) => {
+          const currency = row.original.currency ?? businessCurrency;
+          return (
+            <DataTableAmountText>
+              {formatMoney(owed(row.original.amount, row.original.paidAmount, row.original.status, currency), currency)}
+            </DataTableAmountText>
+          );
+        },
         meta: { label: t("Remaining"), align: "right" },
       },
       {

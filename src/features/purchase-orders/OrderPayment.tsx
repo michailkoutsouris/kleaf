@@ -13,6 +13,7 @@ import { recordSavedToast } from "@/lib/record-toasts";
 import { t } from "@/lib/i18n";
 import { savePayment, type Bill, type PurchaseOrder } from "./purchase-orders-storage";
 import { formatMoney } from "@/lib/formats";
+import { moneyStep } from "@/shared/rounding";
 import { PAYMENT_STATUS } from "@/lib/payment-vocabularies";
 import { errorToast } from "@/lib/errors";
 
@@ -49,7 +50,7 @@ const OPTIONS: Array<{
 ];
 
 /** What the payment actions read from an expense or order. */
-export type PaymentTarget = Pick<Bill, "id" | "name" | "status" | "paidAmount" | "amount">;
+export type PaymentTarget = Pick<Bill, "id" | "name" | "status" | "paidAmount" | "amount"> & { currency?: string | null };
 
 /** What the bill form edits and its payment menu reads: a bill as the Expenses tab lists it, or a purchase order seen as one. */
 export type BillTarget = PaymentTarget & Pick<Bill, "supplierId" | "date" | "kind" | "orderStatus" | "version">;
@@ -60,6 +61,7 @@ export function billFromOrder(order: PurchaseOrder): BillTarget {
     id: order.id,
     name: order.kind === "expense" ? order.notes || null : null,
     amount: order.total,
+    currency: order.currency,
     status: order.paymentStatus,
     paidAmount: order.paidAmount ?? 0,
     supplierId: order.supplierId,
@@ -177,6 +179,7 @@ interface PartPaymentDialogProps {
 function PartPaymentDialog({ open, onClose, bill, busy, onSave }: PartPaymentDialogProps) {
   const uid = useId();
   const { currencyCode } = useBusinessCurrency();
+  const billCurrency = bill.currency ?? currencyCode;
   const [amount, setAmount] = useState("0");
 
   useFormFill(open, [bill.id, bill.paidAmount], () => {
@@ -203,20 +206,21 @@ function PartPaymentDialog({ open, onClose, bill, busy, onSave }: PartPaymentDia
         <div className="space-y-4">
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">{t("Full price")}</span>
-            <span className="font-medium tabular-nums">{formatMoney(max, currencyCode)}</span>
+            <span className="font-medium tabular-nums">{formatMoney(max, billCurrency)}</span>
           </div>
           <Slider
             value={[paid]}
             onValueChange={([value]) => setAmount(String(value))}
             min={0}
             max={max}
-            step={0.01}
+            step={moneyStep(billCurrency)}
             aria-label={t("Amount paid")}
           />
           <Field>
             <FieldLabel htmlFor={`${uid}-part-payment-amount`}>{t("Amount paid")}</FieldLabel>
             <MoneyInput
               id={`${uid}-part-payment-amount`}
+              currencyCode={billCurrency}
               max={String(max)}
               value={amount}
               onChange={(event) => setAmount(event.target.value)}

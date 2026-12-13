@@ -30,6 +30,7 @@ export function ProcurementSettingsCard() {
       (atVersion) => saveProcurementSettings({ poApprovalThreshold: threshold.trim() === "" ? null : Number(threshold) }, atVersion),
       {
         description: threshold.trim() === "" ? t("PO approvals are off.") : t("Orders at or over the threshold now require approval."),
+        onReload: () => setThreshold(savedText),
       },
     );
   };

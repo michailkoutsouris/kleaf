@@ -301,7 +301,10 @@ export function CalendarEventDialog({
 
           <RecurrenceFields
             value={values.recurrence ?? null}
-            onChange={(recurrence) => updateValue("recurrence", recurrence)}
+            onChange={(recurrence) => {
+              updateValue("recurrence", recurrence);
+              form.clear("repeatUntil");
+            }}
             firstDate={
               values.allDay || isCalendarDate(values.startAt)
                 ? values.startAt.slice(0, 10)

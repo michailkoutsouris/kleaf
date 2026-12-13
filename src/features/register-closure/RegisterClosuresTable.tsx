@@ -169,7 +169,8 @@ const RegisterClosuresTable = ({
     const mismatched = (closure: RegisterClosureRecord, type: string) =>
       closure.warnings.some((warning) => warning.type === type);
     const expectedCard = (closure: RegisterClosureRecord) =>
-      closure.expectedCardSales ?? getExpectedCardBankSales(closure.expectedTotalSales, closure.expectedCashSales);
+      closure.expectedCardSales ??
+      getExpectedCardBankSales(closure.expectedTotalSales, closure.expectedCashSales, closure.currency);
 
     /**
      * A declared amount, one line. Off what the sales recorded, it takes the

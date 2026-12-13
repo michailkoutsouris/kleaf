@@ -592,6 +592,7 @@ const RepairOrderDialog = ({
                       <FieldLabel htmlFor={`${uid}-repair-line-price-${line.key}`}>{t("Unit price")}</FieldLabel>
                       <MoneyInput
                         id={`${uid}-repair-line-price-${line.key}`}
+                        currencyCode={orderCurrency}
                         value={line.unitPrice}
                         onChange={(event) => updateLine(index, { unitPrice: event.target.value })}
                       />
@@ -600,11 +601,12 @@ const RepairOrderDialog = ({
                       <FieldLabel htmlFor={`${uid}-repair-line-discount-${line.key}`}>{t("Discount")}</FieldLabel>
                       <MoneyInput
                         id={`${uid}-repair-line-discount-${line.key}`}
+                        currencyCode={orderCurrency}
                         value={line.discountAmount}
                         onChange={(event) => updateLine(index, { discountAmount: event.target.value })}
                       />
                     </Field>
-                    <LineItemTotal>{formatMoney(totals.lineGross[index] ?? 0, currencyCode)}</LineItemTotal>
+                    <LineItemTotal>{formatMoney(totals.lineGross[index] ?? 0, orderCurrency)}</LineItemTotal>
                     <LineItemActions>
                       <Button
                         type="button"
@@ -665,6 +667,7 @@ const RepairOrderDialog = ({
                 <FieldLabel htmlFor={`${uid}-repair-order-discount`}>{t("Order discount")}</FieldLabel>
                 <MoneyInput
                   id={`${uid}-repair-order-discount`}
+                  currencyCode={orderCurrency}
                   value={discountAmount}
                   onChange={(event) => setDiscountAmount(event.target.value)}
                 />
@@ -676,7 +679,7 @@ const RepairOrderDialog = ({
               discount={toNumber(discountAmount)}
               tax={totals.vat}
               total={totals.total}
-              currency={currencyCode}
+              currency={orderCurrency}
             />
           </LineItemsFooter>
         </FieldSection>

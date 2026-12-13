@@ -213,7 +213,9 @@ const MetricTile = (props: MetricTileProps) => {
           ) : (
             <p id={`${id}-figure`} className="kleaf-metric-figure" data-amount={amount(view.value)}>
               {/* The tile owns its figure's type: a number in the mono face, a status tile's reading in text. */}
-              <span className={variant === "status" ? undefined : "font-mono tabular-nums"}>{view.value}</span>
+              <span className={variant === "status" ? undefined : "font-mono tabular-nums"}>
+                {typeof view.value === "number" ? formatNumber(view.value) : view.value}
+              </span>
               {view.unit ? (
                 <span className="ml-1.5 text-control font-medium tracking-normal text-muted-foreground">
                   {view.unit}

@@ -101,12 +101,9 @@ export default function RecurringExpensesPanel() {
   };
 
   const handleSave = async () => {
-    const data = form.check(recurringExpenseSchema, { name, amount, nextDueDate });
-    const repeatProblem = recurrenceError(recurrence);
-    if (repeatProblem) {
-      form.refuse({ repeatUntil: repeatProblem });
-      return;
-    }
+    const data = form.check(recurringExpenseSchema, { name, amount, nextDueDate }, {
+      also: { repeatUntil: recurrenceError(recurrence) },
+    });
     if (!data) return;
     setSaving(true);
     try {

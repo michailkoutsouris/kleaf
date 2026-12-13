@@ -12,7 +12,7 @@ import { getAccountantExport } from "./accountant-storage";
 import { type CsvFormat } from "@/lib/csv-export";
 import { downloadBlob } from "@/lib/download";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessTodayDate, numberFormat, toDateValue } from "@/lib/formats";
+import { businessTodayDate, formatNumber, numberFormat, toDateValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { errorToast } from "@/lib/errors";
 
@@ -61,7 +61,10 @@ export function AccountantExportDialog({
       }
       toast({
         title: t("Export ready"),
-        description: t("Documents: {{documents}}, orders: {{orders}}", { documents: data.salesRows.length, orders: data.expenseRows.length }),
+        description: t("Documents: {{documents}}, orders: {{orders}}", {
+          documents: formatNumber(data.salesRows.length),
+          orders: formatNumber(data.expenseRows.length),
+        }),
       });
     } catch (err) {
       errorToast(t("Couldn't build the export"), err);

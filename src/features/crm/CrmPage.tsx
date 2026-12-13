@@ -247,7 +247,7 @@ export default function CrmPage() {
               filters={filterSections}
               filterValues={filters}
               onFiltersChange={setFilters}
-              summary={t("Showing {{shown}} of {{total}} leads", { shown: filteredLeads.length, total: serverLeads.length })}
+              summary={t("Showing {{shown}} of {{total}} leads", { shown: formatNumber(filteredLeads.length), total: formatNumber(serverLeads.length) })}
             />
 
             {filteredLeads.length === 0 ? (

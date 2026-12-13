@@ -24,7 +24,7 @@ import { rpcQuery } from "@/lib/rpc-client";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { reverseActivity } from "./history-storage";
 import { useBusiness } from "@/context/BusinessContext";
-import { TIME, businessDate, formatDate, hiddenAmount, isDiscreet, useDisplayMemo } from "@/lib/formats";
+import { TIME, businessDate, formatDate, formatNumber, hiddenAmount, isDiscreet, useDisplayMemo } from "@/lib/formats";
 import { businessDayTitle } from "@/lib/date-periods";
 import { labelValue, t } from "@/lib/i18n";
 import { ACTION_LABELS, activityEntityLabel } from "@/shared/activity-labels";
@@ -395,7 +395,7 @@ const HistoryPage = () => {
           filters={filterSections}
           filterValues={filters}
           onFiltersChange={setFilters}
-          summary={t("Showing {{shown}} of {{total}} actions", { shown: filteredEntries.length, total: entries.length })}
+          summary={t("Showing {{shown}} of {{total}} actions", { shown: formatNumber(filteredEntries.length), total: formatNumber(entries.length) })}
         />
         {filteredEntries.length === 0 ? (
           <Card>

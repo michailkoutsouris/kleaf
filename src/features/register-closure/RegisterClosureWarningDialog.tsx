@@ -66,6 +66,7 @@ const RegisterClosureWarningDialog = ({
 
   if (!closure) return null;
 
+  const closureCurrency = closure.currency ?? currencyCode;
   const warnings = closure.warnings;
 
   return (
@@ -95,7 +96,7 @@ const RegisterClosureWarningDialog = ({
                   declared={warning.declared}
                   expected={warning.expected}
                   variance={warning.variance}
-                  currencyCode={currencyCode}
+                  currencyCode={closureCurrency}
                 />
               );
             }
@@ -111,7 +112,7 @@ const RegisterClosureWarningDialog = ({
                   declared={warning.declared}
                   expected={warning.expected}
                   variance={warning.variance}
-                  currencyCode={currencyCode}
+                  currencyCode={closureCurrency}
                 />
               );
             }
@@ -126,7 +127,7 @@ const RegisterClosureWarningDialog = ({
                 declared={warning.declared}
                 expected={warning.expected}
                 variance={warning.variance}
-                currencyCode={currencyCode}
+                currencyCode={closureCurrency}
               />
             );
           })

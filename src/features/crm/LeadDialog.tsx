@@ -22,7 +22,7 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { maxLengths } from "@/lib/validation";
 import { leadSchema } from "./form-schemas";
 import { recordSavedToast } from "@/lib/record-toasts";
-import { dialogWording } from "@/lib/record-wording";
+import { dialogWording, RECORD_WORDING } from "@/lib/record-wording";
 
 const MAX = maxLengths(leadSchema);
 
@@ -283,7 +283,7 @@ export function LeadDialog({
             values.id ? (
               <Button type="button" variant="danger" className="mr-auto" disabled={busy} onClick={() => lead && onDelete(lead)}>
                 <TrashIcon />
-                {t("Delete lead")}
+                {t(RECORD_WORDING.lead.delete)}
               </Button>
             ) : null
           }

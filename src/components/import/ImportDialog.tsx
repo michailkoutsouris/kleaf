@@ -181,7 +181,7 @@ export function ImportDialog({ definition, open, onClose }: { definition: Import
               accept={IMPORT_FILE_ACCEPT}
               onChange={(event) => void chooseFile(event.target.files?.[0])}
               aria-invalid={checked && !file ? true : undefined}
-              aria-describedby={checked && !file ? "import-file-error import-file-hint" : `${uid}-import-file-hint`}
+              aria-describedby={checked && !file ? `${uid}-import-file-error ${uid}-import-file-hint` : `${uid}-import-file-hint`}
             />
             {checked && !file ? <FieldError id={`${uid}-import-file-error`}>{t("Choose a file to continue.")}</FieldError> : null}
             {file ? (

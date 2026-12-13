@@ -321,7 +321,7 @@ export function PriceListsDialog({
           ) : (
             <Button type="button" onClick={() => openEditor()}>
               <PlusIcon className="mr-1" />
-              {t("New price list")}
+              {t(RECORD_WORDING.price_list.add)}
             </Button>
           )}
         </FormDialogFooter>

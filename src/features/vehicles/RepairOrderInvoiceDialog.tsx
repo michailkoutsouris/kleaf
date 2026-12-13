@@ -3,7 +3,7 @@
 // a rental, so every list of repair orders can invoice one.
 import InvoiceDraftDialog from "@/features/invoicing/InvoiceDraftDialog";
 import { createRepairOrderInvoice } from "@/features/invoicing/invoices-storage";
-import { formatDate, formatMoney, RECORD_DATE } from "@/lib/formats";
+import { formatDate, formatMoney, formatNumber, RECORD_DATE } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { SOURCE_PAYMENT_METHOD } from "@/shared/business-documents";
 import type { RepairOrderRecord } from "./vehicles-storage";
@@ -27,7 +27,7 @@ const RepairOrderInvoiceDialog = ({ open, onClose, order }: RepairOrderInvoiceDi
             { label: t("Repair order"), value: order.publicId },
             ...(order.complaint ? [{ label: t("Complaint"), value: order.complaint }] : []),
             { label: t("Opened"), value: formatDate(order.openedAt, RECORD_DATE) },
-            { label: t("Items"), value: String(order.items?.length ?? 0) },
+            { label: t("Items"), value: formatNumber(order.items?.length ?? 0) },
             { label: t("Total amount"), value: formatMoney(order.totalAmount, order.currency) },
           ]
         : []

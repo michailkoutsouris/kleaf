@@ -257,8 +257,8 @@ const VehicleDetailPage = () => {
                         ? VEHICLE_TRANSMISSION.label(vehicle.transmission)
                         : <NotRecorded />,
                     },
-                    { label: t("Engine size (cc)"), value: vehicle.engineSizeCc ?? <NotRecorded /> },
-                    { label: t("Engine power (kW)"), value: vehicle.enginePowerKw ?? <NotRecorded /> },
+                    { label: t("Engine size (cc)"), value: vehicle.engineSizeCc != null ? formatNumber(vehicle.engineSizeCc) : <NotRecorded /> },
+                    { label: t("Engine power (kW)"), value: vehicle.enginePowerKw != null ? formatNumber(vehicle.enginePowerKw) : <NotRecorded /> },
                   ]}
                 />
               </CardContent>

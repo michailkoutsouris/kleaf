@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/reconciliation-row";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
-import { afterBusinessToday, businessToday, dateValueOf, formatDate, parseDateValue } from "@/lib/formats";
+import { afterBusinessToday, businessToday, dateValueOf, formatDate, formatMoney, parseDateValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { useLocationPicker } from "@/features/locations/location-picker";
@@ -93,7 +93,7 @@ const RegisterClosureDialog = ({
 }: RegisterClosureDialogProps) => {
   const { timeZone } = useBusiness();
   const uid = useId();
-  const { currencyCode: businessCurrency, formatAmount } = useBusinessCurrency();
+  const { currencyCode: businessCurrency } = useBusinessCurrency();
   const [loading, setLoading] = useState(false);
   // Optional shortcut: the day's measured income (Z total + unregistered
   // cash). Pure client math — autofills Closing Cash, nothing is stored.
@@ -329,6 +329,7 @@ const RegisterClosureDialog = ({
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-register-closure-cash-sales`}
+                currencyCode={closureCurrency}
                 placeholder={t("Total cash sales for the day")}
                 value={cashSales}
                 onChange={(e) => change("cashSales", e.target.value)}
@@ -353,6 +354,7 @@ const RegisterClosureDialog = ({
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-register-closure-card-sales`}
+                currencyCode={closureCurrency}
                 placeholder={t("Total card/bank sales for the day")}
                 value={cardSales}
                 onChange={(e) => change("cardSales", e.target.value)}
@@ -377,6 +379,7 @@ const RegisterClosureDialog = ({
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-register-closure-total-sales`}
+                currencyCode={closureCurrency}
                 placeholder={t("Enter total to auto-fill the other")}
                 value={totalSales}
                 onChange={(e) => change("totalSales", e.target.value)}
@@ -405,6 +408,7 @@ const RegisterClosureDialog = ({
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-register-closure-opening-cash`}
+                currencyCode={closureCurrency}
                 placeholder={t("Opening cash at start of day")}
                 value={openingCash}
                 onChange={(e) => change("openingCash", e.target.value)}
@@ -419,6 +423,7 @@ const RegisterClosureDialog = ({
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-register-closure-measured-income`}
+                currencyCode={closureCurrency}
                 placeholder={t("Z total + unregistered cash")}
                 value={measuredIncomeInput}
                 onChange={(e) => setMeasuredIncomeInput(e.target.value)}
@@ -432,6 +437,7 @@ const RegisterClosureDialog = ({
             </FieldLabel>
             <MoneyInput
               id={`${uid}-register-closure-closing-cash`}
+              currencyCode={closureCurrency}
               placeholder={t("Counted cash in register at end of day")}
               value={closingCash}
               onChange={(e) => change("closingCash", e.target.value)}
@@ -449,7 +455,7 @@ const RegisterClosureDialog = ({
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-muted-foreground">
                     <LabelValue label={t("To bank")}>
-                      <Figure>{formatAmount(toBank)}</Figure>
+                      <Figure>{formatMoney(toBank, closureCurrency)}</Figure>
                     </LabelValue>
                   </span>
                   <VarianceStatusBadge variance={drawerVariance ?? 0} currencyCode={closureCurrency} />

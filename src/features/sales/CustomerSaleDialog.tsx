@@ -491,7 +491,7 @@ const CustomerSaleDialog = ({
                         {/* What the line is taxed with shows without opening it. */}
                         <span>{groupLabel(row.taxGroupId || automaticTaxGroup(row))} ·</span>
                         <span>{t("Tax")}</span>
-                        <Figure>{formatMoney(lineTax, businessCurrency)}</Figure>
+                        <Figure>{formatMoney(lineTax, saleCurrency)}</Figure>
                       </span>
                     </div>
 

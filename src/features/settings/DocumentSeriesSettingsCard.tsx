@@ -43,7 +43,10 @@ export function DocumentSeriesSettingsCard() {
         let version: number | undefined = atVersion;
         for (const entry of changed) ({ version } = await saveDocumentSeries(entry, version));
       },
-      { description: t("New documents take the next number in their series.") },
+      {
+        description: t("New documents take the next number in their series."),
+        onReload: () => setSeries(saved ?? []),
+      },
     );
   };
 
