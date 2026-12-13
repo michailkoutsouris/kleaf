@@ -5,7 +5,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, holdToConfirm, ISSUER_PROFILE, launch, moveStatus, mutate, pickOption, rpc, watchApiFailures, workspace } from "./app";
+import { createBusinessFile, goTo, holdToConfirm, ISSUER_PROFILE, launch, mutate, pickOption, rpc, watchApiFailures, workspace } from "./app";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
 let space: Awaited<ReturnType<typeof workspace>>;
@@ -67,10 +67,10 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
 
   // Completing it takes the pad out of stock and checks the car out; invoicing takes nothing again.
   const orderRow = page.getByRole("row").filter({ hasText: "ABX-1234" });
-  await moveStatus(page, orderRow, "Completed");
+  await orderRow.getByRole("button", { name: "Complete repair order" }).click();
   await expect.poll(stock).toBe(19);
   expect((await rpc(page, "checkInLog.listEntries"))[0].checkedOutAt).toEqual(expect.any(Number));
-  await moveStatus(page, orderRow, "Invoiced");
+  await orderRow.getByRole("button", { name: "Send for invoicing" }).click();
   dialog = page.getByRole("dialog", { name: "Send for invoicing" });
   await holdToConfirm(dialog.getByRole("button", { name: "Hold to issue" }));
   await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();

@@ -88,7 +88,7 @@ test("the location picker pre-selects the default and quick-adds a new location"
   await page.getByRole("button", { name: "Add location" }).click();
   await page.getByRole("textbox", { name: /^Name/ }).fill("North Depot");
   await page.getByRole("button", { name: "Add location" }).click();
-  await expect(page.getByRole("button", { name: "Add location" })).toBeHidden();
+  await expect(page.getByRole("textbox", { name: /^Name/ })).toBeHidden();
   await expect(picker).toHaveText(/North Depot/);
 });
 
@@ -136,7 +136,7 @@ test("settings and the business profile survive lock and restart", async () => {
   await expect(page.getByText("Payment settings saved").first()).toBeVisible();
 
   await page.getByRole("spinbutton", { name: "Approval threshold" }).fill("500");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save Procurement approvals" }).click();
   await expect(page.getByText("Orders at or over the threshold now require approval.").first()).toBeVisible();
 
   const expectSaved = async () => {

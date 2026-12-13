@@ -49,12 +49,14 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   await expect(dialog).toBeHidden();
   const [rental] = await rpc(page, "rentalAgreements.listRentalAgreements");
   expect(rental).toMatchObject({ vehicleId: fleet.id, customerId: customer.publicId, dailyRate: 40, totalAmount: 120, agreementStatus: "reserved" });
-  expect(await rpc(page, "checkInLog.listEntries")).toMatchObject([{ vehiclePlate: "KHO-5678", relatedId: rental.id, checkedOutAt: null }]);
+  // Check-in opens only once the rental becomes active, not while reserved.
+  expect(await rpc(page, "checkInLog.listEntries")).toEqual([]);
 
-  // Picked up, then returned and invoiced: the rental closes and the car is checked out.
+  // Picked up, then returned and invoiced: the rental opens check-in when active, closes and checks out on return.
   const rentalRow = page.getByRole("row").filter({ hasText: "KHO-5678" });
   await moveStatus(page, rentalRow, "Active");
   await expect.poll(async () => (await rpc(page, "rentalAgreements.getRentalAgreement", { id: rental.id }))?.agreementStatus).toBe("active");
+  expect(await rpc(page, "checkInLog.listEntries")).toMatchObject([{ vehiclePlate: "KHO-5678", relatedId: rental.id, checkedOutAt: null }]);
   await rentalRow.getByRole("button", { name: "Close rental" }).click();
   dialog = page.getByRole("dialog", { name: "Close rental" });
   await numberField(dialog, "Return mileage").fill("12345");

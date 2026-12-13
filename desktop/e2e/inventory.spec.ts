@@ -54,7 +54,7 @@ test("the owner keeps items, categories and item suppliers, moves and transfers 
   await add.getByLabel(/Unit cost/).fill("1.25");
   await add.getByLabel("Initial stock").fill("10");
   await add.getByLabel("Minimum stock").fill("2");
-  await add.getByRole("button", { name: "Add supplier" }).click();
+  await add.getByRole("button", { name: "Add supplier" }).first().click();
   await choose(add.getByRole("combobox", { name: "Supplier" }), "Acme Parts");
   await add.getByRole("button", { name: "Add item" }).click();
   await expect(add).toBeHidden();

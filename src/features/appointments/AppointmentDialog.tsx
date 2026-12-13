@@ -447,7 +447,7 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
               <FieldLabel htmlFor={`${uid}-letter-language`}>{t("Document language")}</FieldLabel>
               <DocumentLanguageSelect id={`${uid}-letter-language`} value={letterLanguage} onChange={setLetterLanguage} />
             </Field>
-            <DocumentActions label={confirmation.title} document={confirmation} />
+            <DocumentActions label={t("Appointment confirmation")} document={confirmation} />
           </FieldSection>
         ) : null}
 

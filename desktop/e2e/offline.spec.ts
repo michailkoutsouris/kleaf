@@ -361,7 +361,11 @@ test("an appointment confirmation is saved as a PDF, sent as an email draft and 
     await storePreference(page, "appointmentSchedule", { view: "list" });
     await goTo(page, "/operations/appointments");
     await page.getByRole("button", { name: "Edit appointment" }).first().click();
-    const confirmation = page.getByRole("dialog", { name: "Edit appointment" }).getByRole("group", { name: "Appointment confirmation" });
+    const editAppt = page.getByRole("dialog", { name: "Edit appointment" });
+    // Default confirmation language follows the business country (Greek); switch to English to check the picker too.
+    await editAppt.getByRole("combobox", { name: "Document language" }).click();
+    await page.getByRole("option", { name: "English", exact: true }).click();
+    const confirmation = editAppt.getByRole("group", { name: "Appointment confirmation" });
 
     // Save PDF: a download, written where the native save dialog says.
     const saved = join(space.dir, "Confirmation.pdf");
@@ -447,8 +451,10 @@ test("a sale recorded in the window takes stock, and its payment reminder is a l
     await page.getByRole("tab", { name: /Receivables/ }).click(); // what is owed is a tab away from the ledger
     await page.getByRole("row").filter({ hasText: "Acme Ltd" }).getByRole("button", { name: "Payment reminder" }).click();
     const reminder = page.getByRole("dialog", { name: "Payment reminder" });
-    // In the business currency, which the business country's preset chose.
-    const subject = /^Payment reminder: \D*30\.00\D* outstanding$/;
+    // Default reminder language follows the business country (Greek); switch to English and format in the business's locale.
+    await reminder.getByRole("combobox", { name: "Document language" }).click();
+    await page.getByRole("option", { name: "English", exact: true }).click();
+    const subject = /^Payment reminder: \D*30[.,]00\D* outstanding$/;
     await expect(reminder.getByText(subject)).toBeVisible();
 
     // Email draft: the letter's PDF saved where the person chose, a mailto draft to the customer, nothing sent.
@@ -473,7 +479,7 @@ test("a sale recorded in the window takes stock, and its payment reminder is a l
       };
     });
     await reminder.getByRole("button", { name: "Print" }).click();
-    await expect(page.locator("body")).toHaveAttribute("data-printed", /Acme Ltd.*Payment reminder: \D*30\.00\D* outstanding.*Dear Acme Ltd,/);
+    await expect(page.locator("body")).toHaveAttribute("data-printed", /Acme Ltd.*Payment reminder: \D*30[.,]00\D* outstanding.*Dear Acme Ltd,/);
     await expect(page.locator(".kleaf-print-only")).toHaveCount(0);
     expect(failures).toEqual([]);
   });
@@ -720,12 +726,11 @@ test("a receipt, a delivery note and a credit note are each saved as a PDF, prin
       };
     });
 
-    // Each kind's title is the Greek preset's, in the document's language: the receipt took the
-    // interface's (English), the delivery note was issued in Greek, the credit note takes its receipt's.
+    // Each kind's title is the Greek preset's, in the business country's default document language (Greek).
     for (const [number, title] of [
-      ["RCT-00001", "Sales record"],
+      ["RCT-00001", "Σημείωμα πώλησης"],
       ["DLN-00001", "Λίστα συσκευασίας"],
-      ["CRN-00001", "Credit statement"],
+      ["CRN-00001", "Σημείωμα πίστωσης"],
     ]) {
       const row = page.getByRole("row").filter({ hasText: number });
 

@@ -548,9 +548,23 @@ const periodIn = (text: string, lang: string) => {
   return match && new Intl.NumberFormat(lang, { style: "unit", unit: match[2], unitDisplay: "long" }).format(Number(match[1]));
 };
 
+// A business format locale label worded through Intl.DisplayNames ("Greek (Greece)"),
+// as `lang` words it.
+const LOCALE_NAMES_EN = new Intl.DisplayNames(["en"], { type: "language", languageDisplay: "standard" });
+const LOCALE_BY_EN = new Map<string, string>();
+for (const code of ["en-US", ...(Object.values(presetFile.presets) as { locale?: { locale?: string } }[]).map((p) => p.locale?.locale)]) {
+  if (!code) continue;
+  const label = LOCALE_NAMES_EN.of(code);
+  if (label) LOCALE_BY_EN.set(label, code);
+}
+const localeIn = (text: string, lang: string) => {
+  const code = LOCALE_BY_EN.get(text);
+  return code ? new Intl.DisplayNames([lang], { type: "language", languageDisplay: "standard" }).of(code) : undefined;
+};
+
 // A country preset's official terms (its tax ID's and business registry's names)
 // are data, not UI text: they show in the interface language where the preset
-// words them, else in its own.
+// words them, else in English, else in its own (pickWording).
 // By English wording; presets that share one keep each its own label.
 type Term = { label: Record<string, string> } | undefined;
 const presetTerms = new Map<string, Record<string, string>[]>();
@@ -559,18 +573,19 @@ for (const preset of Object.values(presetFile.presets) as { taxId?: Term; busine
     if (term) presetTerms.set(term.label.en, [...(presetTerms.get(term.label.en) ?? []), term.label]);
   }
 }
-// A preset term as `lang` shows it: the same rule as labelOf in src/lib/tax-id-warning.ts.
-const termIn = (label: Record<string, string>, lang: string) => label[lang] ?? Object.values(label)[0];
+// A preset term as `lang` shows it: the same rule as labelOf in src/lib/tax-id-warning.ts (pickWording).
+const termIn = (label: Record<string, string>, lang: string) => label[lang] ?? label.en ?? Object.values(label)[0];
 
 // Where `shown` differs from the English texts as `table` translates them: each
-// English UI string must appear as its translation, a period as Intl words it in
+// English UI string must appear as its translation, a period or locale as Intl words it in
 // `lang`, a preset term in `lang` where its preset words it (else its own), and anything else
 // (names, numbers, shortcuts) as it is.
 const untranslated = (english: string[], shown: string[], table: Record<string, string>, lang: string) =>
   english.flatMap((text, i) => {
     const expected = keysByEnglishText.has(text)
       ? keysByEnglishText.get(text)!.map((key) => table[key] ?? key)
-      : (presetTerms.get(text)?.map((label) => termIn(label, lang)) ?? slotted(text, table) ?? [periodIn(text, lang) ?? table[text] ?? text]);
+      : (presetTerms.get(text)?.map((label) => termIn(label, lang)) ??
+          slotted(text, table) ?? [periodIn(text, lang) ?? localeIn(text, lang) ?? table[text] ?? text]);
     return expected.includes(shown[i]) ? [] : [{ english: text, expected, shown: shown[i] ?? null }];
   });
 
