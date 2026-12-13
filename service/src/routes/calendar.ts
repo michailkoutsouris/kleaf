@@ -1,7 +1,7 @@
 // The calendar on the business file: custom events (with recurrence), local
 // calendars and the read-only projection of records from other modules.
 
-import { normalizeRecurrence, nthRecurrenceDate, RECURRENCE_LIMITS, type RecurrenceRule } from "../../../src/shared/recurrence";
+import { expandRecurrence, normalizeRecurrence, type RecurrenceRule } from "../../../src/shared/recurrence";
 import { vehicleHeadline } from "../../../src/shared/vehicle-label";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { toOptionalString } from "../lib/normalize";
@@ -10,7 +10,7 @@ import { runMutation } from "../local/mutations";
 import { bookings, calendarEvents, calendarSources, customers, customerSales, registerClosures, rentalAgreements, serviceAppointments, vehicles, vehicleSalesListings, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { DAY_MS, computerTimeZone, dateInTimeZone } from "../../../src/shared/business-dates";
+import { DAY_MS, addDays, dateInTimeZone, isCalendarDate, wallClockInTimeZone, zonedDateTimeToUtc } from "../../../src/shared/business-dates";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { FREEING_BOOKING_STATUSES } from "../../../src/shared/vocabularies";
 import { hasStatus } from "../../../src/shared/vocabulary";
@@ -60,13 +60,16 @@ function buildCustomCalendarSource(row: CalendarSourceRow) {
   return { id: row.publicId, title: row.title, color: row.color, defaultVisible: row.defaultVisible ?? true, version: row.version };
 }
 /** The event's repeat within the shared limits; its end date may not come before the event. */
-function eventRecurrence(value: unknown, startAt: string): RecurrenceRule | undefined {
+function eventRecurrence(value: unknown, startAt: string, allDay: boolean, timeZone: string): RecurrenceRule | undefined {
   const rule = normalizeRecurrence(value);
-  if (rule?.until && new Date(rule.until).getTime() < new Date(startAt.slice(0, 10)).getTime()) {
+  if (!rule) return undefined;
+  const firstDay = allDay && isCalendarDate(startAt.slice(0, 10))
+    ? startAt.slice(0, 10)
+    : dateInTimeZone(allDay ? "UTC" : timeZone, new Date(startAt));
+  if (rule.until && rule.until < firstDay) {
     throw new HttpError(400, "Repeat end date must be after start date");
   }
-  // Weekdays are a staff availability repeat's; an event repeats on its own weekday.
-  return rule && { ...rule, weekdays: undefined };
+  return rule;
 }
 function dateMs(value: string | null | undefined) {
   if (!value) return null;
@@ -134,25 +137,38 @@ function buildCustomEvent(row: CalendarEvent, calendars = CALENDAR_SOURCES, occu
     version: row.version,
   };
 }
-function buildCustomEventInstances(row: CalendarEvent, calendars = CALENDAR_SOURCES, from?: string, to?: string) {
+function buildCustomEventInstances(
+  row: CalendarEvent,
+  calendars = CALENDAR_SOURCES,
+  timeZone = "UTC",
+  from?: string,
+  to?: string,
+) {
   const recurrence = getRecurrence(row);
   if (!recurrence) return [buildCustomEvent(row, calendars)];
   const startDate = new Date(row.startAt);
   if (Number.isNaN(startDate.getTime())) return [];
   const allDay = Boolean(row.allDay);
-  // An all-day event is a UTC-midnight calendar date; a timed one repeats at its local time of day.
-  const firstDate = dateInTimeZone(allDay ? "UTC" : computerTimeZone(), startDate);
-  const startOn = (date: string) =>
-    allDay
-      ? new Date(`${date}T00:00:00Z`)
-      : new Date(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)),
-          startDate.getHours(), startDate.getMinutes(), startDate.getSeconds(), startDate.getMilliseconds());
-  const events: CalendarEventProjection[] = [];
+  // An all-day event is a UTC-midnight calendar date; a timed one repeats at its business-zone wall-clock time.
+  const firstDate = allDay && isCalendarDate(row.startAt)
+    ? row.startAt
+    : dateInTimeZone(allDay ? "UTC" : timeZone, startDate);
+  const clock = wallClockInTimeZone(timeZone, startDate.getTime());
+  const ms = startDate.getUTCMilliseconds();
+  const hhmmss = (hour: number) =>
+    `${String(hour).padStart(2, "0")}:${String(clock.minute).padStart(2, "0")}:${String(clock.second).padStart(2, "0")}`;
+  const startOn = (date: string): Date => {
+    if (allDay) return new Date(`${date}T00:00:00Z`);
+    // If a DST spring-forward skips the wall-clock hour, step forward an hour to the first valid moment.
+    const instant =
+      zonedDateTimeToUtc(`${date}T${hhmmss(clock.hour)}`, timeZone) ??
+      zonedDateTimeToUtc(`${date}T${hhmmss((clock.hour + 1) % 24)}`, timeZone);
+    return new Date((instant?.getTime() ?? startDate.getTime()) + ms);
+  };
   const toMs = dateMs(to);
-  const maxOccurrences = recurrence.count ?? RECURRENCE_LIMITS.count.max;
-  for (let i = 0; i < maxOccurrences; i += 1) {
-    const date = nthRecurrenceDate(recurrence, firstDate, i);
-    if (recurrence.until && date > recurrence.until) break;
+  const through = toMs !== null ? addDays(dateInTimeZone(allDay ? "UTC" : timeZone, toMs), 1) : undefined;
+  const events: CalendarEventProjection[] = [];
+  for (const date of expandRecurrence(recurrence, firstDate, { through })) {
     const occurrenceStart = startOn(date);
     if (toMs !== null && occurrenceStart.getTime() >= toMs) break;
     const occurrenceEnd = occurrenceEndDate(occurrenceStart, row.startAt, row.endAt, allDay);
@@ -162,7 +178,7 @@ function buildCustomEventInstances(row: CalendarEvent, calendars = CALENDAR_SOUR
   return events;
 }
 
-const listCalendarPageData = defineHandler("calendar.listCalendarPageData", async ({ db, args }) => {
+const listCalendarPageData = defineHandler("calendar.listCalendarPageData", async ({ db, session, args }) => {
   const [customerRows, saleRows, closureRows, bookingRows, appointmentRows, vehicleRows, rentalRows, listingRows, customCalendarRows, customEventRows] = await Promise.all([
     db.select().from(customers),
     db.select().from(customerSales),
@@ -222,7 +238,7 @@ const listCalendarPageData = defineHandler("calendar.listCalendarPageData", asyn
   for (const customEvent of customEventRows.filter(activeRow)) {
     // An event whose local calendar is gone (its deletion undone afterwards) shows on Custom Events.
     const row = calendarIds.has(customEvent.calendarId ?? "custom") ? customEvent : { ...customEvent, calendarId: "custom" };
-    events.push(...buildCustomEventInstances(row, calendars, from, to));
+    events.push(...buildCustomEventInstances(row, calendars, session.timeZone, from, to));
   }
 
   const rangedEvents = events
@@ -246,7 +262,7 @@ const upsertCalendarEvent = defineHandler("calendar.upsertCalendarEvent", async 
   const startAt = normalizeDateInput(args.startAt ?? "", "start");
   const endAt = args.endAt ? normalizeDateInput(args.endAt, "end") : undefined;
   if (endAt && new Date(endAt).getTime() < new Date(startAt).getTime()) throw new HttpError(400, "End date must be after start date");
-  const recurrence = eventRecurrence(args.recurrence, startAt);
+  const recurrence = eventRecurrence(args.recurrence, startAt, Boolean(args.allDay), session.timeZone);
 
   const newCalendarTitle: string | undefined = args.newCalendarTitle || undefined;
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {

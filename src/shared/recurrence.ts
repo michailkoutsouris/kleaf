@@ -72,12 +72,44 @@ function patternHits(rule: RecurrenceRule, first: string, date: string): boolean
 export function recurrenceOccursOn(rule: RecurrenceRule, first: string, date: string): boolean {
   if (date < first || (rule.until && date > rule.until) || !patternHits(rule, first, date)) return false;
   if (!rule.count) return true;
-  let seen = 0;
-  // shortcut: counts day by day from the first date; fine for staff time off, switch to arithmetic if long daily series with a count get slow.
-  for (let day = first; day <= date; day = addDays(day, 1)) {
-    if (patternHits(rule, first, day) && ++seen > rule.count) return false;
+  return expandRecurrence(rule, first, { through: date, max: rule.count }).includes(date);
+}
+
+/**
+ * The occurrence dates ("YYYY-MM-DD") of `rule` starting from `first`,
+ * honouring `weekdays`, `until`, `count` and an optional inclusive `through`
+ * cap. Produces the exact dates `recurrenceOccursOn` accepts.
+ */
+export function expandRecurrence(
+  rule: RecurrenceRule,
+  first: string,
+  { through, max = RECURRENCE_LIMITS.count.max }: { through?: string; max?: number } = {},
+): string[] {
+  const limit = rule.count == null ? max : Math.min(rule.count, max);
+  const stopAt = rule.until && through ? (rule.until < through ? rule.until : through) : (rule.until ?? through);
+  const dates: string[] = [];
+  if (rule.frequency === "weekly" && rule.weekdays?.length) {
+    const weekdays = [...new Set(rule.weekdays)].sort((a, b) => a - b);
+    const week0Monday = addDays(first, -(isoWeekday(first) - 1));
+    for (let week = 0; dates.length < limit; week += 1) {
+      const monday = addDays(week0Monday, week * rule.interval * 7);
+      if (stopAt && monday > stopAt) break;
+      for (const weekday of weekdays) {
+        const day = addDays(monday, weekday - 1);
+        if (day < first) continue;
+        if (stopAt && day > stopAt) return dates;
+        dates.push(day);
+        if (dates.length >= limit) return dates;
+      }
+    }
+    return dates;
   }
-  return true;
+  for (let i = 0; i < limit; i += 1) {
+    const day = nthRecurrenceDate(rule, first, i);
+    if (stopAt && day > stopAt) break;
+    dates.push(day);
+  }
+  return dates;
 }
 
 /**

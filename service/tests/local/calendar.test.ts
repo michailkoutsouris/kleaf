@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect } from "./helpers";
+import { changeSettings, freshBusinessFile, inspect } from "./helpers";
 
 type Projection = {
   id: string;
@@ -319,6 +319,29 @@ describe("recurring events", () => {
     const starts = (id: string) => data.events.filter((e) => e.recordId === id).map((e) => e.start);
     expect(starts(rent.recordId)).toEqual(["2026-01-31", "2026-02-28", "2026-03-31"]);
     expect(starts(review.recordId)).toEqual([new Date(2026, 6, 6, 9).toISOString(), new Date(2026, 6, 13, 9).toISOString()]);
+  });
+
+  it("honour weekly weekdays and expand timed recurrences in the business time zone across DST", async () => {
+    const { service } = await freshBusinessFile();
+    await changeSettings(service, "settings.updateTimeZone", { timeZone: "America/New_York" });
+
+    // Mon 2026-03-02 19:00 EST = 2026-03-03T00:00:00Z (already Tuesday in UTC/Europe, still Monday in New York).
+    // Weekly Mon & Wed (weekdays: [1, 3]) across the 2026-03-08 US spring-forward (EST -05:00 -> EDT -04:00).
+    const master = await write(service, "calendar.upsertCalendarEvent", {
+      title: "Evening shift",
+      startAt: "2026-03-03T00:00:00.000Z",
+      recurrence: { frequency: "weekly", interval: 1, weekdays: [1, 3], count: 4 },
+    });
+    expect(master.recurrence).toEqual({ frequency: "weekly", interval: 1, weekdays: [1, 3], count: 4 });
+
+    const data = await page(service, { from: "2026-03-01", to: "2026-04-01" });
+    const starts = data.events.filter((e) => e.recordId === master.recordId).map((e) => e.start);
+    expect(starts).toEqual([
+      "2026-03-03T00:00:00.000Z", // Mon Mar 2 19:00 EST
+      "2026-03-05T00:00:00.000Z", // Wed Mar 4 19:00 EST
+      "2026-03-09T23:00:00.000Z", // Mon Mar 9 19:00 EDT (DST shifted)
+      "2026-03-11T23:00:00.000Z", // Wed Mar 11 19:00 EDT
+    ]);
   });
 });
 

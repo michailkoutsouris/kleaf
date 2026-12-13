@@ -8,8 +8,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { weekdayName, weekdaysInOrder } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
-import { RECURRENCE_LIMITS, type RecurrenceFrequency, type RecurrenceRule } from "@/shared/recurrence";
-import { isoWeekday } from "@/shared/schedule";
+import { isoWeekday, RECURRENCE_LIMITS, type RecurrenceFrequency, type RecurrenceRule } from "@/shared/recurrence";
 import { RECURRENCE_FREQUENCIES } from "@/shared/vocabularies";
 
 /** How often something repeats: Daily, Weekly, Monthly, Yearly. */
@@ -42,15 +41,16 @@ const endModeOf = (draft: RecurrenceRule): EndMode =>
   draft.until !== undefined ? "on" : draft.count !== undefined ? "after" : "never";
 
 /**
- * THE repeat editor of a calendar event and a staff availability entry: how
- * often, every how many, on which weekdays (with `weekdays`, for a weekly
- * repeat) and when it ends. `name` is the end date's field in the form's field registry.
+ * THE repeat editor of a calendar event, staff availability entry or recurring
+ * expense: how often, every how many, on which weekdays (for a weekly repeat,
+ * unless `weekdays={false}`) and when it ends. `name` is the end date's field
+ * in the form's field registry.
  */
 export function RecurrenceFields({
   value,
   onChange,
   firstDate,
-  weekdays = false,
+  weekdays = true,
   required = false,
   error,
   name = "repeatUntil",

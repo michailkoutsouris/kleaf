@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { appointmentMinutes, availabilityOn, readWeek, DEFAULT_OPENING_HOURS, clashes, isBookableTopic, isoWeekday, normalizeSlotMinutes, readScheduleSettings, slotIsFree, slotStarts, staffDay, staffOffersTopic, topicForStaff, type StaffAvailability } from "./schedule";
-import { nthRecurrenceDate, recurrenceOccursOn } from "./recurrence";
+import { expandRecurrence, nthRecurrenceDate, recurrenceOccursOn } from "./recurrence";
 
 describe("the shared schedule rules", () => {
   it("keeps a duration within 5 minutes and a day, and refuses anything shorter", () => {
@@ -89,6 +89,15 @@ describe("a repeat", () => {
     expect(dates.every((date) => recurrenceOccursOn(monthly, "2026-01-31", date))).toBe(true);
     expect(nthRecurrenceDate({ frequency: "yearly", interval: 1 }, "2028-02-29", 1)).toBe("2029-02-28");
     expect(nthRecurrenceDate({ frequency: "weekly", interval: 2 }, "2026-07-01", 1)).toBe("2026-07-15");
+  });
+
+  it("expands weekly rules with weekdays to the exact dates recurrenceOccursOn accepts", () => {
+    const rule = { frequency: "weekly" as const, interval: 2, weekdays: [1, 3, 5], count: 5 };
+    // Wed 1 Jul 2026 -> Wed 1, Fri 3, then fortnight later Mon 13, Wed 15, Fri 17.
+    const expanded = expandRecurrence(rule, "2026-07-01");
+    expect(expanded).toEqual(["2026-07-01", "2026-07-03", "2026-07-13", "2026-07-15", "2026-07-17"]);
+    expect(expanded.every((date) => recurrenceOccursOn(rule, "2026-07-01", date))).toBe(true);
+    expect(recurrenceOccursOn(rule, "2026-07-01", "2026-07-27")).toBe(false);
   });
 });
 

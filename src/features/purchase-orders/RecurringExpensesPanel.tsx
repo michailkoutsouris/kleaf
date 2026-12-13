@@ -348,6 +348,7 @@ export default function RecurringExpensesPanel() {
         <div className="mt-4 space-y-4">
           <RecurrenceFields
             required
+            weekdays={false}
             value={recurrence}
             onChange={(next) => {
               setRecurrence(next ?? DEFAULT_RECURRING_EXPENSE_RECURRENCE);

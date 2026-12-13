@@ -28,6 +28,8 @@ import {
 } from "./calendar-events";
 import { saveCalendarEvent } from "./calendar-storage";
 import { t } from "@/lib/i18n";
+import { useBusiness } from "@/context/BusinessContext";
+import { dateInTimeZone, isCalendarDate } from "@/shared/business-dates";
 import { parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
 import { errorToast } from "@/lib/errors";
 import { maxLengths } from "@/lib/validation";
@@ -112,6 +114,7 @@ export function CalendarEventDialog({
   onClose: () => void;
   onSaved?: () => void;
 }) {
+  const { timeZone } = useBusiness();
   const uid = useId();
   const form = useFormErrors<string>();
   const { fields, errors } = form;
@@ -299,7 +302,13 @@ export function CalendarEventDialog({
           <RecurrenceFields
             value={values.recurrence ?? null}
             onChange={(recurrence) => updateValue("recurrence", recurrence)}
-            firstDate={values.startAt.slice(0, 10)}
+            firstDate={
+              values.allDay || isCalendarDate(values.startAt)
+                ? values.startAt.slice(0, 10)
+                : Number.isNaN(Date.parse(values.startAt))
+                  ? ""
+                  : dateInTimeZone(timeZone, new Date(values.startAt))
+            }
             error={errors.repeatUntil}
           />
         </FieldSection>

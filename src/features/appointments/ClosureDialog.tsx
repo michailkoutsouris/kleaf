@@ -297,7 +297,6 @@ export default function ClosureDialog({ open, onClose, closure, initial }: Props
                 form.clear("repeatUntil");
               }}
               firstDate={startDate}
-              weekdays
               error={errors.repeatUntil}
             />
           </FieldSection>
