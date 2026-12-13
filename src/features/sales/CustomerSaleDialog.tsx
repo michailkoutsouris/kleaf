@@ -48,6 +48,7 @@ import { formatUnitLabel } from "@/lib/unit-options";
 import { Figure } from "@/components/ui/figure";
 import { errorToast } from "@/lib/errors";
 import { DEFAULT_SALE_PAYMENT_STATUS } from "@/shared/vocabularies";
+import { owed } from "@/shared/balances";
 import { QUANTITY_INPUT } from "@/shared/rounding";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { walkInLabel } from "@/lib/walk-in";
@@ -311,16 +312,16 @@ const CustomerSaleDialog = ({
   const saleTotal = pricing.gross;
   const automaticTaxGroup = (row: DraftSaleItem) => pricing.automaticTaxGroup(row.catalogItemId);
 
-  // Soft credit check (warn-only) for the chosen customer.
-  const { data: creditData } = useRpcQuery(api.customers.getCreditStatus, { customerId }, { enabled: open && Boolean(customerId) });
-  const creditStatus = customerId ? creditData : undefined;
-
-  const paidNow =
-    paymentStatus === "paid" ? saleTotal : paymentStatus === "partial" ? Number(paidAmountInput) || 0 : 0;
-  const creditExceeded =
-    paymentStatus !== "paid" &&
-    creditStatus?.creditLimit != null &&
-    creditStatus.outstanding + Math.max(0, saleTotal - paidNow) > creditStatus.creditLimit;
+  const saleCurrency = sale?.currency ?? businessCurrency;
+  const draftBalance = owed(saleTotal, Number(paidAmountInput) || 0, paymentStatus);
+  // Soft credit check (warn-only): the service excludes the edited sale and decides per currency.
+  const { data: creditData } = useRpcQuery(
+    api.customers.getCreditStatus,
+    { customerId, excludeSaleId: sale?.id, draftBalance, currency: saleCurrency },
+    { enabled: open && Boolean(customerId) && draftBalance > 0 },
+  );
+  const creditStatus = customerId && draftBalance > 0 ? creditData : undefined;
+  const creditExceeded = Boolean(creditStatus?.exceeded);
 
   const handleCatalogItemCreated = (created: StoreCatalogItem) => {
     setAddedItems((prev) => [...prev, created]);
@@ -576,8 +577,8 @@ const CustomerSaleDialog = ({
               {creditExceeded && creditStatus ? (
                 <FieldWarning id={`${uid}-sale-credit-warning`}>
                   {t("Credit limit warning: {{outstanding}} outstanding of a {{limit}} limit. This sale exceeds it.", {
-                    outstanding: formatMoney(creditStatus.outstanding, businessCurrency),
-                    limit: formatMoney(creditStatus.creditLimit ?? 0, businessCurrency),
+                    outstanding: formatMoney(creditStatus.outstanding, creditStatus.currency),
+                    limit: formatMoney(creditStatus.creditLimit ?? 0, creditStatus.currency),
                   })}
                 </FieldWarning>
               ) : null}

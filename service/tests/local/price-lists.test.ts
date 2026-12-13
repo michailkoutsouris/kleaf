@@ -205,9 +205,58 @@ describe("customer credit limits", () => {
     await sale("SAL-PLST0003", 999, "paid");
 
     expect(await call(service, "customers.getCreditStatus", { customerId: customer.publicId })).toEqual({
+      currency: "EUR",
       creditLimit: 500,
       outstanding: 450,
       available: 50,
+      exceeded: false,
+    });
+
+    // Editing an existing unpaid sale excludes its stored balance, so keeping it at 300 stays under the 500 limit.
+    expect(
+      await call(service, "customers.getCreditStatus", {
+        customerId: customer.publicId,
+        excludeSaleId: "SAL-PLST0001",
+        draftBalance: 300,
+      }),
+    ).toEqual({
+      currency: "EUR",
+      creditLimit: 500,
+      outstanding: 150,
+      available: 350,
+      exceeded: false,
+    });
+    // Raising that same sale past what remains trips exceeded.
+    expect(
+      await call(service, "customers.getCreditStatus", {
+        customerId: customer.publicId,
+        excludeSaleId: "SAL-PLST0001",
+        draftBalance: 400,
+      }),
+    ).toEqual({
+      currency: "EUR",
+      creditLimit: 500,
+      outstanding: 150,
+      available: 350,
+      exceeded: true,
+    });
+    // A sale in another currency never gets summed into the EUR balance, nor compared to the EUR limit.
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 200, currency: "USD" });
+    await sale("SAL-PLST0004", 600, "unpaid");
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 200, currency: "EUR" });
+    expect(await call(service, "customers.getCreditStatus", { customerId: customer.publicId })).toEqual({
+      currency: "EUR",
+      creditLimit: 500,
+      outstanding: 450,
+      available: 50,
+      exceeded: false,
+    });
+    expect(await call(service, "customers.getCreditStatus", { customerId: customer.publicId, currency: "USD", draftBalance: 100 })).toEqual({
+      currency: "USD",
+      creditLimit: null,
+      outstanding: 600,
+      available: null,
+      exceeded: false,
     });
   });
 });

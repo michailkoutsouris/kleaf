@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { asc, eq, isNull } from "drizzle-orm";
 import { customerSales, customers, priceLists, type Customer, createStamp } from "../local/schema";
 import {
   allocatePublicId,
@@ -11,11 +11,12 @@ import { fileUrl } from "../local/files";
 import { checkImportRows as checkRows, FieldError, runImport, type ImportRequest } from "../local/imports";
 import { runMutation } from "../local/mutations";
 import { customersSchemas } from "../../../src/shared/rpc-schemas/customers";
-import { requireTaxGroup } from "../local/business-settings";
+import { readSettings, requireTaxGroup } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { roundMoney } from "../../../src/shared/rounding";
 import { findByPublicId, findForUpsert, findLive, replaceAvatar, softDelete, updateVersioned, type HistoryCtx, recordNotFound } from "../local/entity-store";
-import { saleBalance } from "../../../src/shared/balances";
+import { currencyOf, saleBalance } from "../../../src/shared/balances";
 import { toOptionalPhone } from "../lib/normalize";
 
 /** A customer as every read, save and page returns it: the publicId is its id, with the window's defaults. */
@@ -169,27 +170,50 @@ const updateCustomerAvatar = defineHandler("customers.updateCustomerAvatar", asy
   }));
 });
 
-/** Soft credit check for the sale dialog: the customer's limit + current
- *  outstanding (unpaid/partial sales). Warn-only — nothing here blocks. */
+/** Soft credit check for the sale dialog: the customer's limit, current
+ *  outstanding in one currency (excluding any sale being edited), and whether
+ *  the draft balance exceeds the limit. Warn-only — nothing here blocks. */
 const getCreditStatus = defineHandler("customers.getCreditStatus", async ({ db, args }) => {
   const customerId = normalizePublicId(args.customerId ?? "");
   const cust = await findByPublicId(db, customers, customerId);
   if (!cust) throw recordNotFound("customer");
 
+  const { currency: businessCurrency } = await readSettings(db);
+  const excludeSaleId = args.excludeSaleId ? normalizePublicId(args.excludeSaleId) : null;
   const sales = await db
     .select({
+      publicId: customerSales.publicId,
+      currency: customerSales.currency,
       amount: customerSales.amount,
       paidAmount: customerSales.paidAmount,
       paymentStatus: customerSales.paymentStatus,
       deletedAt: customerSales.deletedAt,
     })
     .from(customerSales)
-    .where(and(eq(customerSales.customerId, customerId)));
-  const outstanding = roundMoney(sales.reduce((sum, sale) => sum + saleBalance(sale), 0));
+    .where(eq(customerSales.customerId, customerId));
+  const excludedSale = excludeSaleId ? sales.find((sale) => sale.publicId === excludeSaleId) : undefined;
+  const currency =
+    normalizeCurrencyCode(args.currency) ??
+    (excludedSale ? currencyOf(excludedSale, businessCurrency) : null) ??
+    businessCurrency;
+  const outstanding = roundMoney(
+    sales
+      .filter((sale) => sale.publicId !== excludeSaleId && currencyOf(sale, businessCurrency) === currency)
+      .reduce((sum, sale) => sum + saleBalance(sale), 0),
+  );
+  // A customer's credit limit is kept in the business currency; never compare a foreign-currency balance to it.
+  const creditLimit = currency === businessCurrency ? cust.creditLimit : null;
+  const available = creditLimit == null ? null : roundMoney(creditLimit - outstanding);
+  const draftBalance = args.draftBalance == null ? null : roundMoney(Math.max(0, args.draftBalance));
+  const exceeded =
+    creditLimit != null &&
+    (draftBalance == null ? outstanding > creditLimit : draftBalance > 0 && roundMoney(outstanding + draftBalance) > creditLimit);
   return {
-    creditLimit: cust.creditLimit,
+    currency,
+    creditLimit,
     outstanding,
-    available: cust.creditLimit == null ? null : roundMoney(cust.creditLimit - outstanding),
+    available,
+    exceeded,
   };
 });
 

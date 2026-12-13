@@ -304,3 +304,54 @@ describe("CustomerSaleDialog taxes", () => {
     expect(amountBeside("Line total")).toHaveTextContent("€12.54");
   });
 });
+
+describe("CustomerSaleDialog credit warning", () => {
+  it("asks the service with the edited sale excluded and displays only its verdict", async () => {
+    const user = userEvent.setup();
+    setCustomers([{ id: "CUS-AAAA1111", fullName: "Maria Buyer" }]);
+    catalog = [{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 300, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }];
+    const creditService = serveRpc({
+      "settings.getSettings": SETTINGS,
+      "customers.listCustomers": () => customers,
+      "catalog.listCatalogItems": () => catalog,
+      "priceLists.getResolvedPrices": () => ({ prices: [] }),
+      "customers.getCreditStatus": ({ draftBalance }) => ({
+        currency: "EUR",
+        creditLimit: 500,
+        outstanding: 150,
+        available: 350,
+        exceeded: (draftBalance ?? 0) > 350,
+      }),
+    });
+
+    const unpaidSale = saleFixture({
+      id: "SAL-EDIT0001",
+      customerId: "CUS-AAAA1111",
+      customerName: "Maria Buyer",
+      date: "2026-03-03",
+      amount: 300,
+      paymentMethod: "transfer",
+      paymentStatus: "unpaid",
+      items: [{ id: "SLI-EDIT0001", catalogItemId: "PSV-AAAA1111", quantity: 1, unitPrice: 300, discountAmount: 0, lineTotal: 300 }],
+    });
+
+    render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} sale={unpaidSale} />);
+    await waitFor(() =>
+      expect(creditService.sent("customers.getCreditStatus")).toContainEqual(
+        expect.objectContaining({
+          customerId: "CUS-AAAA1111",
+          excludeSaleId: "SAL-EDIT0001",
+          draftBalance: 300,
+          currency: "EUR",
+        }),
+      ),
+    );
+    expect(screen.queryByText(/Credit limit warning/)).not.toBeInTheDocument();
+
+    // Raising the draft balance past what remains asks again and displays the server's verdict.
+    const quantity = screen.getByRole("spinbutton", { name: /Quantity/ });
+    await user.clear(quantity);
+    await user.type(quantity, "2");
+    expect(await screen.findByText(/Credit limit warning: €150\.00 outstanding of a €500\.00 limit/)).toBeInTheDocument();
+  });
+});

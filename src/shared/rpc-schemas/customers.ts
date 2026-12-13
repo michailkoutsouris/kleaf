@@ -1,9 +1,9 @@
 // The name is required here; the handler keeps its normalization errors
 // (country), which the import shares.
-import { addressArgs, amount, deleteArgs, emailArg, idArg, importSchemas, mutationBase, noArgs, notesText, optionalIdArg, phoneArg, taxGroupId, taxIdentityArgs, z, keyText } from "./common";
+import { addressArgs, amount, deleteArgs, emailArg, idArg, importSchemas, mutationBase, noArgs, notesText, optionalIdArg, phoneArg, quantity, taxGroupId, taxIdentityArgs, z, keyText } from "./common";
 import { avatarUpload } from "./files";
 import { CONTACT_METHODS, CUSTOMER_TYPES } from "../vocabularies";
-import { COUNTRY_MAX, CUSTOMER_MAX, NAME_MIN } from "../field-limits";
+import { COUNTRY_MAX, CURRENCY_MAX, CUSTOMER_MAX, NAME_MIN } from "../field-limits";
 import type { RpcTable } from "../rpc-catalogue";
 import { CUSTOMER_IMPORT_FIELDS } from "../import-fields";
 
@@ -36,7 +36,12 @@ export const customersSchemas = {
   "customers.importCustomers": customerImport.import,
   "customers.listCustomers": noArgs,
   "customers.getCustomer": z.object({ id: optionalIdArg }),
-  "customers.getCreditStatus": z.object({ customerId: idArg }),
+  "customers.getCreditStatus": z.object({
+    customerId: idArg,
+    excludeSaleId: optionalIdArg,
+    draftBalance: quantity.min(0).optional(),
+    currency: z.string().trim().max(CURRENCY_MAX).optional().nullable(),
+  }),
   "customers.upsertCustomer": upsertCustomer,
   "customers.deleteCustomer": deleteArgs,
   "customers.updateCustomerAvatar": z
