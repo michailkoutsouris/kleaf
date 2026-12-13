@@ -1,4 +1,5 @@
 import { HistoryDialog } from "@/components/ui/history-dialog";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -17,6 +18,7 @@ export default function SupplierOrderHistoryDialog({
   suppliers: InventorySupplier[];
   onClose: () => void;
 }) {
+  const { currencyCode: businessCurrency } = useBusinessCurrency();
   const { data: orders, isPending, isError, refetch } = useRpcQuery(
     api.purchaseOrders.listPurchaseOrders,
     { supplierId: supplier?.id ?? "" },
@@ -28,7 +30,7 @@ export default function SupplierOrderHistoryDialog({
       onClose={onClose}
       title={t("Purchase orders")}
       description={supplier?.name}
-      facts={orders?.length ? purchaseFacts(orders, supplier?.currency ?? null) : undefined}
+      facts={orders?.length ? purchaseFacts(orders, supplier?.currency || businessCurrency) : undefined}
     >
       <PurchaseOrdersTable
         related

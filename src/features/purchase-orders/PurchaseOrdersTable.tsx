@@ -298,7 +298,7 @@ const PurchaseOrdersTable = ({
         cell: ({ row }) => (
           <DataTableAmountText>{formatMoney(row.original.total, row.original.currency)}</DataTableAmountText>
         ),
-        meta: { label: t("Total"), align: "right" },
+        meta: { label: t("Total"), align: "right", money: true },
       },
       {
         id: "status",

@@ -33,7 +33,7 @@ import { PageSection, NotesPageSection } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, ZeroState } from "@/components/ui/state";
 import { useBusiness } from "@/context/BusinessContext";
-import { CHART_DAY, formatDate, formatMoney, formatNumber, formatTimeAgo, formatTotalsByCurrency, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
+import { CHART_DAY, csvAmount, formatDate, formatMoney, formatNumber, formatTimeAgo, formatTotalsByCurrency, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { dayTotals } from "@/lib/metric-series";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { taxIdLabel } from "@/lib/tax-id-warning";
@@ -82,6 +82,9 @@ const SupplierDetailPage = () => {
   // The supplier alone decides the page's state: its orders follow when they load.
   const hasResolvedSupplierDetail = supplierQueryData !== undefined;
 
+  const { timeZone, currencyCode: businessCurrency } = useBusiness();
+  const supplierCurrency = supplier?.currency || businessCurrency;
+
   const primaryContact = useMemo<InventorySupplierContact | null>(() => {
     if (!contacts.length) return null;
     return contacts.find((contact) => contact.isPrimary) ?? contacts[0] ?? null;
@@ -91,10 +94,10 @@ const SupplierDetailPage = () => {
       orders.filter((order) => ACTIVE_PURCHASE_ORDER_STATUSES.includes(order.status)),
     [orders],
   );
-  const totalOrderValue = useMemo(() => purchaseVolume(orders, supplier?.currency ?? null), [orders, supplier?.currency]);
+  const totalOrderValue = useMemo(() => purchaseVolume(orders, supplierCurrency), [orders, supplierCurrency]);
   const pendingValue = useMemo(
-    () => totalsByCurrency(openOrders.map((order) => ({ currency: order.currency, amount: order.total ?? 0 })), supplier?.currency ?? null),
-    [openOrders, supplier?.currency],
+    () => totalsByCurrency(openOrders.map((order) => ({ currency: order.currency, amount: order.total ?? 0 })), supplierCurrency),
+    [openOrders, supplierCurrency],
   );
   const lastOrderDate = useMemo(() => {
     const sorted = [...orders]
@@ -104,12 +107,10 @@ const SupplierDetailPage = () => {
     return sorted[0] ?? null;
   }, [orders]);
 
-  const { timeZone, currencyCode: businessCurrency } = useBusiness();
-  const supplierCurrency = supplier?.currency;
   // One chart per currency the orders are in: amounts in different currencies are never added up.
   const volumeCharts = useDisplayMemo(() => {
     const live = orders.filter(isLiveExpense);
-    const currencyOf = (order: (typeof live)[number]) => order.currency || supplierCurrency || businessCurrency || "";
+    const currencyOf = (order: (typeof live)[number]) => order.currency || supplierCurrency || "";
     return [...new Set(live.map(currencyOf))].map((currency) => ({
       currency,
       data: dayTotals(
@@ -118,7 +119,7 @@ const SupplierDetailPage = () => {
         { timeZone, value: (order) => Number(order.total ?? 0) },
       ).map(({ day, total }) => ({ label: formatDate(day, CHART_DAY), value: total })),
     }));
-  }, [orders, timeZone, supplierCurrency, businessCurrency]);
+  }, [orders, timeZone, supplierCurrency]);
 
   return (
     <>
@@ -166,12 +167,12 @@ const SupplierDetailPage = () => {
               />
               <MetricTile
                 title={t("Pending value")}
-                value={formatTotalsByCurrency(pendingValue, supplierCurrency ?? null)}
+                value={formatTotalsByCurrency(pendingValue, supplierCurrency)}
                 icon={CoinsIcon}
               />
               <MetricTile
                 title={t("Purchase volume")}
-                value={formatTotalsByCurrency(totalOrderValue, supplierCurrency ?? null)}
+                value={formatTotalsByCurrency(totalOrderValue, supplierCurrency)}
                 icon={ShoppingCartIcon}
               />
               <MetricTile
@@ -272,7 +273,7 @@ const SupplierDetailPage = () => {
                         label: t("Credit limit"),
                         value: supplier.creditLimit ? (
                           <Figure>
-                            {formatMoney(supplier.creditLimit, supplier.currency)}
+                            {formatMoney(supplier.creditLimit, supplierCurrency)}
                           </Figure>
                         ) : (
                           <NotRecorded />
@@ -340,7 +341,7 @@ const SupplierDetailPage = () => {
             <PageSection title={t("Supplied products")}>
               <SuppliedProductsTable
                 products={suppliedProducts}
-                currency={supplier.currency}
+                currency={supplierCurrency}
                 loading={productsQueryData === undefined}
               />
             </PageSection>
@@ -401,7 +402,13 @@ function SuppliedProductsTable({
           ) : (
             <DataTablePlaceholder />
           ),
-        meta: { label: t(FIELD_LABELS.unitCost), align: "right" },
+        meta: {
+          label: t(FIELD_LABELS.unitCost),
+          align: "right",
+          money: true,
+          exportValue: (product) =>
+            product.costPrice != null ? csvAmount(product.costPrice, currency ?? null) : "",
+        },
       },
     ],
     [currency],

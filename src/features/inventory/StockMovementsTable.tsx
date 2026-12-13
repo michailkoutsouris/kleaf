@@ -79,6 +79,7 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
         cell: ({ row }) => <DataTableDateText>{formatDate(row.original.createdAt, RECORD_DATE_TIME)}</DataTableDateText>,
         meta: {
           label: t("Date"),
+          exportValue: (movement) => formatDate(movement.createdAt, RECORD_DATE_TIME),
           variant: "text",
           search: (movement) => [
             movement.id,
@@ -137,7 +138,11 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
           );
         },
         enableSorting: false,
-        meta: { label: t("Quantity"), align: "right" },
+        meta: {
+          label: t("Quantity"),
+          align: "right",
+          exportValue: (movement) => (getMovementDirection(movement) === "in" ? 1 : -1) * Math.abs(movement.quantity ?? 0),
+        },
       },
       {
         id: "stockBefore",
@@ -191,7 +196,7 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
           );
         },
         enableSorting: false,
-        meta: { label: t("Notes"), truncate: true },
+        meta: { label: t("Notes"), truncate: true, exportValue: (movement) => movementNote(movement) ?? "" },
       },
     ],
     [itemNames, itemId],

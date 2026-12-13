@@ -66,7 +66,10 @@ export function CountDueTable({ onCount }: { onCount: (itemId: string) => void }
           ) : (
             <DataTablePlaceholder>{t("Never counted")}</DataTablePlaceholder>
           ),
-        meta: { label: t("Last counted") },
+        meta: {
+          label: t("Last counted"),
+          exportValue: (row) => (row.lastCountedAt ? formatDate(new Date(row.lastCountedAt)) : t("Never counted")),
+        },
       },
       {
         // Counting is what this list is for: the action is a named button, not an icon.

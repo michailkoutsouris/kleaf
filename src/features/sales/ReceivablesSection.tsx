@@ -51,8 +51,6 @@ export function ReceivablesSection({
 }) {
   const [reminding, setReminding] = useState<{ id: string; name: string } | null>(null);
 
-  /** Each row and total is in one currency; one with none is in the business currency. */
-  const money = (v: number, code: string | null) => formatMoney(v, code ?? currency);
   const rows = useDisplayMemo(
     () =>
       (aging?.rows ?? []).map((row) => ({
@@ -67,78 +65,85 @@ export function ReceivablesSection({
     .map((total) => ({ currency: total.currency, amount: OVERDUE_AGING_BUCKETS.reduce((sum, id) => sum + total[id], 0) }))
     .filter((total) => total.amount > 0);
 
-  /** An age bucket: its amount, or a dash when nothing is owed in it. */
-  const bucket = (id: string, label: string, amount: (row: AgingRow) => number, overdue = false): ColumnDef<AgingRow> => ({
-    id,
-    accessorFn: amount,
-    cell: ({ row }) =>
-      amount(row.original) > 0 ? (
-        <DataTableAmountText className={overdue ? TONE_TEXT.danger : undefined}>{money(amount(row.original), row.original.currency)}</DataTableAmountText>
-      ) : (
-        <DataTablePlaceholder />
-      ),
-    enableSorting: false,
-    meta: { label, align: "right" },
-  });
-
   // No search and no filters, but the toolbar stays for Columns and Export CSV;
   // the rows come in the local service's order (most owed first).
-  const columns: ColumnDef<AgingRow>[] = [
-    {
-      id: "customer",
-      accessorKey: "customerName",
-      cell: ({ row }) => <DataTablePrimaryText>{row.original.customerName}</DataTablePrimaryText>,
+  const columns = useDisplayMemo<ColumnDef<AgingRow>[]>(() => {
+    const formatCellMoney = (v: number, code: string | null) => formatMoney(v, code ?? currency);
+    /** An age bucket: its amount, or a dash when nothing is owed in it. */
+    const bucket = (id: string, label: string, amount: (row: AgingRow) => number, overdue = false): ColumnDef<AgingRow> => ({
+      id,
+      accessorFn: amount,
+      cell: ({ row }) =>
+        amount(row.original) > 0 ? (
+          <DataTableAmountText className={overdue ? TONE_TEXT.danger : undefined}>
+            {formatCellMoney(amount(row.original), row.original.currency)}
+          </DataTableAmountText>
+        ) : (
+          <DataTablePlaceholder />
+        ),
       enableSorting: false,
-      enableHiding: false,
-      meta: { label: t("Customer") },
-    },
-    {
-      id: "openCount",
-      accessorKey: "openCount",
-      cell: ({ row }) => (
-        <DataTableNumericText>{formatNumber(row.original.openCount)}</DataTableNumericText>
+      meta: { label, align: "right", money: true },
+    });
+
+    return [
+      {
+        id: "customer",
+        accessorKey: "customerName",
+        cell: ({ row }) => <DataTablePrimaryText>{row.original.customerName}</DataTablePrimaryText>,
+        enableSorting: false,
+        enableHiding: false,
+        meta: { label: t("Customer") },
+      },
+      {
+        id: "openCount",
+        accessorKey: "openCount",
+        cell: ({ row }) => (
+          <DataTableNumericText>{formatNumber(row.original.openCount)}</DataTableNumericText>
+        ),
+        enableSorting: false,
+        meta: { label: t("Open sales"), align: "right" },
+      },
+      {
+        id: "oldestDays",
+        accessorKey: "oldestDays",
+        cell: ({ row }) => (
+          <DataTableNumericText>{formatNumber(row.original.oldestDays)}</DataTableNumericText>
+        ),
+        enableSorting: false,
+        meta: { label: t("Oldest (days)"), align: "right" },
+      },
+      ...AGING_BUCKETS.map(({ id, label, overdue: late }) => bucket(id, t(label), (row) => row[id], late)),
+      {
+        id: "outstanding",
+        accessorKey: "outstanding",
+        cell: ({ row }) => (
+          <DataTableAmountText className="font-semibold">
+            {formatCellMoney(row.original.outstanding, row.original.currency)}
+          </DataTableAmountText>
+        ),
+        enableSorting: false,
+        enableHiding: false,
+        meta: { label: t("Outstanding"), align: "right", money: true },
+      },
+      rowActionsColumn<AgingRow>(
+        (row) => (
+          <>
+            <IconActionButton
+              aria-label={t("Payment reminder")}
+              disabled={!row.customerId}
+              onClick={() =>
+                row.customerId &&
+                setReminding({ id: row.customerId, name: row.customerName })
+              }
+            >
+              <EnvelopeIcon />
+            </IconActionButton>
+          </>
+        ),
+        { buttons: 1 },
       ),
-      enableSorting: false,
-      meta: { label: t("Open sales"), align: "right" },
-    },
-    {
-      id: "oldestDays",
-      accessorKey: "oldestDays",
-      cell: ({ row }) => (
-        <DataTableNumericText>{formatNumber(row.original.oldestDays)}</DataTableNumericText>
-      ),
-      enableSorting: false,
-      meta: { label: t("Oldest (days)"), align: "right" },
-    },
-    ...AGING_BUCKETS.map(({ id, label, overdue: late }) => bucket(id, t(label), (row) => row[id], late)),
-    {
-      id: "outstanding",
-      accessorKey: "outstanding",
-      cell: ({ row }) => (
-        <DataTableAmountText className="font-semibold">{money(row.original.outstanding, row.original.currency)}</DataTableAmountText>
-      ),
-      enableSorting: false,
-      enableHiding: false,
-      meta: { label: t("Outstanding"), align: "right" },
-    },
-    rowActionsColumn<AgingRow>(
-      (row) => (
-        <>
-          <IconActionButton
-            aria-label={t("Payment reminder")}
-            disabled={!row.customerId}
-            onClick={() =>
-              row.customerId &&
-              setReminding({ id: row.customerId, name: row.customerName })
-            }
-          >
-            <EnvelopeIcon />
-          </IconActionButton>
-        </>
-      ),
-      { buttons: 1 },
-    ),
-  ];
+    ];
+  }, [currency]);
 
   const table = useDataTable({
     data: rows,
@@ -195,6 +200,7 @@ export function ReceivablesSection({
         <DataTable
           table={table}
           onRowClick={(row) => row.customerId && setReminding({ id: row.customerId, name: row.customerName })}
+          rowClickable={(row) => Boolean(row.customerId)}
           loading={loading}
           error={error}
           onRetry={onRetry}

@@ -151,6 +151,11 @@ export default function AppointmentsTable({
           startsInDateRange(((value ?? []) as string[])[0], row.original.scheduledStart, timeZone),
         meta: {
           label: t("Date range"),
+          headerLabel: t("Date & time"),
+          exportValue: (appointment) => {
+            const date = new Date(appointment.scheduledStart);
+            return Number.isNaN(date.getTime()) ? appointment.scheduledStart : formatDate(date, RECORD_DATE_TIME);
+          },
           variant: "select",
           options: [
             { value: "today", label: t("Today") },

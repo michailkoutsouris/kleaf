@@ -172,7 +172,7 @@ export function CheckInLogTab({
           <VocabularyBadge vocabulary={ENTRY_TYPE} value={row.original.entryType} />
         ),
         enableSorting: false,
-        meta: { label: t("Type") },
+        meta: { label: t("Type"), options: ENTRY_TYPE.options() },
       },
       {
         id: "checkedInAt",
@@ -181,7 +181,7 @@ export function CheckInLogTab({
           <DataTableDateText>{formatWhen(row.original.checkedInAt)}</DataTableDateText>
         ),
         enableSorting: false,
-        meta: { label: t("Checked in") },
+        meta: { label: t("Checked in"), exportValue: (row) => formatWhen(row.checkedInAt) },
       },
       {
         id: "checkedOutAt",
@@ -193,7 +193,10 @@ export function CheckInLogTab({
             <Badge tone="neutral">{t("On premises")}</Badge>
           ),
         enableSorting: false,
-        meta: { label: t("Checked out") },
+        meta: {
+          label: t("Checked out"),
+          exportValue: (row) => (row.checkedOutAt ? formatWhen(row.checkedOutAt) : t("On premises")),
+        },
       },
       {
         id: "source",

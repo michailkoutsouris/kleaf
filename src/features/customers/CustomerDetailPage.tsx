@@ -21,6 +21,7 @@ import { EmptyState } from "@/components/ui/state";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { CHART_DAY, formatDate, formatTimeAgo, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { dayTotals } from "@/lib/metric-series";
+import { inCurrency } from "@/shared/balances";
 import { taxIdLabel } from "@/lib/tax-id-warning";
 import { t } from "@/lib/i18n";
 import { updateCustomerAvatar } from "./customers-storage";
@@ -30,7 +31,7 @@ import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
 import { NotesPageSection } from "@/components/ui/section-header";
 
 const CustomerDetailPage = () => {
-  const { formatAmount } = useBusinessCurrency();
+  const { formatAmount, currencyCode } = useBusinessCurrency();
   const { id: customerId } = useParams();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -46,13 +47,17 @@ const CustomerDetailPage = () => {
   const hasResolvedCustomerDetail = customer !== undefined && salesData !== undefined;
 
   const { timeZone } = useBusiness();
+  // Revenue chart plots sales in the business currency so different currencies are never added together.
   const chartData = useDisplayMemo(
     () =>
-      dayTotals(sales, (sale) => sale.date, { timeZone, value: (sale) => Number(sale.amount ?? 0) }).map(({ day, total }) => ({
+      dayTotals(inCurrency(sales, currencyCode, currencyCode), (sale) => sale.date, {
+        timeZone,
+        value: (sale) => Number(sale.amount ?? 0),
+      }).map(({ day, total }) => ({
         label: formatDate(day, CHART_DAY),
         revenue: total,
       })),
-    [sales, timeZone],
+    [sales, timeZone, currencyCode],
   );
 
   const displayName = customer ? customerDisplayName(customer) : undefined;

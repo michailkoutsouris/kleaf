@@ -31,7 +31,12 @@ export function matchesSearch(value: unknown, fields: unknown[], amounts: unknow
   if (!term) return true;
   const figures = isDiscreet()
     ? []
-    : amounts.filter((amount) => amount !== null && amount !== undefined && amount !== "").map((amount) => Number(amount).toFixed(2));
+    : amounts
+        .filter((amount) => amount !== null && amount !== undefined && amount !== "")
+        .flatMap((amount) => {
+          const numeric = Number(amount);
+          return [numeric.toFixed(2), String(numeric)];
+        });
   return [...fields, ...figures].some(
     (field) => field !== null && field !== undefined && searchKey(String(field)).includes(term),
   );

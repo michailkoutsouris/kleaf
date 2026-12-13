@@ -28,7 +28,7 @@ export const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
       // Discreet mode seals a price field: dots for its value, and nothing to type.
       const discreet = useDiscreet();
       const business = useBusiness();
-      const resolvedCurrency = currencyCode === undefined ? business.currencyCode : currencyCode;
+      const resolvedCurrency = currencyCode || business.currencyCode;
       const resolvedSuffix = getCurrencyInputSuffix(resolvedCurrency);
       const resolvedStep = step ?? String(moneyStep(resolvedCurrency));
       const suffixSpace = resolvedSuffix

@@ -30,6 +30,7 @@ import { formatDate, formatMoney, formatNumber, useDisplayMemo } from "@/lib/for
 import type { Customer } from "@/features/customers/customers-storage";
 import type { CustomerSaleRecord } from "./sales-storage";
 import { recordNote } from "@/lib/record-source";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { labelValue, t, useLanguage } from "@/lib/i18n";
 import { pickWording } from "@/shared/tax-engine";
 import { InvoiceIcon, PencilIcon } from "@/components/ui/phosphor-icons";
@@ -62,7 +63,8 @@ interface CustomerSalesReportProps {
 }
 
 /** A sale's amount in the currency it was made in. */
-const money = (sale: CustomerSaleRecord, amount: number | null | undefined) => formatMoney(amount, sale.currency);
+const money = (sale: CustomerSaleRecord, amount: number | null | undefined, fallbackCurrency?: string | null) =>
+  formatMoney(amount, sale.currency ?? fallbackCurrency);
 
 const customerTypeOf = (customer: Customer | undefined) =>
   customer ? (customer.customerType === "business" ? "business" : "individual") : "";
@@ -81,6 +83,7 @@ const CustomerSalesReport = ({
   onRetry,
 }: CustomerSalesReportProps) => {
   const language = useLanguage();
+  const { currencyCode: businessCurrency } = useBusinessCurrency();
   const customerLookup = useMemo(() => {
     const map = new Map<string, Customer>();
     customers.forEach((customer) => {
@@ -244,10 +247,13 @@ const CustomerSalesReport = ({
                 <Badge tone="warning">
                   {sale.paymentStatus === "unpaid"
                     ? t("Unpaid")
-                    : labelValue(t("Outstanding"), money(sale, owed(sale.amount, sale.paidAmount ?? null, sale.paymentStatus)))}
+                    : labelValue(
+                        t("Outstanding"),
+                        money(sale, owed(sale.amount, sale.paidAmount ?? null, sale.paymentStatus, sale.currency ?? businessCurrency), businessCurrency),
+                      )}
                 </Badge>
               ) : null}
-              <DataTableAmountText>{money(sale, sale.amount)}</DataTableAmountText>
+              <DataTableAmountText>{money(sale, sale.amount, businessCurrency)}</DataTableAmountText>
             </div>
           );
         },
@@ -332,6 +338,7 @@ const CustomerSalesReport = ({
     onEditSale,
     moreActions,
     onSendForInvoicing,
+    businessCurrency,
   ]);
 
   const preset = relatedListPreset(related, ["customer", "type"], { paymentStatus: false, type: false, items: false });

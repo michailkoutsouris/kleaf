@@ -362,7 +362,7 @@ const ProductsServicesPage = () => {
         cell: ({ row }) => (
           <DataTableAmountText>{formatAmount(row.original.defaultPrice)}</DataTableAmountText>
         ),
-        meta: { label: t(FIELD_LABELS.sellingPrice), align: "right" },
+        meta: { label: t(FIELD_LABELS.sellingPrice), align: "right", money: true },
       },
       {
         id: "vat",

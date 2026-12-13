@@ -178,7 +178,7 @@ export default function RecurringExpensesPanel() {
           <DataTableAmountText>{formatAmount(row.original.amount)}</DataTableAmountText>
         ),
         enableSorting: false,
-        meta: { label: t("Amount"), align: "right" },
+        meta: { label: t("Amount"), align: "right", money: true },
       },
       {
         id: "nextDue",

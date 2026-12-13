@@ -135,7 +135,7 @@ const CustomersTable = ({
         cell: ({ row }) => (
           <DataTableAmountText>{formatAmount(row.original.totalPurchases)}</DataTableAmountText>
         ),
-        meta: { label: t("Total purchases"), align: "right" },
+        meta: { label: t("Total purchases"), align: "right", money: true },
       },
       {
         id: "segment",

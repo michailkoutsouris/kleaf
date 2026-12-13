@@ -183,7 +183,7 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
             {formatMoney(Number(row.original[key as keyof Booking] || 0), row.original.currency)}
           </DataTableAmountText>
         ),
-        meta: { label, align: "right" },
+        meta: { label, align: "right", money: true },
       })) as ColumnDef<Booking>[],
       {
         id: "platform",

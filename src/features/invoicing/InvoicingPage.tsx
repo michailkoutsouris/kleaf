@@ -30,7 +30,7 @@ import { ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { AccountantExportDialog } from "./AccountantExportDialog";
 import { useBusiness, useBusinessCurrency, useSettings } from "@/context/BusinessContext";
-import { DAY_MONTH, NUMERIC_DATE, businessToday, formatDate, formatMoney, formatNumber, formatTotalsByCurrency, useDisplayMemo } from "@/lib/formats";
+import { DAY_MONTH, NUMERIC_DATE, businessToday, csvAmount, formatDate, formatMoney, formatNumber, formatTotalsByCurrency, useDisplayMemo } from "@/lib/formats";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useRowDelete } from "@/hooks/use-row-delete";
@@ -353,7 +353,12 @@ const InvoicingPage = () => {
             </DataTableAmountText>
           );
         },
-        meta: { label: t("Amount"), align: "right" },
+        meta: {
+          label: t("Amount"),
+          align: "right",
+          money: true,
+          exportValue: (invoice) => csvAmount(invoice.totals.payableAmount, invoiceCurrency(invoice)),
+        },
       },
       rowActionsColumn<InvoiceRecord>(
         (invoice) => {

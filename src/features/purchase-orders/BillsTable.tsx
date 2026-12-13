@@ -115,7 +115,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
             PAYMENT_STATUS.label(bill.status),
             formatDateLabel(bill.date),
           ],
-          searchAmounts: (bill) => [bill.amount, bill.paidAmount, owed(bill.amount, bill.paidAmount, bill.status)],
+          searchAmounts: (bill) => [bill.amount, bill.paidAmount, owed(bill.amount, bill.paidAmount, bill.status, bill.currency ?? businessCurrency)],
         },
         enableHiding: false,
       },
@@ -126,7 +126,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         cell: ({ row }) => (
           <DataTableDateText>{formatDateLabel(row.original.date)}</DataTableDateText>
         ),
-        meta: { label: t("Date") },
+        meta: { label: t("Date"), exportValue: (bill) => formatDateLabel(bill.date) },
       },
       {
         id: "supplier",
@@ -139,6 +139,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         filterFn: arrIncludesExact,
         meta: {
           label: t("Supplier"),
+          exportValue: (bill) => getSupplierName(bill.supplierId),
           truncate: true,
           tooltip: (bill) => getSupplierName(bill.supplierId),
           variant: "multiSelect",
@@ -154,7 +155,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         cell: ({ row }) => (
           <DataTableAmountText>{formatMoney(row.original.amount, row.original.currency ?? businessCurrency)}</DataTableAmountText>
         ),
-        meta: { label: t("Amount"), align: "right" },
+        meta: { label: t("Amount"), align: "right", money: true },
       },
       {
         id: "paidAmount",
@@ -162,7 +163,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         cell: ({ row }) => (
           <DataTableAmountText>{formatMoney(row.original.paidAmount, row.original.currency ?? businessCurrency)}</DataTableAmountText>
         ),
-        meta: { label: t("Paid"), align: "right" },
+        meta: { label: t("Paid"), align: "right", money: true },
       },
       {
         id: "status",
@@ -189,7 +190,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
             </DataTableAmountText>
           );
         },
-        meta: { label: t("Remaining"), align: "right" },
+        meta: { label: t("Remaining"), align: "right", money: true },
       },
       {
         id: "type",

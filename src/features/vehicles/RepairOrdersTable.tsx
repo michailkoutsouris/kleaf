@@ -169,10 +169,10 @@ const RepairOrdersTable = ({
         accessorFn: (row) => row.totalAmount ?? 0,
         cell: ({ row }) => (
           <DataTableAmountText>
-            {formatMoney(row.original.totalAmount ?? 0, currencyCode)}
+            {formatMoney(row.original.totalAmount ?? 0, row.original.currency ?? currencyCode)}
           </DataTableAmountText>
         ),
-        meta: { label: t("Total amount"), align: "right" },
+        meta: { label: t("Total amount"), align: "right", money: true },
       },
       rowActionsColumn<RepairOrderRecord>(
         (order) => {

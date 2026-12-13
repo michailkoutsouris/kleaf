@@ -126,7 +126,7 @@ const AppointmentTopicsManager = ({
             {formatPrice(row.original.defaultPrice)} / {formatItemUnit(row.original.unitLabel)}
           </DataTableAmountText>
         ),
-        meta: { label: t("Price"), align: "right" },
+        meta: { label: t("Price"), align: "right", money: true },
       },
       rowActionsColumn<StoreCatalogItem>(
         (item) => {

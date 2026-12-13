@@ -161,7 +161,7 @@ const RentalAgreementsTable = ({
           <DataTableAmountText>{formatMoney(row.original.totalAmount ?? 0, currencyCode)}</DataTableAmountText>
         ),
         sortingFn: (a, b) => (a.original.totalAmount ?? 0) - (b.original.totalAmount ?? 0),
-        meta: { label: t("Total amount"), align: "right" },
+        meta: { label: t("Total amount"), align: "right", money: true },
       },
       rowActionsColumn<RentalAgreementRecord>(
         (rental) => {

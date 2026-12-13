@@ -272,7 +272,7 @@ const QuotesPage = () => {
         cell: ({ row }) => (
           <DataTableAmountText>{formatMoney(row.original.total, quoteTotal(row.original).currency)}</DataTableAmountText>
         ),
-        meta: { label: t("Total"), align: "right" },
+        meta: { label: t("Total"), align: "right", money: true },
       },
       rowActionsColumn<QuoteRecord>(
         (quote) => (

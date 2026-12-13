@@ -11,7 +11,7 @@ import "./types";
    left after the filters, in the current sort, every page. A column's
    value is its `meta.exportValue`, else its accessor's value: an option's
    label for a coded value, an amount in its currency's decimals
-   (`meta.money`, the business currency). */
+   (`meta.money`, the row's currency or the business currency). */
 
 /** The text a column's header shows (`meta.headerLabel`, else `meta.label`, else a plain string header). */
 function columnHeaderText<TData>(column: Column<TData, unknown>): string {
@@ -29,7 +29,11 @@ function cellValue<TData>(column: Column<TData, unknown>, row: Row<TData>, curre
   const value = row.getValue<unknown>(column.id);
   const option = meta?.options?.find((candidate) => candidate.value === value);
   if (option) return option.label;
-  if (typeof value === "number") return meta?.money ? csvAmount(value, currencyCode) : value;
+  if (typeof value === "number") {
+    if (!meta?.money) return value;
+    const rowCurrency = (row.original as { currency?: string | null } | null | undefined)?.currency;
+    return csvAmount(value, rowCurrency || currencyCode);
+  }
   return typeof value === "string" ? value : "";
 }
 

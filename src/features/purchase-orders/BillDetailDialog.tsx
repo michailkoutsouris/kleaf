@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/form-dialog-shell";
 import { LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import { FactList } from "@/components/ui/page-header";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { formatDate, formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import type { Bill } from "./purchase-orders-storage";
@@ -39,17 +40,19 @@ export function BillDetailDialog({
   supplierName,
   onSaved,
 }: BillDetailDialogProps) {
+  const { currencyCode: businessCurrency } = useBusinessCurrency();
   const { view, full, changes } = useOrderDetail(bill, open, PAYMENT_FIELDS);
 
   // Payment is a menu on the sidecar button beside the read-only view.
   const payment = usePaymentActions(bill, onSaved);
   const sidecarActions: SidecarAction[] = bill ? [paymentSidecarAction(bill, payment)] : [];
   const items = full?.items ?? [];
-  const money = (value: number) => formatMoney(value, full?.currency);
+  const currency = full?.currency ?? bill?.currency ?? businessCurrency;
+  const money = (value: number) => formatMoney(value, currency);
 
   if (!view) return null;
 
-  const remaining = owed(view.amount, view.paidAmount, view.status);
+  const remaining = owed(view.amount, view.paidAmount, view.status, currency);
   const code = view.id;
 
   return (

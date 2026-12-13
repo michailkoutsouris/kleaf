@@ -8,7 +8,7 @@ import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 
-type Row = { id: string; name: string; status: string; price: number; notes: string };
+type Row = { id: string; name: string; status: string; price: number; notes: string; currency?: string | null };
 
 const ROWS: Row[] = Array.from({ length: 25 }, (_, index) => ({
   id: String(index),
@@ -97,5 +97,20 @@ describe("tableCsv", () => {
     render(<Harness onTable={(instance) => (table = instance)} />);
     expect(tableCsv(table!, undefined, "JPY").rows[0][2]).toBe("25");
     expect(tableCsv(table!, undefined, "KWD").rows[0][2]).toBe("24.500");
+  });
+
+  it("prefers a row's own currency over the business currency for money columns", () => {
+    const mixed: Row[] = [
+      { id: "1", name: "Item 01", status: "active", price: 12.345, notes: "", currency: "KWD" },
+      { id: "2", name: "Item 02", status: "active", price: 1000, notes: "", currency: "JPY" },
+      { id: "3", name: "Item 03", status: "active", price: 9.5, notes: "", currency: null },
+    ];
+    let table: Table<Row> | null = null;
+    function MixedHarness() {
+      const instance = useDataTable({ data: mixed, columns: COLUMNS, getRowId: (row) => row.id });
+      return <DataTable table={instance} instanceRef={(t) => (table = t)} />;
+    }
+    render(<MixedHarness />);
+    expect(tableCsv(table!, undefined, "GBP").rows.map((r) => r[2])).toEqual(["12.345", "1000", "9.50"]);
   });
 });
