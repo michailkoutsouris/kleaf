@@ -68,8 +68,8 @@ export function InvoiceActionsMenu({ invoice, credited, busy = false, onAction }
             tone: "info" as const,
             title: t("Advance delivery status"),
             description: t("Move the delivery on: issued, in transit, delivered."),
-            enabled: !cancelled && nextDeliveryStatus(invoice.deliveryDetails?.status ?? "issued") != null,
-            reason: cancelled ? t("This document was cancelled.") : t("The goods were delivered."),
+            enabled: !draft && !cancelled && nextDeliveryStatus(invoice.deliveryDetails?.status ?? "issued") != null,
+            reason: notIssued ?? (cancelled ? t("This document was cancelled.") : t("The goods were delivered.")),
           },
         ]
       : []),

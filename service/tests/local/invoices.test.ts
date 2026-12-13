@@ -266,6 +266,30 @@ describe("a delivery note", () => {
       message: "Only delivery notes carry a delivery status",
     });
   });
+
+  it("refuses advancing delivery status on a draft or cancelled delivery note", async () => {
+    const { service } = await invoicingFile();
+    const draft = await mutate(service, "invoices.createDeliveryNote", { id: "SAL-INV00001", draft: true });
+    await expect(
+      mutate(service, "invoices.updateDeliveryStatus", { id: draft.id, expectedVersion: draft.version, status: "in_transit" }),
+    ).rejects.toMatchObject({ status: 409, message: "Issue the delivery note before updating its delivery status" });
+
+    const issuedNote = await mutate(service, "invoices.issueInvoice", { id: draft.id, expectedVersion: draft.version });
+    const moved = await mutate(service, "invoices.updateDeliveryStatus", { id: issuedNote.id, expectedVersion: issuedNote.version, status: "in_transit" });
+    expect(moved.deliveryDetails).toMatchObject({ status: "in_transit" });
+
+    // Cancelling an issued delivery note via History reversal locks further status changes.
+    const issuedDirect = await mutate(service, "invoices.createDeliveryNote", { id: "SAL-INV00002" });
+    const entry = ((await call(service, "activity.list")).entries as any[]).find(
+      (e) => e.entityType === "invoice" && e.entityId === issuedDirect.id,
+    );
+    await mutate(service, "activity.reverse", { id: entry.id });
+    const cancelled = await call(service, "invoices.getInvoice", { id: issuedDirect.id });
+    expect(cancelled.cancelledAt).not.toBeNull();
+    await expect(
+      mutate(service, "invoices.updateDeliveryStatus", { id: cancelled.id, expectedVersion: cancelled.version, status: "in_transit" }),
+    ).rejects.toMatchObject({ status: 409, message: "Cancelled delivery notes cannot change delivery status" });
+  });
 });
 
 describe("the document language", () => {

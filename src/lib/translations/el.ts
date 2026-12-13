@@ -2687,6 +2687,8 @@ export const el: Record<string, string> = {
   "Only open rental agreements can be closed and invoiced": "Μόνο οι ανοιχτές μισθώσεις μπορούν να κλείσουν και να τιμολογηθούν",
   "Withdrawn vehicle sales listings cannot be sold or invoiced": "Οι αποσυρμένες αγγελίες πώλησης οχημάτων δεν μπορούν να πωληθούν ή να τιμολογηθούν",
   "Only dealer-stock vehicles can be sold from a listing": "Μόνο οχήματα αποθέματος αντιπροσωπείας μπορούν να πωληθούν από αγγελία",
+  "Issue the delivery note before updating its delivery status": "Εκδώστε το δελτίο αποστολής πριν ενημερώσετε την κατάσταση παράδοσης",
+  "Cancelled delivery notes cannot change delivery status": "Τα ακυρωμένα δελτία αποστολής δεν μπορούν να αλλάξουν κατάσταση παράδοσης",
   "Search suppliers": "Αναζήτηση προμηθευτών",
   "Search items": "Αναζήτηση ειδών",
   "Search stock movements": "Αναζήτηση κινήσεων αποθήκης",

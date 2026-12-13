@@ -133,7 +133,7 @@ interface BuildArgs {
  * prints: the name, address, city and postal code, and the tax ID where the
  * business country has one (its preset's tax-ID format, in settings).
  */
-async function requireIssuer(db: Db) {
+export async function requireIssuer(db: Db) {
   const profile: IssuerProfile = (await findProfile(db)) ?? {};
   const { hasTaxId, country, notice } = await readDocumentSettings(db);
   const missing = missingIssuerDetails(profile, hasTaxId);
@@ -602,6 +602,8 @@ const updateDeliveryStatus = defineHandler("invoices.updateDeliveryStatus", asyn
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const inv = await requireRecord(tx, invoices, args.id, "invoice", expectedVersion);
     if (!documentKindTraits(inv.documentKind).tracksDelivery) throw new HttpError(409, "Only delivery notes carry a delivery status");
+    if (inv.documentNumber == null) throw new HttpError(409, "Issue the delivery note before updating its delivery status");
+    if (inv.cancelledAt != null) throw new HttpError(409, "Cancelled delivery notes cannot change delivery status");
     const current = inv.deliveryDetails ?? {};
     if (current.status === args.status) return issued(withId(inv));
     assertStatusChange(DELIVERY_MACHINE, current.status ?? "issued", args.status, "delivery note");

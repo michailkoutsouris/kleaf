@@ -38,6 +38,13 @@ async function taxedBusiness(pricesIncludeTax: boolean) {
     defaultTaxGroup: "vat-24",
   });
   await addLocation(service, "HQ", "warehouse");
+  await mutate(service, "businessProfile.saveBusinessProfile", {
+    companyName: "Tax Test Co",
+    address: "Ermou 1",
+    city: "Athens",
+    postalCode: "10563",
+    taxId: "094014201",
+  });
   const customer = await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Jane Roe", country: "GRC" });
   const dealer = await mutate(service, "vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Audi", model: "A4", year: 2021 });
   const fleet = await mutate(service, "vehicles.upsertVehicle", { ownership: "rental_fleet", make: "Fiat", model: "500" });

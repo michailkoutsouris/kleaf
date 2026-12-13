@@ -2688,6 +2688,8 @@ export const es: Record<string, string> = {
   "Only open rental agreements can be closed and invoiced": "Solo los contratos de alquiler abiertos pueden cerrarse y facturarse",
   "Withdrawn vehicle sales listings cannot be sold or invoiced": "Los anuncios de venta de vehículos retirados no se pueden vender ni facturar",
   "Only dealer-stock vehicles can be sold from a listing": "Solo los vehículos en inventario del concesionario se pueden vender desde un anuncio",
+  "Issue the delivery note before updating its delivery status": "Emita el albarán antes de actualizar su estado de entrega",
+  "Cancelled delivery notes cannot change delivery status": "Los albaranes cancelados no pueden cambiar de estado de entrega",
   "Search suppliers": "Buscar proveedores",
   "Search items": "Buscar artículos",
   "Search stock movements": "Buscar movimientos de stock",

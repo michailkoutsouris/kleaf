@@ -11,10 +11,19 @@ import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf, ad
  * 24% VAT on top: its tax group (#45), the business default, on catalog
  * prices that exclude tax.
  */
-async function quotesFile(setup?: { country: string }) {
-  const file = await freshBusinessFile({}, setup);
+async function quotesFile(setup?: { country?: string; profile?: boolean }) {
+  const file = await freshBusinessFile({}, setup?.country ? { country: setup.country } : undefined);
   const { service } = file;
   await changeSettings(service, "settings.updateCountrySettings", VAT_24_ON_TOP);
+  if (setup?.profile !== false) {
+    await mutate(service, "businessProfile.saveBusinessProfile", {
+      companyName: "Quotes Co",
+      address: "Ermou 1",
+      city: "Athens",
+      postalCode: "10563",
+      taxId: "094014201",
+    });
+  }
   await addLocation(service, "HQ", "warehouse");
   const customer = await mutate(service, "customers.upsertCustomer", {
     customerType: "business",
@@ -181,7 +190,7 @@ async function widgetQuote() {
 
 describe("a quote's issuer", () => {
   it("is frozen when the quote is sent, as an invoice's is, and kept through acceptance", async () => {
-    const { service, customer, consulting } = await quotesFile();
+    const { service, customer, consulting } = await quotesFile({ profile: false });
     const profile = { companyName: "Old Name", address: "Ermou 1", city: "Athens", postalCode: "10563", taxId: "094014201" };
     await mutate(service, "businessProfile.saveBusinessProfile", profile);
     const quote = await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 100 }] });
@@ -214,16 +223,20 @@ describe("a quote's issuer", () => {
     ).rejects.toMatchObject({ status: 409 });
   });
 
-  it("is not frozen from an incomplete profile, so details filled in later still print", async () => {
-    const { service, customer, consulting } = await quotesFile();
+  it("refuses sending or accepting a draft quote while the business profile is incomplete, matching invoices", async () => {
+    const { service, customer, consulting } = await quotesFile({ profile: false });
     const quote = await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 100 }] });
-    const sent = await mutate(service, "quotes.updateQuoteStatus", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id), status: "sent" });
-    expect(sent.issuerSnapshot).toBeNull();
+    await expect(
+      mutate(service, "quotes.updateQuoteStatus", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id), status: "sent" }),
+    ).rejects.toMatchObject({ status: 409, code: "BUSINESS_PROFILE_INCOMPLETE" });
+    await expect(
+      mutate(service, "quotes.convertToSale", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id) }),
+    ).rejects.toMatchObject({ status: 409, code: "BUSINESS_PROFILE_INCOMPLETE" });
 
-    await mutate(service, "businessProfile.saveBusinessProfile", { companyName: "Late Name", address: "Ermou 1", city: "Athens", postalCode: "10563", taxId: "094014201" });
-    expect((await call(service, "quotes.getQuote", { id: quote.id })).issuerSnapshot).toBeNull();
-    await mutate(service, "quotes.convertToSale", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id) });
-    expect((await call(service, "quotes.getQuote", { id: quote.id })).issuerSnapshot).toMatchObject({ name: "Late Name" });
+    // Once the profile is saved, sending freezes it cleanly.
+    await mutate(service, "businessProfile.saveBusinessProfile", { companyName: "Complete Name", address: "Ermou 1", city: "Athens", postalCode: "10563", taxId: "094014201" });
+    const sent = await mutate(service, "quotes.updateQuoteStatus", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id), status: "sent" });
+    expect(sent.issuerSnapshot).toMatchObject({ name: "Complete Name" });
   });
 });
 

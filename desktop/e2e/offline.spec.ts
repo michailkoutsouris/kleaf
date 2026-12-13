@@ -485,7 +485,13 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
   const seen = await outboundAttempts(async (app, page) => {
     await createBusinessFile(app, page, join(space.dir, "Quote Test.kleaf"));
     await mutate(page, "locations.upsertLocation", { name: "Garden", type: "site" });
-    await mutate(page, "businessProfile.saveBusinessProfile", { companyName: "Κήπος Παπαδόπουλος", city: "Athens" });
+    await mutate(page, "businessProfile.saveBusinessProfile", {
+      companyName: "Κήπος Παπαδόπουλος",
+      address: "Ermou 1",
+      city: "Athens",
+      postalCode: "10563",
+      taxId: "094014201",
+    });
     const customer = await mutate(page, "customers.upsertCustomer", { fullName: "Иван Петров", email: "ivan@example.test", country: "GRC" });
     const work = await mutate(page, "catalog.upsertCatalogItem", {
       customName: "Κηπουρική εργασία",

@@ -6,7 +6,7 @@
 import { roundMoney, roundQuantity } from "../../../src/shared/rounding";
 import { and, eq } from "drizzle-orm";
 
-import { buildIssuerSnapshot, missingIssuerDetails, SOURCE_PAYMENT_METHOD } from "../../../src/shared/business-documents";
+import { buildIssuerSnapshot, SOURCE_PAYMENT_METHOD } from "../../../src/shared/business-documents";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { documentLanguage } from "../../../src/shared/document-wording";
 import { lineAmount, type LineTax } from "../../../src/shared/tax-engine";
@@ -23,7 +23,7 @@ import { assertEditable, assertStatusChange } from "../lib/status-change";
 import { hasStatus, statusMove } from "../../../src/shared/vocabulary";
 import { QUOTE_MACHINE, LOCKED_QUOTE_STATUSES } from "../../../src/shared/vocabularies";
 import { createSale } from "./customerSales";
-import { findProfile } from "./businessProfile";
+import { requireIssuer } from "./invoices";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { resolveCustomerPrices } from "./priceLists";
 import { readSettings, taxLine } from "../local/business-settings";
@@ -40,18 +40,17 @@ const qty = (v: unknown, f = 1) => {
 };
 
 /**
- * The issuer a quote prints once it leaves draft: frozen then, as an issued
- * invoice's is (the same snapshot), and kept through later moves; back in
- * draft it prints the live profile again. An incomplete profile is not
- * frozen (null prints the live one), so details filled in later still reach
- * the quote; the next move freezes them.
+ * The issuer a quote prints once it leaves draft for the customer (`sent` or
+ * `accepted`): refused while the business profile lacks required details
+ * (matching invoices), frozen on that move, and kept through later moves.
+ * Declining an unsent draft needs no profile.
  */
 async function issuerFor(db: Db, quote: Quote, status: string) {
   if (status === "draft") return null;
   if (quote.issuerSnapshot) return quote.issuerSnapshot;
-  const profile = (await findProfile(db)) ?? {};
-  const { hasTaxId, country } = await readDocumentSettings(db);
-  return missingIssuerDetails(profile, hasTaxId).length > 0 ? null : buildIssuerSnapshot(profile, country);
+  if (status === "declined") return null;
+  const { profile, country } = await requireIssuer(db);
+  return buildIssuerSnapshot(profile, country);
 }
 
 async function itemsForQuote(db: Db, quoteId: string): Promise<QuoteItem[]> {

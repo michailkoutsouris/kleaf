@@ -39,7 +39,7 @@ import {
   PencilIcon,
   TrashIcon } from "@/components/ui/phosphor-icons";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useBusinessCurrency } from "@/context/BusinessContext";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -50,7 +50,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { quoteDisplayNumber } from "./quote-document";
 import { convertQuoteToSale, deleteQuote, updateQuoteStatus, type QuoteRecord } from "./quotes-storage";
 import { EDITABLE_QUOTE_STATUSES, type QuoteStatus } from "@/shared/vocabularies";
-import { errorToast } from "@/lib/errors";
+import { issueFailureToast } from "@/features/invoicing/issue-failure";
 import { useEventCallback } from "@/hooks/use-event-callback";
 import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { customerOrWalkIn, walkInLabel } from "@/lib/walk-in";
@@ -64,6 +64,7 @@ const QUOTE_FILTERS = {
 
 const QuotesPage = () => {
   const { currencyCode } = useBusinessCurrency();
+  const { countryAlpha2 } = useBusiness();
   const dialog = useDialogTarget<QuoteRecord>();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
@@ -154,7 +155,7 @@ const QuotesPage = () => {
         actions: [toastLinks.quotes()],
       });
     } catch (error) {
-      errorToast(t("Something went wrong"), error);
+      toast(issueFailureToast(t("Something went wrong"), error, countryAlpha2));
     } finally {
       setBusyId(null);
     }
@@ -171,7 +172,7 @@ const QuotesPage = () => {
       });
       return true;
     } catch (error) {
-      errorToast(t("Couldn't accept the quote"), error);
+      toast(issueFailureToast(t("Couldn't accept the quote"), error, countryAlpha2));
       return false;
     } finally {
       setBusyId(null);
