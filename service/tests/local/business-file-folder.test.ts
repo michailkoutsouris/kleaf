@@ -7,7 +7,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { BUSINESS_FILE_TYPE_NAME, LINUX_ICON_NAME } from "../../../desktop/layout.mjs";
+import { BUSINESS_FILE_TYPE_NAME, LINUX_DIRECTORY_ENTRY } from "../../../desktop/layout.mjs";
 import { BUSINESS_FILE } from "../../../src/shared/business-file";
 import { freshBusinessFile, PASSPHRASE, tempFolder } from "./helpers";
 
@@ -55,9 +55,7 @@ describe("a business file folder in the file manager", () => {
 
   it.runIf(process.platform === "linux")("on Linux, gets a .directory file with the app's icon and type name for KDE", async () => {
     for (const path of await createdAndRestored()) {
-      expect(await readFile(join(path, ".directory"), "utf8")).toBe(
-        `[Desktop Entry]\nIcon=${LINUX_ICON_NAME}\nComment=${BUSINESS_FILE_TYPE_NAME}\n`,
-      );
+      expect(await readFile(join(path, ".directory"), "utf8")).toBe(LINUX_DIRECTORY_ENTRY);
       expect(await filesIn(path)).toEqual([BUSINESS_FILE.database, BUSINESS_FILE.envelope, ".directory"].sort());
     }
   });

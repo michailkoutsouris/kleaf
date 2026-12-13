@@ -15,8 +15,8 @@ export const APP_ID = "app.kleaf.desktop";
 export const BUSINESS_FILE_UTI = "app.kleaf.business-file";
 /** The OS-visible type name of a business file folder (macOS Info.plist, Windows desktop.ini, Linux .directory). */
 export const BUSINESS_FILE_TYPE_NAME = `${APP_NAME} business file`;
-/** The Linux desktop icon name (matches linux.executableName in electron-builder.config.ts). */
-export const LINUX_ICON_NAME = APP_NAME;
+/** The Linux `.directory` contents for a business file folder (icon matches linux.executableName). */
+export const LINUX_DIRECTORY_ENTRY = `[Desktop Entry]\nIcon=${APP_NAME}\nComment=${BUSINESS_FILE_TYPE_NAME}\n`;
 
 /** The internal protocol the window loads from: app://kleaf/ (its host is the app name). */
 export const APP_SCHEME = "app";

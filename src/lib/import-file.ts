@@ -15,7 +15,7 @@ import { IMPORT_LIMITS } from "@/shared/import-limits";
 export { IMPORT_LIMITS };
 
 /** Accepted import file kinds: one list for the file picker's `accept` attribute and `readImportFile`. */
-export const IMPORT_FILE_TYPES = [
+const IMPORT_FILE_TYPES = [
   { kind: "csv", extension: ".csv", mime: "text/csv" },
   { kind: "xlsx", extension: ".xlsx", mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
 ] as const;

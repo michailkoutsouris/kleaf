@@ -8,7 +8,7 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-import { BUSINESS_FILE_TYPE_NAME, LINUX_ICON_NAME } from "../../../desktop/layout.mjs";
+import { BUSINESS_FILE_TYPE_NAME, LINUX_DIRECTORY_ENTRY } from "../../../desktop/layout.mjs";
 
 const run = promisify(execFile);
 
@@ -31,6 +31,6 @@ export async function markBusinessFileFolder(path: string) {
     await run("attrib", ["+s", path]);
   } else if (process.platform === "linux") {
     // KDE's file managers. The icon is the one the deb and rpm install (linux.executableName).
-    await writeFile(join(path, FOLDER_LOOK_FILE!), `[Desktop Entry]\nIcon=${LINUX_ICON_NAME}\nComment=${BUSINESS_FILE_TYPE_NAME}\n`);
+    await writeFile(join(path, FOLDER_LOOK_FILE!), LINUX_DIRECTORY_ENTRY);
   }
 }

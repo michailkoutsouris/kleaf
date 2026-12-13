@@ -10,7 +10,7 @@ import { copyFile, mkdir, readdir, readFile, stat, writeFile } from "node:fs/pro
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { BUSINESS_FILE_TYPE_NAME, LINUX_ICON_NAME } from "../layout.mjs";
+import { BUSINESS_FILE_TYPE_NAME, LINUX_DIRECTORY_ENTRY } from "../layout.mjs";
 
 import {
   addAvatar,
@@ -395,7 +395,7 @@ const EXPECTED_VIEW: Partial<Record<NodeJS.Platform, Record<string, unknown>>> =
   },
   linux: {
     folder: true,
-    directoryFile: `[Desktop Entry]\nIcon=${LINUX_ICON_NAME}\nComment=${BUSINESS_FILE_TYPE_NAME}\n`,
+    directoryFile: LINUX_DIRECTORY_ENTRY,
     openWithKleaf: true,
   },
 };

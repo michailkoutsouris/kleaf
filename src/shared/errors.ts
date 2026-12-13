@@ -94,7 +94,7 @@ export interface Dependent {
 }
 
 /** One entry in a DELETE_BLOCKED refusal (DeleteAnalysis rows carry `key` and `kind`). */
-export interface DeleteBlockedItem extends Dependent {
+interface DeleteBlockedItem extends Dependent {
   key?: string;
   kind?: "cascade" | "manual";
 }
@@ -118,7 +118,7 @@ export type VersionConflictDetails = {
 };
 
 /** Details each error code may carry across the service, desktop shell and window boundary. */
-export interface ErrorDetailsMap {
+interface ErrorDetailsMap {
   DELETE_BLOCKED: DeleteBlockedDetails;
   VERSION_CONFLICT: VersionConflictDetails;
   RECORD_NOT_FOUND: { id: string };

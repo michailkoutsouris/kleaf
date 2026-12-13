@@ -12,7 +12,7 @@ import { isoWeekday, RECURRENCE_LIMITS, type RecurrenceFrequency, type Recurrenc
 import { RECURRENCE_FREQUENCIES } from "@/shared/vocabularies";
 
 /** How often something repeats: Daily, Weekly, Monthly, Yearly. */
-export const RECURRENCE_FREQUENCY = defineVocabulary(RECURRENCE_FREQUENCIES.entries);
+const RECURRENCE_FREQUENCY = defineVocabulary(RECURRENCE_FREQUENCIES.entries);
 
 const EVERY_KEYS: Record<RecurrenceFrequency, string> = {
   daily: "Every {{count}} days",

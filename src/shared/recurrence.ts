@@ -128,7 +128,7 @@ export function nthRecurrenceDate(rule: RecurrenceRule, first: string, n: number
 export const DEFAULT_RECURRING_EXPENSE_RECURRENCE: RecurrenceRule = { frequency: "monthly", interval: 1 };
 
 /** How many days ahead a recurring expense counts as due (Needs attention and the Expenses panel). */
-export const RECURRING_DUE_HORIZON_DAYS = 7;
+const RECURRING_DUE_HORIZON_DAYS = 7;
 
 /** Whether an active recurring expense is due now or within the horizon. Inactive ones are never due. */
 export const isRecurringExpenseDue = (
