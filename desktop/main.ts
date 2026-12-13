@@ -79,6 +79,27 @@ const remember = createRemember({ call, safeStorage, platform: process.platform,
 
 const idleLock = createIdleLock(idlePeriodOf({}) * MINUTE_MS, () => void businessFile.lockEverywhere());
 
+const nativeNotificationShow = Notification.prototype.show;
+
+/**
+ * Shows an OS notification that brings the window forward on click.
+ * Skipped when notifications are unsupported, or in background e2e runs
+ * (`ENV.backgroundWindows`) unless a test overrides `Notification.prototype.show`
+ * to capture notices in memory.
+ */
+function notify({ title, body }: { title: string; body: string }) {
+  if (!Notification.isSupported()) return;
+  if (ENV.backgroundWindows && Notification.prototype.show === nativeNotificationShow) return;
+  const notification = new Notification({ title, body });
+  notification.on("click", () => {
+    const win = focusedOrFirst();
+    if (!win) return;
+    win.show();
+    win.focus();
+  });
+  notification.show();
+}
+
 /** The one notification of this run: how many records Needs attention lists at the first unlock. */
 const attentionNotice = createAttentionNotice({
   count: async () => {
@@ -86,25 +107,14 @@ const attentionNotice = createAttentionNotice({
     if (!served(reply)) throw new Error(`reminders.listReminders: ${JSON.stringify((reply as { body: unknown }).body)}`);
     return (reply.body as RpcResult<"reminders.listReminders">).counts.total;
   },
-  show: (count) => {
-    if (Notification.isSupported()) new Notification({ title: APP_NAME, body: attentionText(count, t) }).show();
-  },
+  show: (count) => notify({ title: APP_NAME, body: attentionText(count, t) }),
 });
 
 /** What an agent changes: a toast in every window, and the operating system's notification while kleaf is in the background. */
 const agentNotice = createAgentNotice({
   deliver: (activity) => {
     broadcast("agentActivity", activity);
-    // Background windows (the e2e runs) never have focus: no notification then, to keep the runs off the screen.
-    if (ENV.backgroundWindows || BrowserWindow.getFocusedWindow() || !Notification.isSupported()) return;
-    const notification = new Notification(agentActivityText(activity, t));
-    notification.on("click", () => {
-      const win = focusedOrFirst();
-      if (!win) return;
-      win.show();
-      win.focus();
-    });
-    notification.show();
+    if (!BrowserWindow.getFocusedWindow()) notify(agentActivityText(activity, t));
   },
 });
 
