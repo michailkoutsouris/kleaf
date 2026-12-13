@@ -365,7 +365,7 @@ export function formatMoney(
   });
 }
 
-/** An amount with an explicit sign on non-zero values: "+€12.50", "-€3.00", "€0.00". */
+/** An amount with an explicit sign on non-zero values: "+£12.50", "-£3.00", "£0.00". */
 export const formatSignedMoney = (
   amount: number | null | undefined,
   currencyCode: string | null | undefined,

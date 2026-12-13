@@ -18,7 +18,7 @@ const moneyDecimals = (precision?: MoneyPrecision): number =>
 export const roundMoney = (value: number, precision?: MoneyPrecision): number =>
   roundTo(value, moneyDecimals(precision));
 
-/** The smallest unit of a currency: 1 for JPY, 0.01 for EUR, 0.001 for KWD. */
+/** The smallest unit of a currency: 1 for JPY, 0.01 for GBP, 0.001 for KWD. */
 export const moneyStep = (precision?: MoneyPrecision): number => Number(`1e-${moneyDecimals(precision)}`);
 
 /**
