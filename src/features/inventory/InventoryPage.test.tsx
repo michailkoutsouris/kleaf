@@ -2,11 +2,9 @@
 // lowStock flag it sends on each item, never a client re-count.
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
-import { PageActionsProvider, usePageActions } from "@/context/PageActionsContext";
-import { renderInApp } from "@/test/render";
+import { renderPage as renderInShell } from "@/test/render";
 import { serveRpc } from "@/test/service";
 import InventoryPage from "./InventoryPage";
 
@@ -40,18 +38,7 @@ const ITEMS = [
 
 const serve = () => serveRpc({ "inventory.listInventoryItems": ITEMS as never, "settings.getSettings": { currency: "EUR" } });
 
-/** The page head's actions, where the app shell shows them. */
-const PageHead = () => <header aria-label="Page head">{usePageActions()}</header>;
-
-const renderPage = () =>
-  renderInApp(
-    <PageActionsProvider>
-      <MemoryRouter>
-        <PageHead />
-        <InventoryPage />
-      </MemoryRouter>
-    </PageActionsProvider>,
-  );
+const renderPage = () => renderInShell(<InventoryPage />);
 
 describe("the Inventory page's low stock", () => {
   it("counts and lists the items the service marks low, the emptiest first, and offers to replenish them", async () => {

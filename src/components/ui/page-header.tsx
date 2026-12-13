@@ -6,17 +6,14 @@ import { useSetPageHeading } from "@/context/PageActionsContext";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-/* In the shell the heading belongs to the page panel's head (Layout),
-   the row at the top that pins as a slim strip when the page scrolls:
+/* The heading belongs to the page panel's head (Layout), the row at the top
+   that pins as a slim strip when the page scrolls:
 
    • a list page, or any page with no breadcrumbs: the title is the
      head's h1 and this renders nothing for it;
    • a detail page (it passes `breadcrumbs`): the head shows the
      breadcrumbs, and the record's own heading (name, key facts) stays
-     here as the h1, with its `description` and `actions`.
-
-   Outside the shell (a page rendered alone) the heading is drawn here,
-   so a page always has exactly one h1. */
+     here as the h1, with its `description` and `actions`. */
 
 interface PageHeaderProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
   title: React.ReactNode;
@@ -33,8 +30,8 @@ interface PageHeaderProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "ti
 }
 
 const PageHeader = ({ title, description, actions, breadcrumbs, media, badge, className, ...props }: PageHeaderProps) => {
-  const inShell = useSetPageHeading(title, breadcrumbs);
-  const ownHeading = !inShell || Boolean(breadcrumbs);
+  useSetPageHeading(title, breadcrumbs);
+  const ownHeading = Boolean(breadcrumbs);
   if (!ownHeading && !actions) return null;
 
   return (
@@ -43,7 +40,6 @@ const PageHeader = ({ title, description, actions, breadcrumbs, media, badge, cl
         <div className="flex min-w-0 items-center gap-4">
           {media ? <div className="shrink-0">{media}</div> : null}
           <div className="min-w-0 space-y-1">
-            {!inShell && breadcrumbs ? <div className="text-sm text-muted-foreground">{breadcrumbs}</div> : null}
             {badge ? (
               <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="kleaf-header-title">{title}</h1>

@@ -32,8 +32,6 @@ function createSlot<T>() {
 }
 type Slot<T> = ReturnType<typeof createSlot<T>>;
 
-// null outside the shell (a page rendered alone, as in a unit test): the page
-// then draws its own heading, and its actions go nowhere.
 const PageSlots = createContext<{ actions: Slot<ReactNode>; heading: Slot<PageHeading> } | null>(null);
 
 export const PageActionsProvider = ({ children }: { children: ReactNode }) => {
@@ -57,16 +55,12 @@ export const useSetPageActions = (actions: ReactNode) => usePublish(useContext(P
 
 export const usePageActions = (): ReactNode => useSlot(useContext(PageSlots)?.actions);
 
-/**
- * Hands the page's heading to the page head. Returns whether a shell took it:
- * false means the page must draw the heading itself.
- */
-export const useSetPageHeading = (title: ReactNode, breadcrumbs?: ReactNode): boolean => {
+/** Hands the page's heading to the shell's page head. */
+export const useSetPageHeading = (title: ReactNode, breadcrumbs?: ReactNode): void => {
   const slots = useContext(PageSlots);
   // One object per distinct title and breadcrumbs, so the store only hears of a real change.
   const heading = useMemo(() => ({ title, breadcrumbs }), [title, breadcrumbs]);
   usePublish(slots?.heading, heading);
-  return slots !== null;
 };
 
 export const usePageHeading = (): PageHeading | null => useSlot(useContext(PageSlots)?.heading);

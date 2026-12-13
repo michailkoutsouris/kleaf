@@ -1,12 +1,11 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
-import { PageActionsProvider, usePageActions, usePageHeading } from "@/context/PageActionsContext";
 import type { CustomerSaleRecord } from "@/features/sales/sales-storage";
 import { recordRoute } from "@/lib/modules";
-import { renderInApp } from "@/test/render";
+import { renderPage as renderInShell } from "@/test/render";
 import { saleFixture } from "@/test/sale-fixture";
 import { refusal, serveRpc } from "@/test/service";
 import CustomerDetailPage from "./CustomerDetailPage";
@@ -80,28 +79,13 @@ function serve(customer: Record<string, unknown> | null, sales: CustomerSaleReco
   });
 }
 
-/** The page head: a detail page's trail and its actions, where the app shell shows them. */
-function PageHead() {
-  const heading = usePageHeading();
-  return (
-    <header aria-label="Page head">
-      {heading?.breadcrumbs}
-      {usePageActions()}
-    </header>
-  );
-}
-
 const renderPage = (id = "CUS-AAAABBBB") =>
-  renderInApp(
-    <PageActionsProvider>
-      <MemoryRouter initialEntries={[`/operations/customers/customer/${id}`]}>
-        <PageHead />
-        <Routes>
-          <Route path="/operations/customers" element={<div>Customers List</div>} />
-          <Route path={recordRoute("customers")} element={<CustomerDetailPage />} />
-        </Routes>
-      </MemoryRouter>
-    </PageActionsProvider>,
+  renderInShell(
+    <Routes>
+      <Route path="/operations/customers" element={<div>Customers List</div>} />
+      <Route path={recordRoute("customers")} element={<CustomerDetailPage />} />
+    </Routes>,
+    { initialEntries: [`/operations/customers/customer/${id}`] },
   );
 
 describe("CustomerDetailPage", () => {

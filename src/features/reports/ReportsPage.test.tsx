@@ -1,27 +1,14 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 
 import ReportsPage from "./ReportsPage";
-import { PageActionsProvider, usePageActions } from "@/context/PageActionsContext";
 import { queryClient } from "@/lib/query-client";
 import type { RpcName } from "@/lib/rpc-api";
-import { renderInApp } from "@/test/render";
+import { renderPage as renderInShell } from "@/test/render";
 import { serveRpc, type RpcFixture } from "@/test/service";
 
-// The page's actions (Export, Save report) live in the shell's top bar.
-const TopBarActions = () => <div>{usePageActions()}</div>;
-const renderPage = () =>
-  renderInApp(
-    <PageActionsProvider>
-      <MemoryRouter>
-        <TopBarActions />
-        <ReportsPage />
-      </MemoryRouter>
-    </PageActionsProvider>,
-    { business: { currency: "EUR" } },
-  );
+const renderPage = () => renderInShell(<ReportsPage />, { business: { currency: "EUR" } });
 
 const CATALOG: RpcFixture<"reports.getReportSchema"> = {
   sources: [

@@ -1,13 +1,11 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
-import { PageActionsProvider, usePageActions } from "@/context/PageActionsContext";
 import { setLanguage, t } from "@/lib/i18n";
 import type { ErrorCode } from "@/shared/errors";
 import { holdToConfirm } from "@/test/hold-to-confirm";
-import { appWrapper } from "@/test/render";
+import { renderPage } from "@/test/render";
 import { refusal, serveRpc, type RpcAnswers } from "@/test/service";
 import CrmPage from "./CrmPage";
 import type { LeadRecord } from "./crm-storage";
@@ -80,19 +78,7 @@ function serve(leads: LeadRecord[] = [lead], overrides: RpcAnswers = {}) {
 
 const refused = (status: number, code: ErrorCode, message: string) => () => refusal(code, message, status);
 
-/** The page head's actions, where the app shell shows them. */
-const PageHead = () => <header>{usePageActions()}</header>;
-
-const renderCrmPage = (path = "/operations/crm") =>
-  render(
-    <PageActionsProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <PageHead />
-        <CrmPage />
-      </MemoryRouter>
-    </PageActionsProvider>,
-    { wrapper: appWrapper() },
-  );
+const renderCrmPage = (path = "/operations/crm") => renderPage(<CrmPage />, { initialEntries: [path] });
 
 const column = (stage: string) => screen.getByRole("region", { name: stage });
 const card = async (title = lead.title) =>

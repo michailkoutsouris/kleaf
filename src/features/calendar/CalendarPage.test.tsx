@@ -2,11 +2,10 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PageActionsProvider, usePageActions } from "@/context/PageActionsContext";
 import { setFormatOverride } from "@/lib/formats";
 import { refreshAfterChange } from "@/lib/query-client";
 import type { RpcName } from "@/lib/rpc-api";
-import { renderInApp } from "@/test/render";
+import { renderPage as renderInShell } from "@/test/render";
 import { refusal, serveRpc } from "@/test/service";
 import type { CalendarPageData } from "./calendar-events";
 import { preferenceKey } from "@/shared/preferences";
@@ -135,16 +134,7 @@ function serve(answer: (range: { from: string; to: string }) => CalendarPageData
 
 const offline = () => refusal("INTERNAL_ERROR", "offline", 500);
 
-/** The page head's actions, where the app shell shows them. */
-const PageHead = () => <header aria-label="Page head">{usePageActions()}</header>;
-
-const renderPage = () =>
-  renderInApp(
-    <PageActionsProvider>
-      <PageHead />
-      <CalendarPage />
-    </PageActionsProvider>,
-  );
+const renderPage = () => renderInShell(<CalendarPage />);
 
 describe("/operations/calendar", () => {
   afterEach(() => setFormatOverride(null));
