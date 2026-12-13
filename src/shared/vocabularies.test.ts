@@ -12,6 +12,7 @@ import {
   LOCKED_REPAIR_ORDER_STATUSES,
   PURCHASE_ORDER_MACHINE,
   PURCHASE_ORDER_STATUSES,
+  QUOTE_MACHINE,
   REPAIR_ORDER_MACHINE,
   REPAIR_ORDER_STATUSES,
   agingBucketOf,
@@ -56,6 +57,15 @@ describe("statusMove", () => {
     expect(statusMove(PURCHASE_ORDER_MACHINE, "pending", "ordered")).toBe("move");
     expect(statusMove(PURCHASE_ORDER_MACHINE, null, "ordered")).toBe("move");
     expect(statusMove(PURCHASE_ORDER_MACHINE, "ordered", "draft")).toBe("refused");
+    // Quotes: draft → sent/declined, sent → declined, accepted through accept only, accepted and declined final.
+    expect(statusMove(QUOTE_MACHINE, "draft", "sent")).toBe("move");
+    expect(statusMove(QUOTE_MACHINE, "draft", "accepted")).toBe("action");
+    expect(statusMove(QUOTE_MACHINE, "sent", "draft")).toBe("refused");
+    expect(statusMove(QUOTE_MACHINE, "sent", "declined")).toBe("move");
+    expect(statusMove(QUOTE_MACHINE, "sent", "accepted")).toBe("action");
+    expect(statusMove(QUOTE_MACHINE, "declined", "sent")).toBe("refused");
+    expect(statusMove(QUOTE_MACHINE, "declined", "accepted")).toBe("refused");
+    expect(statusMove(QUOTE_MACHINE, "accepted", "declined")).toBe("refused");
   });
 });
 

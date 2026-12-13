@@ -20,7 +20,7 @@ import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { customers, productsServices, quoteItems, quotes, type Customer, type Quote, type QuoteItem, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { assertEditable, assertStatusChange } from "../lib/status-change";
-import { hasStatus } from "../../../src/shared/vocabulary";
+import { hasStatus, statusMove } from "../../../src/shared/vocabulary";
 import { QUOTE_MACHINE, LOCKED_QUOTE_STATUSES } from "../../../src/shared/vocabularies";
 import { createSale } from "./customerSales";
 import { findProfile } from "./businessProfile";
@@ -295,6 +295,13 @@ const convertToSale = defineHandler("quotes.convertToSale", async ({ pool, sessi
         return {
           result: { quoteId: quote.publicId, saleId: quote.acceptedSaleId, status: "accepted" },
         };
+      }
+      if (statusMove(QUOTE_MACHINE, quote.status, "accepted") !== "action") {
+        throw new HttpError(409, "A {{record}} cannot move from {{from}} to {{to}}", {
+          record: "quote",
+          from: quote.status ?? "",
+          to: "accepted",
+        });
       }
 
       const lineItems = (await itemsForQuote(tx, quote.publicId)).filter((item) => item.catalogItemId);

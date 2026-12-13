@@ -398,11 +398,10 @@ export type QuoteStatus = EnumValue<typeof QUOTE_STATUSES>;
 /** A new quote's status. */
 export const DEFAULT_QUOTE_STATUS: QuoteStatus = "draft";
 
-const QUOTE_PLAIN = ["draft", "sent", "declined"] as const;
-/** Accepting a quote makes its sale: only that reaches "accepted", which is final. */
+/** A quote moves draft → sent → accepted/declined (or draft → accepted/declined); only accepting reaches "accepted". Accepted and declined are final. */
 export const QUOTE_MACHINE: StatusMachine<QuoteStatus> = {
   starts: ["draft", "sent"],
-  moves: { draft: QUOTE_PLAIN, sent: QUOTE_PLAIN, declined: QUOTE_PLAIN, accepted: [] },
+  moves: { draft: ["sent", "declined"], sent: ["declined"], declined: [], accepted: [] },
   actions: { accepted: "accept" },
   closed: ["accepted", "declined"],
 };

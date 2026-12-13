@@ -180,7 +180,7 @@ async function widgetQuote() {
 }
 
 describe("a quote's issuer", () => {
-  it("is frozen when the quote is sent, as an invoice's is, kept through acceptance, and live again back in draft", async () => {
+  it("is frozen when the quote is sent, as an invoice's is, and kept through acceptance", async () => {
     const { service, customer, consulting } = await quotesFile();
     const profile = { companyName: "Old Name", address: "Ermou 1", city: "Athens", postalCode: "10563", taxId: "094014201" };
     await mutate(service, "businessProfile.saveBusinessProfile", profile);
@@ -201,11 +201,17 @@ describe("a quote's issuer", () => {
     await mutate(service, "quotes.convertToSale", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id) });
     expect((await call(service, "quotes.getQuote", { id: quote.id })).issuerSnapshot).toMatchObject(frozen);
 
+    // Sent does not go back to draft, and a declined quote stays final (cannot move or convert).
     const other = await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 100 }] });
     const moveOther = async (status: string) =>
       mutate(service, "quotes.updateQuoteStatus", { id: other.id, expectedVersion: await versionOf(service, "quotes.getQuote", other.id), status });
     expect((await moveOther("sent")).issuerSnapshot).toMatchObject({ name: "New Name" });
-    expect((await moveOther("draft")).issuerSnapshot).toBeNull();
+    await expect(moveOther("draft")).rejects.toMatchObject({ status: 409 });
+    await moveOther("declined");
+    await expect(moveOther("sent")).rejects.toMatchObject({ status: 409 });
+    await expect(
+      mutate(service, "quotes.convertToSale", { id: other.id, expectedVersion: await versionOf(service, "quotes.getQuote", other.id) }),
+    ).rejects.toMatchObject({ status: 409 });
   });
 
   it("is not frozen from an incomplete profile, so details filled in later still print", async () => {
