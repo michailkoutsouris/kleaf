@@ -16,7 +16,7 @@ import { BUSINESS_FILE_EXTENSION } from "../src/shared/business-file";
 import { FALLBACK_LANGUAGE, LANGUAGE_CODES } from "../src/shared/i18n-core";
 import { darkBackgroundHex } from "../src/shared/shell-chrome";
 import { fuseProblems, isMacBundle, RELEASE_FUSES } from "./fuses";
-import { APP_ID, APP_NAME, BUILD, BUSINESS_FILE_UTI, bridgeFile, packagedApp, peerCheckFile, STORE } from "./layout.mjs";
+import { APP_ID, APP_NAME, BUILD, BUSINESS_FILE_TYPE_NAME, BUSINESS_FILE_UTI, bridgeFile, packagedApp, peerCheckFile, STORE } from "./layout.mjs";
 
 const [owner, repo] = new URL(PROJECT_URL).pathname.slice(1).split("/");
 // The app's description and author, here alone: the packaged package.json gets them through extraMetadata.
@@ -98,7 +98,7 @@ const config: Configuration = {
     extendInfo: {
       CFBundleDocumentTypes: [
         {
-          CFBundleTypeName: "kleaf business file",
+          CFBundleTypeName: BUSINESS_FILE_TYPE_NAME,
           CFBundleTypeRole: "Editor",
           LSHandlerRank: "Owner",
           LSTypeIsPackage: true,
@@ -108,7 +108,7 @@ const config: Configuration = {
       UTExportedTypeDeclarations: [
         {
           UTTypeIdentifier: BUSINESS_FILE_UTI,
-          UTTypeDescription: "kleaf business file",
+          UTTypeDescription: BUSINESS_FILE_TYPE_NAME,
           UTTypeConformsTo: ["com.apple.package", "public.composite-content"],
           UTTypeTagSpecification: { "public.filename-extension": [BUSINESS_FILE_EXTENSION.slice(1)] },
         },

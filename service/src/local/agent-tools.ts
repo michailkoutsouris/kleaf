@@ -26,7 +26,7 @@ import {
   withoutMoney,
   type AgentPermissions,
 } from "./agent-policy";
-import { APP_NAME } from "../../../desktop/layout.mjs";
+import { MCP_SERVER_NAME } from "../../../src/shared/connector";
 import packageJson from "../../../package.json";
 
 export interface AgentToolDef {
@@ -60,7 +60,7 @@ export const OTHER_SESSION_MESSAGE =
   "kleaf is open in another Windows sign-in session of this user account, which this agent cannot reach. Start the agent in the same session as kleaf.";
 
 /** What an agent's client is told about the server behind the bridge: the app's name and version. */
-export const MCP_SERVER_INFO = { name: APP_NAME, version: packageJson.version };
+export const MCP_SERVER_INFO = { name: MCP_SERVER_NAME, version: packageJson.version };
 
 /** The most rows a tool returns in one call; a larger `limit` is clamped to it. */
 export const AGENT_ROW_CAP = 50;

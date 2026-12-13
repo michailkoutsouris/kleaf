@@ -8,7 +8,8 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-const TYPE_NAME = "kleaf business file";
+import { BUSINESS_FILE_TYPE_NAME, LINUX_ICON_NAME } from "../../../desktop/layout.mjs";
+
 const run = promisify(execFile);
 
 /** The file in a business file folder that this OS's file manager reads the icon and type name from, if any. */
@@ -22,7 +23,7 @@ export async function markBusinessFileFolder(path: string) {
     // Explorer: desktop.ini, UTF-16 with a byte-order mark so the program's path may hold any
     // character. The icon is the running program's: in the desktop app, the installed kleaf.exe.
     const ini = join(path, FOLDER_LOOK_FILE!);
-    const text = `[.ShellClassInfo]\r\nIconResource=${process.execPath},0\r\nInfoTip=${TYPE_NAME}\r\n`;
+    const text = `[.ShellClassInfo]\r\nIconResource=${process.execPath},0\r\nInfoTip=${BUSINESS_FILE_TYPE_NAME}\r\n`;
     await writeFile(ini, `\ufeff${text}`, "utf16le");
     // Explorer reads desktop.ini only in a system (or read-only) folder; hidden + system keeps it out of sight.
     // System rather than read-only, which would stop programs deleting the folder.
@@ -30,6 +31,6 @@ export async function markBusinessFileFolder(path: string) {
     await run("attrib", ["+s", path]);
   } else if (process.platform === "linux") {
     // KDE's file managers. The icon is the one the deb and rpm install (linux.executableName).
-    await writeFile(join(path, FOLDER_LOOK_FILE!), `[Desktop Entry]\nIcon=kleaf\nComment=${TYPE_NAME}\n`);
+    await writeFile(join(path, FOLDER_LOOK_FILE!), `[Desktop Entry]\nIcon=${LINUX_ICON_NAME}\nComment=${BUSINESS_FILE_TYPE_NAME}\n`);
   }
 }

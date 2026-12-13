@@ -1,10 +1,11 @@
 // The desktop app's identity and build layout, defined once. The main process,
 // the bundles (build.mjs, bundles.mjs), the builder configuration, the CI spike
 // and the e2e harness all read these, so a name or a path changes here alone.
-// Plain JavaScript so that node runs build.mjs without a TypeScript step;
-// desktop/tsconfig.json (allowJs) infers its types. installer.nsh and
-// resources/appx-extensions.xml can't import it and spell the names themselves.
-import { win32 } from "node:path";
+// Plain JavaScript with no Node imports so node runs build.mjs without a
+// TypeScript step and browser bundles (src/shared/connector.ts) can import
+// APP_NAME directly; desktop/tsconfig.json (allowJs) infers its types.
+// installer.nsh and resources/appx-extensions.xml can't import it and spell the
+// names themselves.
 
 /** The app's name: its user-data folder, process and executable, window title and packages. */
 export const APP_NAME = "kleaf";
@@ -12,6 +13,10 @@ export const APP_NAME = "kleaf";
 export const APP_ID = "app.kleaf.desktop";
 /** The macOS document type of a business file (a package folder ending in .kleaf). */
 export const BUSINESS_FILE_UTI = "app.kleaf.business-file";
+/** The OS-visible type name of a business file folder (macOS Info.plist, Windows desktop.ini, Linux .directory). */
+export const BUSINESS_FILE_TYPE_NAME = `${APP_NAME} business file`;
+/** The Linux desktop icon name (matches linux.executableName in electron-builder.config.ts). */
+export const LINUX_ICON_NAME = APP_NAME;
 
 /** The internal protocol the window loads from: app://kleaf/ (its host is the app name). */
 export const APP_SCHEME = "app";
@@ -70,4 +75,5 @@ export const STORE = {
  * The Store package's bridge, by the command it declares (resources/appx-extensions.xml): the
  * package's own folder moves with every update, so an agent's client is given this path.
  */
-export const storeBridgePath = (localAppData) => win32.join(localAppData, "Microsoft", "WindowsApps", bridgeFile("win32"));
+export const storeBridgePath = (localAppData) =>
+  [localAppData.replace(/[\\/]+$/, ""), "Microsoft", "WindowsApps", bridgeFile("win32")].filter(Boolean).join("\\");

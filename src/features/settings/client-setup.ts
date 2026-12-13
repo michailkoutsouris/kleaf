@@ -2,6 +2,7 @@
 // steps and the exact text to paste, built from the bridge's command and its environment.
 import type { AgentIconKey } from "./agent-icons";
 import { t } from "@/lib/i18n";
+import { MCP_SERVER_NAME } from "@/shared/connector";
 import type { Platform } from "@/shared/desktop-contract";
 
 export const MCP_CLIENTS = ["claude-desktop", "claude-code", "codex", "cursor", "vscode", "gemini", "windsurf", "other"] as const;
@@ -35,12 +36,12 @@ export function clientSnippet(client: McpClient, { command, env }: McpServer): s
   const vars = Object.entries(env);
   switch (client) {
     case "vscode":
-      return JSON.stringify({ servers: { kleaf: { type: "stdio", ...entry } } }, null, 2);
+      return JSON.stringify({ servers: { [MCP_SERVER_NAME]: { type: "stdio", ...entry } } }, null, 2);
     case "codex": {
       // A JSON string is a valid TOML basic string, escapes and all (Windows paths).
       const toml = (value: string) => JSON.stringify(value);
       return [
-        "[mcp_servers.kleaf]",
+        `[mcp_servers.${MCP_SERVER_NAME}]`,
         `command = ${toml(command)}`,
         "args = []",
         `env = { ${vars.map(([name, value]) => `${name} = ${toml(value)}`).join(", ")} }`,
@@ -48,9 +49,9 @@ export function clientSnippet(client: McpClient, { command, env }: McpServer): s
     }
     case "claude-code":
       // Double quotes are quotes in every shell (sh, PowerShell, cmd), unlike single quotes.
-      return `claude mcp add kleaf --scope user ${vars.map(([name, value]) => `-e "${name}=${value}"`).join(" ")} -- "${command}"`;
+      return `claude mcp add ${MCP_SERVER_NAME} --scope user ${vars.map(([name, value]) => `-e "${name}=${value}"`).join(" ")} -- "${command}"`;
     default:
-      return JSON.stringify({ mcpServers: { kleaf: entry } }, null, 2);
+      return JSON.stringify({ mcpServers: { [MCP_SERVER_NAME]: entry } }, null, 2);
   }
 }
 

@@ -7,6 +7,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { BUSINESS_FILE_TYPE_NAME, LINUX_ICON_NAME } from "../../../desktop/layout.mjs";
 import { BUSINESS_FILE } from "../../../src/shared/business-file";
 import { freshBusinessFile, PASSPHRASE, tempFolder } from "./helpers";
 
@@ -42,7 +43,7 @@ describe("a business file folder in the file manager", () => {
         // UTF-16 with a byte-order mark, so the program's path may hold any character.
         expect(ini.subarray(0, 2)).toEqual(Buffer.from([0xff, 0xfe]));
         expect(ini.subarray(2).toString("utf16le")).toBe(
-          `[.ShellClassInfo]\r\nIconResource=${process.execPath},0\r\nInfoTip=kleaf business file\r\n`,
+          `[.ShellClassInfo]\r\nIconResource=${process.execPath},0\r\nInfoTip=${BUSINESS_FILE_TYPE_NAME}\r\n`,
         );
         expect(windowsAttributes(join(path, "desktop.ini"))).toMatch(/^(?=.*S)(?=.*H)/);
         expect(windowsAttributes(path)).toContain("S");
@@ -55,7 +56,7 @@ describe("a business file folder in the file manager", () => {
   it.runIf(process.platform === "linux")("on Linux, gets a .directory file with the app's icon and type name for KDE", async () => {
     for (const path of await createdAndRestored()) {
       expect(await readFile(join(path, ".directory"), "utf8")).toBe(
-        "[Desktop Entry]\nIcon=kleaf\nComment=kleaf business file\n",
+        `[Desktop Entry]\nIcon=${LINUX_ICON_NAME}\nComment=${BUSINESS_FILE_TYPE_NAME}\n`,
       );
       expect(await filesIn(path)).toEqual([BUSINESS_FILE.database, BUSINESS_FILE.envelope, ".directory"].sort());
     }

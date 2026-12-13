@@ -10,6 +10,8 @@ import { copyFile, mkdir, readdir, readFile, stat, writeFile } from "node:fs/pro
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { BUSINESS_FILE_TYPE_NAME, LINUX_ICON_NAME } from "../layout.mjs";
+
 import {
   addAvatar,
   addCustomer,
@@ -382,18 +384,18 @@ function openFromFileManager(path: string, userData: string) {
 }
 
 const EXPECTED_VIEW: Partial<Record<NodeJS.Platform, Record<string, unknown>>> = {
-  darwin: { singleItem: true, type: "kleaf business file" },
+  darwin: { singleItem: true, type: BUSINESS_FILE_TYPE_NAME },
   win32: {
     folder: true,
     readsDesktopIni: true,
     icon: `${PACKAGED},0`.toLowerCase(),
-    typeName: "kleaf business file",
+    typeName: BUSINESS_FILE_TYPE_NAME,
     openInKleaf: true,
     onOtherFolders: false,
   },
   linux: {
     folder: true,
-    directoryFile: "[Desktop Entry]\nIcon=kleaf\nComment=kleaf business file\n",
+    directoryFile: `[Desktop Entry]\nIcon=${LINUX_ICON_NAME}\nComment=${BUSINESS_FILE_TYPE_NAME}\n`,
     openWithKleaf: true,
   },
 };
