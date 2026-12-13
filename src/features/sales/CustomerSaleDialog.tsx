@@ -1,6 +1,7 @@
 import { useState, useMemo, useId } from "react";
 import { useLineRows } from "@/hooks/use-line-rows";
-import { catalogPickerItem, catalogQuickAdd, hasPickableCatalogItems } from "@/features/products-services/catalog-picker";
+import { catalogPickerItem, hasPickableCatalogItems } from "@/features/products-services/catalog-picker";
+import { catalogQuickAdd } from "@/features/products-services/catalog-quick-add";
 import { EmptyLine } from "@/components/ui/state";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";

@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState, useId } from "react";
 import { useLineRows } from "@/hooks/use-line-rows";
 import { TrashIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
 
-import { catalogPickerItem, catalogQuickAdd } from "@/features/products-services/catalog-picker";
+import { catalogPickerItem } from "@/features/products-services/catalog-picker";
+import { catalogQuickAdd } from "@/features/products-services/catalog-quick-add";
 import { useLocationPicker } from "@/features/locations/location-picker";
 import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { useStaffPicker } from "@/features/personnel/staff-picker";
 import { useVehiclePicker } from "./vehicle-picker";
-import { inventoryItemQuickAdd, inventoryPickerItem } from "@/features/inventory/inventory-picker";
+import { inventoryPickerItem } from "@/features/inventory/inventory-picker";
+import { inventoryItemQuickAdd } from "@/features/inventory/inventory-quick-add";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";

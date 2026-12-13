@@ -4,7 +4,8 @@ import { useLineRows } from "@/hooks/use-line-rows";
 import { EmptyLine } from "@/components/ui/state";
 import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { catalogPickerItem, catalogQuickAdd, hasPickableCatalogItems } from "@/features/products-services/catalog-picker";
+import { catalogPickerItem, hasPickableCatalogItems } from "@/features/products-services/catalog-picker";
+import { catalogQuickAdd } from "@/features/products-services/catalog-quick-add";
 import { Button } from "@/components/ui/button";
 import {
   type SidecarAction,

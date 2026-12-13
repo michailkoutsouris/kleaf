@@ -3,7 +3,8 @@ import { useLineRows } from "@/hooks/use-line-rows";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useSupplierPicker } from "@/features/suppliers/supplier-picker";
-import { inventoryItemQuickAdd, inventoryPickerItem } from "@/features/inventory/inventory-picker";
+import { inventoryPickerItem } from "@/features/inventory/inventory-picker";
+import { inventoryItemQuickAdd } from "@/features/inventory/inventory-quick-add";
 import {
   paymentSidecarAction,
   usePaymentActions,

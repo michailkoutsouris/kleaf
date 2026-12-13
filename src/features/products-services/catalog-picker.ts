@@ -1,12 +1,7 @@
-// A catalog entry as every product line picks it, and the quick-add that
-// creates one beside the dialog: the lines of sales, quotes, repair orders and
-// price lists, and the bundle manager, all use these.
-import type { SidecarAction } from "@/components/ui/dialog-sidecar";
+// A catalog entry as every product line picks it: the lines of sales, quotes,
+// repair orders, price lists and the bundle manager all use these.
 import { formatMoney } from "@/lib/formats";
-import { MODULES } from "@/lib/modules";
-import CatalogItemDialog from "./CatalogItemDialog";
 import type { StoreCatalogItem } from "./catalog-storage";
-import { addWording } from "@/lib/record-wording";
 
 type CatalogRow = Pick<StoreCatalogItem, "id" | "customName" | "categoryLabel" | "defaultPrice" | "isActive">;
 
@@ -21,13 +16,3 @@ export const catalogPickerItem = (item: CatalogRow, currency: string | null | un
   details: [item.categoryLabel, typeof item.defaultPrice === "number" && formatMoney(item.defaultPrice, currency)],
   inactive: item.isActive === false,
 });
-
-/** The "Add catalog item" sidecar: an item typed in by hand, handed to `onSaved` once saved. */
-export function catalogQuickAdd(onSaved?: (created: StoreCatalogItem) => void): SidecarAction {
-  return {
-    id: "catalog",
-    label: addWording("product_service"),
-    icon: MODULES["products-services"].icon,
-    render: ({ close }) => <CatalogItemDialog open onClose={close} onSaved={onSaved} />,
-  };
-}

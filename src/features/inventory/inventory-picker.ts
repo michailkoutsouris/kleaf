@@ -1,14 +1,9 @@
-// An inventory item as every line and component picks it, and the quick-add
-// that creates one beside the dialog (purchase orders, repair orders, catalog
-// components).
-import type { SidecarAction } from "@/components/ui/dialog-sidecar";
+// An inventory item as every line and component picks it (purchase orders,
+// repair orders, catalog components).
 import { formatMoney } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
-import { MODULES } from "@/lib/modules";
 import { formatUnitLabel } from "@/lib/unit-options";
-import InventoryItemDialog from "./InventoryItemDialog";
 import type { InventoryItem } from "./inventory-storage";
-import { addWording } from "@/lib/record-wording";
 
 type InventoryRow = Pick<InventoryItem, "id" | "name" | "sku" | "unit" | "currentStock" | "status">;
 
@@ -29,13 +24,3 @@ export const inventoryPickerItem = (item: InventoryRow, price: number | null | u
   ],
   inactive: item.status === "inactive",
 });
-
-/** The "Add item" sidecar, handing the saved item to `onSaved`. */
-export function inventoryItemQuickAdd(onSaved?: (created?: InventoryItem) => void): SidecarAction {
-  return {
-    id: "inventory-item",
-    label: addWording("inventory_item"),
-    icon: MODULES.inventory.icon,
-    render: ({ close }) => <InventoryItemDialog open onClose={close} onSaved={onSaved} />,
-  };
-}

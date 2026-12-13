@@ -47,7 +47,7 @@ import { EntityPicker } from "@/components/ui/entity-picker";
 import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
-import { inventoryItemQuickAdd } from "@/features/inventory/inventory-picker";
+import { inventoryItemQuickAdd } from "@/features/inventory/inventory-quick-add";
 import { SupplierLinksEditor, linksToSave, supplierLinkRows, useSupplierLinkChoices, type SupplierLinkRow } from "@/features/suppliers/SupplierLinkCard";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/state";
