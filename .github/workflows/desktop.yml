@@ -288,9 +288,7 @@ jobs:
   install-over:
     name: Install over an older version, ${{ matrix.name }}
     needs: package
-    # Off until v1.0.4 exists: 1.0.4 renamed the file formats and opens no business
-    # file an earlier version made. Then set OLDER_REF to v1.0.4's commit.
-    if: false
+    if: ${{ !cancelled() && !inputs.tests }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
@@ -301,9 +299,8 @@ jobs:
           - { name: Windows x64, runner: windows-2022, arch: x64 }
           - { name: Linux x64, runner: ubuntu-22.04, arch: x64 }
     env:
-      # The older version: the newest release once there is one. Until then, the
-      # integration branch just before business files were upgraded on open.
-      OLDER_REF: 3cdabf8790733be079a4bcbf55bb6cee17a481a8
+      # The older version: v1.0.4 (the first release on the renamed .kleaf format and schema baseline).
+      OLDER_REF: a516c2ea0854b45e1cf0d6019557217599526f9b
       KLEAF_UPGRADE_DIR: ${{ github.workspace }}/test-results/install-over
     defaults:
       run:
