@@ -15,5 +15,5 @@ const QUANTITY_REFUSED = "Quantity must be greater than zero";
 const UNIT_PRICE_REFUSED = "Unit price must be valid";
 export const quoteLineSchema = quoteLineForm.pick({ catalogItemId: true }).extend({
   quantity: z.number({ invalid_type_error: QUANTITY_REFUSED }).gt(0, QUANTITY_REFUSED).pipe(quoteLineForm.shape.quantity),
-  unitPrice: z.number({ invalid_type_error: UNIT_PRICE_REFUSED }).gt(0, UNIT_PRICE_REFUSED).pipe(quoteLineForm.shape.unitPrice.unwrap()),
+  unitPrice: z.number({ invalid_type_error: UNIT_PRICE_REFUSED }).min(0, UNIT_PRICE_REFUSED).pipe(quoteLineForm.shape.unitPrice.unwrap()),
 });

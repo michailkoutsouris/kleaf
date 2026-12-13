@@ -7,7 +7,7 @@ const upsert = z
     ...mutationBase,
     id: optionalIdArg,
     name: z.string().max(RECURRING_EXPENSE_NAME_MAX).trim().min(1, "Name is required"),
-    supplierId: shortText.optional().nullable(),
+    supplierId: optionalIdArg,
     amount: expenseAmount,
     recurrence: recurrenceArg.omit({ weekdays: true }).optional(),
     nextDueDate: calendarDate,

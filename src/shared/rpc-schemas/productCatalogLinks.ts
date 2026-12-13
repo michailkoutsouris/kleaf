@@ -2,9 +2,10 @@
 // lookup errors, bundle rules (no self/nested bundles, quantity > 0), and
 // single-primary supplier logic.
 import {
+  amount,
   idArg,
+  lineQuantity,
   mediumText,
-  money,
   mutationBase,
   notesText,
   optionalIdArg,
@@ -23,8 +24,8 @@ const upsertProductComponent = z
     id: optionalIdArg,
     productId: idArg,
     inventoryItemId: idArg,
-    quantityRequired: quantity.optional().nullable(),
-    unitCost: money.optional().nullable(),
+    quantityRequired: lineQuantity.optional().nullable(),
+    unitCost: amount.optional().nullable(),
     wastePercent: percent.optional().nullable(),
     notes: mediumText.optional().nullable(),
   });

@@ -32,20 +32,11 @@ const createRepairOrderInvoice = z
   .object({
     ...createBase,
     paymentMethod,
-    customerSaleId: optionalIdArg,
-    // Idempotency id-mapping hints; normalizePublicId would throw on a
-    // missing member field, so both are required inside each entry.
-    customerSaleItems: z
-      .array(z.object({ repairOrderItemId: idArg, itemId: idArg }))
-      .max(1000)
-      .optional()
-      .nullable(),
     stockMovements: z
       .array(z.object({ repairOrderItemId: idArg, movementId: idArg }))
       .max(1000)
       .optional()
       .nullable(),
-    invoiceId: optionalIdArg,
   });
 
 const createVehicleSaleInvoice = z
@@ -61,9 +52,6 @@ const createVehicleSaleInvoice = z
       .nullable(),
     taxGroupId,
     soldAt: calendarDate.optional().nullable(),
-    customerSaleId: optionalIdArg,
-    customerSaleItemId: optionalIdArg,
-    invoiceId: optionalIdArg,
   });
 
 const createVehicleRentalInvoice = z
@@ -74,9 +62,6 @@ const createVehicleRentalInvoice = z
     returnMileage: z.number().min(0, "Mileage cannot be negative").max(MILEAGE_MAX, "Mileage is too large").optional().nullable(),
     finalAmount: amount.optional().nullable(),
     damageNotes: notesText.optional().nullable(),
-    customerSaleId: optionalIdArg,
-    customerSaleItemId: optionalIdArg,
-    invoiceId: optionalIdArg,
   });
 
 export const invoicesSchemas = {

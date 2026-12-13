@@ -50,9 +50,6 @@ export async function createVehicleSaleInvoice(
     paymentMethod?: PaymentMethod;
     /** The listing's tax group for this sale; none keeps the listing's (else the buyer's, else the business default). */
     taxGroupId?: string | null;
-    invoiceId?: string;
-    customerSaleId?: string;
-    customerSaleItemId?: string;
   },
 ) {
   const saved = await rpcMutation(
@@ -70,9 +67,6 @@ export async function createVehicleRentalInvoice(
     finalAmount?: number;
     damageNotes?: string;
     paymentMethod?: PaymentMethod;
-    invoiceId?: string;
-    customerSaleId?: string;
-    customerSaleItemId?: string;
   },
 ) {
   const saved = await rpcMutation(

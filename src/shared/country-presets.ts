@@ -5,7 +5,7 @@ import * as z from "zod";
 import presetFile from "../../data/country-presets.json";
 import { DATE_RE, dateInTimeZone } from "./business-dates";
 
-import { DOCUMENT_KINDS, type BusinessDocumentKind } from "./business-documents";
+import { DOCUMENT_KINDS, type BusinessDocumentKind, type DocumentValidity } from "./business-documents";
 import { normalizeCurrencyCode } from "./currency";
 import { FALLBACK_LANGUAGE, isLanguage, type Language } from "./i18n-core";
 import { TAX_WORDING_MAX } from "./field-limits";
@@ -119,7 +119,7 @@ export const countrySettingsSchema = z.object({
       notice: z.object({ text, on: z.boolean() }).nullable(),
     })
     // Documents carry the notice unless self-issued ones are valid, so it needs wording.
-    .refine((v) => v.requiresCertifiedChannel === false || v.notice !== null, { message: "needs notice wording", path: ["notice"] }),
+    .refine((v) => v.requiresCertifiedChannel === false || v.notice !== null, { message: "needs notice wording", path: ["notice"] }) satisfies z.ZodType<DocumentValidity>,
   documentTitles,
   /** Whether a new repair order opens a vehicle check-in log entry on its own. */
   vehicleCheckInLog: z.object({ autoEntries: z.boolean() }),
