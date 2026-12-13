@@ -1645,6 +1645,7 @@ export const it: Record<string, string> = {
   "Completed or invoiced repair order": "Ordine di riparazione completato o fatturato",
   "Completed rental agreement": "Contratto di noleggio completato",
   "Sold vehicle sales listing": "Annuncio di vendita di un veicolo venduto",
+  "Accepted quote": "Preventivo accettato",
   "Scan barcode": "Scansiona codice a barre",
   "Point the camera at the barcode.": "Inquadri il codice a barre con la fotocamera.",
   "Starting camera…": "Avvio della fotocamera…",

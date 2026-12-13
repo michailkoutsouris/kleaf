@@ -1644,6 +1644,7 @@ export const el: Record<string, string> = {
   "Completed or invoiced repair order": "Ολοκληρωμένη ή τιμολογημένη εντολή επισκευής",
   "Completed rental agreement": "Ολοκληρωμένη συμφωνία ενοικίασης",
   "Sold vehicle sales listing": "Αγγελία πώλησης οχήματος που πουλήθηκε",
+  "Accepted quote": "Αποδεκτή προσφορά",
   "Scan barcode": "Σάρωση barcode",
   "Point the camera at the barcode.": "Στρέψτε την κάμερα στο barcode.",
   "Starting camera…": "Εκκίνηση κάμερας…",

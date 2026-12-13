@@ -432,10 +432,12 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
   quote: {
     type: "quote",
     table: "quotes",
-    reversible: false,
+    reversible: true,
     label: (r) => firstOf(r.publicId),
-    blockRefs: [],
+    blockRefs: [{ table: "customer_sales", column: "source_id", where: "source_type = 'quote'", label: "Sale" }],
     cascadeRefs: [{ table: "quote_items", column: "quote_id" }],
+    replacedChildren: { table: "quote_items", column: "quote_id" },
+    selfBlock: { column: "status", blockedValues: actionStatuses(QUOTE_MACHINE), label: "Accepted quote" },
   },
   price_list: {
     type: "price_list",

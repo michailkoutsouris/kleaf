@@ -225,6 +225,20 @@ const upsertQuote = defineHandler("quotes.upsertQuote", async ({ pool, session, 
         language: documentLanguage(args.language ?? existing?.language, (await readSettings(tx)).documentLanguage),
         notes: toOptionalString(args.notes),
       };
+      const itemSnapshot = async () =>
+        (await itemsForQuote(tx, publicId)).map((item) => ({
+          id: item.publicId,
+          catalogItemId: item.catalogItemId,
+          name: item.name,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          discountAmount: item.discountAmount,
+          lineTotal: item.lineTotal,
+          taxGroupId: item.taxGroupId,
+          notes: item.notes,
+        }));
+      // History keeps the lines with the quote, so undoing an edit puts them back (local/reverse.ts).
+      const before = existing ? { ...existing, items: await itemSnapshot() } : null;
       let base: Quote;
       if (existing) {
         base = await updateVersioned(tx, quotes, existing, expectedVersion, header);
@@ -237,7 +251,8 @@ const upsertQuote = defineHandler("quotes.upsertQuote", async ({ pool, session, 
       }
       const totals = await replaceItems(tx, publicId, args.items as unknown[], customer, header.currency);
       const saved = await updateVersioned(tx, quotes, base, undefined, totals);
-      await logEntityActivity({ db: tx, session, args }, existing ? { action: "update", entityType: "quote", before: existing, after: saved } : { action: "create", entityType: "quote", before: null, after: saved });
+      const after = { ...saved, items: await itemSnapshot() };
+      await logEntityActivity({ db: tx, session, args }, before ? { action: "update", entityType: "quote", before, after } : { action: "create", entityType: "quote", before: null, after });
       const result = await mapQuote(tx, saved, true);
       return { result};
     },

@@ -293,3 +293,80 @@ describe("recording the customer's answer", () => {
     expect(new Set(history.map((entry: unknown[]) => entry[4]))).toEqual(new Set(["desktop"]));
   });
 });
+
+describe("undoing quote changes in History", () => {
+  const quoteEntries = async (service: Parameters<typeof call>[0], id: string) =>
+    ((await call(service, "activity.list")).entries as Array<{ id: string; entityType: string; entityId: string; action: string; after?: { status?: string } }>)
+      .filter((entry) => entry.entityType === "quote" && entry.entityId === id)
+      .reverse(); // oldest first
+
+  it("undoes delete, edit (lines included) and create, and blocks undoing an accepted conversion", async () => {
+    const { service, customer, consulting } = await quotesFile();
+    const created = await mutate(service, "quotes.upsertQuote", {
+      customerId: customer.publicId,
+      notes: "Original note",
+      items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 100 }],
+    });
+    await mutate(service, "quotes.upsertQuote", {
+      id: created.id,
+      expectedVersion: await versionOf(service, "quotes.getQuote", created.id),
+      customerId: customer.publicId,
+      notes: "Edited note",
+      items: [{ catalogItemId: consulting.id, quantity: 3, unitPrice: 80 }],
+    });
+    await mutate(service, "quotes.deleteQuote", { id: created.id, expectedVersion: await versionOf(service, "quotes.getQuote", created.id) });
+    expect(await call(service, "quotes.getQuote", { id: created.id })).toBeNull();
+
+    const entries = await quoteEntries(service, created.id);
+    expect(entries.map((entry) => entry.action)).toEqual(["create", "update", "delete"]);
+
+    // Undo delete -> restores quote and its edited lines.
+    expect(await mutate(service, "activity.reverse", { id: entries[2]!.id })).toEqual({ reversed: true });
+    expect(await call(service, "quotes.getQuote", { id: created.id })).toMatchObject({
+      notes: "Edited note",
+      subtotal: 240,
+      total: 297.6,
+      items: [expect.objectContaining({ quantity: 3, unitPrice: 80, netAmount: 240, lineTotal: 297.6 })],
+    });
+
+    // Undo edit -> restores original note, totals and lines.
+    expect(await mutate(service, "activity.reverse", { id: entries[1]!.id })).toEqual({ reversed: true });
+    expect(await call(service, "quotes.getQuote", { id: created.id })).toMatchObject({
+      notes: "Original note",
+      subtotal: 100,
+      total: 124,
+      items: [expect.objectContaining({ quantity: 1, unitPrice: 100, netAmount: 100, lineTotal: 124 })],
+    });
+
+    // Undo create -> soft-deletes the quote and its lines.
+    expect(await mutate(service, "activity.reverse", { id: entries[0]!.id })).toEqual({ reversed: true });
+    expect(await call(service, "quotes.getQuote", { id: created.id })).toBeNull();
+
+    // An accepted quote cannot have its conversion or creation undone while its sale stands.
+    const accepted = await mutate(service, "quotes.upsertQuote", {
+      customerId: customer.publicId,
+      items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 50 }],
+    });
+    const { saleId } = await mutate(service, "quotes.convertToSale", {
+      id: accepted.id,
+      expectedVersion: await versionOf(service, "quotes.getQuote", accepted.id),
+    });
+    const acceptedEntries = await quoteEntries(service, accepted.id);
+    const convertEntry = acceptedEntries.find((entry) => entry.action === "update" && entry.after?.status === "accepted")!;
+    const createEntry = acceptedEntries.find((entry) => entry.action === "create")!;
+    expect(await mutate(service, "activity.reverse", { id: convertEntry.id })).toEqual({
+      reversed: false,
+      reason: "blocked",
+      blockers: [{ label: "Accepted quote", count: 1 }],
+    });
+    expect(await mutate(service, "activity.reverse", { id: createEntry.id })).toMatchObject({
+      reversed: false,
+      reason: "blocked",
+      blockers: expect.arrayContaining([
+        { label: "Sale", count: 1 },
+        { label: "Accepted quote", count: 1 },
+      ]),
+    });
+    expect((await call(service, "customerSales.listCustomerSales")).map((s: any) => s.id)).toEqual([saleId]);
+  });
+});
