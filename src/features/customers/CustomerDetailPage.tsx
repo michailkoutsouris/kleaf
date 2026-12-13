@@ -1,42 +1,36 @@
 import { useMemo, useState } from "react";
-import { MODULES } from "@/lib/modules";
-import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeftIcon, CalendarBlankIcon, PencilIcon, ShoppingCartIcon, SparkleIcon, FileMagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
+import { useParams } from "react-router-dom";
+import { CalendarBlankIcon, ShoppingCartIcon, SparkleIcon } from "@/components/ui/phosphor-icons";
 
+import { RecordDetailShell } from "@/components/RecordDetailShell";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import CustomerDialog from "./CustomerDialog";
 import PurchaseHistoryDialog from "@/features/sales/PurchaseHistoryDialog";
 import { useCustomer, useCustomerSales } from "./customer-data";
-import { RecordPhoto } from "@/components/profile-avatar/RecordPhoto";
 import {
   CustomerSegmentBadge,
   CUSTOMER_TYPE,
 } from "./customer-ui";
-import { ServicePageShell } from "@/components/ServicePageShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MetricTile } from "@/components/ui/metric-tile";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header";
-import { EmptyState, ZeroState } from "@/components/ui/state";
-import { useSetPageActions } from "@/context/PageActionsContext";
+import { DetailFacts, FactList } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/state";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { CHART_DAY, formatDate, formatTimeAgo, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { dayTotals } from "@/lib/metric-series";
 import { taxIdLabel } from "@/lib/tax-id-warning";
 import { t } from "@/lib/i18n";
 import { updateCustomerAvatar } from "./customers-storage";
-import { DataTableContactLink } from "@/components/ui/data-table-content";
-import { avatarFallback, NotRecorded, AddressFacts } from "@/components/ui/record";
+import { AddressCard, ContactCard, NotRecorded } from "@/components/ui/record";
 import { Figure } from "@/components/ui/figure";
 import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
 import { NotesPageSection } from "@/components/ui/section-header";
-import { RECORD_WORDING } from "@/lib/record-wording";
 
 const CustomerDetailPage = () => {
   const { formatAmount } = useBusinessCurrency();
-  const navigate = useNavigate();
   const { id: customerId } = useParams();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -61,61 +55,7 @@ const CustomerDetailPage = () => {
     [sales, timeZone],
   );
 
-  const breadcrumb = (
-    <Breadcrumbs
-      items={[
-        { label: t(MODULES.customers.label), to: MODULES.customers.path },
-        ...(customer ? [{ label: customerDisplayName(customer) }] : []),
-      ]}
-    />
-  );
-
-  const handleEdit = () => {
-    if (!customer) return;
-    setDialogOpen(true);
-  };
-
-  const handleCloseDialog = () => {
-    setDialogOpen(false);
-  };
-
-  useSetPageActions(
-    customer ? (
-      <>
-        <Button onClick={handleEdit}>
-          <PencilIcon />
-          {t(RECORD_WORDING.customer.edit)}
-        </Button>
-      </>
-    ) : null,
-  );
-
-  const notFound = (
-
-    <ZeroState
-      icon={<FileMagnifyingGlassIcon />}
-      title={t("No customer found")}
-      description={t("This customer record could not be located.")}
-      action={
-      <Button onClick={() => navigate(MODULES.customers.path)}>
-        <ArrowLeftIcon />
-        {t("Back to customers")}
-      </Button>
-      }
-    />
-  );
-
-  if (!hasValidCustomerId) {
-    return (
-      <ServicePageShell
-        module="customers"
-        breadcrumbs={breadcrumb}
-      >
-        {notFound}
-      </ServicePageShell>
-    );
-  }
-
+  const displayName = customer ? customerDisplayName(customer) : undefined;
   const consentBadge = customer ? (
     <Badge tone={customer.marketingConsent ? "info" : "neutral"} icon={null}>
       {customer.marketingConsent ? t("Granted") : t("Not granted")}
@@ -124,27 +64,32 @@ const CustomerDetailPage = () => {
 
   return (
     <>
-      <ServicePageShell
-        breadcrumbs={breadcrumb}
+      <RecordDetailShell
+        module="customers"
+        kind="customer"
+        hasId={hasValidCustomerId}
+        found={Boolean(customer)}
+        resolved={hasResolvedCustomerDetail}
+        recordTitle={displayName}
+        onEdit={() => setDialogOpen(true)}
         media={
-          customer ? (
-            <RecordPhoto
-              id={customer.id}
-              name={customerDisplayName(customer)}
-              imageUrl={customer.avatarUrl}
-              fallback={avatarFallback(customerDisplayName(customer), customer.customerType === "business" ? CUSTOMER_TYPE.icon("business") : null)}
-              save={(image) => updateCustomerAvatar(customer.id, customer.version, image)}
-            />
-          ) : undefined
+          customer
+            ? {
+                id: customer.id,
+                name: displayName!,
+                imageUrl: customer.avatarUrl,
+                icon: customer.customerType === "business" ? CUSTOMER_TYPE.icon("business") : null,
+                save: (image) => updateCustomerAvatar(customer.id, customer.version, image),
+              }
+            : undefined
         }
-        title={customer ? customerDisplayName(customer) : t("Customers")}
         badge={customer ? <CustomerSegmentBadge segment={customer.customerSegment} /> : undefined}
         description={
           customer ? (
             <DetailFacts
               items={[
                 { label: t("Code"), value: <Figure>{customer.id}</Figure> },
-                ...(customer ? [{ label: t("Type"), value: CUSTOMER_TYPE.label(customer.customerType) }] : []),
+                { label: t("Type"), value: CUSTOMER_TYPE.label(customer.customerType) },
                 // A business is titled by its company: the person behind it is a fact.
                 ...(customer.customerType === "business" && customerOtherName(customer)
                   ? [{ label: t("Contact name"), value: customerOtherName(customer) }]
@@ -190,7 +135,7 @@ const CustomerDetailPage = () => {
         }
       >
         {customer ? (
-          <div className="flex flex-col gap-[var(--section-gap)]">
+          <>
             <section>
               <Card className="min-w-0">
                 {chartData.length > 0 ? (
@@ -252,59 +197,38 @@ const CustomerDetailPage = () => {
               </Card>
 
               {/* The marketing-consent badge sits on the preferred contact method. */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>{t("Contact details")}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <FactList
-                    items={[
-                      {
-                        label: t("Email"),
-                        value: (
-                          <>
-                            <span className="min-w-0 [overflow-wrap:anywhere]">{customer.email ? <DataTableContactLink kind="email" value={customer.email} /> : <NotRecorded />}</span>
-                            {customer.preferredContactMethod === "email" ? consentBadge : null}
-                          </>
-                        ),
-                      },
-                      {
-                        label: t("Phone"),
-                        value: (
-                          <>
-                            <span>{customer.phone ? <DataTableContactLink kind="phone" value={customer.phone} /> : <NotRecorded />}</span>
-                            {customer.preferredContactMethod === "phone" ? consentBadge : null}
-                          </>
-                        ),
-                      },
-                      { label: t("Customer since"), value: customer.customerSince ? formatDate(customer.customerSince, RECORD_DATE) : <NotRecorded /> },
-                    ]}
-                  />
-                </CardContent>
-              </Card>
+              <ContactCard
+                email={customer.email}
+                phone={customer.phone}
+                emailExtra={customer.preferredContactMethod === "email" ? consentBadge : null}
+                phoneExtra={customer.preferredContactMethod === "phone" ? consentBadge : null}
+                extra={[
+                  {
+                    label: t("Customer since"),
+                    value: customer.customerSince ? formatDate(customer.customerSince, RECORD_DATE) : <NotRecorded />,
+                  },
+                ]}
+              />
 
               {/* The address as text: no map, no outside request. */}
-              <Card className="flex flex-col">
-                <CardHeader>
-                  <CardTitle>{t("Address details")}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <AddressFacts address={customer.address} city={customer.city} postalCode={customer.postalCode} region={customer.region} country={customer.country} />
-                </CardContent>
-              </Card>
+              <AddressCard
+                address={customer.address}
+                city={customer.city}
+                postalCode={customer.postalCode}
+                region={customer.region}
+                country={customer.country}
+              />
             </section>
 
             <NotesPageSection notes={customer.notes} />
-          </div>
-        ) : hasResolvedCustomerDetail ? (
-          notFound
+          </>
         ) : null}
-      </ServicePageShell>
+      </RecordDetailShell>
 
       {customer ? (
         <CustomerDialog
           open={dialogOpen}
-          onClose={handleCloseDialog}
+          onClose={() => setDialogOpen(false)}
           customer={customer}
         />
       ) : null}

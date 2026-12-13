@@ -35,7 +35,7 @@ import { cn } from "@/lib/utils";
 type PageState = "ready" | "loading" | "error";
 
 /** A page read: what useRpcQuery returns. */
-type PageRead = { data: unknown; isPending: boolean; isError: boolean; refetch: () => unknown };
+export type PageRead = { data: unknown; isPending: boolean; isError: boolean; refetch: () => unknown };
 
 /** What a page shows for its reads: a failure without data, then a first load, else the page. */
 const pageState = (reads: readonly PageRead[]): PageState =>

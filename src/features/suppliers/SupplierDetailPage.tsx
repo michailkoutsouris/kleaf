@@ -1,12 +1,10 @@
 import { useMemo, useState } from "react";
-import { MODULES } from "@/lib/modules";
 import type { ColumnDef } from "@tanstack/react-table";
-import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeftIcon, CalendarBlankIcon, ClipboardTextIcon, CoinsIcon, PencilIcon, ShoppingCartIcon, FileMagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
+import { useParams } from "react-router-dom";
+import { CalendarBlankIcon, ClipboardTextIcon, CoinsIcon, PencilIcon, ShoppingCartIcon } from "@/components/ui/phosphor-icons";
 
-import { ServicePageShell } from "@/components/ServicePageShell";
+import { RecordDetailShell } from "@/components/RecordDetailShell";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
-import { RecordPhoto } from "@/components/profile-avatar/RecordPhoto";
 import SupplierDialog from "./SupplierDialog";
 import PurchaseOrdersTable from "@/features/purchase-orders/PurchaseOrdersTable";
 import { purchaseVolume } from "@/features/purchase-orders/purchase-order-ui";
@@ -30,12 +28,11 @@ import {
 } from "@/components/ui/data-table-content";
 import { Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
-import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header";
+import { DetailFacts, FactList } from "@/components/ui/page-header";
 import { PageSection, NotesPageSection } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, ZeroState } from "@/components/ui/state";
 import { useBusiness } from "@/context/BusinessContext";
-import { useSetPageActions } from "@/context/PageActionsContext";
 import { CHART_DAY, formatDate, formatMoney, formatTimeAgo, formatTotalsByCurrency, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { dayTotals } from "@/lib/metric-series";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -44,7 +41,7 @@ import { labelValue, t } from "@/lib/i18n";
 import { updateInventorySupplierAvatar, type InventorySupplierContact } from "./suppliers-storage";
 import type { ProductSupplierLink } from "@/features/products-services/catalog-storage";
 import { api } from "@/lib/rpc-api";
-import { avatarFallback, NotRecorded, AddressFacts } from "@/components/ui/record";
+import { AddressCard, ContactCard, NotRecorded } from "@/components/ui/record";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
@@ -55,7 +52,6 @@ import { RECORD_WORDING } from "@/lib/record-wording";
 import { FIELD_LABELS } from "@/shared/field-labels";
 
 const SupplierDetailPage = () => {
-  const navigate = useNavigate();
   const { id: supplierId } = useParams();
   const [dialogOpen, setDialogOpen] = useState(false);
 
@@ -124,79 +120,27 @@ const SupplierDetailPage = () => {
     }));
   }, [orders, timeZone, supplierCurrency, businessCurrency]);
 
-  // Two levels (DESIGN.md, "Detail page"): the module, then the record.
-  const breadcrumb = (
-    <Breadcrumbs
-      items={[
-        { label: t(MODULES["suppliers-orders"].label), to: MODULES["suppliers-orders"].path },
-        ...(supplier ? [{ label: supplier.name }] : []),
-      ]}
-    />
-  );
-
-  const handleEdit = () => {
-    if (!supplier) return;
-    setDialogOpen(true);
-  };
-
-  const handleCloseDialog = () => {
-    setDialogOpen(false);
-  };
-
-  useSetPageActions(
-    supplier ? (
-      <>
-        <Button onClick={handleEdit}>
-          <PencilIcon />
-          {t(RECORD_WORDING.inventory_supplier.edit)}
-        </Button>
-      </>
-    ) : null,
-  );
-
-  const notFound = (
-
-    <ZeroState
-      icon={<FileMagnifyingGlassIcon />}
-      title={t("No supplier found")}
-      description={t("This supplier record could not be located.")}
-      action={
-      <Button onClick={() => navigate(MODULES["suppliers-orders"].path)}>
-        <ArrowLeftIcon />
-        {t("Back to suppliers")}
-      </Button>
-      }
-    />
-  );
-
-  if (!hasValidSupplierId) {
-    return (
-      <ServicePageShell
-        module="suppliers-orders"
-        breadcrumbs={breadcrumb}
-      >
-        {notFound}
-      </ServicePageShell>
-    );
-  }
-
-
   return (
     <>
-      <ServicePageShell
-        breadcrumbs={breadcrumb}
+      <RecordDetailShell
+        module="suppliers-orders"
+        kind="inventory_supplier"
+        hasId={hasValidSupplierId}
+        found={Boolean(supplier)}
+        resolved={hasResolvedSupplierDetail}
+        recordTitle={supplier?.name}
+        onEdit={() => setDialogOpen(true)}
         media={
-          supplier ? (
-            <RecordPhoto
-              id={supplier.id}
-              name={supplier.name}
-              imageUrl={supplier.avatarUrl}
-              fallback={avatarFallback(supplier.name, SUPPLIER_TYPE.icon(supplier.supplierType))}
-              save={(image) => updateInventorySupplierAvatar(supplier.id, supplier.version, image)}
-            />
-          ) : undefined
+          supplier
+            ? {
+                id: supplier.id,
+                name: supplier.name,
+                imageUrl: supplier.avatarUrl,
+                icon: SUPPLIER_TYPE.icon(supplier.supplierType),
+                save: (image) => updateInventorySupplierAvatar(supplier.id, supplier.version, image),
+              }
+            : undefined
         }
-        title={supplier ? supplier.name : t("Suppliers")}
         badge={supplier ? <SupplierTypeBadge type={supplier.supplierType} /> : undefined}
         description={
           supplier ? (
@@ -242,7 +186,7 @@ const SupplierDetailPage = () => {
         }
       >
         {supplier ? (
-          <div className="flex flex-col gap-[var(--section-gap)]">
+          <>
             {volumeCharts.map(({ currency, data }) =>
               data.length > 0 ? (
                 <section key={currency}>
@@ -289,45 +233,28 @@ const SupplierDetailPage = () => {
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>{t("Contact details")}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <FactList
-                    items={[
-                      {
-                        label: t("Email"),
-                        value: supplier.email ? (
-                          <span className="min-w-0 truncate">
-                            <DataTableContactLink kind="email" value={supplier.email} />
-                          </span>
-                        ) : (
-                          <NotRecorded />
-                        ),
-                      },
-                      { label: t("Phone"), value: supplier.phone ? <DataTableContactLink kind="phone" value={supplier.phone} /> : <NotRecorded /> },
-                      {
-                        label: t("Website"),
-                        value: supplier.website ? (
-                          <span className="min-w-0 truncate">{supplier.website.replace(/^https?:\/\//, "")}</span>
-                        ) : (
-                          <NotRecorded />
-                        ),
-                      },
-                    ]}
-                  />
-                </CardContent>
-              </Card>
+              <ContactCard
+                email={supplier.email}
+                phone={supplier.phone}
+                extra={[
+                  {
+                    label: t("Website"),
+                    value: supplier.website ? (
+                      <span className="min-w-0 truncate">{supplier.website.replace(/^https?:\/\//, "")}</span>
+                    ) : (
+                      <NotRecorded />
+                    ),
+                  },
+                ]}
+              />
 
-              <Card className="flex flex-col">
-                <CardHeader>
-                  <CardTitle>{t("Address details")}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <AddressFacts address={supplier.address} city={supplier.city} postalCode={supplier.postalCode} region={supplier.region} country={supplier.country} />
-                </CardContent>
-              </Card>
+              <AddressCard
+                address={supplier.address}
+                city={supplier.city}
+                postalCode={supplier.postalCode}
+                region={supplier.region}
+                country={supplier.country}
+              />
             </section>
 
             <section className="kleaf-detail-grid">
@@ -371,7 +298,7 @@ const SupplierDetailPage = () => {
                       title={t("No contacts added yet")}
                       description={t("Add contact people for this supplier")}
                       action={
-                        <Button variant="outline" onClick={handleEdit}>
+                        <Button variant="outline" onClick={() => setDialogOpen(true)}>
                           <PencilIcon />
                           {t(RECORD_WORDING.inventory_supplier.edit)}
                         </Button>
@@ -419,16 +346,14 @@ const SupplierDetailPage = () => {
             </PageSection>
 
             <NotesPageSection notes={supplier.notes} />
-          </div>
-        ) : hasResolvedSupplierDetail ? (
-          notFound
+          </>
         ) : null}
-      </ServicePageShell>
+      </RecordDetailShell>
 
       {supplier ? (
         <SupplierDialog
           open={dialogOpen}
-          onClose={handleCloseDialog}
+          onClose={() => setDialogOpen(false)}
           supplier={supplier}
         />
       ) : null}

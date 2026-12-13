@@ -67,3 +67,24 @@ export function dialogWording(kind: EditKind, isNew: boolean) {
   const wording = RECORD_WORDING[kind];
   return isNew ? { title: t(wording.add), save: t(wording.add) } : { title: t(wording.edit), save: t("Save changes") };
 }
+
+export type DetailKind = "customer" | "inventory_supplier" | "vehicle";
+
+/** One not-found wording shape for every record detail page (RecordDetailShell). */
+export const DETAIL_NOT_FOUND: Record<DetailKind, { title: string; description: string; back: string }> = {
+  customer: {
+    title: "No customer found",
+    description: "This customer record could not be located.",
+    back: "Back to customers",
+  },
+  inventory_supplier: {
+    title: "No supplier found",
+    description: "This supplier record could not be located.",
+    back: "Back to suppliers",
+  },
+  vehicle: {
+    title: "No vehicle found",
+    description: "This vehicle record could not be located.",
+    back: "Back to vehicles",
+  },
+};

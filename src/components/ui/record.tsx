@@ -1,7 +1,9 @@
 import type { ComponentType, ReactNode } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { FactList } from "@/components/ui/page-header";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTableContactLink } from "@/components/ui/data-table-content";
+import { FactList, type Fact } from "@/components/ui/page-header";
 import { formatAddress, type Address } from "@/shared/address";
 import { formatCountryDisplayName } from "@/shared/country";
 import { t, useLanguage } from "@/lib/i18n";
@@ -33,21 +35,29 @@ function avatarFallback(name: string | null | undefined, icon?: IconLike | null)
   return Icon ? <Icon /> : initialsOf(name);
 }
 
-/** A record's small picture in a list row, or what stands in for it (see avatarFallback). */
+/** A record's picture in a list row ("sm") or a detail page header without an editable photo ("lg"). */
 function RecordAvatar({
   src,
   name,
   icon,
+  size = "sm",
 }: {
   src?: string | null;
   name: string;
   /** The record's type icon, for anything that is not a person. */
   icon?: IconLike | null;
+  size?: "sm" | "lg";
 }) {
   return (
-    <Avatar className="kleaf-icon-tile h-6 w-6 rounded-sm">
+    <Avatar className={size === "lg" ? "kleaf-icon-tile size-14 rounded-full" : "kleaf-icon-tile h-6 w-6 rounded-sm"}>
       <AvatarImage src={src ?? undefined} alt={name} className="object-cover" />
-      <AvatarFallback className="rounded-sm bg-transparent text-micro font-medium [&_svg]:size-3.5">
+      <AvatarFallback
+        className={
+          size === "lg"
+            ? "rounded-full bg-transparent text-sm font-semibold [&_svg]:size-6"
+            : "rounded-sm bg-transparent text-micro font-medium [&_svg]:size-3.5"
+        }
+      >
         {avatarFallback(name, icon)}
       </AvatarFallback>
     </Avatar>
@@ -83,4 +93,70 @@ function AddressFacts({
   );
 }
 
-export { AddressFacts, NotRecorded, RECORD_LINK_CLASS, RecordAvatar, avatarFallback, initialsOf };
+/** A record's contact details card: clickable email and phone links, plus any extra facts for that kind. */
+function ContactCard({
+  email,
+  phone,
+  emailExtra,
+  phoneExtra,
+  extra = [],
+}: {
+  email?: string | null;
+  phone?: string | null;
+  emailExtra?: ReactNode;
+  phoneExtra?: ReactNode;
+  extra?: Fact[];
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("Contact details")}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <FactList
+          items={[
+            {
+              label: t("Email"),
+              value: (
+                <>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                    {email ? <DataTableContactLink kind="email" value={email} /> : <NotRecorded />}
+                  </span>
+                  {emailExtra}
+                </>
+              ),
+            },
+            {
+              label: t("Phone"),
+              value: (
+                <>
+                  <span>
+                    {phone ? <DataTableContactLink kind="phone" value={phone} /> : <NotRecorded />}
+                  </span>
+                  {phoneExtra}
+                </>
+              ),
+            },
+            ...extra,
+          ]}
+        />
+      </CardContent>
+    </Card>
+  );
+}
+
+/** A record's address card: country and formatted street line as text, never an outside map lookup. */
+function AddressCard(address: Address) {
+  return (
+    <Card className="flex flex-col">
+      <CardHeader>
+        <CardTitle>{t("Address details")}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <AddressFacts {...address} />
+      </CardContent>
+    </Card>
+  );
+}
+
+export { AddressCard, AddressFacts, ContactCard, NotRecorded, RECORD_LINK_CLASS, RecordAvatar, avatarFallback, initialsOf };

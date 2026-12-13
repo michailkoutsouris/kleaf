@@ -1,18 +1,16 @@
 import { useState } from "react";
 import { useDialogTarget } from "@/hooks/use-dialog-target";
-import { MODULES, recordPath } from "@/lib/modules";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeftIcon, CalendarIcon, CarIcon, GaugeIcon, PencilIcon, ShieldCheckIcon, WrenchIcon, FileMagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
+import { recordPath } from "@/lib/modules";
+import { Link, useParams } from "react-router-dom";
+import { CalendarIcon, CarIcon, GaugeIcon, ShieldCheckIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
 
-import { ServicePageShell } from "@/components/ServicePageShell";
+import { RecordDetailShell } from "@/components/RecordDetailShell";
 import { VocabularyBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DotGrid } from "@/components/ui/metric-charts";
 import { MetricTile } from "@/components/ui/metric-tile";
-import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header";
+import { DetailFacts, FactList } from "@/components/ui/page-header";
 import { PageSection, NotesPageSection } from "@/components/ui/section-header";
-import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessDate, businessToday, formatDate, formatNumber, formatTimeAgo, RECORD_DATE } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -43,20 +41,19 @@ import {
 } from "./vehicle-ui";
 import { vehicleHeadline } from "@/shared/vehicle-label";
 import { api } from "@/lib/rpc-api";
-import { ZeroState } from "@/components/ui/state";
 import { NotRecorded, RECORD_LINK_CLASS } from "@/components/ui/record";
 import { Figure, Code } from "@/components/ui/figure";
 import { customerDisplayName } from "@/shared/customer-name";
 import { OPEN_REPAIR_ORDER_STATUSES, UPCOMING_APPOINTMENT_STATUSES } from "@/shared/vocabularies";
-import { RECORD_WORDING } from "@/lib/record-wording";
 import { FIELD_LABELS } from "@/shared/field-labels";
 
 const VehicleDetailPage = () => {
   const { timeZone } = useBusiness();
   const { id: vehicleId } = useParams();
-  const navigate = useNavigate();
+  const parsedVehicleId = vehicleId?.trim() ?? "";
+  const hasValidVehicleId = parsedVehicleId.length > 0;
 
-  const pageRead = useRpcQuery(api.pageData.getVehicleDetailPageData, { id: vehicleId ?? "" }, { enabled: Boolean(vehicleId) });
+  const pageRead = useRpcQuery(api.pageData.getVehicleDetailPageData, { id: parsedVehicleId }, { enabled: hasValidVehicleId });
   const data = pageRead.data;
 
   const vehicle = data?.vehicle ?? undefined;
@@ -80,128 +77,92 @@ const VehicleDetailPage = () => {
   const rentalDialog = useDialogTarget<RentalAgreementRecord>();
   const [closingRental, setClosingRental] = useState<RentalAgreementRecord | null>(null);
 
-  const headline = vehicle ? vehicleHeadline(vehicle) || vehicle.publicId : "";
-
-  // Two levels (DESIGN.md, "Detail page"): the module, then the record.
-  const breadcrumbs = (
-    <Breadcrumbs
-      items={[{ label: t(MODULES.vehicles.label), to: MODULES.vehicles.path }, ...(vehicle ? [{ label: headline }] : [])]}
-    />
-  );
-
-  useSetPageActions(
-    vehicle ? (
-      <Button onClick={() => setVehicleDialogOpen(true)}>
-        <PencilIcon />
-        {t(RECORD_WORDING.vehicle.edit)}
-      </Button>
-    ) : null,
-  );
-
-  const backToList = (
-    <Button onClick={() => navigate(MODULES.vehicles.path)}>
-      <ArrowLeftIcon />
-      {t("Back to Vehicles")}
-    </Button>
-  );
-
-  if (!vehicle) {
-    return (
-      <ServicePageShell
-        module="vehicles"
-        breadcrumbs={breadcrumbs}
-        reads={[pageRead]}
-      >
-        <ZeroState
-          icon={<FileMagnifyingGlassIcon />}
-          title={t("Vehicle not found")}
-          description={t("This vehicle may have been deleted.")}
-          action={backToList}
-        />
-      </ServicePageShell>
-    );
-  }
-
+  const headline = vehicle ? vehicleHeadline(vehicle) || vehicle.publicId : undefined;
   const date = (value?: string | null) => (value ? formatDate(value, RECORD_DATE) : <NotRecorded />);
-  const sold = vehicle.ownership === "dealer_stock";
-  const rented = vehicle.ownership === "rental_fleet";
+  const sold = vehicle?.ownership === "dealer_stock";
+  const rented = vehicle?.ownership === "rental_fleet";
 
   return (
     <>
-      <ServicePageShell
-        breadcrumbs={breadcrumbs}
-        media={
-          <div className="kleaf-icon-tile size-12 rounded-lg">
-            <CarIcon className="h-6 w-6" />
-          </div>
-        }
-        title={headline}
-        badge={
-          <VocabularyBadge vocabulary={VEHICLE_OWNERSHIP} value={vehicle.ownership} />
-        }
+      <RecordDetailShell
+        module="vehicles"
+        kind="vehicle"
+        hasId={hasValidVehicleId}
+        found={Boolean(vehicle)}
+        resolved={data !== undefined}
+        recordTitle={headline}
+        onEdit={() => setVehicleDialogOpen(true)}
+        reads={[pageRead]}
+        media={headline ? { name: headline, icon: CarIcon } : undefined}
+        badge={vehicle ? <VocabularyBadge vocabulary={VEHICLE_OWNERSHIP} value={vehicle.ownership} /> : undefined}
         description={
-          <DetailFacts
-            items={[
-              { label: t("Code"), value: <Figure>{vehicle.publicId}</Figure> },
-              ...(vehicle.licensePlate
-                ? [{ label: t(FIELD_LABELS.licensePlate), value: <Code>{vehicle.licensePlate}</Code> }]
-                : []),
-              ...(vehicle.vin ? [{ label: t("VIN"), value: <Code>{vehicle.vin}</Code> }] : []),
-              ...(owner
-                ? [
-                    {
-                      label: t("Customer"),
-                      value: (
-                        <Link to={recordPath("customers", owner.id)} className={RECORD_LINK_CLASS}>
-                          {customerDisplayName(owner)}
-                        </Link>
-                      ),
-                    },
-                  ]
-                : []),
-            ]}
-          />
+          vehicle ? (
+            <DetailFacts
+              items={[
+                { label: t("Code"), value: <Figure>{vehicle.publicId}</Figure> },
+                ...(vehicle.licensePlate
+                  ? [{ label: t(FIELD_LABELS.licensePlate), value: <Code>{vehicle.licensePlate}</Code> }]
+                  : []),
+                ...(vehicle.vin ? [{ label: t("VIN"), value: <Code>{vehicle.vin}</Code> }] : []),
+                ...(owner
+                  ? [
+                      {
+                        label: t("Customer"),
+                        value: (
+                          <Link to={recordPath("customers", owner.id)} className={RECORD_LINK_CLASS}>
+                            {customerDisplayName(owner)}
+                          </Link>
+                        ),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          ) : undefined
         }
         metrics={
-          <div className="kleaf-metric-grid">
-            <MetricTile
-              variant="status"
-              title={t("Mileage")}
-              value={typeof vehicle.mileage === "number" ? formatNumber(vehicle.mileage) : "—"}
-              icon={GaugeIcon}
-            />
-            <MetricTile
-              title={t("Repair orders")}
-              value={linkedRepairOrders.length}
-              hint={labelValue(t("Open"), formatNumber(openRepairOrders))}
-              chart={<DotGrid filled={openRepairOrders} total={linkedRepairOrders.length} />}
-              icon={WrenchIcon}
-            />
-            <MetricTile
-              title={t("Appointments")}
-              value={linkedAppointments.length}
-              hint={t("Upcoming: {{count}}", { count: upcomingAppointments })}
-              chart={<DotGrid filled={upcomingAppointments} total={linkedAppointments.length} />}
-              icon={CalendarIcon}
-            />
-            <MetricTile
-              variant="status"
-              title={t("Next Service Due")}
-              value={formatDate(vehicle.nextServiceDueDate, RECORD_DATE)}
-              hint={
-                vehicle.nextServiceDueDate ? (
-                  // Overdue is the one state here that needs a colour.
-                  <span className={businessDate(vehicle.nextServiceDueDate, timeZone) < businessToday(timeZone) ? "text-destructive" : undefined}>
-                    {formatTimeAgo(vehicle.nextServiceDueDate)}
-                  </span>
-                ) : undefined
-              }
-              icon={ShieldCheckIcon}
-            />
-          </div>
+          vehicle ? (
+            <div className="kleaf-metric-grid">
+              <MetricTile
+                variant="status"
+                title={t("Mileage")}
+                value={typeof vehicle.mileage === "number" ? formatNumber(vehicle.mileage) : "—"}
+                icon={GaugeIcon}
+              />
+              <MetricTile
+                title={t("Repair orders")}
+                value={linkedRepairOrders.length}
+                hint={labelValue(t("Open"), formatNumber(openRepairOrders))}
+                chart={<DotGrid filled={openRepairOrders} total={linkedRepairOrders.length} />}
+                icon={WrenchIcon}
+              />
+              <MetricTile
+                title={t("Appointments")}
+                value={linkedAppointments.length}
+                hint={t("Upcoming: {{count}}", { count: upcomingAppointments })}
+                chart={<DotGrid filled={upcomingAppointments} total={linkedAppointments.length} />}
+                icon={CalendarIcon}
+              />
+              <MetricTile
+                variant="status"
+                title={t("Next Service Due")}
+                value={formatDate(vehicle.nextServiceDueDate, RECORD_DATE)}
+                hint={
+                  vehicle.nextServiceDueDate ? (
+                    // Overdue is the one state here that needs a colour.
+                    <span className={businessDate(vehicle.nextServiceDueDate, timeZone) < businessToday(timeZone) ? "text-destructive" : undefined}>
+                      {formatTimeAgo(vehicle.nextServiceDueDate)}
+                    </span>
+                  ) : undefined
+                }
+                icon={ShieldCheckIcon}
+              />
+            </div>
+          ) : undefined
         }
       >
-        <div className="flex flex-col gap-[var(--section-gap)]">
+        {vehicle ? (
+          <>
           <PageSection title={t("Repair orders")}>
             <RepairOrdersTable
               related
@@ -317,15 +278,18 @@ const VehicleDetailPage = () => {
             </Card>
           </section>
 
-          <NotesPageSection notes={vehicle.notes} />
-        </div>
-      </ServicePageShell>
+            <NotesPageSection notes={vehicle.notes} />
+          </>
+        ) : null}
+      </RecordDetailShell>
 
-      <VehicleDialog
-        open={vehicleDialogOpen}
-        onClose={() => setVehicleDialogOpen(false)}
-        vehicle={vehicle}
-      />
+      {vehicle ? (
+        <VehicleDialog
+          open={vehicleDialogOpen}
+          onClose={() => setVehicleDialogOpen(false)}
+          vehicle={vehicle}
+        />
+      ) : null}
       {data ? (
         <>
           <RepairOrderDialog
