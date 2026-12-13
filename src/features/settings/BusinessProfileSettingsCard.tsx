@@ -39,7 +39,7 @@ export function BusinessProfileSettingsCard() {
   // True from the first change until it is saved or discarded: the saved profile is not reloaded over it.
   const [editMode, setEditMode] = useState(false);
   const [profile, setProfile] = useState<BusinessProfile>(EMPTY_PROFILE);
-  const { saving, save } = useSave();
+  const { saving, save, conflictDialog } = useSave();
   // No field shows a refusal here: what the schema refuses is said in a toast.
   const form = useFormErrors();
   const uid = useId();
@@ -52,7 +52,11 @@ export function BusinessProfileSettingsCard() {
   const onSave = async () => {
     const data = form.check(businessProfileSchema, profile);
     if (!data) return;
-    if (await save(() => saveBusinessProfile(data, savedProfile?.version ?? 0), { title: t("Business profile saved") })) setEditMode(false);
+    await save((atVersion) => saveBusinessProfile(data, atVersion ?? savedProfile?.version ?? 0), {
+      title: t("Business profile saved"),
+      onSaved: () => setEditMode(false),
+      onReload: () => setEditMode(false),
+    });
   };
 
   const change = (field: keyof BusinessProfile, value: string) => {
@@ -121,6 +125,7 @@ export function BusinessProfileSettingsCard() {
           />
         </SettingsRow>
       </SettingsPanel>
+      {conflictDialog}
     </SettingsSection>
   );
 }

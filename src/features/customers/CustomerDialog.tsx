@@ -25,7 +25,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
 import { api } from "@/lib/rpc-api";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { customerDisplayName } from "@/shared/customer-name";
 import { CUSTOMER_DEFAULTS, defaultContactMethod, type ContactMethod } from "@/shared/vocabularies";
 import { recordSavedToast } from "@/lib/record-toasts";
@@ -51,7 +51,7 @@ const CustomerDialog = ({
   const uid = useId();
   const form = useFormErrors<"fullName" | "email">();
   const { fields, errors } = form;
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { saving: isSubmitting, save, conflictDialog } = useSave();
 
   const [customerType, setCustomerType] = useState<"individual" | "business">(
     CUSTOMER_DEFAULTS.customerType
@@ -150,49 +150,54 @@ const CustomerDialog = ({
 
     if (!data) return;
 
-    setIsSubmitting(true);
+    const customerData = {
+      customerType: data.customerType,
+      fullName: data.fullName,
+      companyName: data.companyName || null,
+      taxId: data.taxId || null,
+      taxOffice: data.taxOffice || null,
+      email: data.email || null,
+      phone: data.phone || null,
+      address: data.address || null,
+      city: data.city || null,
+      postalCode: data.postalCode || null,
+      region: data.region || null,
+      country: data.country,
+      preferredContactMethod: data.preferredContactMethod,
+      marketingConsent: data.marketingConsent,
+      notes: data.notes || null,
+      priceListId: priceListId || null,
+      creditLimit: creditLimit.trim() === "" ? null : Number(creditLimit),
+      taxGroupId: taxGroupId || null,
+    };
 
-    try {
-      const customerData = {
-        customerType: data.customerType,
-        fullName: data.fullName,
-        companyName: data.companyName || null,
-        taxId: data.taxId || null,
-        taxOffice: data.taxOffice || null,
-        email: data.email || null,
-        phone: data.phone || null,
-        address: data.address || null,
-        city: data.city || null,
-        postalCode: data.postalCode || null,
-        region: data.region || null,
-        country: data.country,
-        preferredContactMethod: data.preferredContactMethod,
-        marketingConsent: data.marketingConsent,
-        notes: data.notes || null,
-        priceListId: priceListId || null,
-        creditLimit: creditLimit.trim() === "" ? null : Number(creditLimit),
-        taxGroupId: taxGroupId || null,
-      };
-
-      let savedCustomer: Customer | undefined;
-      if (customer) {
-        const updated = await updateCustomer(customer, customerData);
-        recordSavedToast("customer", { isNew: false, name: customerDisplayName(updated), id: customer.id });
-      } else {
-        savedCustomer = await saveCustomer(customerData);
-        recordSavedToast("customer", { isNew: true, name: customerDisplayName(savedCustomer), id: savedCustomer.id });
-      }
-
-      onSaved?.(savedCustomer);
-      onClose();
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error);
-    } finally {
-      setIsSubmitting(false);
-    }
+    await save(
+      async (atVersion) => {
+        if (customer) {
+          const updated = await updateCustomer(
+            atVersion != null ? { ...customer, version: atVersion } : customer,
+            customerData,
+          );
+          recordSavedToast("customer", { isNew: false, name: customerDisplayName(updated), id: customer.id });
+          return undefined;
+        }
+        const created = await saveCustomer(customerData);
+        recordSavedToast("customer", { isNew: true, name: customerDisplayName(created), id: created.id });
+        return created;
+      },
+      {
+        silent: true,
+        onSaved: (savedCustomer) => {
+          onSaved?.(savedCustomer);
+          onClose();
+        },
+        onReload: onClose,
+      },
+    );
   };
 
   return (
+    <>
     <FormDialogShell showsMoney fields={fields}
       open={open}
       onClose={onClose}
@@ -381,6 +386,8 @@ const CustomerDialog = ({
         </FormDialogFooter>
       </div>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 };
 

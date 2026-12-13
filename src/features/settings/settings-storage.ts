@@ -54,40 +54,46 @@ export const saveBusinessProfile = (profile: Partial<BusinessProfile>, version: 
   });
 
 /** The bank account a payable document prints (IBAN, beneficiary, BIC); an empty IBAN clears them. */
-export const savePaymentSettings = (payment: { iban: string; beneficiary: string; bic?: string }) =>
-  saveSettingsChange(api.settings.updatePaymentSettings, payment);
+export const savePaymentSettings = (payment: { iban: string; beneficiary: string; bic?: string }, version?: number) =>
+  saveSettingsChange(api.settings.updatePaymentSettings, payment, version);
 
 /** The business time zone (an IANA zone): what today, this month and a business date are for this business file. */
-export const saveBusinessTimeZone = (timeZone: string) => saveSettingsChange(api.settings.updateTimeZone, { timeZone });
-export const saveDocumentFormat = (documentFormat: string) => saveSettingsChange(api.settings.updateDocumentFormat, { documentFormat });
+export const saveBusinessTimeZone = (timeZone: string, version?: number) =>
+  saveSettingsChange(api.settings.updateTimeZone, { timeZone }, version);
+export const saveDocumentFormat = (documentFormat: string, version?: number) =>
+  saveSettingsChange(api.settings.updateDocumentFormat, { documentFormat }, version);
 
 /** Purchase orders at or over the threshold need approving; null turns approvals off. */
-export const saveProcurementSettings = (settings: { poApprovalThreshold: number | null }) =>
-  saveSettingsChange(api.settings.updateProcurementSettings, settings);
+export const saveProcurementSettings = (settings: { poApprovalThreshold: number | null }, version?: number) =>
+  saveSettingsChange(api.settings.updateProcurementSettings, settings, version);
 
 /** The internal schedule's rules: only the fields given change. */
-export const saveScheduleSettings = (changes: RpcArgs<"settings.updateScheduleSettings">) =>
-  saveSettingsChange(api.settings.updateScheduleSettings, changes);
+export const saveScheduleSettings = (changes: RpcArgs<"settings.updateScheduleSettings">, version?: number) =>
+  saveSettingsChange(api.settings.updateScheduleSettings, changes, version);
 
 /** One document kind's prefix and yearly restart. */
 export const saveDocumentSeries = (series: DocumentSeries, version?: number) =>
   saveSettingsChange(api.settings.saveDocumentSeries, series, version);
 
 /** Turns a notice the owner can turn off (Other's neutral one) on or off for documents issued from now on. */
-export const switchDocumentNotice = (validity: DocumentValidity & { notice: NonNullable<DocumentValidity["notice"]> }, on: boolean) =>
-  saveSettingsChange(api.settings.updateCountrySettings, { documentValidity: { ...validity, notice: { ...validity.notice, on } } });
+export const switchDocumentNotice = (
+  validity: DocumentValidity & { notice: NonNullable<DocumentValidity["notice"]> },
+  on: boolean,
+  version?: number,
+) => saveSettingsChange(api.settings.updateCountrySettings, { documentValidity: { ...validity, notice: { ...validity.notice, on } } }, version);
 
 /** Adds or replaces one tax code by its id (a new one has none: the service names it); saved sales keep their snapshot. */
-export const saveTaxCode = (code: Omit<TaxCode, "id"> & { id?: string }) => saveSettingsChange(api.settings.saveTaxCode, code);
+export const saveTaxCode = (code: Omit<TaxCode, "id"> & { id?: string }, version?: number) =>
+  saveSettingsChange(api.settings.saveTaxCode, code, version);
 
 /** Adds or replaces one tax group by its id (a new one has none: the service names it), and makes it the default with `isDefault`. */
-export const saveTaxGroup = (group: Omit<TaxGroup, "id"> & { id?: string }, { isDefault = false } = {}) =>
-  saveSettingsChange(api.settings.saveTaxGroup, { ...group, isDefault });
+export const saveTaxGroup = (group: Omit<TaxGroup, "id"> & { id?: string }, { isDefault = false } = {}, version?: number) =>
+  saveSettingsChange(api.settings.saveTaxGroup, { ...group, isDefault }, version);
 
 /** Whether base catalog prices include tax; it decides the prices resolved from the catalog. */
-export const savePricesIncludeTax = (pricesIncludeTax: boolean) =>
-  saveSettingsChange(api.settings.updateCountrySettings, { pricesIncludeTax });
+export const savePricesIncludeTax = (pricesIncludeTax: boolean, version?: number) =>
+  saveSettingsChange(api.settings.updateCountrySettings, { pricesIncludeTax }, version);
 
 /** Whether a new repair order opens its check-in entry on its own (a setting the country preset seeded). */
-export const setCheckInAutoEntries = (autoEntries: boolean) =>
-  saveSettingsChange(api.settings.updateCountrySettings, { vehicleCheckInLog: { autoEntries } });
+export const setCheckInAutoEntries = (autoEntries: boolean, version?: number) =>
+  saveSettingsChange(api.settings.updateCountrySettings, { vehicleCheckInLog: { autoEntries } }, version);

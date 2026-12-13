@@ -16,10 +16,10 @@ import { LabelValue } from "@/components/ui/label-value";
 export function BusinessTimeZoneSettingsCard() {
   // The business follows the saved setting: the save's refresh brings the new today.
   const { timeZone: current } = useBusiness();
-  const { saving, save } = useSave();
+  const { saving, save, conflictDialog } = useSave();
   const zones = useMemo(() => [...new Set([...(current ? [current] : []), ...timeZoneNames()])].sort(), [current]);
 
-  const onChange = (timeZone: string) => save(() => saveBusinessTimeZone(timeZone));
+  const onChange = (timeZone: string) => save((atVersion) => saveBusinessTimeZone(timeZone, atVersion));
 
   return (
     <SettingsSection
@@ -53,6 +53,7 @@ export function BusinessTimeZoneSettingsCard() {
           </Select>
         </SettingsRow>
       </SettingsPanel>
+      {conflictDialog}
     </SettingsSection>
   );
 }

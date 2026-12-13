@@ -18,7 +18,7 @@ const FORM_ID = "po-approval-form";
 export function ProcurementSettingsCard() {
   const { data } = useSettings();
   const [threshold, setThreshold] = useState("");
-  const { saving, save } = useSave();
+  const { saving, save, conflictDialog } = useSave();
 
   const savedThreshold = data?.procurement?.poApprovalThreshold;
   const savedText = savedThreshold == null ? "" : String(savedThreshold);
@@ -26,9 +26,12 @@ export function ProcurementSettingsCard() {
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    await save(() => saveProcurementSettings({ poApprovalThreshold: threshold.trim() === "" ? null : Number(threshold) }), {
-      description: threshold.trim() === "" ? t("PO approvals are off.") : t("Orders at or over the threshold now require approval."),
-    });
+    await save(
+      (atVersion) => saveProcurementSettings({ poApprovalThreshold: threshold.trim() === "" ? null : Number(threshold) }, atVersion),
+      {
+        description: threshold.trim() === "" ? t("PO approvals are off.") : t("Orders at or over the threshold now require approval."),
+      },
+    );
   };
 
   return (
@@ -60,6 +63,7 @@ export function ProcurementSettingsCard() {
           </SettingsRow>
         </SettingsPanel>
       </form>
+      {conflictDialog}
     </SettingsSection>
   );
 }

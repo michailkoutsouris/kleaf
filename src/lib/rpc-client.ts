@@ -9,7 +9,6 @@ import {
   type ErrorBodyFor,
   type ErrorCode,
   type ErrorDetails,
-  type VersionConflictDetails,
 } from "@/shared/errors";
 import type { TranslationParams } from "@/shared/i18n-core";
 import { changeKindOf } from "@/shared/rpc-catalogue";
@@ -41,21 +40,6 @@ export class RpcError<C extends ErrorCode = ErrorCode> extends Error {
 export type RpcRequestOptions = {
   signal?: AbortSignal;
 };
-
-/** A write the service refused with VERSION_CONFLICT: what it sent, and the record's version now. */
-export type VersionConflict = {
-  rpcName: RpcName;
-  draft: Record<string, unknown>;
-  details: VersionConflictDetails;
-};
-
-const conflictListeners = new Set<(conflict: VersionConflict) => void>();
-
-/** Hears every write refused with VERSION_CONFLICT (the conflict dialog); returns what stops it. */
-export function onVersionConflict(listener: (conflict: VersionConflict) => void) {
-  conflictListeners.add(listener);
-  return () => void conflictListeners.delete(listener);
-}
 
 /** A write's idempotency key; rpcMutation draws a fresh one for every call. */
 function createClientMutationId(): string {
@@ -89,17 +73,11 @@ async function rpcCall<N extends RpcName>(
   name: N,
   args: object,
   options: RpcRequestOptions,
-  mutation: boolean,
 ): Promise<RpcResult<N>> {
   const response = await send(name, args, options);
 
   if (!response.ok) {
-    const rpcError = new RpcError(await readErrorBody(response));
-    if (mutation && rpcError.is("VERSION_CONFLICT") && rpcError.details) {
-      const conflict = { rpcName: name, draft: { ...args } as Record<string, unknown>, details: rpcError.details };
-      for (const listener of conflictListeners) listener(conflict);
-    }
-    throw rpcError;
+    throw new RpcError(await readErrorBody(response));
   }
 
   if (response.status === 204) return null as RpcResult<N>;
@@ -112,7 +90,7 @@ export async function rpcQuery<N extends RpcName>(
   args: RpcArgs<N> = {} as RpcArgs<N>,
   options: RpcRequestOptions = {},
 ): Promise<RpcResult<N>> {
-  return rpcCall(name, args, options, false);
+  return rpcCall(name, args, options);
 }
 
 /**
@@ -128,7 +106,7 @@ export async function rpcMutation<N extends RpcName>(
   args: RpcArgs<N> = {} as RpcArgs<N>,
 ): Promise<RpcResult<N>> {
   try {
-    return await rpcCall(name, { ...args, clientMutationId: createClientMutationId() }, {}, true);
+    return await rpcCall(name, { ...args, clientMutationId: createClientMutationId() }, {});
   } finally {
     if (!desktop) refreshAfterChange(changeKindOf(name));
   }

@@ -95,7 +95,7 @@ export function CheckInLogTab({
     useState<CheckInEntryType>("service");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
-  const { saving: savingAutoEntries, save: saveAutoEntries } = useSave();
+  const { saving: savingAutoEntries, save: saveAutoEntries, conflictDialog: autoEntriesConflict } = useSave();
 
   const { data, error, refetch } = useRpcQuery(api.checkInLog.listEntries, {});
   const allEntries = useMemo(() => data ?? [], [data]);
@@ -109,7 +109,9 @@ export function CheckInLogTab({
   const autoEntries = settings?.vehicleCheckInLog?.autoEntries === true;
 
   const turnAutoEntries = (on: boolean) =>
-    saveAutoEntries(() => setCheckInAutoEntries(on), { title: on ? t("Automatic entries turned on") : t("Automatic entries turned off") });
+    saveAutoEntries((atVersion) => setCheckInAutoEntries(on, atVersion), {
+      title: on ? t("Automatic entries turned on") : t("Automatic entries turned off"),
+    });
 
   const checkOut = useCallback(
     async (entry: CheckInEntry) => {
@@ -354,6 +356,7 @@ export function CheckInLogTab({
         title={t("Delete entry?")}
         detail={t("The entry leaves the check-in log.")}
       />
+      {autoEntriesConflict}
     </>
   );
 }

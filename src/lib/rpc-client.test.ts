@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { onVersionConflict, RpcError, rpcMutation, rpcQuery, type VersionConflict } from "@/lib/rpc-client";
+import { RpcError, rpcMutation, rpcQuery } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
 
 const fetchMock = vi.fn();
@@ -91,46 +91,6 @@ describe("rpc-client transport", () => {
       status: 409,
       details: { currentVersion: 4 },
     });
-  });
-
-  it("preserves the rejected mutation draft for the conflict dialog", async () => {
-    const draft = {
-      id: "CUS-1",
-      fullName: "Locally edited name",
-      notes: "Keep this unsaved text",
-      expectedVersion: 3,
-    };
-    fetchMock.mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          code: "VERSION_CONFLICT",
-          message: "This record changed",
-          details: {
-            currentVersion: 4,
-            current: { id: "CUS-1", fullName: "Server name", version: 4 },
-          },
-        }),
-        {
-          status: 409,
-          headers: { "Content-Type": "application/json" },
-        },
-      ),
-    );
-    let conflict: VersionConflict | null = null;
-    const stop = onVersionConflict((heard) => {
-      conflict = heard;
-    });
-
-    await expect(
-      rpcMutation(api.customers.upsertCustomer, draft),
-    ).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
-
-    expect(conflict).toMatchObject({
-      rpcName: "customers.upsertCustomer",
-      draft,
-      details: { currentVersion: 4 },
-    });
-    stop();
   });
 
   it("sends a fresh clientMutationId with every write, whatever the caller passes", async () => {

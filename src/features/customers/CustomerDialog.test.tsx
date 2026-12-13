@@ -3,7 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { appWrapper } from "@/test/render";
-import { serveRpc } from "@/test/service";
+import { holdToConfirm } from "@/test/hold-to-confirm";
+import { refusal, serveRpc } from "@/test/service";
+import { toast } from "@/lib/toast";
 import CustomerDialog from "./CustomerDialog";
 import type { Customer } from "./customers-storage";
 
@@ -241,5 +243,59 @@ describe("CustomerDialog submit", () => {
     );
     // Only the app's own RPC calls; nothing looks the address up.
     for (const [url] of fetchMock.mock.calls) expect(String(url)).toMatch(/^\/api\/rpc\//);
+  });
+
+  it("handles VERSION_CONFLICT itself: keeps the draft, reapplies at currentVersion, toasts and closes", async () => {
+    const user = userEvent.setup();
+    vi.mocked(toast).mockClear();
+    let calls = 0;
+    const { sent } = serve(async () => {
+      calls += 1;
+      if (calls === 1) {
+        return refusal("VERSION_CONFLICT", "The record changed since it was loaded.", 409, {
+          details: { expectedVersion: 2, currentVersion: 5, current: { publicId: "CUS-CONFLICT", version: 5, deletedAt: null } },
+        });
+      }
+      return Response.json({ id: "CUS-CONFLICT", fullName: "Maria Revised", version: 6 });
+    });
+    const onClose = vi.fn();
+    const onSaved = vi.fn();
+    const customer = {
+      id: "CUS-CONFLICT",
+      customerType: "individual",
+      fullName: "Maria Original",
+      country: "GRC",
+      customerSince: "2026-01-01T00:00:00.000Z",
+      totalPurchases: 0,
+      totalVisits: 0,
+      averagePurchaseValue: 0,
+      customerSegment: "new",
+      preferredContactMethod: "email",
+      marketingConsent: false,
+      createdAt: Date.parse("2026-01-01T00:00:00.000Z"),
+      updatedAt: Date.parse("2026-01-01T00:00:00.000Z"),
+      version: 2,
+    } as Customer;
+
+    render(<CustomerDialog open onClose={onClose} onSaved={onSaved} customer={customer} />, { wrapper: inBusiness() });
+    const nameInput = screen.getByLabelText(/full name/i);
+    await user.clear(nameInput);
+    await user.type(nameInput, "Maria Revised");
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+    const alert = await screen.findByRole("alertdialog", { name: "Record changed" });
+    expect(within(alert).getByText(/Current version/)).toHaveTextContent("5");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
+
+    await holdToConfirm(within(alert).getByRole("button", { name: /Hold to reapply changes/ }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(sent().map((a) => ({ expectedVersion: a.expectedVersion, fullName: a.fullName }))).toEqual([
+      { expectedVersion: 2, fullName: "Maria Revised" },
+      { expectedVersion: 5, fullName: "Maria Revised" },
+    ]);
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Changes saved", description: "Customer: Maria Revised" }));
   });
 });

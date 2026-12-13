@@ -21,7 +21,7 @@ export function DocumentSeriesSettingsCard() {
   const { data } = useSettings();
   const saved = data?.documentSeries;
   const [series, setSeries] = useState<DocumentSeries[]>([]);
-  const { saving, save } = useSave();
+  const { saving, save, conflictDialog } = useSave();
 
   useEffect(() => setSeries(saved ?? []), [saved]);
 
@@ -38,9 +38,9 @@ export function DocumentSeriesSettingsCard() {
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     await save(
-      async () => {
+      async (atVersion) => {
         // Each write after the first names the version the one before it saved.
-        let version: number | undefined;
+        let version: number | undefined = atVersion;
         for (const entry of changed) ({ version } = await saveDocumentSeries(entry, version));
       },
       { description: t("New documents take the next number in their series.") },
@@ -85,6 +85,7 @@ export function DocumentSeriesSettingsCard() {
           })}
         </SettingsPanel>
       </form>
+      {conflictDialog}
     </SettingsSection>
   );
 }

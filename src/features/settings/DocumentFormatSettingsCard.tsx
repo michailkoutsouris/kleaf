@@ -16,7 +16,7 @@ const sample = (locale: string) => `${formatDocumentDate("2026-12-31", locale)} 
  */
 export function DocumentFormatSettingsCard() {
   const { documentLocale: current } = useBusiness();
-  const { saving, save } = useSave();
+  const { saving, save, conflictDialog } = useSave();
 
   return (
     <SettingsSection
@@ -25,7 +25,7 @@ export function DocumentFormatSettingsCard() {
     >
       <SettingsPanel>
         <SettingsRow title={t("Format")}>
-          <Select value={current} onValueChange={(locale) => save(() => saveDocumentFormat(locale))} disabled={saving}>
+          <Select value={current} onValueChange={(locale) => save((atVersion) => saveDocumentFormat(locale, atVersion))} disabled={saving}>
             <SelectTrigger aria-label={t("Date and number format")}>
               <SelectValue />
             </SelectTrigger>
@@ -39,6 +39,7 @@ export function DocumentFormatSettingsCard() {
           </Select>
         </SettingsRow>
       </SettingsPanel>
+      {conflictDialog}
     </SettingsSection>
   );
 }

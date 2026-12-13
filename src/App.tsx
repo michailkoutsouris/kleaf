@@ -17,7 +17,6 @@ import { useLanguage } from "@/lib/i18n";
 import { BusinessProvider } from "@/context/BusinessContext";
 import { PageActionsProvider } from "@/context/PageActionsContext";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
-import { RpcConflictDialog } from "@/components/RpcConflictDialog";
 import { BusinessFileGate } from "@/components/desktop/BusinessFileGate";
 import { UpdateReadyNotice } from "@/components/desktop/UpdateReadyNotice";
 // Pages are lazy route-level chunks: the initial bundle carries only the shell
@@ -134,7 +133,6 @@ const PreferenceAwareAppShell = () => {
 
   return (
     <BusinessProvider>
-      <RpcConflictDialog />
       <AppErrorBoundary>
         <PageActionsProvider>
           <AppRoutes />

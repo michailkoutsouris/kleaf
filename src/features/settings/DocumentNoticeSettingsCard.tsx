@@ -16,13 +16,13 @@ import { useSave } from "@/hooks/use-save";
 export function DocumentNoticeSettingsCard() {
   const language = useLanguage();
   const { data } = useSettings();
-  const { saving, save } = useSave();
+  const { saving, save, conflictDialog } = useSave();
   const validity = data?.documentValidity;
   const notice = validity?.notice;
   if (!validity || !notice || validity.requiresCertifiedChannel === false) return null;
   const required = validity.requiresCertifiedChannel === true;
 
-  const onSwitch = (on: boolean) => save(() => switchDocumentNotice({ ...validity, notice }, on));
+  const onSwitch = (on: boolean) => save((atVersion) => switchDocumentNotice({ ...validity, notice }, on, atVersion));
 
   return (
     <SettingsSection
@@ -47,6 +47,7 @@ export function DocumentNoticeSettingsCard() {
           />
         </SettingsRow>
       </SettingsPanel>
+      {conflictDialog}
     </SettingsSection>
   );
 }

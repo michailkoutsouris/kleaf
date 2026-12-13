@@ -24,7 +24,7 @@ export function PaymentSettingsCard() {
   const [iban, setIban] = useState("");
   const [beneficiary, setBeneficiary] = useState("");
   const [bic, setBic] = useState("");
-  const { saving, save } = useSave();
+  const { saving, save, conflictDialog } = useSave();
 
   useEffect(() => {
     const payment = settings?.payment;
@@ -46,12 +46,15 @@ export function PaymentSettingsCard() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    await save(() => savePaymentSettings({ iban: iban.trim(), beneficiary: beneficiary.trim(), bic: bic.trim() || undefined }), {
-      title: t("Payment settings saved"),
-      description: iban.trim()
-        ? t("Payable documents now print your bank account and their payment reference.")
-        : t("Documents no longer print your bank account."),
-    });
+    await save(
+      (atVersion) => savePaymentSettings({ iban: iban.trim(), beneficiary: beneficiary.trim(), bic: bic.trim() || undefined }, atVersion),
+      {
+        title: t("Payment settings saved"),
+        description: iban.trim()
+          ? t("Payable documents now print your bank account and their payment reference.")
+          : t("Documents no longer print your bank account."),
+      },
+    );
   };
 
   return (
@@ -135,6 +138,7 @@ export function PaymentSettingsCard() {
           </SettingsRow>
         </SettingsPanel>
       </form>
+      {conflictDialog}
     </SettingsSection>
   );
 }

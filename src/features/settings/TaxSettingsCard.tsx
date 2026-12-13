@@ -77,7 +77,7 @@ export function TaxSettingsCard() {
               aria-label={t("Catalog prices include tax")}
               checked={pricesIncludeTax}
               disabled={prices.saving}
-              onCheckedChange={(on) => void prices.save(() => savePricesIncludeTax(on))}
+              onCheckedChange={(on) => void prices.save((atVersion) => savePricesIncludeTax(on, atVersion))}
             />
           </SettingsRow>
         </SettingsPanel>
@@ -162,6 +162,7 @@ export function TaxSettingsCard() {
         isDefault={group?.record?.id === settings.defaultTaxGroup}
         onClose={() => setGroup(null)}
       />
+      {prices.conflictDialog}
     </>
   );
 }
@@ -169,7 +170,7 @@ export function TaxSettingsCard() {
 function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClose: () => void }) {
   const uid = useId();
   const { language, wording } = useTaxSettings();
-  const { saving: busy, save: run } = useSave();
+  const { saving: busy, save: run, conflictDialog } = useSave();
   const record = editing?.record ?? null;
   const form = useFormErrors<"name" | "rate">();
   const { errors } = form;
@@ -196,20 +197,25 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
       note: traits.printsNote ? values.note : "",
     });
     if (!parsed) return;
-    const saved = await run(() =>
-      saveTaxCode({
-        id: record?.id,
-        label: withWording(record?.label, language, parsed.name),
-        rate: traits.chargesTax ? parsed.rate : 0,
-        kind: values.kind,
-        note: traits.printsNote ? withWording(record?.note, language, parsed.note) : {},
-        applyOnTop: traits.chargesTax ? values.applyOnTop : false,
-      }),
+    await run(
+      (atVersion) =>
+        saveTaxCode(
+          {
+            id: record?.id,
+            label: withWording(record?.label, language, parsed.name),
+            rate: traits.chargesTax ? parsed.rate : 0,
+            kind: values.kind,
+            note: traits.printsNote ? withWording(record?.note, language, parsed.note) : {},
+            applyOnTop: traits.chargesTax ? values.applyOnTop : false,
+          },
+          atVersion,
+        ),
+      { onSaved: onClose, onReload: onClose },
     );
-    if (saved) onClose();
   };
 
   return (
+    <>
     <FormDialogShell open={editing !== null} onClose={onClose} title={record ? t("Edit tax code") : t("New tax code")} fields={form.fields}>
       <div className="space-y-4">
         <div className={traits.chargesTax ? "grid gap-4 grid-cols-[minmax(0,1fr)_8rem]" : undefined}>
@@ -303,6 +309,8 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
         </SaveButton>
       </FormDialogFooter>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 }
 
@@ -319,7 +327,7 @@ function TaxGroupDialog({
 }) {
   const uid = useId();
   const { language, wording } = useTaxSettings();
-  const { saving: busy, save: run } = useSave();
+  const { saving: busy, save: run, conflictDialog } = useSave();
   const record = editing?.record ?? null;
   const form = useFormErrors<"name">();
   const nameError = form.errors.name;
@@ -341,16 +349,19 @@ function TaxGroupDialog({
     event.preventDefault();
     const parsed = form.check(taxGroupSchema, values);
     if (!parsed) return;
-    const saved = await run(() =>
-      saveTaxGroup(
-        { id: record?.id, label: withWording(record?.label, language, parsed.name), codes: values.codes },
-        { isDefault: values.isDefault },
-      ),
+    await run(
+      (atVersion) =>
+        saveTaxGroup(
+          { id: record?.id, label: withWording(record?.label, language, parsed.name), codes: values.codes },
+          { isDefault: values.isDefault },
+          atVersion,
+        ),
+      { onSaved: onClose, onReload: onClose },
     );
-    if (saved) onClose();
   };
 
   return (
+    <>
     <FormDialogShell open={editing !== null} onClose={onClose} title={record ? t("Edit tax group") : t("New tax group")} fields={form.fields}>
       <div className="space-y-4">
         <Field name="name">
@@ -397,5 +408,7 @@ function TaxGroupDialog({
         </SaveButton>
       </FormDialogFooter>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 }

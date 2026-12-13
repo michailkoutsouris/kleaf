@@ -24,7 +24,7 @@ export function ScheduleSettingsCard() {
   const [rules, setRules] = useState<Rules | null>(null);
   // What the business file holds, to tell whether there is anything to save.
   const [saved, setSaved] = useState<Rules | null>(null);
-  const { saving, save } = useSave();
+  const { saving, save, conflictDialog } = useSave();
 
   useEffect(() => {
     if (data?.schedule && !rules) {
@@ -40,7 +40,11 @@ export function ScheduleSettingsCard() {
   const changed = JSON.stringify(rules) !== JSON.stringify(saved);
 
   const onSave = async () => {
-    if (await save(() => saveScheduleSettings(rules), { description: t("The schedule rules were updated.") })) setSaved(rules);
+    await save((atVersion) => saveScheduleSettings(rules, atVersion), {
+      description: t("The schedule rules were updated."),
+      onSaved: () => setSaved(rules),
+      onReload: () => setRules(null),
+    });
   };
 
   return (
@@ -129,6 +133,7 @@ export function ScheduleSettingsCard() {
           </Select>
         </SettingsRow>
       </SettingsPanel>
+      {conflictDialog}
     </SettingsSection>
   );
 }

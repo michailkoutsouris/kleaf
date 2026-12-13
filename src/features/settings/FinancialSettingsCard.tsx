@@ -17,7 +17,7 @@ export function FinancialSettingsCard() {
   const [baseAmount, setBaseAmount] = useState(0);
   // Null only while the settings load.
   const [currency, setCurrency] = useState<string | null>(null);
-  const { saving, save } = useSave();
+  const { saving, save, conflictDialog } = useSave();
 
   useEffect(() => {
     if (!saved) return;
@@ -29,7 +29,7 @@ export function FinancialSettingsCard() {
 
   const onSave = () => {
     if (!saved || !currency) return; // the settings are still loading
-    void save(() => saveSettings({ baseRegisterAmount: baseAmount, currency, version: saved.version }), {
+    void save((atVersion) => saveSettings({ baseRegisterAmount: baseAmount, currency, version: atVersion ?? saved.version }), {
       title: t("Financial settings updated"),
       description: formatMoney(baseAmount, currency),
     });
@@ -85,6 +85,7 @@ export function FinancialSettingsCard() {
           />
         </SettingsRow>
       </SettingsPanel>
+      {conflictDialog}
     </SettingsSection>
   );
 }
