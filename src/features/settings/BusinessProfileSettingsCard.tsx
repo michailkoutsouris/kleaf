@@ -101,7 +101,7 @@ export function BusinessProfileSettingsCard() {
         ) : null}
 
         {/* Stacked + textarea: the activity description runs far longer
-            than the other fields (the full ΚΑΔ wording), so it needs the
+            than the other fields (e.g. a full NACE activity description), so it needs the
             whole row AND wrapping — a single-line input clips it. */}
         <SettingsRow stacked title={t("Business Profession")} description={t("The registered activity description for your business.")}>
           <Textarea

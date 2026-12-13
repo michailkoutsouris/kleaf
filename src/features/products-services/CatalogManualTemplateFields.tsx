@@ -26,8 +26,8 @@ interface CatalogManualTemplateFieldsProps {
 }
 
 /**
- * The AADE classification of a manual catalog entry: category code and label,
- * the official template name and its description. Bare fields for the
+ * The NACE activity classification of a manual catalog entry: activity code and
+ * label, the official template name and its description. Bare fields for the
  * caller's FieldSection; the item type is the caller's own field.
  */
 export default function CatalogManualTemplateFields({ state, onChange }: CatalogManualTemplateFieldsProps) {
@@ -36,7 +36,7 @@ export default function CatalogManualTemplateFields({ state, onChange }: Catalog
     <>
       <FieldRow>
         <Field>
-          <FieldLabel htmlFor={`${uid}-manualCategoryCode`}>{t("Category code (ΚΑΔ)")}</FieldLabel>
+          <FieldLabel htmlFor={`${uid}-manualCategoryCode`}>{t("Activity code (NACE)")}</FieldLabel>
           <Input
             id={`${uid}-manualCategoryCode`}
             value={state.categoryCode}

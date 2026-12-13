@@ -161,7 +161,7 @@ const CatalogItemDialog = ({
     if (!source) return [];
     return [
       { label: t("Category label"), value: source.categoryLabel },
-      { label: t("Category code (ΚΑΔ)"), value: source.categoryCode ? <Figure>{source.categoryCode}</Figure> : null },
+      { label: t("Activity code (NACE)"), value: source.categoryCode ? <Figure>{source.categoryCode}</Figure> : null },
       { label: t("Sector"), value: !item && template ? NACE_SECTOR.label(template.sectorCode) : null },
     ].filter((fact) => Boolean(fact.value));
   }, [item, template]);
@@ -385,7 +385,7 @@ const CatalogItemDialog = ({
         {isManual ? (
           <FieldSection
             title={t("Classification")}
-            description={t("Provide the AADE category information for this manual entry.")}
+            description={t("Provide the NACE activity classification for this manual entry.")}
           >
             <CatalogManualTemplateFields state={manualState} onChange={handleManualChange} />
           </FieldSection>
