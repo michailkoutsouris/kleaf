@@ -161,7 +161,7 @@ const QuotesPage = () => {
     }
   });
 
-  const handleConvert = async (quote: QuoteRecord): Promise<boolean> => {
+  const handleConvert = useEventCallback(async (quote: QuoteRecord): Promise<boolean> => {
     setBusyId(quote.id);
     try {
       const result = await convertQuoteToSale(quote.id, quote.version);
@@ -177,7 +177,7 @@ const QuotesPage = () => {
     } finally {
       setBusyId(null);
     }
-  };
+  });
 
   const quoteColumns = useDisplayMemo<ColumnDef<QuoteRecord>[]>(
     () => [
@@ -303,7 +303,7 @@ const QuotesPage = () => {
         { buttons: 3 },
       ),
     ],
-    [customerOptions, productOptions, busyId, quoteTotal, runStatus, askDelete, dialog],
+    [customerOptions, productOptions, busyId, quoteTotal, runStatus, handleConvert, askDelete, dialog],
   );
 
   const quoteTable = useDataTable({
