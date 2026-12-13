@@ -30,12 +30,14 @@ describe("Date and number format setting", () => {
     );
 
     const select = screen.getByRole("combobox", { name: "Date and number format" });
-    await screen.findByText(/\(de-AT\)/);
+    await screen.findByText("German (Austria)");
+    expect(screen.getByText(/25\.11\.2026/)).toBeInTheDocument();
 
     await user.click(select);
-    await user.click(screen.getByRole("option", { name: /\(fr-FR\)/ }));
+    await user.click(screen.getByRole("option", { name: "French (France)" }));
 
     expect(service.sent("settings.updateDocumentFormat")).toEqual([expect.objectContaining({ documentFormat: "fr-FR", expectedVersion: 1 })]);
-    expect(await screen.findByText(/\(fr-FR\)/)).toBeInTheDocument();
+    expect(await screen.findByText("French (France)")).toBeInTheDocument();
+    expect(screen.getByText(/25\/11\/2026/)).toBeInTheDocument();
   });
 });

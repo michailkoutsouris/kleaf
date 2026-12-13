@@ -15,15 +15,13 @@ import {
   formatDate,
   formatNumber,
   getFormatOverride,
-  localeName,
   setFormatOverride,
   useFormatLocale,
 } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { LabelValue } from "@/components/ui/label-value";
+import { FORMAT_SAMPLE_DATE, FORMAT_SAMPLE_NUMBER, FormatExample, FormatLocaleOptions } from "./FormatLocaleOptions";
 
 const FOLLOW_COMPUTER = "computer";
-const SAMPLE_DATE = new Date(2026, 10, 25);
 
 /**
  * How dates, times, numbers and amounts look on this computer: its own locale,
@@ -32,10 +30,6 @@ const SAMPLE_DATE = new Date(2026, 10, 25);
 export function FormatsSettingsCard() {
   useFormatLocale(); // re-render with the new example
   const override = getFormatOverride();
-  const locales = [...FORMAT_LOCALES]
-    .map((locale) => ({ locale, name: localeName(locale) }))
-    .sort((a, b) => a.name.localeCompare(b.name));
-  const example = `${formatDate(SAMPLE_DATE)} · ${formatNumber(1234.56, { minimumFractionDigits: 2 })}`;
 
   return (
     <SettingsSection
@@ -46,11 +40,10 @@ export function FormatsSettingsCard() {
         <SettingsRow
           title={t("Regional format")}
           description={
-            <>
-              <LabelValue label={t("Example")}>
-                <span className="tabular-nums">{example}</span>
-              </LabelValue>
-            </>
+            <FormatExample
+              date={formatDate(FORMAT_SAMPLE_DATE)}
+              number={formatNumber(FORMAT_SAMPLE_NUMBER, { minimumFractionDigits: 2 })}
+            />
           }
         >
           <Select
@@ -62,11 +55,7 @@ export function FormatsSettingsCard() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={FOLLOW_COMPUTER}>{t("Follow the computer")}</SelectItem>
-              {locales.map(({ locale, name }) => (
-                <SelectItem key={locale} value={locale}>
-                  {name}
-                </SelectItem>
-              ))}
+              <FormatLocaleOptions locales={FORMAT_LOCALES} />
             </SelectContent>
           </Select>
         </SettingsRow>

@@ -7,7 +7,7 @@ import { desktop } from "@/lib/desktop";
 import { currentLanguage, getPreference, setPreference, subscribePreference, useLanguage } from "@/lib/preferences";
 import { DAY_MS, MINUTE_MS, dateInTimeZone, isCalendarDate, wallClockInTimeZone } from "@/shared/business-dates";
 import { regionName } from "@/shared/country";
-import { COUNTRY_PRESETS } from "@/shared/country-presets";
+import { presetFormatLocales } from "@/shared/country-presets";
 import { currencyDecimals, getCurrencyData, getCurrencyInputSuffix } from "@/shared/currency";
 import { CURRENCY_TOTAL_SEPARATOR, sumByCurrency } from "@/shared/document-format";
 
@@ -29,14 +29,7 @@ function readLocale(reported: string | undefined): string | undefined {
 const computerLocale = readLocale(desktop?.systemLocale) ?? navigator.language;
 
 /** The locales Settings offers: every country preset's (data/country-presets.json) and US English. */
-export const FORMAT_LOCALES: readonly string[] = [
-  ...new Set([
-    ...Object.values(COUNTRY_PRESETS)
-      .map((preset) => preset.locale.locale)
-      .filter((locale) => locale.includes("-")),
-    "en-US",
-  ]),
-].sort();
+export const FORMAT_LOCALES: readonly string[] = presetFormatLocales(["en-US"]);
 
 /** A locale's name in the interface language, e.g. "German (Austria)". */
 export const localeName = (locale: string): string =>

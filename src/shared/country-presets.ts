@@ -236,12 +236,26 @@ export function businessDocumentLanguage(country: string | null | undefined): La
 }
 
 /**
+ * Regional locales from data/country-presets.json (those carrying a region,
+ * like "de-AT"), sorted and deduplicated, plus any `extra` locales a caller
+ * offers (e.g. "en-US" for the window format picker).
+ */
+export function presetFormatLocales(extra: readonly string[] = []): readonly string[] {
+  return [
+    ...new Set([
+      ...Object.values(COUNTRY_PRESETS)
+        .map((preset) => preset.locale.locale)
+        .filter((locale) => locale.includes("-")),
+      ...extra,
+    ]),
+  ].sort();
+}
+
+/**
  * The formats a business can print its documents' dates and numbers in: every country preset's
  * regional locale ("de-AT"), and British English for a preset with no region.
  */
-export const DOCUMENT_FORMATS: readonly string[] = [
-  ...new Set([...Object.values(COUNTRY_PRESETS).map((preset) => preset.locale.locale).filter((locale) => locale.includes("-")), "en-GB"]),
-].sort();
+export const DOCUMENT_FORMATS: readonly string[] = presetFormatLocales(["en-GB"]);
 
 export const isDocumentFormat = (value: unknown): value is string => typeof value === "string" && DOCUMENT_FORMATS.includes(value);
 
