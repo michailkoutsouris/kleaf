@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { businessFileArgument, isBusinessFile } from "./command-line";
+import { businessFileArgument, businessFileKind } from "./command-line";
 
 describe("a business file's path on the command line", () => {
   it("is the first argument after the executable, past Chromium's switches", () => {
@@ -46,16 +46,23 @@ describe("whether a folder is a business file", () => {
   let dir: string;
   afterEach(() => rm(dir, { recursive: true, force: true }));
 
-  it("is decided by its key envelope, whatever the folder is called", async () => {
+  it("is decided by its key envelope and database, whatever the folder is called", async () => {
     dir = await mkdtemp(join(tmpdir(), "kleaf-command-line-"));
     await mkdir(join(dir, "Shop.kleaf"));
     await writeFile(join(dir, "Shop.kleaf", "key-envelope.json"), "{}");
+    await writeFile(join(dir, "Shop.kleaf", "business.db"), "");
+    await mkdir(join(dir, "MissingEnvelope.kleaf"));
+    await writeFile(join(dir, "MissingEnvelope.kleaf", "business.db"), "");
+    await mkdir(join(dir, "MissingDatabase.kleaf"));
+    await writeFile(join(dir, "MissingDatabase.kleaf", "key-envelope.json"), "{}");
     await mkdir(join(dir, "Holiday photos"));
     await mkdir(join(dir, "Empty.kleaf"));
 
-    expect(isBusinessFile(join(dir, "Shop.kleaf"))).toBe(true);
-    expect(isBusinessFile(join(dir, "Holiday photos"))).toBe(false);
-    expect(isBusinessFile(join(dir, "Empty.kleaf"))).toBe(false);
-    expect(isBusinessFile(join(dir, "Missing.kleaf"))).toBe(false);
+    expect(businessFileKind(join(dir, "Shop.kleaf"))).toBe("business-file");
+    expect(businessFileKind(join(dir, "MissingEnvelope.kleaf"))).toBe("damaged");
+    expect(businessFileKind(join(dir, "MissingDatabase.kleaf"))).toBe("damaged");
+    expect(businessFileKind(join(dir, "Holiday photos"))).toBe("not-a-business-file");
+    expect(businessFileKind(join(dir, "Empty.kleaf"))).toBe("not-a-business-file");
+    expect(businessFileKind(join(dir, "Missing.kleaf"))).toBe("not-a-business-file");
   });
 });

@@ -319,6 +319,16 @@ describe("a business file kleaf can't use", () => {
     expect(await fingerprint(path)).toEqual(before);
   });
 
+  it("with a missing key envelope or missing database is refused as damaged", async () => {
+    const { path: noEnvelope } = await currentBusinessFile();
+    await rm(join(noEnvelope, BUSINESS_FILE.envelope));
+    await expect(service().open(noEnvelope)).rejects.toMatchObject({ code: "BUSINESS_FILE_DAMAGED" });
+
+    const { path: noDatabase } = await currentBusinessFile();
+    await rm(join(noDatabase, BUSINESS_FILE.database));
+    await expect(service().open(noDatabase)).rejects.toMatchObject({ code: "BUSINESS_FILE_DAMAGED" });
+  });
+
   it("is told apart from a folder that is not a business file at all", async () => {
     await expect(service().open(await tempFolder())).rejects.toMatchObject({ code: "NOT_A_BUSINESS_FILE" });
   });

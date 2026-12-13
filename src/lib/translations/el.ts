@@ -2134,7 +2134,7 @@ export const el: Record<string, string> = {
   "Your records are safe in the business file. Settings shows the last backup.": "Οι εγγραφές σας είναι ασφαλείς στο αρχείο επιχείρησης. Οι Ρυθμίσεις δείχνουν το τελευταίο αντίγραφο ασφαλείας.",
   "Open a business file": "Άνοιγμα αρχείου επιχείρησης",
   "This is not a business file": "Αυτό δεν είναι αρχείο επιχείρησης",
-  "kleaf opens only business files: the folders ending in .kleaf that it creates.": "Το kleaf ανοίγει μόνο αρχεία επιχείρησης: τους φακέλους με κατάληξη .kleaf που δημιουργεί.",
+  "kleaf opens only business file folders that it created.": "Το kleaf ανοίγει μόνο φακέλους αρχείων επιχείρησης που έχει δημιουργήσει.",
   "This business file can't be opened": "Αυτό το αρχείο επιχείρησης δεν μπορεί να ανοίξει",
   "The update could not be installed": "Η ενημέρωση δεν μπόρεσε να εγκατασταθεί",
   "kleaf keeps running this version. Your records are safe in the business file.": "Το kleaf συνεχίζει με αυτή την έκδοση. Οι εγγραφές σας είναι ασφαλείς στο αρχείο επιχείρησης.",

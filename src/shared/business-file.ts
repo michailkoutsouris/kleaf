@@ -13,6 +13,22 @@ export const BUSINESS_FILE = {
   backups: "backups.json",
 } as const;
 
+export type BusinessFileKind = "business-file" | "damaged" | "not-a-business-file";
+
+/**
+ * Classifies a folder from which of its two required files exist: both make a
+ * business file, only one makes a damaged business file (so the service reports
+ * BUSINESS_FILE_DAMAGED instead of refusing it as another folder), and neither
+ * means it is not a business file.
+ */
+export function classifyBusinessFile(exists: (file: string) => boolean): BusinessFileKind {
+  const hasEnvelope = exists(BUSINESS_FILE.envelope);
+  const hasDatabase = exists(BUSINESS_FILE.database);
+  if (hasEnvelope && hasDatabase) return "business-file";
+  if (hasEnvelope || hasDatabase) return "damaged";
+  return "not-a-business-file";
+}
+
 /** How many automatic backups are kept; older ones are deleted. */
 export const AUTOMATIC_BACKUPS_KEPT = 14;
 

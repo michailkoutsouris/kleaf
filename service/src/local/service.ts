@@ -19,7 +19,8 @@ import { type CountrySetup, countrySettings, createSettings, readSettings } from
 import type { ChangeSource, LocalRpcHandler, LocalSession, LoggedChange } from "../routes/types";
 import { formatArgsError, rpcSchemas } from "../../../src/shared/rpc-schemas";
 import { isLongEnough, TOO_SHORT } from "../../../src/shared/passphrase";
-import { BUSINESS_FILE } from "../../../src/shared/business-file";
+import { BUSINESS_FILE, classifyBusinessFile } from "../../../src/shared/business-file";
+import { businessFileDamaged } from "./file-errors";
 import { checkRestoredDatabase, createBackups, readBackup, type BackupRecord, type Backups } from "./backup";
 import {
   connectionSettings,
@@ -273,10 +274,12 @@ export function createLocalService(
     async open(path: string) {
       await lock();
       file = null;
-      const text = await readFileIfExists(join(path, BUSINESS_FILE.envelope));
-      if (text === null && !existsSync(join(path, BUSINESS_FILE.database))) {
+      const kind = classifyBusinessFile((name) => existsSync(join(path, name)));
+      if (kind === "not-a-business-file") {
         throw new RpcError({ status: 404, code: "NOT_A_BUSINESS_FILE", message: "This folder is not a kleaf business file." });
       }
+      if (kind === "damaged") throw businessFileDamaged();
+      const text = await readFileIfExists(join(path, BUSINESS_FILE.envelope));
       file = { path, envelope: parseEnvelope(text ?? ""), backups: await createBackups(path, { now, existing: true }) };
     },
 

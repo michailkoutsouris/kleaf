@@ -9,7 +9,7 @@ import type { BrowserWindow } from "electron";
 import { BUSINESS_FILE_EXTENSION, withBusinessFileExtension } from "../src/shared/business-file";
 import type { BusinessFileStatus } from "../src/shared/desktop-contract";
 import { messageText } from "../src/shared/errors";
-import { isBusinessFile } from "./command-line";
+import { businessFileKind } from "./command-line";
 import { inDocuments, pickPath, pickSavePath, showError, warn } from "./dialogs";
 import type { createIdleLock } from "./idle-lock";
 import type { createRemember } from "./keyring";
@@ -69,13 +69,13 @@ export function createSession({
   function refuseNotBusinessFile(path: string) {
     showError(
       t("This is not a business file"),
-      `${path}\n\n${t("kleaf opens only business files: the folders ending in .kleaf that it creates.")}`,
+      `${path}\n\n${t("kleaf opens only business file folders that it created.")}`,
     );
   }
 
   /** Opens the business file at `path`, locked, in `win` alone. */
   async function openAt(win: BrowserWindow, path: string) {
-    if (!isBusinessFile(path)) return refuseNotBusinessFile(path);
+    if (businessFileKind(path) === "not-a-business-file") return refuseNotBusinessFile(path);
     // Opening closes the previous business file even when the new one is refused.
     // Closing it here first shows a failed automatic backup instead of hiding it.
     await close();
@@ -129,7 +129,7 @@ export function createSession({
       let current = await read();
       const last = (await settings.read()).lastBusinessFile;
       let problem: BusinessFileStatus["problem"];
-      if (current.path === null && last && isBusinessFile(last)) {
+      if (current.path === null && last && businessFileKind(last) !== "not-a-business-file") {
         const opened = await call({ op: "open", path: last });
         if (!served(opened)) problem = opened.body;
         current = await read();

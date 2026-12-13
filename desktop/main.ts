@@ -17,7 +17,7 @@ import type { RpcName } from "../src/shared/rpc-catalogue";
 import type { RpcResult } from "../service/src/routes/registry";
 import { createAgentNotice } from "./agent-notice";
 import { attentionText, createAttentionNotice } from "./attention-notice";
-import { businessFileArgument, isBusinessFile } from "./command-line";
+import { businessFileArgument, businessFileKind } from "./command-line";
 import { focusedOrFirst, pickDownloadPathSync, showError, warn } from "./dialogs";
 import { readShellEnv } from "./env";
 import { createIdleLock, isPersonInput } from "./idle-lock";
@@ -217,7 +217,7 @@ if (!app.requestSingleInstanceLock()) {
       throw error;
     });
     language = pickLanguage([saved.language, ...app.getPreferredSystemLanguages()]);
-    if (launchFile && !isBusinessFile(launchFile)) businessFile.refuseNotBusinessFile(launchFile);
+    if (launchFile && businessFileKind(launchFile) === "not-a-business-file") businessFile.refuseNotBusinessFile(launchFile);
     else if (launchFile) await businessFile.rememberBusinessFile(launchFile);
     protocol.handle(APP_SCHEME, async (request) => {
       const url = new URL(request.url);

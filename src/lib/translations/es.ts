@@ -2135,7 +2135,7 @@ export const es: Record<string, string> = {
   "Your records are safe in the business file. Settings shows the last backup.": "Sus datos están a salvo en el archivo de empresa. La configuración muestra la última copia de seguridad.",
   "Open a business file": "Abrir un archivo de empresa",
   "This is not a business file": "Esto no es un archivo de empresa",
-  "kleaf opens only business files: the folders ending in .kleaf that it creates.": "kleaf solo abre archivos de empresa: las carpetas terminadas en .kleaf que crea.",
+  "kleaf opens only business file folders that it created.": "kleaf solo abre carpetas de archivos de empresa que ha creado.",
   "This business file can't be opened": "Este archivo de empresa no se puede abrir",
   "The update could not be installed": "No se ha podido instalar la actualización",
   "kleaf keeps running this version. Your records are safe in the business file.": "kleaf sigue con esta versión. Sus datos están a salvo en el archivo de empresa.",
