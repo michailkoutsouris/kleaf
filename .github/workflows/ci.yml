@@ -80,6 +80,9 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
+      - name: Install shared dependencies (src/shared/ imports from root node_modules)
+        working-directory: .
+        run: bun install --frozen-lockfile --ignore-scripts
       - name: Install
         run: bun install --frozen-lockfile
       - name: Typecheck
@@ -111,6 +114,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
+      - name: Install shared dependencies (src/shared/ imports from root node_modules)
+        working-directory: .
+        run: bun install --frozen-lockfile --ignore-scripts
       - name: Install
         run: bun install --frozen-lockfile
       - name: Seam 1 tests on encrypted business files, under Node
@@ -134,6 +140,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Install shared dependencies (src/shared/ imports from root node_modules)
+        working-directory: .
+        run: bun install --frozen-lockfile --ignore-scripts
       - name: Install
         run: bun install --frozen-lockfile
       - name: A second OS account the runner may run commands as

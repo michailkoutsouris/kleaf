@@ -59,6 +59,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Install shared dependencies (src/shared/ imports from root node_modules)
+        working-directory: .
+        run: bun install --frozen-lockfile --ignore-scripts
       - name: Install
         run: bun install --frozen-lockfile --ignore-scripts
       - name: A second local account to try the pipe as

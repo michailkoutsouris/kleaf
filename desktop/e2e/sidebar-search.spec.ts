@@ -37,8 +37,9 @@ test("pinned pages, sidebar width and the scrollable command menu", async () => 
     await page.keyboard.press("Control+e");
     await expect(tabs.getByRole("tab", { name: "Business", exact: true })).toHaveAttribute("aria-selected", "true");
     await page.reload();
-    // The reloaded page takes shortcuts once its keyboard layer is in: holding the master key
-    // then shows each page's shortcut beside it.
+    // Wait for the reloaded shell and Settings page to mount so the keyboard layer is installed
+    // before holding the master key to reveal each page's shortcut beside it.
+    await expect(tabs.getByRole("tab", { name: "Business", exact: true })).toBeVisible();
     await page.keyboard.down("Control");
     await expect(nav.getByText(/^(⌃|Ctrl\+)D$/)).toBeVisible();
     await page.keyboard.press("d");
