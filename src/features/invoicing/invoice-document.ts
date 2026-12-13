@@ -100,6 +100,7 @@ export function invoiceDocument(invoice: InvoiceRecord, paymentSettings: Payment
       // The number its series allocated when it was issued; a draft has none yet.
       ...(invoice.sequenceNumber != null ? [[template.serialNumber, String(invoice.sequenceNumber)] as DocumentRow] : []),
       [labels.issueDate, formatDocumentDate(invoice.issueDate, locale)],
+      ...(invoice.dueDate ? [[labels.dueDate, formatDocumentDate(invoice.dueDate, locale)] as DocumentRow] : []),
       [labels.currency, currency],
     ],
     badge: invoice.sourceSaleId || invoice.sourceId || invoice.issuerSnapshot.taxId || undefined,

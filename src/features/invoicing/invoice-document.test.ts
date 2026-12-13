@@ -47,3 +47,19 @@ describe("an invoice's source details", () => {
     expect(invoiceDocument(rental, null, "en-US").details).toContainEqual([documentWording("en").source.rentalPeriod, "06/01/2026 – 06/05/2026"]);
   });
 });
+
+describe("an invoice's due date", () => {
+  it("prints beside the issue date when set, and is omitted when absent", () => {
+    const withDue = { ...invoice({ documentNumber: "INV-00003", sequenceNumber: 3 }), dueDate: "2026-12-25" } as InvoiceRecord;
+    const facts = invoiceDocument(withDue, null, "en-US").facts;
+    expect(facts).toEqual([
+      [ENGLISH.template.serialNumber, "3"],
+      [ENGLISH.labels.issueDate, "11/25/2026"],
+      [ENGLISH.labels.dueDate, "12/25/2026"],
+      [ENGLISH.labels.currency, "EUR"],
+    ]);
+
+    const withoutDue = invoice({ documentNumber: "INV-00004", sequenceNumber: 4 });
+    expect(invoiceDocument(withoutDue, null, "en-US").facts.map(([label]) => label)).not.toContain(ENGLISH.labels.dueDate);
+  });
+});
