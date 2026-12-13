@@ -202,7 +202,7 @@ const InventoryPage = () => {
           <div className="kleaf-metric-grid">
             <MetricTile
               variant="progress"
-              title={t("Active Items")}
+              title={t("Active items")}
               value={formatNumber(metrics.activeItems)}
               unit={ofTotal(formatNumber(metrics.totalItems))}
               chart={<Meter part={metrics.activeItems} total={metrics.totalItems} />}
@@ -229,7 +229,7 @@ const InventoryPage = () => {
             />
             <MetricTile
               variant="status"
-              title={t("Inventory Value")}
+              title={t("Inventory value")}
               value={formatCurrency(metrics.inventoryValue)}
               hint={t("At cost")}
               icon={FolderOpenIcon}

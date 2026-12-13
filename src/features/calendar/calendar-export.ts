@@ -173,14 +173,14 @@ export function downloadCalendarExport(args: {
     const content = buildIcsContent(
       {
         id: selectedCalendars[0].id,
-        title: "Operations Calendar",
+        title: "Operations calendar",
         color: selectedCalendars[0].color,
         defaultVisible: true,
       },
       selectedEvents,
     );
     downloadBlob(
-      fileName(`kleaf ${t("Operations Calendar")}`, "ics"),
+      fileName(`kleaf ${t("Operations calendar")}`, "ics"),
       new Blob([content], { type: "text/calendar;charset=utf-8" }),
     );
     return selectedCalendars.length;
@@ -205,7 +205,7 @@ export function downloadCalendarExport(args: {
     ),
   );
   downloadBlob(
-    fileName(`kleaf ${t("Operations Calendars")}`, "zip"),
+    fileName(`kleaf ${t("Operations calendars")}`, "zip"),
     new Blob([zipped as Uint8Array<ArrayBuffer>], { type: "application/zip" }),
   );
   return files.length;

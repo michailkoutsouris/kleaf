@@ -24,12 +24,12 @@ describe("PersonnelTable", () => {
 
     expect(screen.queryByText("094259216")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Columns" }));
-    for (const label of ["Tax ID", "Pay Type"]) {
+    for (const label of ["Tax ID", "Pay type"]) {
       await user.click(screen.getByRole("menuitem", { name: label }));
     }
     await user.keyboard("{Escape}");
 
     expect(screen.getByText("094259216")).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: /Pay Type/ })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /Pay type/ })).toBeInTheDocument();
   });
 });

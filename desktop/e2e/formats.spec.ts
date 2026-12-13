@@ -35,7 +35,7 @@ const HISTORY_WHEN = { "de-DE": /^\d{2}:\d{2}$/, "en-US": /^\d{1,2}:\d{2}\s[AP]M
 
 async function expectFormats(locale: "de-DE" | "en-US", example: string) {
   await goTo(page, "/operations/customers");
-  await expect(page.getByText("Avg Purchase Value")).toBeVisible(); // still English
+  await expect(page.getByText("Avg purchase value")).toBeVisible(); // still English
   await expect(page.getByText(ZERO_GBP[locale]).first()).toBeVisible();
   await page.getByRole("button", { name: "Import" }).click();
   const dialog = page.getByRole("dialog", { name: "Import customers" });
@@ -43,7 +43,7 @@ async function expectFormats(locale: "de-DE" | "en-US", example: string) {
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await goTo(page, "/operations/suppliers-orders");
-  await expect(page.getByText("Pending Value")).toBeVisible();
+  await expect(page.getByText("Pending value")).toBeVisible();
   await expect(page.getByText(ZERO_GBP[locale]).first()).toBeVisible();
   await goTo(page, "/operations/history");
   // Two entries: the customer and the business currency change.

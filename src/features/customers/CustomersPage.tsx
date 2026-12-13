@@ -97,7 +97,7 @@ const CustomersPage = () => {
         metrics={
           <div className="kleaf-metric-grid">
             <MetricTile
-              title={t("Total Customers")}
+              title={t("Total customers")}
               value={formatNumber(metrics.totalCustomers)}
               hint={t("Last {{count}} days", { count: METRIC_SERIES_DAYS })}
               chart={<Sparkline values={metrics.customerLevel} />}
@@ -105,14 +105,14 @@ const CustomersPage = () => {
               onSelect={() => tiles.show()}
             />
             <MetricTile
-              title={t("New This Month")}
+              title={t("New this month")}
               value={formatNumber(metrics.newThisMonth)}
               chart={<DayBars values={metrics.newPerDay} />}
               icon={UserPlusIcon}
             />
             <MetricTile
               variant="progress"
-              title={t("VIP Customers")}
+              title={t("VIP customers")}
               value={formatNumber(metrics.vipCustomers)}
               unit={ofTotal(formatNumber(metrics.totalCustomers))}
               chart={<Meter part={metrics.vipCustomers} total={metrics.totalCustomers} />}
@@ -121,7 +121,7 @@ const CustomersPage = () => {
             />
             <MetricTile
               variant="status"
-              title={t("Avg Purchase Value")}
+              title={t("Avg purchase value")}
               value={formatCurrency(metrics.avgPurchaseValue)}
               hint={t("Per customer")}
               icon={TrendUpIcon}

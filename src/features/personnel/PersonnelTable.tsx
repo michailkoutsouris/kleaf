@@ -104,7 +104,7 @@ const PersonnelTable = ({
         sortingFn: (a, b) =>
           titleOf(a.original).localeCompare(titleOf(b.original)) ||
           byFullName(a.original, b.original),
-        meta: { label: t("Official Title"), truncate: true },
+        meta: { label: t("Official title"), truncate: true },
       },
       {
         id: "titleCode",
@@ -123,7 +123,7 @@ const PersonnelTable = ({
         cell: ({ row }) => PERSONNEL_EMPLOYMENT_TYPE.label(row.original.employmentType),
         filterFn: arrIncludesExact,
         meta: {
-          label: t("Employment Type"),
+          label: t("Employment type"),
           variant: "multiSelect",
           options: PERSONNEL_EMPLOYMENT_TYPE.options(),
         },
@@ -153,7 +153,7 @@ const PersonnelTable = ({
         },
         filterFn: arrIncludesExact,
         meta: {
-          label: t("Personnel Status"),
+          label: t("Personnel status"),
           variant: "multiSelect",
           options: PERSONNEL_STATUS.options(),
         },
@@ -163,7 +163,7 @@ const PersonnelTable = ({
         accessorFn: (person) => person.payType ?? "",
         cell: ({ row }) =>
           row.original.payType ? PERSONNEL_PAY_TYPE.label(row.original.payType) : <DataTablePlaceholder />,
-        meta: { label: t("Pay Type") },
+        meta: { label: t("Pay type") },
       },
       {
         id: "email",
@@ -186,7 +186,7 @@ const PersonnelTable = ({
           ) : (
             <DataTablePlaceholder />
           ),
-        meta: { label: t("Start Date") },
+        meta: { label: t("Start date") },
       },
       {
         id: "endDate",
@@ -197,7 +197,7 @@ const PersonnelTable = ({
           ) : (
             <DataTablePlaceholder />
           ),
-        meta: { label: t("End Date") },
+        meta: { label: t("End date") },
       },
       rowActionsColumn<Personnel>(
         (row) => (

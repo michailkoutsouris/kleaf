@@ -24,7 +24,7 @@ describe("CountDueTable", () => {
     const washer = await screen.findByRole("row", { name: /Washer/ });
     expect(washer).toHaveTextContent("WASH-1");
     expect(washer).toHaveTextContent("Never counted");
-    fireEvent.click(screen.getAllByRole("button", { name: "Count Stock" })[1]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Count stock" })[1]);
     expect(onCount).toHaveBeenCalledWith("ITM-OLD00001");
   });
 

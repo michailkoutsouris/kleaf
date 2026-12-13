@@ -30,7 +30,7 @@ export function InventoryItemActionsMenu({
       key: "count",
       icon: ClipboardTextIcon,
       tone: "neutral",
-      title: t("Count Stock"),
+      title: t("Count stock"),
       description: t("Enter what is on the shelf; the recorded stock is set to the count."),
       run: onCountStock,
     },

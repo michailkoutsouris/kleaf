@@ -66,9 +66,9 @@ const FIELDS = {
   "cash-sales": /^Cash sales/,
   "card-sales": /^Card\/bank sales/,
   "total-sales": /^Total sales/,
-  "opening-cash": /^Opening Cash/,
+  "opening-cash": /^Opening cash/,
   "measured-income": /^Measured daily income/,
-  "closing-cash": /^Closing Cash/,
+  "closing-cash": /^Closing cash/,
 };
 const moneyInput = (field: keyof typeof FIELDS) => screen.getByLabelText<HTMLInputElement>(FIELDS[field]);
 

@@ -66,9 +66,9 @@ const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) =>
     >
       <FieldSection title={t("Return")}>
         <FieldRow columns={3}>
-          <DateTimePickerField label={t("Actual Return")} required value={actualReturnAt} onChange={setActualReturnAt} />
+          <DateTimePickerField label={t("Actual return")} required value={actualReturnAt} onChange={setActualReturnAt} />
           <Field>
-            <FieldLabel htmlFor={`${uid}-mileage`}>{t("Return Mileage")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-mileage`}>{t("Return mileage")}</FieldLabel>
             <NumberInput
               id={`${uid}-mileage`}
               inputMode="numeric"
@@ -77,7 +77,7 @@ const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) =>
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor={`${uid}-amount`}>{t("Total Amount")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-amount`}>{t("Total amount")}</FieldLabel>
             <MoneyInput
               id={`${uid}-amount`}
               value={finalAmount}
@@ -86,7 +86,7 @@ const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) =>
           </Field>
         </FieldRow>
         <Field>
-          <FieldLabel htmlFor={`${uid}-damage`}>{t("Damage Notes")}</FieldLabel>
+          <FieldLabel htmlFor={`${uid}-damage`}>{t("Damage notes")}</FieldLabel>
           <Textarea id={`${uid}-damage`} rows={2} value={damageNotes} onChange={(event) => setDamageNotes(event.target.value)} maxLength={MAX.damageNotes} />
         </Field>
       </FieldSection>

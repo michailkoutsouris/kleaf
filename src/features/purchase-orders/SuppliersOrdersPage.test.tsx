@@ -52,17 +52,17 @@ describe("Suppliers & Orders metrics", () => {
   it("shows the service's counts and open orders' worth on the tiles", async () => {
     renderPage();
 
-    expect(await screen.findByRole("button", { name: "Total Suppliers" })).toHaveAccessibleDescription("1");
-    expect(screen.getByRole("button", { name: "Active Orders" })).toHaveAccessibleDescription(/^2\b.*3/);
+    expect(await screen.findByRole("button", { name: "Total suppliers" })).toHaveAccessibleDescription("1");
+    expect(screen.getByRole("button", { name: "Active orders" })).toHaveAccessibleDescription(/^2\b.*3/);
     expect(screen.getByRole("button", { name: "Received" })).toHaveAccessibleDescription(/^1\b/);
-    expect(screen.getByRole("button", { name: "Pending Value" })).toHaveAccessibleDescription("€150.00");
+    expect(screen.getByRole("button", { name: "Pending value" })).toHaveAccessibleDescription("€150.00");
   });
 
   it("opens the orders tab filtered to the active orders from its tile", async () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(await screen.findByRole("button", { name: "Active Orders" }));
+    await user.click(await screen.findByRole("button", { name: "Active orders" }));
 
     expect(screen.getByRole("tab", { name: "Purchase orders" })).toHaveAttribute("aria-selected", "true");
     const rows = within(screen.getByRole("tabpanel", { name: "Purchase orders" })).getAllByRole("row");

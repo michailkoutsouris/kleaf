@@ -357,7 +357,7 @@ const PurchaseOrderDialog = ({
               />
 
               <DatePickerField
-                label={t("Expected Delivery")}
+                label={t("Expected delivery")}
                 value={expectedDate}
                 onChange={setExpectedDate}
                 disabled={isReadOnly}
@@ -505,7 +505,7 @@ const PurchaseOrderDialog = ({
           <FieldSection title={t("Costs")}>
             <FieldRow>
               <Field>
-                <FieldLabel htmlFor={`${uid}-shippingCost`}>{t("Shipping Cost")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-shippingCost`}>{t("Shipping cost")}</FieldLabel>
                 <MoneyInput
                   id={`${uid}-shippingCost`}
                   currencyCode={currency}
@@ -544,7 +544,7 @@ const PurchaseOrderDialog = ({
             disabled={isReadOnly}
           />
           <NotesSection
-            title={t("Internal Notes")}
+            title={t("Internal notes")}
             value={internalNotes}
             onChange={setInternalNotes}
             placeholder={t("Internal notes (not visible to supplier)")}

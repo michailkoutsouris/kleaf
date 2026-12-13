@@ -82,14 +82,14 @@ export type WindowCommand = (typeof WINDOW_COMMANDS)[number];
  * aria-keyshortcuts where the shown key differs.
  */
 export const MENU_COMMANDS = [
-  { id: "new-window", menu: "File", label: "New Window", accelerator: "CmdOrCtrl+N" },
-  { id: "open-business-file", menu: "File", label: "Open Business File…", accelerator: "CmdOrCtrl+O" },
+  { id: "new-window", menu: "File", label: "New window", accelerator: "CmdOrCtrl+N" },
+  { id: "open-business-file", menu: "File", label: "Open business file…", accelerator: "CmdOrCtrl+O" },
   { id: "lock", menu: "File", label: "Lock", accelerator: "CmdOrCtrl+L", separated: true },
   { id: "quit", menu: "File", role: "quit", label: "Quit", accelerator: "CmdOrCtrl+Q", separated: true },
-  { id: "reset-zoom", menu: "View", role: "resetZoom", label: "Actual Size", accelerator: "CmdOrCtrl+0" },
-  { id: "zoom-in", menu: "View", role: "zoomIn", label: "Zoom In", accelerator: "CmdOrCtrl+Plus", aria: "Control+Shift+=" },
-  { id: "zoom-out", menu: "View", role: "zoomOut", label: "Zoom Out", accelerator: "CmdOrCtrl+-" },
-  { id: "toggle-full-screen", menu: "View", role: "togglefullscreen", label: "Toggle Full Screen", accelerator: "F11", separated: true },
+  { id: "reset-zoom", menu: "View", role: "resetZoom", label: "Actual size", accelerator: "CmdOrCtrl+0" },
+  { id: "zoom-in", menu: "View", role: "zoomIn", label: "Zoom in", accelerator: "CmdOrCtrl+Plus", aria: "Control+Shift+=" },
+  { id: "zoom-out", menu: "View", role: "zoomOut", label: "Zoom out", accelerator: "CmdOrCtrl+-" },
+  { id: "toggle-full-screen", menu: "View", role: "togglefullscreen", label: "Toggle full screen", accelerator: "F11", separated: true },
 ] as const satisfies readonly {
   id: string;
   /** The native submenu it sits in (its label is a translation key); the list is in menu order. */

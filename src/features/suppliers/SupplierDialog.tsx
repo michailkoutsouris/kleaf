@@ -293,11 +293,11 @@ const SupplierDialog = ({
       title={dialogWording("inventory_supplier", !supplier).title}
     >
       <div>
-        <FieldSection title={t("Basic Info")}>
+        <FieldSection title={t("Basic info")}>
           <FieldRow>
             <Field name="name">
               <FieldLabel htmlFor={`${uid}-name`} required>
-                {t("Supplier Name")}
+                {t("Supplier name")}
               </FieldLabel>
               <Input
                 id={`${uid}-name`}
@@ -316,7 +316,7 @@ const SupplierDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel>{t("Supplier Type")}</FieldLabel>
+              <FieldLabel>{t("Supplier type")}</FieldLabel>
               <Select
                 value={supplierType}
                 onValueChange={(value: SupplierType) => setSupplierType(value)}
@@ -332,7 +332,7 @@ const SupplierDialog = ({
           </FieldRow>
 
           <Field>
-            <FieldLabel htmlFor={`${uid}-legalName`}>{t("Legal Name")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-legalName`}>{t("Legal name")}</FieldLabel>
             <Input
               id={`${uid}-legalName`}
               value={legalName}
@@ -447,7 +447,7 @@ const SupplierDialog = ({
                             id={`${uid}-contact-role-${contact.key}`}
                             value={contact.role || ""}
                             onChange={(e) => handleContactChange(index, "role", e.target.value)}
-                            placeholder={t("e.g., Sales Manager")}
+                            placeholder={t("e.g., Sales manager")}
                             maxLength={CONTACT_MAX.role}
                           />
                         </Field>
@@ -493,7 +493,7 @@ const SupplierDialog = ({
                           />
                         </Field>
                       </FieldRow>
-                      <FieldToggle htmlFor={`${uid}-primary-${contact.key}`} label={t("Primary Contact")}>
+                      <FieldToggle htmlFor={`${uid}-primary-${contact.key}`} label={t("Primary contact")}>
                         <Switch
                           id={`${uid}-primary-${contact.key}`}
                           checked={contact.isPrimary || false}
@@ -507,7 +507,7 @@ const SupplierDialog = ({
               <div>
                 <Button type="button" variant="outline" onClick={handleAddContact}>
                   <PlusIcon />
-                  {t("Add Contact")}
+                  {t("Add contact")}
                 </Button>
               </div>
             </>
@@ -517,7 +517,7 @@ const SupplierDialog = ({
         <FieldSection title={t("Financial")}>
           <FieldRow>
             <Field>
-              <FieldLabel>{t("Payment Terms")}</FieldLabel>
+              <FieldLabel>{t("Payment terms")}</FieldLabel>
               <Select
                 value={paymentTerms}
                 onValueChange={(value: SupplierPaymentTerms) => setPaymentTerms(value)}
@@ -560,7 +560,7 @@ const SupplierDialog = ({
             <CurrencyPicker id={`${uid}-currency`} label={t("Currency")} value={currency ?? ""} onChange={setCurrency} />
 
             <Field>
-              <FieldLabel htmlFor={`${uid}-bankName`}>{t("Bank Name")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-bankName`}>{t("Bank name")}</FieldLabel>
               <Input
                 id={`${uid}-bankName`}
                 value={bankName}

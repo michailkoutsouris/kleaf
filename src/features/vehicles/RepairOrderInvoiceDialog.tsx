@@ -28,7 +28,7 @@ const RepairOrderInvoiceDialog = ({ open, onClose, order }: RepairOrderInvoiceDi
             ...(order.complaint ? [{ label: t("Complaint"), value: order.complaint }] : []),
             { label: t("Opened"), value: formatDate(order.openedAt, RECORD_DATE) },
             { label: t("Items"), value: String(order.items?.length ?? 0) },
-            { label: t("Total Amount"), value: formatMoney(order.totalAmount, order.currency) },
+            { label: t("Total amount"), value: formatMoney(order.totalAmount, order.currency) },
           ]
         : []
     }

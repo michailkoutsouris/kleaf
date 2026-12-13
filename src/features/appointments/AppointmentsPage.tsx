@@ -96,7 +96,7 @@ const AppointmentsPage = () => {
           // The counts of appointments and topics are on their tabs.
           <div className="kleaf-metric-grid">
             <MetricTile
-              title={t("Upcoming This Week")}
+              title={t("Upcoming this week")}
               value={formatNumber(counts?.upcomingThisWeek ?? 0)}
               hint={t("This week")}
               chart={<DayBars values={week.values} current={week.current} />}

@@ -80,7 +80,7 @@ export function CalendarExportDialog({
   };
 
   return (
-    <FormDialogShell open={open} onClose={onClose} title={t("Export Calendar")} size="2xl">
+    <FormDialogShell open={open} onClose={onClose} title={t("Export calendar")} size="2xl">
       <div>
         <FieldSection title={t("Calendars")} description={t("Choose calendars to export.")}>
           <div className="flex justify-end">
@@ -90,7 +90,7 @@ export function CalendarExportDialog({
               size="sm"
               onClick={() => setExportIds(allSelected ? [] : calendars.map((calendar) => calendar.id))}
             >
-              {allSelected ? t("Clear") : t("Select All")}
+              {allSelected ? t("Clear") : t("Select all")}
             </Button>
           </div>
           <InsetList>

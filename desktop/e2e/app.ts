@@ -256,7 +256,7 @@ export async function setBusinessCurrency(page: Page, code: string) {
   await page.getByPlaceholder("Search currency").fill(code);
   await page.getByRole("option", { name: new RegExp(`^${code}\\b`) }).click();
   // Save stays disabled when the file already uses that currency: nothing to save then.
-  const save = page.getByRole("button", { name: "Save Financial Settings" });
+  const save = page.getByRole("button", { name: "Save Financial settings" });
   if (!(await save.isEnabled())) return;
   await save.click();
   await expect(page.getByText("Financial settings updated").first()).toBeVisible();

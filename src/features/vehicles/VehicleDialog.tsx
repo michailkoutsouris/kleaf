@@ -429,7 +429,7 @@ const VehicleDialog = ({
         <FieldSection title={t("Specifications")}>
           <FieldRow columns={3}>
             <Field>
-              <FieldLabel htmlFor={`${uid}-vehicle-fuel`}>{t("Fuel Type")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-vehicle-fuel`}>{t("Fuel type")}</FieldLabel>
               {optionalSelect(
                 `${uid}-vehicle-fuel`,
                 fuelType,
@@ -447,7 +447,7 @@ const VehicleDialog = ({
               )}
             </Field>
             <Field>
-              <FieldLabel htmlFor={`${uid}-vehicle-body`}>{t("Body Type")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-vehicle-body`}>{t("Body type")}</FieldLabel>
               {optionalSelect(
                 `${uid}-vehicle-body`,
                 bodyType,
@@ -456,7 +456,7 @@ const VehicleDialog = ({
               )}
             </Field>
             <Field>
-              <FieldLabel htmlFor={`${uid}-vehicle-engine-cc`}>{t("Engine Size (cc)")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-vehicle-engine-cc`}>{t("Engine size (cc)")}</FieldLabel>
               <NumberInput
                 id={`${uid}-vehicle-engine-cc`}
                 inputMode="numeric"
@@ -465,7 +465,7 @@ const VehicleDialog = ({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor={`${uid}-vehicle-engine-kw`}>{t("Engine Power (kW)")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-vehicle-engine-kw`}>{t("Engine power (kW)")}</FieldLabel>
               <NumberInput
                 id={`${uid}-vehicle-engine-kw`}
                 inputMode="numeric"
@@ -474,7 +474,7 @@ const VehicleDialog = ({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor={`${uid}-vehicle-drive`}>{t("Drive Type")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-vehicle-drive`}>{t("Drive type")}</FieldLabel>
               {optionalSelect(
                 `${uid}-vehicle-drive`,
                 driveType,
@@ -495,15 +495,15 @@ const VehicleDialog = ({
           </Field>
         </FieldSection>
 
-        <FieldSection title={t("Service Intervals")}>
+        <FieldSection title={t("Service intervals")}>
           <FieldRow>
             <DatePickerField
-              label={t("Next Service Due")}
+              label={t("Next service due")}
               value={nextServiceDueDate}
               onChange={setNextServiceDueDate}
             />
             <Field>
-              <FieldLabel htmlFor={`${uid}-vehicle-next-service-mileage`}>{t("Next Service Mileage")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-vehicle-next-service-mileage`}>{t("Next service mileage")}</FieldLabel>
               <NumberInput
                 id={`${uid}-vehicle-next-service-mileage`}
                 inputMode="numeric"
@@ -517,12 +517,12 @@ const VehicleDialog = ({
               onChange={setInspectionDueDate}
             />
             <DatePickerField
-              label={t("Insurance Expiry")}
+              label={t("Insurance expiry")}
               value={insuranceExpiryDate}
               onChange={setInsuranceExpiryDate}
             />
             <DatePickerField
-              label={t("First Registration")}
+              label={t("First registration")}
               value={firstRegistrationDate}
               onChange={setFirstRegistrationDate}
             />

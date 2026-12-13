@@ -224,7 +224,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, onSaved }: RentalAgreeme
             <DateTimePickerField
               id={`${uid}-rental-return-time`}
               name="expectedReturnAt"
-              label={t("Expected Return")}
+              label={t("Expected return")}
               required
               error={errors.expectedReturnAt}
               value={expectedReturnAt}
@@ -235,7 +235,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, onSaved }: RentalAgreeme
             />
           </FieldRow>
           <Field className="max-w-[50%]">
-            <FieldLabel htmlFor={`${uid}-rental-pickup-mileage`}>{t("Pickup Mileage")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-rental-pickup-mileage`}>{t("Pickup mileage")}</FieldLabel>
             <NumberInput
               id={`${uid}-rental-pickup-mileage`}
               inputMode="numeric"
@@ -283,7 +283,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, onSaved }: RentalAgreeme
         <FieldSection title={t("Handover")}>
           <FieldRow>
             <Field>
-              <FieldLabel htmlFor={`${uid}-rental-pickup-location`}>{t("Pickup Location")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-rental-pickup-location`}>{t("Pickup location")}</FieldLabel>
               <Input
                 id={`${uid}-rental-pickup-location`}
                 value={pickupLocation}
@@ -292,7 +292,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, onSaved }: RentalAgreeme
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor={`${uid}-rental-return-location`}>{t("Return Location")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-rental-return-location`}>{t("Return location")}</FieldLabel>
               <Input
                 id={`${uid}-rental-return-location`}
                 value={returnLocation}
@@ -302,7 +302,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, onSaved }: RentalAgreeme
             </Field>
           </FieldRow>
           <Field>
-            <FieldLabel htmlFor={`${uid}-rental-damage-notes`}>{t("Damage Notes")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-rental-damage-notes`}>{t("Damage notes")}</FieldLabel>
             <Textarea
               id={`${uid}-rental-damage-notes`}
               rows={3}

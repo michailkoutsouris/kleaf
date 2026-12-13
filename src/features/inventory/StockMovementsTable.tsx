@@ -152,7 +152,7 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
           )
         ),
         enableSorting: false,
-        meta: { label: t("Stock Before"), align: "right" },
+        meta: { label: t("Stock before"), align: "right" },
       },
       {
         id: "stockAfter",
@@ -165,7 +165,7 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
           )
         ),
         enableSorting: false,
-        meta: { label: t("Stock After"), align: "right" },
+        meta: { label: t("Stock after"), align: "right" },
       },
       {
         id: "batch",
@@ -177,7 +177,7 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
             <DataTablePlaceholder />
           ),
         enableSorting: false,
-        meta: { label: t("Batch/Lot") },
+        meta: { label: t("Batch/lot") },
       },
       {
         id: "notes",

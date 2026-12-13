@@ -161,7 +161,7 @@ const InventoryItemsTable = ({
         cell: ({ row }) => (
           <DataTableNumericText>{formatNumber(row.original.minimumStock)}</DataTableNumericText>
         ),
-        meta: { label: t("Minimum Stock"), align: "right" },
+        meta: { label: t("Minimum stock"), align: "right" },
       },
       {
         id: "stockStatus",
@@ -172,7 +172,7 @@ const InventoryItemsTable = ({
         },
         enableSorting: false,
         meta: {
-          label: t("Stock Status"),
+          label: t("Stock status"),
           exportValue: (item) => STOCK_LEVEL.label(stockLevel(item)),
         },
       },
@@ -214,7 +214,7 @@ const InventoryItemsTable = ({
         (item) => (
           // The two frequent actions, then the rest behind More actions.
           <>
-            <IconActionButton onClick={() => onAdjustStock(item)} aria-label={t("Adjust Stock")}>
+            <IconActionButton onClick={() => onAdjustStock(item)} aria-label={t("Adjust stock")}>
               <ArrowsDownUpIcon />
             </IconActionButton>
             <IconActionButton onClick={() => onEdit(item)} aria-label={t(RECORD_WORDING.inventory_item.edit)}>

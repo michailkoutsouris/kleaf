@@ -41,12 +41,12 @@ describe("Business profile settings", () => {
     expect(screen.getByRole("button", { name: "Save Business profile" })).toBeDisabled();
 
     const typed = {
-      companyName: ["Company Name", "Example Trading Ltd"],
+      companyName: ["Company name", "Example Trading Ltd"],
       taxId: ["Tax ID (AFM)", "123456783"],
-      taxOffice: ["Tax Office", "Athens A'"],
+      taxOffice: ["Tax office", "Athens A'"],
       registryNumber: ["GEMI number", "000000000000"],
       registryOffice: ["Competent GEMI service", "Athens Chamber"],
-      businessProfession: ["Business Profession", "Wholesale of hardware"],
+      businessProfession: ["Business profession", "Wholesale of hardware"],
       address: ["Address", "Ermou 42A"],
       city: ["City", "Athens"],
       postalCode: ["Postal code", "105 63"],

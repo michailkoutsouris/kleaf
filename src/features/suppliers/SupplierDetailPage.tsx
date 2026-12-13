@@ -165,7 +165,7 @@ const SupplierDetailPage = () => {
                 icon={ClipboardTextIcon}
               />
               <MetricTile
-                title={t("Pending Value")}
+                title={t("Pending value")}
                 value={formatTotalsByCurrency(pendingValue, supplierCurrency ?? null)}
                 icon={CoinsIcon}
               />
@@ -225,9 +225,9 @@ const SupplierDetailPage = () => {
                 <CardContent>
                   <FactList
                     items={[
-                      { label: t("Legal Name"), value: supplier.legalName || supplier.name },
+                      { label: t("Legal name"), value: supplier.legalName || supplier.name },
                       { label: taxIdLabel(supplier.country), value: supplier.taxId || <NotRecorded /> },
-                      { label: t("Tax Office"), value: supplier.taxOffice || <NotRecorded /> },
+                      { label: t("Tax office"), value: supplier.taxOffice || <NotRecorded /> },
                     ]}
                   />
                 </CardContent>
@@ -265,7 +265,7 @@ const SupplierDetailPage = () => {
                 <CardContent>
                   <FactList
                     items={[
-                      { label: t("Payment Terms"), value: SUPPLIER_PAYMENT_TERMS.label(supplier.paymentTerms) || <NotRecorded /> },
+                      { label: t("Payment terms"), value: SUPPLIER_PAYMENT_TERMS.label(supplier.paymentTerms) || <NotRecorded /> },
                       { label: t("Payment method"), value: SUPPLIER_PAYMENT_METHOD.label(supplier.paymentMethod) || <NotRecorded /> },
                       { label: t("Currency"), value: supplier.currency || <NotRecorded /> },
                       {
@@ -278,7 +278,7 @@ const SupplierDetailPage = () => {
                           <NotRecorded />
                         ),
                       },
-                      { label: t("Bank Name"), value: supplier.bankName || <NotRecorded /> },
+                      { label: t("Bank name"), value: supplier.bankName || <NotRecorded /> },
                       ...(supplier.bankIban
                         ? [{ label: t("IBAN"), value: <Figure>{supplier.bankIban}</Figure> }]
                         : []),

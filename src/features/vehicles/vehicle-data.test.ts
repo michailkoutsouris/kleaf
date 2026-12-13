@@ -26,8 +26,8 @@ describe("vehicleColorLabel", () => {
 
   it("words a listed colour's code in the interface language, and keeps a typed one as typed", () => {
     setLanguage("el");
-    expect(vehicleColorLabel("pearl_white")).toBe(t("Pearl White"));
-    expect(vehicleColorLabel("pearl_white")).not.toBe("Pearl White");
+    expect(vehicleColorLabel("pearl_white")).toBe(t("Pearl white"));
+    expect(vehicleColorLabel("pearl_white")).not.toBe("Pearl white");
     expect(vehicleColorHex("pearl_white")).toBe("#f5f5f4");
     expect(vehicleColorLabel("Midnight Purple")).toBe("Midnight Purple");
     expect(vehicleColorHex("Midnight Purple")).toBeUndefined();

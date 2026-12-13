@@ -401,7 +401,7 @@ const RegisterClosureDialog = ({
           <FieldRow>
             <Field name="openingCash">
               <FieldLabel htmlFor={`${uid}-register-closure-opening-cash`}>
-                {t("Opening Cash")}
+                {t("Opening cash")}
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-register-closure-opening-cash`}
@@ -428,7 +428,7 @@ const RegisterClosureDialog = ({
 
           <Field name="closingCash">
             <FieldLabel htmlFor={`${uid}-register-closure-closing-cash`} required>
-              {t("Closing Cash")}
+              {t("Closing cash")}
             </FieldLabel>
             <MoneyInput
               id={`${uid}-register-closure-closing-cash`}

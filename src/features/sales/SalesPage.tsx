@@ -168,7 +168,7 @@ const SalesPage = () => {
           <div className="kleaf-metric-grid">
             <MetricTile
               variant="hero"
-              title={t("Total Revenue")}
+              title={t("Total revenue")}
               periods={{
                 all: {
                   value: totals(metrics.revenue),
@@ -181,7 +181,7 @@ const SalesPage = () => {
               onSelect={() => setTab("ledger")}
             />
             <MetricTile
-              title={t("Total Transactions")}
+              title={t("Total transactions")}
               periods={{
                 all: {
                   value: formatNumber(metrics.totalTransactions),
@@ -195,7 +195,7 @@ const SalesPage = () => {
             />
             <MetricTile
               variant="compare"
-              title={t("Average Transaction")}
+              title={t("Average transaction")}
               periods={{
                 all: { value: totals(metrics.averageTransaction) },
                 ...averagePeriods,
@@ -204,7 +204,7 @@ const SalesPage = () => {
             />
             <MetricTile
               variant="progress"
-              title={t("Customers with Sales")}
+              title={t("Customers with sales")}
               value={formatNumber(metrics.customersWithSales)}
               unit={ofTotal(formatNumber(customers.length))}
               chart={<Meter part={metrics.customersWithSales} total={customers.length} />}

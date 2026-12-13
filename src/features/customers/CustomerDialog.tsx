@@ -205,10 +205,10 @@ const CustomerDialog = ({
       title={dialogWording("customer", !customer).title}
     >
       <div>
-        <FieldSection title={t("Basic Info")}>
+        <FieldSection title={t("Basic info")}>
           <FieldRow>
             <Field>
-              <FieldLabel>{t("Customer Type")}</FieldLabel>
+              <FieldLabel>{t("Customer type")}</FieldLabel>
               <Select
                 value={customerType}
                 onValueChange={(value: "individual" | "business") =>
@@ -226,7 +226,7 @@ const CustomerDialog = ({
 
             <Field name="fullName">
               <FieldLabel htmlFor={`${uid}-fullName`} required>
-                {t("Full Name")}
+                {t("Full name")}
               </FieldLabel>
               <Input
                 id={`${uid}-fullName`}
@@ -247,7 +247,7 @@ const CustomerDialog = ({
 
           {customerType === "business" && (
             <Field>
-              <FieldLabel htmlFor={`${uid}-companyName`}>{t("Company Name")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-companyName`}>{t("Company name")}</FieldLabel>
               <Input
                 id={`${uid}-companyName`}
                 value={companyName}
@@ -352,7 +352,7 @@ const CustomerDialog = ({
         <FieldSection title={t("Preferences")}>
           <FieldRow>
             <Field>
-              <FieldLabel>{t("Preferred Contact Method")}</FieldLabel>
+              <FieldLabel>{t("Preferred contact method")}</FieldLabel>
               <Select
                 value={preferredContact}
                 onValueChange={(value: ContactMethod) => setPreferredContact(value)}
@@ -367,7 +367,7 @@ const CustomerDialog = ({
             </Field>
           </FieldRow>
 
-          <FieldToggle label={t("Marketing Consent")} htmlFor={`${uid}-marketingConsent`}>
+          <FieldToggle label={t("Marketing consent")} htmlFor={`${uid}-marketingConsent`}>
             <Switch
               id={`${uid}-marketingConsent`}
               checked={marketingConsent}

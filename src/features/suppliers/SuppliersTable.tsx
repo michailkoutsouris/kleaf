@@ -58,7 +58,7 @@ const SuppliersTable = ({
       { value: "3", label: t("{{rating}}+ stars", { rating: 3 }) },
       { value: "2", label: t("{{rating}}+ stars", { rating: 2 }) },
       { value: "1", label: t("{{rating}}+ stars", { rating: 1 }) },
-      { value: "0", label: t("No Rating") },
+      { value: "0", label: t("No rating") },
     ],
     [],
   );

@@ -141,7 +141,7 @@ export function purchaseOrderActions(
           key: "remove",
           icon: TrashIcon,
           tone: "danger",
-          title: order.status === "draft" ? t("Delete") : t("Cancel Order"),
+          title: order.status === "draft" ? t("Delete") : t("Cancel order"),
           description:
             order.status === "draft"
               ? t("You can undo this from History.")

@@ -189,7 +189,7 @@ export default function ClosureDialog({ open, onClose, closure, initial }: Props
     <FieldRow>
       <DateTimePickerField
         name="start"
-        label={t("Start Time")}
+        label={t("Start time")}
         required
         error={errors.start}
         value={startDate && startTime ? `${startDate}T${startTime}` : ""}
@@ -201,7 +201,7 @@ export default function ClosureDialog({ open, onClose, closure, initial }: Props
       />
       <DateTimePickerField
         name="end"
-        label={t("End Time")}
+        label={t("End time")}
         required
         error={errors.end}
         value={endDate && endTime ? `${endDate}T${endTime}` : ""}

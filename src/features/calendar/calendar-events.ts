@@ -45,7 +45,7 @@ export const CUSTOM_CALENDAR_COLOR = DEFAULT_CALENDAR_COLOR;
 const builtInCalendar = (id: string) => BUILT_IN_CALENDARS.find((calendar) => calendar.id === id);
 
 /** A built-in calendar's title (an English key): its module's label (every built-in id but custom is a ModuleId), or Custom Events. */
-const builtInTitle = (id: BuiltInCalendarId) => (id === "custom" ? "Custom Events" : MODULES[id].label);
+const builtInTitle = (id: BuiltInCalendarId) => (id === "custom" ? "Custom events" : MODULES[id].label);
 const isBuiltIn = (id: string): id is BuiltInCalendarId => builtInCalendar(id) !== undefined;
 
 /** A calendar as the window shows it: a built-in one gets its title and colour here. */

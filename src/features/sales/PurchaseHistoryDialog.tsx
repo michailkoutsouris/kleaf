@@ -16,7 +16,7 @@ export default function PurchaseHistoryDialog({ customer, onClose }: { customer:
     <HistoryDialog
       open={customer !== null}
       onClose={onClose}
-      title={t("Purchase History")}
+      title={t("Purchase history")}
       description={customer ? customerDisplayName(customer) : undefined}
       facts={
         sales?.length

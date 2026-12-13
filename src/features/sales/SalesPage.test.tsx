@@ -129,7 +129,7 @@ describe("/operations/sales", () => {
   it("shows key report metrics from sales data", async () => {
     renderPage();
 
-    expect(await screen.findByText("Customers with Sales")).toBeInTheDocument();
+    expect(await screen.findByText("Customers with sales")).toBeInTheDocument();
     expect(screen.getByText("£450.00")).toBeInTheDocument();
     expect(screen.getByText("£150.00")).toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();
@@ -191,7 +191,7 @@ describe("/operations/sales", () => {
     await waitFor(() => expect(queryClient.isFetching()).toBeGreaterThan(0));
 
     expect(screen.queryByRole("status", { name: "Loading…" })).not.toBeInTheDocument();
-    expect(screen.getByText("Customers with Sales")).toBeInTheDocument();
+    expect(screen.getByText("Customers with sales")).toBeInTheDocument();
     expect(screen.getByText("SAL-AAAABBBB")).toBeInTheDocument();
   });
 

@@ -287,7 +287,7 @@ const DashboardPage = () => {
 
                 <Card className="min-w-0">
                   <ValueLineBarChart
-                    title={t("Sales Trend")}
+                    title={t("Sales trend")}
                     valueLabel={t("Revenue")}
                     description={t("Revenue by day of week")}
                     size="default"

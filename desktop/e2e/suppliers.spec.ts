@@ -20,9 +20,9 @@ test.afterEach(async () => {
 async function addSupplier(page: Page, supplier: { name: string; type?: string; email?: string; address?: string; contact?: string }) {
   await page.getByRole("button", { name: "Add supplier" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add supplier" });
-  await dialog.getByRole("textbox", { name: /Supplier Name/ }).fill(supplier.name);
+  await dialog.getByRole("textbox", { name: /Supplier name/ }).fill(supplier.name);
   if (supplier.type) {
-    await dialog.getByRole("combobox", { name: "Supplier Type" }).click();
+    await dialog.getByRole("combobox", { name: "Supplier type" }).click();
     await page.getByRole("option", { name: supplier.type }).click();
   }
   if (supplier.email || supplier.address) {
@@ -30,7 +30,7 @@ async function addSupplier(page: Page, supplier: { name: string; type?: string; 
     if (supplier.address) await dialog.getByRole("textbox", { name: "Address" }).fill(supplier.address);
   }
   if (supplier.contact) {
-    await dialog.getByRole("button", { name: "Add Contact" }).click();
+    await dialog.getByRole("button", { name: "Add contact" }).click();
     await dialog.getByPlaceholder("Contact name").fill(supplier.contact);
   }
   await dialog.getByRole("button", { name: "Add supplier" }).click();
@@ -75,7 +75,7 @@ test("the owner lists, searches, filters, creates, edits, opens and deletes supp
   // Edit: the contacts load into the form and stay with the supplier.
   await tableRow(page, "Beta Oils").getByRole("button", { name: "Edit supplier" }).click();
   const edit = page.getByRole("dialog", { name: "Edit supplier" });
-  await edit.getByRole("textbox", { name: /Supplier Name/ }).fill("Beta Lubricants");
+  await edit.getByRole("textbox", { name: /Supplier name/ }).fill("Beta Lubricants");
   await edit.getByRole("button", { name: "Save changes" }).click();
   await expect(edit).toBeHidden();
   await expect(tableRow(page, "Beta Lubricants")).toBeVisible();

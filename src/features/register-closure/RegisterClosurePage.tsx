@@ -164,7 +164,7 @@ const RegisterClosurePage = () => {
           <div className="kleaf-metric-grid">
             <MetricTile
               variant="hero"
-              title={t("Total Declared Sales")}
+              title={t("Total declared sales")}
               icon={CoinsIcon}
               onSelect={() => tiles.show()}
               periods={periods(
@@ -199,7 +199,7 @@ const RegisterClosurePage = () => {
             />
             <MetricTile
               variant="progress"
-              title={t("Total Cash Sales")}
+              title={t("Total cash sales")}
               icon={MoneyIcon}
               onSelect={() => tiles.show()}
               periods={periods(
@@ -214,7 +214,7 @@ const RegisterClosurePage = () => {
             <MetricTile
               variant="attention"
               tone="danger"
-              title={t("Total Cash Mismatch")}
+              title={t("Total cash mismatch")}
               icon={WarningIcon}
               onSelect={() => tiles.show()}
               periods={periods(

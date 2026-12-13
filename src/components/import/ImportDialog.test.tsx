@@ -57,14 +57,14 @@ describe("customer import wizard", () => {
     await user.upload(screen.getByLabelText("File"), FILE);
     // A column named like a field is matched to it; the others wait for a choice.
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Email" })).toHaveTextContent("Email"));
-    expect(screen.getByRole("combobox", { name: "Full Name *" })).toHaveTextContent("Not imported");
+    expect(screen.getByRole("combobox", { name: "Full name *" })).toHaveTextContent("Not imported");
     // The step is checked when it is left: each required field without a column says so.
     await user.click(screen.getByRole("button", { name: "Preview" }));
     expect(screen.getAllByText("Choose a column.")).toHaveLength(2);
-    expect(screen.getByRole("combobox", { name: "Full Name *" })).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("combobox", { name: "Full name *" })).toHaveAttribute("aria-invalid", "true");
     expect(service.calls()).toEqual([]);
 
-    await chooseColumn(user, "Full Name *", "Name");
+    await chooseColumn(user, "Full name *", "Name");
     await chooseColumn(user, "Country *", "Land");
     await user.click(screen.getByRole("button", { name: "Preview" }));
 
@@ -92,12 +92,12 @@ describe("customer import wizard", () => {
 
     await user.upload(screen.getByLabelText("File"), FILE);
     expect(await screen.findByText("Step 2 of 3")).toBeInTheDocument();
-    await chooseColumn(user, "Full Name *", "Name");
+    await chooseColumn(user, "Full name *", "Name");
 
     await user.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByText("Step 1 of 3")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Continue" }));
-    expect(screen.getByRole("combobox", { name: "Full Name *" })).toHaveTextContent("Name");
+    expect(screen.getByRole("combobox", { name: "Full name *" })).toHaveTextContent("Name");
   });
 
   it("lists the rows that fail the customer form's checks with row, field and reason, and offers no import", async () => {
@@ -111,7 +111,7 @@ describe("customer import wizard", () => {
     render(<ImportDialog definition={CUSTOMER_IMPORT} open onClose={vi.fn()} />);
 
     await user.upload(screen.getByLabelText("File"), FILE);
-    await chooseColumn(user, "Full Name *", "Name");
+    await chooseColumn(user, "Full name *", "Name");
     await chooseColumn(user, "Country *", "Land");
     await user.click(screen.getByRole("button", { name: "Preview" }));
 
@@ -140,7 +140,7 @@ describe("customer import wizard", () => {
     render(<ImportDialog definition={CUSTOMER_IMPORT} open onClose={vi.fn()} />);
 
     await user.upload(screen.getByLabelText("File"), FILE);
-    await chooseColumn(user, "Full Name *", "Name");
+    await chooseColumn(user, "Full name *", "Name");
     await chooseColumn(user, "Country *", "Land");
     await user.click(screen.getByRole("button", { name: "Preview" }));
     await user.click(await screen.findByRole("button", { name: "Import" }));
@@ -161,7 +161,7 @@ describe("customer import wizard", () => {
         expect.objectContaining({ title: "Couldn't read the file", description: "Choose a CSV or Excel (.xlsx) file." }),
       ),
     );
-    expect(screen.queryByRole("combobox", { name: "Full Name *" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Full name *" })).not.toBeInTheDocument();
   });
 });
 

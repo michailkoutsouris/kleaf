@@ -66,7 +66,7 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
         picker={
           <div className="grid gap-1.5">
             <ProductPicker
-              label={t("Add Component")}
+              label={t("Add component")}
               items={availableItems.map((item) => inventoryPickerItem(item, item.costPrice, currencyCode))}
               onChange={(id) => {
                 const item = availableItems.find((candidate) => candidate.id === id);
@@ -153,13 +153,13 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
         ]}
       >
         <div className="space-y-2">
-          <p className="text-control font-medium text-foreground">{t("Cost Summary")}</p>
+          <p className="text-control font-medium text-foreground">{t("Cost summary")}</p>
           <FactList
             items={[
-              { label: t("Component Cost"), value: <Figure>{formatCurrency(totalComponentCost)}</Figure> },
+              { label: t("Component cost"), value: <Figure>{formatCurrency(totalComponentCost)}</Figure> },
               { label: t(FIELD_LABELS.sellingPrice), value: <Figure>{formatCurrency(product.defaultPrice)}</Figure> },
-              { label: t("Gross Profit"), value: <Figure negative={grossProfit < 0}>{formatCurrency(grossProfit)}</Figure> },
-              { label: t("Profit Margin"), value: <MarginFigure price={product.defaultPrice} cost={totalComponentCost} /> },
+              { label: t("Gross profit"), value: <Figure negative={grossProfit < 0}>{formatCurrency(grossProfit)}</Figure> },
+              { label: t("Profit margin"), value: <MarginFigure price={product.defaultPrice} cost={totalComponentCost} /> },
             ]}
           />
         </div>

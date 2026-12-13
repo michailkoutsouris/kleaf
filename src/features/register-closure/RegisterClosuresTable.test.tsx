@@ -71,12 +71,12 @@ describe("RegisterClosuresTable", () => {
     );
 
     // Sortable headers; the amount columns also get their range filter in the toolbar.
-    for (const name of ["Date", "Location", "Total (Z)", "Card/Bank", "Cash", "Register"]) {
+    for (const name of ["Date", "Location", "Total (Z)", "Card/bank", "Cash", "Register"]) {
       expect(within(screen.getByRole("columnheader", { name })).getByRole("button", { name })).toBeInTheDocument();
     }
     expect(screen.getByRole("columnheader", { name: "Reconciliation" })).toBeInTheDocument();
     // What the sales say is hidden until asked for, under Columns.
-    expect(screen.queryByRole("columnheader", { name: "Expected Card/Bank Sales" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Expected card/bank sales" })).not.toBeInTheDocument();
 
     const actualRow = screen.getByRole("row", { name: /03\/03\/2026/ });
 
@@ -99,9 +99,9 @@ describe("RegisterClosuresTable", () => {
     await user.click(actualRow);
 
     expect(
-      await screen.findByText("Card/Bank Sales Mismatch"),
+      await screen.findByText("Card/bank sales mismatch"),
     ).toBeInTheDocument();
-    expect(screen.getByText("Cash Total Mismatch")).toBeInTheDocument();
+    expect(screen.getByText("Cash total mismatch")).toBeInTheDocument();
   });
 
   it("exports the saved closures, not the suggested days beside them", () => {

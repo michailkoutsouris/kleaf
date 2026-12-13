@@ -34,7 +34,7 @@ const TARGETS: Record<LinkTarget, (id: string) => Resolved> = {
   registerClosures: page("Open register closures", modulePath("register-closure")),
   reports: page("Open reports", modulePath("reports")),
   bookings: page("Open bookings", modulePath("accommodation")),
-  history: page("Open History", modulePath("history")),
+  history: page("Open history", modulePath("history")),
   // Settings with About open: the version, the last update check and Restart to update.
   about: page("About kleaf", modulePath("settings", "about")),
   businessProfile: page("Business profile", modulePath("settings")),

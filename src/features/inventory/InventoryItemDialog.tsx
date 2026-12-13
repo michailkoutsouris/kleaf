@@ -287,7 +287,7 @@ const InventoryItemDialog = ({
       title={dialogWording("inventory_item", !item).title}
     >
       <div>
-        <FieldSection title={t("Basic Info")}>
+        <FieldSection title={t("Basic info")}>
           <FieldRow>
             <Field name="sku">
               <FieldLabel htmlFor={`${uid}-sku`} required>
@@ -327,7 +327,7 @@ const InventoryItemDialog = ({
 
           <Field name="name">
             <FieldLabel htmlFor={`${uid}-name`} required>
-              {t("Item Name")}
+              {t("Item name")}
             </FieldLabel>
             <Input
               id={`${uid}-name`}
@@ -398,7 +398,7 @@ const InventoryItemDialog = ({
               />
               {margin !== null ? (
                 <FieldHint id={`${uid}-sellingPrice-margin`}>
-                  <LabelValue label={t("Profit Margin")}>
+                  <LabelValue label={t("Profit margin")}>
                     <MarginFigure price={parseFloat(sellingPrice)} cost={parseFloat(costPrice)} />
                   </LabelValue>
                   {" · "}
@@ -410,7 +410,7 @@ const InventoryItemDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor={`${uid}-wholesalePrice`}>{t("Wholesale Price")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-wholesalePrice`}>{t("Wholesale price")}</FieldLabel>
               <MoneyInput
                 id={`${uid}-wholesalePrice`}
                 value={wholesalePrice}
@@ -431,11 +431,11 @@ const InventoryItemDialog = ({
           </FieldRow>
         </FieldSection>
 
-        <FieldSection title={t("Stock Settings")}>
+        <FieldSection title={t("Stock settings")}>
           {item ? (
             <div className="space-y-1">
               <p className="text-sm text-muted-foreground">
-                <LabelValue label={t("Current Stock")}>
+                <LabelValue label={t("Current stock")}>
                   <Figure className="font-medium text-foreground">
                     {formatQuantity(item.currentStock, item.unit)}
                   </Figure>
@@ -448,7 +448,7 @@ const InventoryItemDialog = ({
           <FieldRow>
             {!item ? (
               <Field>
-                <FieldLabel htmlFor={`${uid}-currentStock`}>{t("Initial Stock")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-currentStock`}>{t("Initial stock")}</FieldLabel>
                 <NumberInput
                   id={`${uid}-currentStock`}
                   {...QUANTITY_INPUT}
@@ -460,7 +460,7 @@ const InventoryItemDialog = ({
             ) : null}
 
             <Field>
-              <FieldLabel htmlFor={`${uid}-minimumStock`}>{t("Minimum Stock")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-minimumStock`}>{t("Minimum stock")}</FieldLabel>
               <NumberInput
                 id={`${uid}-minimumStock`}
                 {...QUANTITY_INPUT}
@@ -471,7 +471,7 @@ const InventoryItemDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor={`${uid}-reorderQuantity`}>{t("Reorder Quantity")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-reorderQuantity`}>{t("Reorder quantity")}</FieldLabel>
               <NumberInput
                 id={`${uid}-reorderQuantity`}
                 {...QUANTITY_INPUT}
@@ -484,7 +484,7 @@ const InventoryItemDialog = ({
 
           <FieldToggle
             htmlFor={`${uid}-trackStock`}
-            label={t("Track Stock")}
+            label={t("Track stock")}
             description={t("Enable stock tracking for this item")}
           >
             <Switch id={`${uid}-trackStock`} checked={trackStock} onCheckedChange={setTrackStock} />
@@ -492,7 +492,7 @@ const InventoryItemDialog = ({
 
           <FieldToggle
             htmlFor={`${uid}-allowNegative`}
-            label={t("Allow Negative Stock")}
+            label={t("Allow negative stock")}
             description={t("Allow stock to go below zero")}
           >
             <Switch id={`${uid}-allowNegative`} checked={allowNegativeStock} onCheckedChange={setAllowNegativeStock} />

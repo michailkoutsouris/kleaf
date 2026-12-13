@@ -206,7 +206,7 @@ function SupplierLinkCard({
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor={`${uid}-lead`}>{t("Lead Time (days)")}</FieldLabel>
+          <FieldLabel htmlFor={`${uid}-lead`}>{t("Lead time (days)")}</FieldLabel>
           <NumberInput
             id={`${uid}-lead`}
             min="0"
@@ -217,7 +217,7 @@ function SupplierLinkCard({
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor={`${uid}-moq`}>{t("Min Order Qty")}</FieldLabel>
+          <FieldLabel htmlFor={`${uid}-moq`}>{t("Min order qty")}</FieldLabel>
           <NumberInput
             id={`${uid}-moq`}
             min="1"
@@ -229,7 +229,7 @@ function SupplierLinkCard({
         </Field>
       </FieldRow>
 
-      <FieldToggle htmlFor={`${uid}-preferred`} label={t("Preferred Supplier")}>
+      <FieldToggle htmlFor={`${uid}-preferred`} label={t("Preferred supplier")}>
         <Switch id={`${uid}-preferred`} checked={link.isPrimary || false} onCheckedChange={(isPrimary) => onChange({ isPrimary })} />
       </FieldToggle>
     </div>

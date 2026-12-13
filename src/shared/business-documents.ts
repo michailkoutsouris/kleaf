@@ -120,7 +120,7 @@ export const SOURCE_PAYMENT_METHOD = {
  * where the business country has one.
  */
 export const ISSUER_DETAILS = {
-  companyName: "Company Name",
+  companyName: "Company name",
   taxId: "Tax ID",
   address: "Address",
   city: "City",

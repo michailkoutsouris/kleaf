@@ -45,7 +45,7 @@ describe("WindowControls", () => {
     render(<WindowControls api={api} />);
 
     const user = userEvent.setup();
-    for (const name of ["Zoom In", "Zoom Out", "Actual Size", "Toggle Full Screen"]) {
+    for (const name of ["Zoom in", "Zoom out", "Actual size", "Toggle full screen"]) {
       await user.click(screen.getByRole("button", { name: "Application menu" }));
       await user.click(await screen.findByRole("menuitem", { name: new RegExp(`^${name}`) }));
     }
@@ -60,7 +60,7 @@ describe("WindowControls", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "Application menu" }));
     const items = await screen.findAllByRole("menuitem");
     expect(items.map((item) => item.textContent?.replace(/\s+/g, " ").trim())).toEqual([
-      "New Window", "Open Business File…", "Lock", "Actual Size", "Zoom In", "Zoom Out", "Toggle Full Screen", "Quit",
+      "New window", "Open business file…", "Lock", "Actual size", "Zoom in", "Zoom out", "Toggle full screen", "Quit",
     ]);
   });
 

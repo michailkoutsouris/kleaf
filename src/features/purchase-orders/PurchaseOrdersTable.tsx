@@ -399,7 +399,7 @@ const PurchaseOrdersTable = ({
 
       <DeleteConfirmDialog
         open={deletingOrder !== null}
-        title={deletingDraft ? t(RECORD_WORDING.purchase_order.delete) : t("Cancel Purchase Order?")}
+        title={deletingDraft ? t(RECORD_WORDING.purchase_order.delete) : t("Cancel purchase order")}
         description={
           deletingDraft
             ? undefined

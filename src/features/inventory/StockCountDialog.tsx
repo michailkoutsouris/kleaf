@@ -101,7 +101,7 @@ const StockCountDialog = ({
             <StockFigures
               items={[
                 {
-                  label: t("Recorded Stock"),
+                  label: t("Recorded stock"),
                   value: formatQuantity(item.currentStock, item.unit),
                 },
                 {
@@ -114,7 +114,7 @@ const StockCountDialog = ({
 
             <Field name="countedQuantity">
               <FieldLabel htmlFor={`${uid}-countedQuantity`} required>
-                {t("Counted Quantity")}
+                {t("Counted quantity")}
               </FieldLabel>
               <div className="flex items-center gap-2">
                 <NumberInput
@@ -142,7 +142,7 @@ const StockCountDialog = ({
           <FormDialogFooter cancel="Cancel" busy={isSubmitting}>
             <Button onClick={onSubmit} type="submit" loading={isSubmitting} disabled={isInvalid}>
               <CheckIcon />
-              {t("Reconcile Count")}
+              {t("Reconcile count")}
             </Button>
           </FormDialogFooter>
         </div>

@@ -34,21 +34,21 @@ test("the owner records stock into a lot with an expiry date, looks up a serial 
   await page.getByRole("button", { name: "Add item" }).first().click();
   const add = page.getByRole("dialog", { name: "Add item" });
   await add.getByRole("textbox", { name: /SKU/ }).fill("OIL-5W30");
-  await add.getByRole("textbox", { name: /Item Name/ }).fill("Engine oil");
+  await add.getByRole("textbox", { name: /Item name/ }).fill("Engine oil");
   await choose(add.getByRole("combobox", { name: "Unit tracking" }), "Lots / batches (expiry)");
   await add.getByRole("button", { name: "Add item" }).click();
   await expect(add).toBeHidden();
 
   // 12 litres into lot L-2401, expiring 15 September 2027.
-  await tableRow(page, "Engine oil").getByRole("button", { name: "Adjust Stock" }).click();
-  const adjust = page.getByRole("dialog", { name: "Adjust Stock" });
+  await tableRow(page, "Engine oil").getByRole("button", { name: "Adjust stock" }).click();
+  const adjust = page.getByRole("dialog", { name: "Adjust stock" });
   // Field ids carry a per-dialog prefix (useId); the adjustment's own quantity is the first.
   await adjust.locator('input[id$="-quantity"]').first().fill("12");
   await adjust.getByRole("button", { name: "Add lot" }).click();
   await adjust.getByRole("textbox", { name: "Lot number", exact: true }).fill("L-2401");
   await adjust.getByRole("spinbutton", { name: "Quantity", exact: true }).fill("12");
   await pickDate(adjust.getByRole("button", { name: "Expiry date" }), "2027-09-15");
-  await adjust.getByRole("button", { name: /Adjust Stock|Save/ }).last().click();
+  await adjust.getByRole("button", { name: /Adjust stock|Save/ }).last().click();
   await expect(adjust).toBeHidden();
   await expect(tableRow(page, "Engine oil").getByRole("cell").filter({ hasText: /^12/ })).not.toHaveCount(0);
 
@@ -77,10 +77,10 @@ test("the owner records stock into a lot with an expiry date, looks up a serial 
   await expect(tableRow(page, "Engine oil")).toHaveCount(0);
 
   // Count the washers: 47 on the shelf.
-  await tableRow(page, "Washer").getByRole("button", { name: "Count Stock" }).click();
+  await tableRow(page, "Washer").getByRole("button", { name: "Count stock" }).click();
   const count = page.getByRole("dialog", { name: "Stock count" });
-  await count.getByLabel(/Counted Quantity/).fill("47");
-  await count.getByRole("button", { name: "Reconcile Count" }).click();
+  await count.getByLabel(/Counted quantity/).fill("47");
+  await count.getByRole("button", { name: "Reconcile count" }).click();
   await expect(count).toBeHidden();
   await expect(page.getByText("No counts due")).toBeVisible();
 

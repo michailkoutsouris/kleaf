@@ -143,14 +143,14 @@ describe("/operations/accommodation", () => {
     const bookingsTable = screen.getByRole("table");
 
     await user.click(
-      within(bookingsTable).getByRole("button", { name: "Listing Name" }),
+      within(bookingsTable).getByRole("button", { name: "Listing name" }),
     );
 
     const rowsAsc = within(bookingsTable).getAllByRole("row");
     expect(rowsAsc[1]).toHaveTextContent("Alpha Villa");
 
     await user.click(
-      within(bookingsTable).getByRole("button", { name: "Listing Name" }),
+      within(bookingsTable).getByRole("button", { name: "Listing name" }),
     );
 
     const rowsDesc = within(bookingsTable).getAllByRole("row");

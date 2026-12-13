@@ -55,7 +55,7 @@ export function CountDueTable({ onCount }: { onCount: (itemId: string) => void }
         id: "currentStock",
         accessorKey: "currentStock",
         cell: ({ row }) => <DataTableNumericText>{formatNumber(row.original.currentStock)}</DataTableNumericText>,
-        meta: { label: t("Current Stock") },
+        meta: { label: t("Current stock") },
       },
       {
         id: "lastCountedAt",
@@ -73,7 +73,7 @@ export function CountDueTable({ onCount }: { onCount: (itemId: string) => void }
         ...rowActionsColumn<CountDueItem>((item) => (
           <Button size="sm" variant="outline" onClick={() => onCount(item.id)}>
             <ClipboardTextIcon />
-            {t("Count Stock")}
+            {t("Count stock")}
           </Button>
         )),
         size: 148,

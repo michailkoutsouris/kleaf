@@ -198,7 +198,7 @@ const VehicleSalesListingDialog = ({
         <FieldSection title={t("Pricing")}>
           <FieldRow columns={3}>
             <Field>
-              <FieldLabel htmlFor={`${uid}-listing-asking-price`}>{t("Asking Price")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-listing-asking-price`}>{t("Asking price")}</FieldLabel>
               <MoneyInput
                 id={`${uid}-listing-asking-price`}
                 value={askingPrice}
@@ -206,7 +206,7 @@ const VehicleSalesListingDialog = ({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor={`${uid}-listing-minimum-price`}>{t("Minimum Price")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-listing-minimum-price`}>{t("Minimum price")}</FieldLabel>
               <MoneyInput
                 id={`${uid}-listing-minimum-price`}
                 value={minimumPrice}
@@ -248,7 +248,7 @@ const VehicleSalesListingDialog = ({
         <FieldSection title={t("Acquisition")}>
           <FieldRow columns={3}>
             <Field>
-              <FieldLabel htmlFor={`${uid}-listing-acquisition-cost`}>{t("Acquisition Cost")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-listing-acquisition-cost`}>{t("Acquisition cost")}</FieldLabel>
               <MoneyInput
                 id={`${uid}-listing-acquisition-cost`}
                 value={acquisitionCost}
@@ -256,12 +256,12 @@ const VehicleSalesListingDialog = ({
               />
             </Field>
             <DatePickerField
-              label={t("Acquisition Date")}
+              label={t("Acquisition date")}
               value={acquisitionDate}
               onChange={setAcquisitionDate}
             />
             <Field>
-              <FieldLabel htmlFor={`${uid}-listing-acquisition-source`}>{t("Acquisition Source")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-listing-acquisition-source`}>{t("Acquisition source")}</FieldLabel>
               <Select
                 none={t("None")}
                 value={acquisitionSource}

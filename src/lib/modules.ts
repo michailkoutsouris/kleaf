@@ -156,9 +156,9 @@ export const MODULES = {
     group: "stock",
     // An item's lot register.
     record: { param: "lots" },
-    recordsLabel: "Inventory Items",
+    recordsLabel: "Inventory items",
     tabs: [
-      { id: "items", label: "Inventory Items" },
+      { id: "items", label: "Inventory items" },
       { id: "categories", label: "Categories" },
       { id: "movements", label: "Stock movements" },
       { id: "counts-due", label: "Counts due" },
@@ -212,7 +212,7 @@ export const MODULES = {
       { id: "repair-orders", label: "Repair orders" },
       { id: "appointments", label: "Appointments" },
       { id: "rentals", label: "Rentals" },
-      { id: "listings", label: "Sales Listings" },
+      { id: "listings", label: "Sales listings" },
       { id: "check-in-log", label: "Check-in log" },
     ],
     palette: { keywords: ["vehicles", "cars", "fleet", "workshop"] },
@@ -240,7 +240,7 @@ export const MODULES = {
   },
   personnel: {
     path: "/operations/personnel",
-    label: "Working Personnel",
+    label: "Working personnel",
     icon: IdentificationCardIcon,
     group: "business",
     tabs: [

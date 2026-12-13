@@ -126,8 +126,8 @@ describe("InventoryItemDialog", () => {
     // The item's own cost comes first; the supplier link below has one too.
     await waitFor(() => expect(screen.getAllByLabelText(/Unit cost/)[0]).toHaveValue(10));
     expect(screen.getByLabelText(/Selling price/)).toHaveValue(16);
-    expect(screen.getByLabelText("Minimum Stock")).toHaveValue(1);
-    expect(screen.getByLabelText("Reorder Quantity")).toHaveValue(2);
+    expect(screen.getByLabelText("Minimum stock")).toHaveValue(1);
+    expect(screen.getByLabelText("Reorder quantity")).toHaveValue(2);
     // Options that load after the dialog opens still show the saved choice.
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Supplier" })).toHaveTextContent("Acme Supplies"));
   });

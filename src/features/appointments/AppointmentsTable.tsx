@@ -109,7 +109,7 @@ export default function AppointmentsTable({
 
   const convert = useEventCallback((appointment: ServiceAppointmentRecord) =>
     void act(appointment, () => convertAppointmentToRepairOrder(appointment.publicId, appointment.version), {
-      title: t("Converted to Repair Order"),
+      title: t("Converted to repair order"),
       description: t("The appointment is now a repair order."),
       actions: [toastLinks.vehicleTab("repair-orders")],
     }));
@@ -240,7 +240,7 @@ export default function AppointmentsTable({
               {/* The one way an appointment becomes a repair order. */}
               {canConvert(appointment) ? (
                 <IconActionButton
-                  aria-label={t("Convert to Repair Order")}
+                  aria-label={t("Convert to repair order")}
                   onClick={() => convert(appointment)}
                   disabled={actingId === appointment.publicId}
                 >

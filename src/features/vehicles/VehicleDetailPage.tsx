@@ -147,7 +147,7 @@ const VehicleDetailPage = () => {
               />
               <MetricTile
                 variant="status"
-                title={t("Next Service Due")}
+                title={t("Next service due")}
                 value={formatDate(vehicle.nextServiceDueDate, RECORD_DATE)}
                 hint={
                   vehicle.nextServiceDueDate ? (
@@ -187,7 +187,7 @@ const VehicleDetailPage = () => {
           </PageSection>
 
           {sold ? (
-            <PageSection title={t("Sales Listings")}>
+            <PageSection title={t("Sales listings")}>
               <VehicleSalesListingsTable
                 related
                 emptyLabel={t("This vehicle has not been listed for sale.")}
@@ -200,7 +200,7 @@ const VehicleDetailPage = () => {
           ) : null}
 
           {rented ? (
-            <PageSection title={t("Rental Agreements")}>
+            <PageSection title={t("Rental agreements")}>
               <RentalAgreementsTable
                 related
                 emptyLabel={t("This vehicle has not been rented out yet.")}
@@ -248,7 +248,7 @@ const VehicleDetailPage = () => {
                 <FactList
                   items={[
                     {
-                      label: t("Fuel Type"),
+                      label: t("Fuel type"),
                       value: vehicle.fuelType ? VEHICLE_FUEL.label(vehicle.fuelType) : <NotRecorded />,
                     },
                     {
@@ -257,8 +257,8 @@ const VehicleDetailPage = () => {
                         ? VEHICLE_TRANSMISSION.label(vehicle.transmission)
                         : <NotRecorded />,
                     },
-                    { label: t("Engine Size (cc)"), value: vehicle.engineSizeCc ?? <NotRecorded /> },
-                    { label: t("Engine Power (kW)"), value: vehicle.enginePowerKw ?? <NotRecorded /> },
+                    { label: t("Engine size (cc)"), value: vehicle.engineSizeCc ?? <NotRecorded /> },
+                    { label: t("Engine power (kW)"), value: vehicle.enginePowerKw ?? <NotRecorded /> },
                   ]}
                 />
               </CardContent>
@@ -271,9 +271,9 @@ const VehicleDetailPage = () => {
               <CardContent>
                 <FactList
                   items={[
-                    { label: t("First Registration"), value: date(vehicle.firstRegistrationDate) },
+                    { label: t("First registration"), value: date(vehicle.firstRegistrationDate) },
                     { label: t("Inspection due"), value: date(vehicle.inspectionDueDate) },
-                    { label: t("Insurance Expiry"), value: date(vehicle.insuranceExpiryDate) },
+                    { label: t("Insurance expiry"), value: date(vehicle.insuranceExpiryDate) },
                   ]}
                 />
               </CardContent>

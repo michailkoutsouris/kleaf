@@ -209,7 +209,7 @@ export function CalendarEventDialog({
       quickAdd={[
         {
           id: "calendar",
-          label: t("New Calendar"),
+          label: t("New calendar"),
           icon: CalendarIcon,
           render: ({ close }) => (
             <CalendarFormDialog

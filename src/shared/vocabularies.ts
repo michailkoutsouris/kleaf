@@ -20,8 +20,8 @@ export const REPAIR_ORDER_STATUSES = defineEnum({
   draft: { label: "Draft", tone: "neutral" },
   estimate: { label: "Estimate", tone: "neutral" },
   approved: { label: "Approved", tone: "neutral" },
-  in_progress: { label: "In Progress", tone: "info" },
-  awaiting_parts: { label: "Awaiting Parts", tone: "warning" },
+  in_progress: { label: "In progress", tone: "info" },
+  awaiting_parts: { label: "Awaiting parts", tone: "warning" },
   completed: { label: "Completed", tone: "success" },
   invoiced: { label: "Invoiced", tone: "neutral" },
   cancelled: { label: "Cancelled", tone: "danger" },
@@ -57,9 +57,9 @@ export const OPEN_REPAIR_ORDER_STATUSES: readonly RepairOrderStatus[] = ["draft"
 export const APPOINTMENT_STATUSES = defineEnum({
   scheduled: { label: "Scheduled", tone: "neutral" },
   confirmed: { label: "Confirmed", tone: "neutral" },
-  in_progress: { label: "In Progress", tone: "info" },
+  in_progress: { label: "In progress", tone: "info" },
   completed: { label: "Completed", tone: "success" },
-  no_show: { label: "No Show", tone: "warning" },
+  no_show: { label: "No show", tone: "warning" },
   cancelled: { label: "Cancelled", tone: "danger" },
 });
 export type AppointmentStatus = EnumValue<typeof APPOINTMENT_STATUSES>;
@@ -93,7 +93,7 @@ export const APPOINTMENT_TYPES = defineEnum({
   service: { label: "Service" },
   diagnosis: { label: "Diagnosis" },
   inspection: { label: "Inspection" },
-  tire_swap: { label: "Tire Swap" },
+  tire_swap: { label: "Tire swap" },
   bodywork: { label: "Bodywork" },
   other: { label: "Other" },
 });
@@ -153,7 +153,7 @@ export const ON_RENT_STATUSES: readonly RentalStatus[] = ["active", "overdue"];
 
 export const RENTAL_PAYMENT_STATUSES = defineEnum({
   unpaid: { label: "Unpaid" },
-  deposit_paid: { label: "Deposit Paid" },
+  deposit_paid: { label: "Deposit paid" },
   paid: { label: "Paid" },
   refunded: { label: "Refunded" },
 });
@@ -163,8 +163,8 @@ export const DEFAULT_RENTAL_PAYMENT_STATUS: EnumValue<typeof RENTAL_PAYMENT_STAT
 
 export const VEHICLE_OWNERSHIPS = defineEnum({
   customer: { label: "Customer-owned" },
-  dealer_stock: { label: "Dealer Stock" },
-  rental_fleet: { label: "Rental Fleet" },
+  dealer_stock: { label: "Dealer stock" },
+  rental_fleet: { label: "Rental fleet" },
 });
 export type VehicleOwnership = EnumValue<typeof VEHICLE_OWNERSHIPS>;
 
@@ -190,7 +190,7 @@ export type VehicleTransmission = EnumValue<typeof VEHICLE_TRANSMISSIONS>;
 export const VEHICLE_BODY_TYPES = defineEnum({
   hatchback: { label: "Hatchback" },
   sedan: { label: "Sedan" },
-  estate: { label: "Estate / Wagon" },
+  estate: { label: "Estate / wagon" },
   coupe: { label: "Coupe" },
   convertible: { label: "Convertible" },
   suv: { label: "SUV" },
@@ -216,11 +216,11 @@ export const VEHICLE_DRIVE_TYPES = defineEnum({
 export const VEHICLE_COLORS = defineEnum({
   black: { label: "Black" },
   white: { label: "White" },
-  pearl_white: { label: "Pearl White" },
+  pearl_white: { label: "Pearl white" },
   silver: { label: "Silver" },
-  light_grey: { label: "Light Grey" },
+  light_grey: { label: "Light grey" },
   grey: { label: "Grey" },
-  dark_grey: { label: "Dark Grey" },
+  dark_grey: { label: "Dark grey" },
   anthracite: { label: "Anthracite" },
   champagne: { label: "Champagne" },
   beige: { label: "Beige" },
@@ -230,19 +230,19 @@ export const VEHICLE_COLORS = defineEnum({
   brown: { label: "Brown" },
   maroon: { label: "Maroon" },
   red: { label: "Red" },
-  dark_red: { label: "Dark Red" },
+  dark_red: { label: "Dark red" },
   pink: { label: "Pink" },
   orange: { label: "Orange" },
   yellow: { label: "Yellow" },
   lime: { label: "Lime" },
-  light_green: { label: "Light Green" },
+  light_green: { label: "Light green" },
   green: { label: "Green" },
-  dark_green: { label: "Dark Green" },
-  british_racing_green: { label: "British Racing Green" },
+  dark_green: { label: "Dark green" },
+  british_racing_green: { label: "British racing green" },
   turquoise: { label: "Turquoise" },
-  light_blue: { label: "Light Blue" },
+  light_blue: { label: "Light blue" },
   blue: { label: "Blue" },
-  dark_blue: { label: "Dark Blue" },
+  dark_blue: { label: "Dark blue" },
   navy: { label: "Navy" },
   purple: { label: "Purple" },
   magenta: { label: "Magenta" },
@@ -351,7 +351,7 @@ export const SUPPLIER_TYPES = defineEnum({
   distributor: { label: "Distributor" },
   wholesaler: { label: "Wholesaler" },
   retailer: { label: "Retailer" },
-  service_provider: { label: "Service Provider" },
+  service_provider: { label: "Service provider" },
   other: { label: "Other" },
 });
 export type SupplierType = EnumValue<typeof SUPPLIER_TYPES>;
@@ -372,7 +372,7 @@ export const SUPPLIER_PAYMENT_METHODS = defineEnum({
   bank_transfer: { label: "Bank transfer" },
   cash: { label: "Cash" },
   check: { label: "Check" },
-  credit_card: { label: "Credit Card" },
+  credit_card: { label: "Credit card" },
   other: { label: "Other" },
 });
 export type SupplierPaymentMethod = EnumValue<typeof SUPPLIER_PAYMENT_METHODS>;
@@ -534,8 +534,8 @@ export const DEFAULT_ACTIVE_STATUS: ActiveStatus = "active";
 export const isActiveStatus = (status: ActiveStatus | null | undefined) => status !== "inactive";
 
 export const STOCK_MOVEMENT_TYPES = defineEnum({
-  in: { label: "Stock In", tone: "neutral" },
-  out: { label: "Stock Out", tone: "neutral" },
+  in: { label: "Stock in", tone: "neutral" },
+  out: { label: "Stock out", tone: "neutral" },
   adjustment: { label: "Adjustment", tone: "neutral" },
   transfer_out: { label: "Transfer out", tone: "neutral" },
   transfer_in: { label: "Transfer in", tone: "neutral" },
@@ -645,7 +645,7 @@ export const DEFAULT_BOOKING_PLATFORM: BookingPlatform = "direct";
 export const BOOKING_STATUSES = defineEnum({
   confirmed: { label: "Confirmed", tone: "success" },
   cancelled: { label: "Cancelled", tone: "danger" },
-  no_show: { label: "No Show", tone: "warning" },
+  no_show: { label: "No show", tone: "warning" },
 });
 export type BookingStatus = EnumValue<typeof BOOKING_STATUSES>;
 /** A new booking's status. */

@@ -69,7 +69,7 @@ const CALENDAR_DATA: CalendarPageData = {
     },
     {
       id: "custom",
-      title: "Custom Events",
+      title: "Custom events",
       color: "#64748b",
       defaultVisible: true,
     },

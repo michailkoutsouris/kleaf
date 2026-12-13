@@ -260,12 +260,12 @@ const RegisterClosuresTable = ({
         },
       },
       declared("totalSales", t("Total (Z)"), (c) => c.totalSales, (c) => c.expectedTotalSales, "sales_total_mismatch"),
-      counterpart("expectedTotalSales", t("Expected Total Sales"), (c) => c.expectedTotalSales),
-      declared("cardSales", t("Card/Bank"), (c) => c.cardSales, expectedCard, "card_sales_mismatch"),
-      counterpart("expectedCardSales", t("Expected Card/Bank Sales"), expectedCard),
+      counterpart("expectedTotalSales", t("Expected total sales"), (c) => c.expectedTotalSales),
+      declared("cardSales", t("Card/bank"), (c) => c.cardSales, expectedCard, "card_sales_mismatch"),
+      counterpart("expectedCardSales", t("Expected card/bank sales"), expectedCard),
       declared("cashSales", t("Cash"), (c) => c.cashSales, (c) => c.expectedCashSales),
-      counterpart("expectedCashSales", t("Expected Cash Sales"), (c) => c.expectedCashSales),
-      counterpart("openingCash", t("Opening Cash"), (c) => c.openingCash || 0),
+      counterpart("expectedCashSales", t("Expected cash sales"), (c) => c.expectedCashSales),
+      counterpart("openingCash", t("Opening cash"), (c) => c.openingCash || 0),
       {
         // The drawer itself: the closing cash that is reconciled.
         ...declared(

@@ -11,10 +11,10 @@ const figure = (title: string) => screen.getByText(title).closest<HTMLElement>("
 
 describe("MetricTile", () => {
   it("shows its label, figure, unit and line without adding a heading to the page outline", () => {
-    render(<MetricTile title="Total Customers" value="42" unit="people" hint="Last 30 days" />);
+    render(<MetricTile title="Total customers" value="42" unit="people" hint="Last 30 days" />);
 
-    expect(screen.getByText("Total Customers")).toBeInTheDocument();
-    expect(figure("Total Customers")).toHaveTextContent("42people");
+    expect(screen.getByText("Total customers")).toBeInTheDocument();
+    expect(figure("Total customers")).toHaveTextContent("42people");
     expect(screen.getByText("Last 30 days")).toBeInTheDocument();
     // A label is not a section: as a heading it would skip levels under the page's h1.
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
@@ -97,9 +97,9 @@ describe("MetricTile", () => {
 
   it("is one button when its list is on the same page", async () => {
     const onSelect = vi.fn();
-    render(<MetricTile title="VIP Customers" value="2" onSelect={onSelect} />);
+    render(<MetricTile title="VIP customers" value="2" onSelect={onSelect} />);
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "VIP Customers" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "VIP customers" }));
     expect(onSelect).toHaveBeenCalledOnce();
   });
 });
@@ -148,17 +148,17 @@ describe("MetricTile variants", () => {
   });
 
   it("a progress tile reads as a part of its whole, with the meter's share", () => {
-    render(<MetricTile variant="progress" title="Active Items" value="42" unit={ofTotal("120")} chart={<Meter part={42} total={120} />} />);
-    expect(figure("Active Items")).toHaveTextContent("42of 12035%");
+    render(<MetricTile variant="progress" title="Active items" value="42" unit={ofTotal("120")} chart={<Meter part={42} total={120} />} />);
+    expect(figure("Active items")).toHaveTextContent("42of 12035%");
   });
 
   it("a linked progress tile is described by its share too", () => {
     render(
       <MemoryRouter>
-        <MetricTile variant="progress" title="Active Items" value="42" unit={ofTotal("120")} to="/items" chart={<Meter part={42} total={120} />} />
+        <MetricTile variant="progress" title="Active items" value="42" unit={ofTotal("120")} to="/items" chart={<Meter part={42} total={120} />} />
       </MemoryRouter>,
     );
-    expect(screen.getByRole("link", { name: "Active Items" })).toHaveAccessibleDescription("42 of 120 35%");
+    expect(screen.getByRole("link", { name: "Active items" })).toHaveAccessibleDescription("42 of 120 35%");
   });
 
   it("a breakdown tile names each part with its figure, and a linked tile is described by them", () => {

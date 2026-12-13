@@ -255,7 +255,7 @@ const ReceiveItemsDialog = ({
                 {t("Clear all")}
               </Button>
               <Button type="button" variant="ghost" size="sm" onClick={handleReceiveAll}>
-                {t("Receive All Remaining")}
+                {t("Receive all remaining")}
               </Button>
             </div>
           </div>
@@ -267,7 +267,7 @@ const ReceiveItemsDialog = ({
                 <TableHead align="right" className="w-20">{t("Ordered")}</TableHead>
                 <TableHead align="right" className="w-20">{t("Received")}</TableHead>
                 <TableHead align="right" className="w-20">{t("Remaining")}</TableHead>
-                <TableHead className="w-28">{t("To Receive")}</TableHead>
+                <TableHead className="w-28">{t("To receive")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -293,7 +293,7 @@ const ReceiveItemsDialog = ({
                           max={item.remaining}
                           value={item.quantityToReceive}
                           onChange={(e) => handleQuantityChange(item.itemId, Number(e.target.value))}
-                          aria-label={labelValue(t("To Receive"), item.itemName)}
+                          aria-label={labelValue(t("To receive"), item.itemName)}
                           disabled={item.remaining === 0}
                         />
                       </TableCell>
@@ -354,7 +354,7 @@ const ReceiveItemsDialog = ({
           </FieldToggle>
 
           <Field>
-            <FieldLabel htmlFor={`${uid}-receiptNotes`}>{t("Receipt Notes")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-receiptNotes`}>{t("Receipt notes")}</FieldLabel>
             <Textarea
               id={`${uid}-receiptNotes`}
               value={receiptNotes}
@@ -372,7 +372,7 @@ const ReceiveItemsDialog = ({
         leading={
           loadState === "ready" && !allItemsFullyReceived && totalToReceive > 0 ? (
             <Badge className="mr-auto" tone={willCompleteOrder ? "success" : "neutral"} icon={willCompleteOrder ? CheckCircleIcon : null}>
-              {willCompleteOrder ? t("Order Complete") : t("Partial Receipt")}
+              {willCompleteOrder ? t("Order complete") : t("Partial receipt")}
             </Badge>
           ) : null
         }

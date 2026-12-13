@@ -26,7 +26,7 @@ const WORDING: Readonly<Record<RecordSourceType, ((id: string) => string) | null
   customer_sale_reversal: () => t("Customer sale reversal"),
   purchase_order: () => t("Purchase order receipt"),
   import: () => t("Opening stock"),
-  initial_stock: () => t("Initial Stock"),
+  initial_stock: () => t("Initial stock"),
   reversal: () => t("History reversal"),
   manual: null,
   stock_count: null,

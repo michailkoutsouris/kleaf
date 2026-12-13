@@ -77,7 +77,7 @@ describe("RepairOrdersTable", () => {
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
     // The status menu makes plain moves only: Completed is listed but disabled.
     const status = screen.getByRole("combobox", { name: "Status" });
-    expect(status).toHaveTextContent("In Progress");
+    expect(status).toHaveTextContent("In progress");
     await user.click(status);
     expect(screen.getByRole("option", { name: "Completed" })).toHaveAttribute("aria-disabled", "true");
     await user.keyboard("{Escape}");
@@ -103,7 +103,7 @@ describe("RepairOrdersTable", () => {
       expect.objectContaining({ title: "Changes saved" }),
     );
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Status" })).toBeEnabled());
-    expect(screen.getByRole("combobox", { name: "Status" })).toHaveTextContent("In Progress");
+    expect(screen.getByRole("combobox", { name: "Status" })).toHaveTextContent("In progress");
   });
 
   it("invoices an order from any list of them, a vehicle's own page included", async () => {

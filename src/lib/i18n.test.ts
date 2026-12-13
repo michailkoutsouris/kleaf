@@ -123,14 +123,56 @@ describe("translation files", () => {
   });
 
   // One key per term: two keys that differ only in case, a trailing period,
-  // colon or ellipsis are the same words translated twice.
+  // question mark, colon or ellipsis are the same words translated twice.
   it("hold no near-duplicate keys", () => {
     const groups = new Map<string, string[]>();
     for (const key of Object.keys(english)) {
-      const plain = key.toLowerCase().replace(/(?:\.\.\.|…|[.:])$/, "").trim();
+      const plain = key.toLowerCase().replace(/(?:\.\.\.|…|[.:?])$/, "").trim();
       groups.set(plain, [...(groups.get(plain) ?? []), key]);
     }
     expect([...groups.values()].filter((keys) => keys.length > 1)).toEqual([]);
+  });
+
+  // Short English labels, buttons and headings are sentence case (AGENTS.md),
+  // never Title Case ("Count stock", not "Count Stock"). Proper names, acronyms
+  // and compound module titles ("Products & Services", "Suppliers & Orders")
+  // stay as they are.
+  it("use sentence case for English keys", () => {
+    const MODULE_TITLES = new Set(["Products & Services", "Suppliers & Orders", "GT-Line, RS, …", "Total (Z)", "Expected an HH:MM time"]);
+    const PROPER = new Set([
+      "ID", "IDs", "SKU", "SKUs", "VAT", "PDF", "CSV", "ICS", "IBAN", "BIC", "SWIFT", "VIN", "URL", "MCP", "API",
+      "AI", "JSON", "UTC", "RF", "EU", "US", "UK", "OK", "VIP", "CRM", "NACE", "ISO", "HTML", "HTTP", "HTTPS",
+      "OS", "QR", "PIN", "GST", "PST", "HST", "QST", "AADE", "GEMI", "kW", "cc",
+      "macOS", "Windows", "Linux", "Apple", "Google", "Microsoft", "Store", "GitHub", "Releases",
+      "SQLCipher", "Excel", "Airbnb", "Booking.com", "Expedia", "Vrbo", "TripAdvisor",
+      "Claude", "Desktop", "Codex", "Cursor", "VS", "Code", "ChatGPT", "OpenAI", "Anthropic", "SKILL.md",
+      "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
+      "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",
+      "English", "Greek", "German", "French", "Spanish", "Italian",
+      "Greece", "Germany", "Austria", "Switzerland", "France", "Spain", "Italy", "British",
+      "Europe", "Athens", "I", "I'm", "I've", "I'll", "Ctrl", "Cmd", "Alt", "Shift", "Esc", "Enter", "Tab",
+    ]);
+    const offending: string[] = [];
+    for (const key of Object.keys(english)) {
+      if (key.includes("|") || MODULE_TITLES.has(key) || (key.startsWith("Section ") && key.includes(" — "))) continue;
+      // Full sentences may cite page or control labels ("Settings", "History", "Restart to update").
+      if (key.split(/\s+/).length > 6 || key.endsWith(".")) continue;
+      const clean = key.replace(/\{\{[^}]+\}\}/g, "").replace(/^e\.g\.,?\s+\S+/, "eg");
+      for (const clause of clean.split(/(?:[.!?]\s+|—\s+|–\s+|:\s+|·\s+|>\s+)/)) {
+        const words = clause.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9'.-]*/g) ?? [];
+        const bad = words.slice(1).filter((word) => {
+          const core = word.replace(/^['.-]+|['.-]+$/g, "");
+          if (!core || core.length === 1) return false;
+          if (/^[A-Z]{2,}s?$/.test(core) || PROPER.has(core)) return false;
+          return /^[A-Z]/.test(core);
+        });
+        if (bad.length > 0) {
+          offending.push(`${key} (${bad.join(", ")})`);
+          break;
+        }
+      }
+    }
+    expect(offending).toEqual([]);
   });
 
   // Brand names, URLs and enum codes read the same in every language, so they
@@ -310,7 +352,7 @@ describe("translation wording", () => {
   // Labels shown side by side must not read the same.
   it.each(OTHER_LANGUAGES)("keeps neighbouring labels apart in %s", (lang) => {
     const table = translationTable[lang];
-    const pairs = [["Reverse", "Cancel"], ["Asking Price", "Sold Price"]];
+    const pairs = [["Reverse", "Cancel"], ["Asking price", "Sold price"]];
     expect(pairs.filter(([a, b]) => table[a] === table[b])).toEqual([]);
   });
 

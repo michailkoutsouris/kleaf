@@ -159,15 +159,15 @@ test("the window's own buttons minimise, maximise, restore and close the window,
 
   // The menu button stands in for the menu bar a frameless window has no room for.
   await controls.getByRole("button", { name: "Application menu" }).click();
-  for (const name of ["New Window", "Open Business File…", "Lock", "Zoom In", "Zoom Out", "Actual Size", "Toggle Full Screen", "Quit"]) {
+  for (const name of ["New window", "Open business file…", "Lock", "Zoom in", "Zoom out", "Actual size", "Toggle full screen", "Quit"]) {
     await expect(page.getByRole("menuitem", { name: new RegExp(`^${name}`) })).toBeVisible();
   }
   // The view menu's role items act on this window's page.
   const zoom = () => running.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.getZoomLevel());
-  await page.getByRole("menuitem", { name: /^Zoom In/ }).click();
+  await page.getByRole("menuitem", { name: /^Zoom in/ }).click();
   await expect.poll(zoom).toBeGreaterThan(0);
   await controls.getByRole("button", { name: "Application menu" }).click();
-  await page.getByRole("menuitem", { name: /^Actual Size/ }).click();
+  await page.getByRole("menuitem", { name: /^Actual size/ }).click();
   await expect.poll(zoom).toBe(0);
   await controls.getByRole("button", { name: "Application menu" }).click();
   await page.getByRole("menuitem", { name: /^Lock/ }).click();

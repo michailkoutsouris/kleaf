@@ -172,7 +172,7 @@ const StockAdjustmentDialog = ({
       open={open}
       onClose={onClose}
       size="xl"
-      title={t("Adjust Stock")}
+      title={t("Adjust stock")}
       description={
         item
           ? itemTitle(item)
@@ -186,7 +186,7 @@ const StockAdjustmentDialog = ({
             <StockFigures
               items={[
                 {
-                  label: t("Current Stock"),
+                  label: t("Current stock"),
                   value: formatQuantity(item.currentStock, item.unit),
                 },
                 {
@@ -198,16 +198,16 @@ const StockAdjustmentDialog = ({
             />
 
             <Field>
-              <FieldLabel id={`${uid}-adjustment-type-label`}>{t("Adjustment Type")}</FieldLabel>
+              <FieldLabel id={`${uid}-adjustment-type-label`}>{t("Adjustment type")}</FieldLabel>
               <SegmentedControl
-                ariaLabel={t("Adjustment Type")}
+                ariaLabel={t("Adjustment type")}
                 fill
                 value={adjustmentType}
                 onValueChange={(value) => setValue("adjustmentType", value)}
                 items={[
                   { value: "add", label: t("Add"), content: <><PlusIcon />{t("Add")}</> },
                   { value: "remove", label: t("Remove"), content: <><MinusIcon />{t("Remove")}</> },
-                  { value: "set", label: t("Set To"), content: <><ArrowCounterClockwiseIcon />{t("Set To")}</> },
+                  { value: "set", label: t("Set to"), content: <><ArrowCounterClockwiseIcon />{t("Set to")}</> },
                 ]}
               />
             </Field>
@@ -216,7 +216,7 @@ const StockAdjustmentDialog = ({
               <Field name="quantity">
                 <FieldLabel htmlFor={`${uid}-quantity`} required>
                   {adjustmentType === "set"
-                    ? t("New Stock Level")
+                    ? t("New stock level")
                     : t("Quantity")}
                 </FieldLabel>
                 <div className="flex items-center gap-2">
@@ -282,7 +282,7 @@ const StockAdjustmentDialog = ({
 
             <Field>
               <FieldLabel htmlFor={`${uid}-batchNumber`}>
-                {t("Batch/Lot Number")}
+                {t("Batch/lot number")}
               </FieldLabel>
               <Input
                 id={`${uid}-batchNumber`}
@@ -296,7 +296,7 @@ const StockAdjustmentDialog = ({
           <FormDialogFooter cancel="Cancel" busy={isSubmitting}>
             <Button onClick={() => void submit()} type="submit" loading={isSubmitting} disabled={refusedNegative}>
               <CheckIcon />
-              {t("Adjust Stock")}
+              {t("Adjust stock")}
             </Button>
           </FormDialogFooter>
         </div>

@@ -470,11 +470,11 @@ const RepairOrderDialog = ({
           <FieldRow>
             <EntityPicker
               {...technician.picker}
-              placeholder={t("Not Set")}
+              placeholder={t("Not set")}
               id={`${uid}-repair-order-technician`}
               label={t("Technician")}
               clearable
-              noneLabel={t("Not Set")}
+              noneLabel={t("Not set")}
             />
             <EntityPicker {...location.picker} id={`${uid}-repair-order-location`} label={t("Location")} required />
           </FieldRow>

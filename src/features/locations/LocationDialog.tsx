@@ -159,7 +159,7 @@ export function LocationDialog({
               <Input
                 id={`${uid}-location-name`}
                 value={values.name}
-                placeholder={t("e.g. Central Warehouse")}
+                placeholder={t("e.g. Central warehouse")}
                 onChange={(e) => {
                   update("name", e.target.value);
                   form.clear("name");

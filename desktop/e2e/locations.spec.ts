@@ -110,7 +110,7 @@ test("with the business profile left empty, every page on the business file work
     // The page's reads must finish before the next page, or a failing one is never seen.
     await page.waitForLoadState("networkidle");
   }
-  await expect(page.getByRole("textbox", { name: "Company Name" })).toHaveValue("");
+  await expect(page.getByRole("textbox", { name: "Company name" })).toHaveValue("");
   expect(failures).toEqual([]);
 });
 
@@ -120,13 +120,13 @@ test("settings and the business profile survive lock and restart", async () => {
   await createBusinessFile(app, page, join(space.dir, "Settings Test.kleaf"));
   await goTo(page, "/settings/organization");
 
-  await page.getByRole("textbox", { name: "Company Name" }).fill("Example Workshop Ltd");
+  await page.getByRole("textbox", { name: "Company name" }).fill("Example Workshop Ltd");
   await page.getByRole("textbox", { name: "City", exact: true }).fill("Patras");
   await page.getByRole("button", { name: "Save Business profile" }).click();
   await expect(page.getByText("Business profile saved").first()).toBeVisible();
 
-  await page.getByRole("spinbutton", { name: "Base Register Amount" }).fill("250");
-  await page.getByRole("button", { name: "Save Financial Settings" }).click();
+  await page.getByRole("spinbutton", { name: "Base register amount" }).fill("250");
+  await page.getByRole("button", { name: "Save Financial settings" }).click();
   await expect(page.getByText("Financial settings updated").first()).toBeVisible();
 
   await page.getByRole("tab", { name: "Documents and taxes" }).click();
@@ -141,9 +141,9 @@ test("settings and the business profile survive lock and restart", async () => {
 
   const expectSaved = async () => {
     await goTo(page, "/settings/organization");
-    await expect(page.getByRole("textbox", { name: "Company Name" })).toHaveValue("Example Workshop Ltd");
+    await expect(page.getByRole("textbox", { name: "Company name" })).toHaveValue("Example Workshop Ltd");
     await expect(page.getByRole("textbox", { name: "City", exact: true })).toHaveValue("Patras");
-    await expect(page.getByRole("spinbutton", { name: "Base Register Amount" })).toHaveValue("250");
+    await expect(page.getByRole("spinbutton", { name: "Base register amount" })).toHaveValue("250");
     await page.getByRole("tab", { name: "Documents and taxes" }).click();
     await expect(page.getByRole("textbox", { name: "IBAN" })).toHaveValue("GR1601101250000000012300695");
     await expect(page.getByRole("spinbutton", { name: "Approval threshold" })).toHaveValue("500");

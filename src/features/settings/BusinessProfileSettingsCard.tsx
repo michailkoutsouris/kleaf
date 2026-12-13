@@ -89,9 +89,9 @@ export function BusinessProfileSettingsCard() {
       }
     >
       <SettingsPanel>
-        {textRow("companyName", t("Company Name"), t("The legal name your business trades under."))}
+        {textRow("companyName", t("Company name"), t("The legal name your business trades under."))}
         {textRow("taxId", taxIdLabel(countryAlpha2), t("Printed on every invoice and receipt."), taxIdWarning(countryAlpha2, profile.taxId))}
-        {textRow("taxOffice", t("Tax Office"))}
+        {textRow("taxOffice", t("Tax office"))}
         {/* The registry's fields, where the business country's preset declares one. */}
         {registry ? (
           <>
@@ -103,14 +103,14 @@ export function BusinessProfileSettingsCard() {
         {/* Stacked + textarea: the activity description runs far longer
             than the other fields (e.g. a full NACE activity description), so it needs the
             whole row AND wrapping — a single-line input clips it. */}
-        <SettingsRow stacked title={t("Business Profession")} description={t("The registered activity description for your business.")}>
+        <SettingsRow stacked title={t("Business profession")} description={t("The registered activity description for your business.")}>
           <Textarea
             value={profile.businessProfession}
             onChange={(e) => change("businessProfession", e.target.value)}
             maxLength={MAX.businessProfession}
             rows={2}
             className="min-h-0 resize-y"
-            aria-label={t("Business Profession")}
+            aria-label={t("Business profession")}
           />
         </SettingsRow>
 

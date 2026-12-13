@@ -57,7 +57,7 @@ export function TaxIdFields({
     <FieldRow>
       <TaxIdField country={country} value={taxId} onChange={(value) => onChange({ taxId: value })} />
       <Field>
-        <FieldLabel htmlFor={`${uid}-taxOffice`}>{t("Tax Office")}</FieldLabel>
+        <FieldLabel htmlFor={`${uid}-taxOffice`}>{t("Tax office")}</FieldLabel>
         <Input
           id={`${uid}-taxOffice`}
           value={taxOffice}

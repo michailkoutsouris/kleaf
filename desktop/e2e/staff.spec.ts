@@ -35,10 +35,10 @@ test("the owner records a staff member without a job title, adds one later and l
   await page.getByRole("button", { name: "Add staff member" }).first().click();
   let dialog = page.getByRole("dialog", { name: "Add staff member" });
   // The job title is optional: its label carries no required mark, unlike the name's.
-  await expect(dialog.getByLabel(/^Official Title$/)).toBeVisible();
-  await expect(dialog.getByLabel(/^First Name\s*\*$/)).toBeVisible();
-  await dialog.getByRole("textbox", { name: /First Name/ }).fill("Nikos");
-  await dialog.getByRole("textbox", { name: /Last Name/ }).fill("Mastoras");
+  await expect(dialog.getByLabel(/^Official title$/)).toBeVisible();
+  await expect(dialog.getByLabel(/^First name\s*\*$/)).toBeVisible();
+  await dialog.getByRole("textbox", { name: /First name/ }).fill("Nikos");
+  await dialog.getByRole("textbox", { name: /Last name/ }).fill("Mastoras");
   // Beside a related dialog wider than the window, a sideways wheel moves between the two.
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1300, 800));
   await dialog.getByRole("button", { name: "Add location" }).click();
@@ -60,7 +60,7 @@ test("the owner records a staff member without a job title, adds one later and l
   dialog = page.getByRole("dialog", { name: "Edit staff member" });
   await dialog.getByRole("combobox").filter({ hasText: "Select official ESCO title" }).click();
   // The wheel scrolls a picker's list that opens over a dialog.
-  const titles = page.getByRole("listbox", { name: "Official Title" });
+  const titles = page.getByRole("listbox", { name: "Official title" });
   await titles.hover();
   await page.mouse.wheel(0, 400);
   await expect.poll(() => titles.evaluate((list) => list.scrollTop)).toBeGreaterThan(0);

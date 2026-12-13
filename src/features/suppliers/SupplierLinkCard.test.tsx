@@ -20,7 +20,7 @@ describe("SupplierLinksEditor", () => {
     const user = userEvent.setup();
     render(<Editor initial={supplierLinkRows([{ supplierId: "SUP-1", isPrimary: true }, { supplierId: "SUP-2", leadTimeDays: 3 }])} />);
 
-    await user.click(screen.getAllByRole("switch", { name: "Preferred Supplier" })[1]);
+    await user.click(screen.getAllByRole("switch", { name: "Preferred supplier" })[1]);
     expect(latest.map((link) => link.isPrimary)).toEqual([false, true]);
 
     await user.click(screen.getAllByRole("button", { name: "Remove supplier" })[1]);

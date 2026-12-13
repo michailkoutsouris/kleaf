@@ -29,7 +29,7 @@ describe("record sources", () => {
     const words = (movement: Parameters<typeof stockMovementSource>[0]) => describeRecordSource(stockMovementSource(movement));
     expect(words({ referenceType: "customer_sale", referenceId: "SAL-1", movementType: "sale", direction: "out" })).toBe("Customer sale");
     expect(words({ referenceType: "customer_sale", referenceId: "SAL-1", movementType: "return", direction: "in" })).toBe("Customer sale reversal");
-    expect(words({ referenceType: "manual", movementType: "initial", direction: "in" })).toBe("Initial Stock");
+    expect(words({ referenceType: "manual", movementType: "initial", direction: "in" })).toBe("Initial stock");
     expect(words({ referenceType: "import", referenceId: "cmid", movementType: "initial", direction: "in" })).toBe("Opening stock");
     expect(words({ referenceType: "repair_order", referenceId: "ROR-1", movementType: "out", direction: "out" })).toBe("Repair order ROR-1");
     expect(words({ referenceType: "purchase_order", referenceId: "POR-1", movementType: "in", direction: "in" })).toBe("Purchase order receipt");

@@ -25,12 +25,12 @@ const NotFound = () => {
           <>
             <Button variant="outline" onClick={() => navigate(-1)}>
               <ArrowLeftIcon />
-              {t("Go Back")}
+              {t("Go back")}
             </Button>
             <Button asChild>
               <Link to={DASHBOARD_PATH}>
                 <HouseIcon />
-                {t("Return to Home")}
+                {t("Return to home")}
               </Link>
             </Button>
           </>

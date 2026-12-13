@@ -37,9 +37,9 @@ export function FinancialSettingsCard() {
 
   return (
     <SettingsSection
-      title={t("Financial Settings")}
+      title={t("Financial settings")}
       description={t("Set the base register amount and the business currency")}
-      actions={<SettingsSaveButton section={t("Financial Settings")} dirty={dirty} saving={saving} onSave={onSave} />}
+      actions={<SettingsSaveButton section={t("Financial settings")} dirty={dirty} saving={saving} onSave={onSave} />}
     >
       <SettingsPanel>
         {/* Both rows are wideControl so the select and the money input stretch
@@ -71,7 +71,7 @@ export function FinancialSettingsCard() {
 
         <SettingsRow
           wideControl
-          title={t("Base Register Amount")}
+          title={t("Base register amount")}
           description={t("This amount will be subtracted from the register balance in calculations")}
         >
           <MoneyInput
@@ -81,7 +81,7 @@ export function FinancialSettingsCard() {
             onChange={(event) => setBaseAmount(Number(event.target.value))}
             disabled={saving}
             step="10"
-            aria-label={t("Base Register Amount")}
+            aria-label={t("Base register amount")}
           />
         </SettingsRow>
       </SettingsPanel>

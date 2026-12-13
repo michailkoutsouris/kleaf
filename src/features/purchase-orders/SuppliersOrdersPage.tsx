@@ -135,14 +135,14 @@ const SuppliersOrdersPage = () => {
           <div className="kleaf-metric-grid">
             <MetricTile
               variant="status"
-              title={t("Total Suppliers")}
+              title={t("Total suppliers")}
               value={formatNumber(metrics.suppliers)}
               icon={FactoryIcon}
               onSelect={() => tiles.show([], "suppliers")}
             />
             <MetricTile
               variant="progress"
-              title={t("Active Orders")}
+              title={t("Active orders")}
               value={formatNumber(metrics.activeOrders)}
               unit={ofTotal(formatNumber(metrics.totalOrders))}
               chart={<Meter part={metrics.activeOrders} total={metrics.totalOrders} />}
@@ -164,7 +164,7 @@ const SuppliersOrdersPage = () => {
               onSelect={() => tiles.show(PURCHASE_ORDER_FILTERS.received, "orders")}
             />
             <MetricTile
-              title={t("Pending Value")}
+              title={t("Pending value")}
               value={metrics.pendingValue}
               icon={CoinsIcon}
               onSelect={() => tiles.show(PURCHASE_ORDER_FILTERS.active, "orders")}

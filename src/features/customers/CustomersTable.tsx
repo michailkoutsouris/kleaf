@@ -135,7 +135,7 @@ const CustomersTable = ({
         cell: ({ row }) => (
           <DataTableAmountText>{formatAmount(row.original.totalPurchases)}</DataTableAmountText>
         ),
-        meta: { label: t("Total Purchases"), align: "right" },
+        meta: { label: t("Total purchases"), align: "right" },
       },
       {
         id: "segment",
@@ -153,7 +153,7 @@ const CustomersTable = ({
       rowActionsColumn<Customer>(
         (customer) => (
           <>
-            <IconActionButton onClick={() => onShowHistory(customer)} aria-label={t("Purchase History")}>
+            <IconActionButton onClick={() => onShowHistory(customer)} aria-label={t("Purchase history")}>
               <ShoppingCartIcon />
             </IconActionButton>
             <IconActionButton onClick={() => onEdit(customer)} aria-label={t(RECORD_WORDING.customer.edit)}>

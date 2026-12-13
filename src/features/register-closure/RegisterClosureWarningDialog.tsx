@@ -72,7 +72,7 @@ const RegisterClosureWarningDialog = ({
     <FormDialogShell showsMoney
       open={open}
       onClose={onClose}
-      title={t("Reconciliation Warnings")}
+      title={t("Reconciliation warnings")}
       description={formatDate(closure.date, RECORD_DATE)}
       size="md"
       allowDismiss
@@ -88,7 +88,7 @@ const RegisterClosureWarningDialog = ({
               return (
                 <WarningBlock
                   key="sales_total"
-                  title={t("Sales Total Mismatch")}
+                  title={t("Sales total mismatch")}
                   description={t(
                     "The declared total sales do not match the recorded customer sales for this date.",
                   )}
@@ -104,7 +104,7 @@ const RegisterClosureWarningDialog = ({
               return (
                 <WarningBlock
                   key="card_sales"
-                  title={t("Card/Bank Sales Mismatch")}
+                  title={t("Card/bank sales mismatch")}
                   description={t(
                     "The declared card/bank sales do not match the recorded card/bank customer sales for this date.",
                   )}
@@ -119,7 +119,7 @@ const RegisterClosureWarningDialog = ({
             return (
               <WarningBlock
                 key="cash_total"
-                title={t("Cash Total Mismatch")}
+                title={t("Cash total mismatch")}
                 description={t(
                   "The closing cash does not match the expected amount (opening cash + cash sales).",
                 )}

@@ -280,7 +280,7 @@ const CalendarPage = () => {
       </Button>
       <Button type="button" variant="ghost" onClick={() => setExportOpen(true)}>
         <DownloadIcon />
-        {t("Export Calendar")}
+        {t("Export calendar")}
       </Button>
       <AddRecordButton kind="calendar_event" onClick={() => openAddEvent()} />
     </div>,

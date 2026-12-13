@@ -45,6 +45,6 @@ describe("the command palette's recent searches", () => {
 
   it("starts with no recent searches", () => {
     render(palette(true), { wrapper: appWrapper() });
-    expect(screen.queryByText("Recent Searches")).not.toBeInTheDocument();
+    expect(screen.queryByText("Recent searches")).not.toBeInTheDocument();
   });
 });

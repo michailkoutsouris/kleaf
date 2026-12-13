@@ -200,7 +200,7 @@ const PersonnelDialog = ({
           <FieldRow>
             <Field name="firstName">
               <FieldLabel htmlFor={`${uid}-personnel-first-name`} required>
-                {t("First Name")}
+                {t("First name")}
               </FieldLabel>
               <Input
                 id={`${uid}-personnel-first-name`}
@@ -218,7 +218,7 @@ const PersonnelDialog = ({
             </Field>
             <Field name="lastName">
               <FieldLabel htmlFor={`${uid}-personnel-last-name`} required>
-                {t("Last Name")}
+                {t("Last name")}
               </FieldLabel>
               <Input
                 id={`${uid}-personnel-last-name`}
@@ -237,7 +237,7 @@ const PersonnelDialog = ({
           </FieldRow>
           <FieldRow>
             <Field>
-              <FieldLabel htmlFor={`${uid}-personnel-preferred-name`}>{t("Preferred Name")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-personnel-preferred-name`}>{t("Preferred name")}</FieldLabel>
               <Input
                 id={`${uid}-personnel-preferred-name`}
                 value={preferredName}
@@ -246,7 +246,7 @@ const PersonnelDialog = ({
               />
             </Field>
             <OfficialJobTitlePicker
-              label={t("Official Title")}
+              label={t("Official title")}
               value={selectedTitle?.uri}
               onChange={setSelectedTitle}
               disabled={isSubmitting}
@@ -284,7 +284,7 @@ const PersonnelDialog = ({
         <FieldSection title={t("Employment")}>
           <FieldRow>
             <Field>
-              <FieldLabel>{t("Employment Type")}</FieldLabel>
+              <FieldLabel>{t("Employment type")}</FieldLabel>
               <Select
                 value={employmentType}
                 onValueChange={(value: PersonnelEmploymentType) => setEmploymentType(value)}
@@ -298,7 +298,7 @@ const PersonnelDialog = ({
               </Select>
             </Field>
             <Field>
-              <FieldLabel>{t("Personnel Status")}</FieldLabel>
+              <FieldLabel>{t("Personnel status")}</FieldLabel>
               <Select
                 value={employmentStatus}
                 onValueChange={(value: PersonnelStatus) => setEmploymentStatus(value)}
@@ -324,12 +324,12 @@ const PersonnelDialog = ({
           </Field>
           <FieldRow>
             <DatePickerField
-              label={t("Start Date")}
+              label={t("Start date")}
               value={startDate}
               onChange={setStartDate}
             />
             <DatePickerField
-              label={t("End Date")}
+              label={t("End date")}
               value={endDate}
               onChange={setEndDate}
             />
@@ -339,8 +339,8 @@ const PersonnelDialog = ({
         <FieldSection title={t("Pay")}>
           <FieldRow columns={3}>
             <Field>
-              <FieldLabel>{t("Pay Type")}</FieldLabel>
-              <Select none={t("Not Set")} value={payType} onValueChange={(value) => setPayType(value as PersonnelPayType | "")}>
+              <FieldLabel>{t("Pay type")}</FieldLabel>
+              <Select none={t("Not set")} value={payType} onValueChange={(value) => setPayType(value as PersonnelPayType | "")}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -350,7 +350,7 @@ const PersonnelDialog = ({
               </Select>
             </Field>
             <Field>
-              <FieldLabel htmlFor={`${uid}-personnel-salary`}>{t("Salary Amount")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-personnel-salary`}>{t("Salary amount")}</FieldLabel>
               <MoneyInput
                 id={`${uid}-personnel-salary`}
                 value={salaryAmount}
@@ -358,7 +358,7 @@ const PersonnelDialog = ({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor={`${uid}-personnel-hourly-rate`}>{t("Hourly Rate")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-personnel-hourly-rate`}>{t("Hourly rate")}</FieldLabel>
               <MoneyInput
                 id={`${uid}-personnel-hourly-rate`}
                 value={hourlyRate}
@@ -372,7 +372,7 @@ const PersonnelDialog = ({
           <FieldRow>
             <TaxIdField country={countryAlpha2} value={taxId} onChange={setTaxId} />
             <Field>
-              <FieldLabel htmlFor={`${uid}-personnel-social-insurance`}>{t("Social Insurance Number")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-personnel-social-insurance`}>{t("Social insurance number")}</FieldLabel>
               <Input
                 id={`${uid}-personnel-social-insurance`}
                 value={socialInsuranceNumber}
@@ -383,7 +383,7 @@ const PersonnelDialog = ({
           </FieldRow>
           <FieldRow>
             <Field>
-              <FieldLabel htmlFor={`${uid}-personnel-emergency-name`}>{t("Emergency Contact")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-personnel-emergency-name`}>{t("Emergency contact")}</FieldLabel>
               <Input
                 id={`${uid}-personnel-emergency-name`}
                 value={emergencyContactName}
@@ -392,7 +392,7 @@ const PersonnelDialog = ({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor={`${uid}-personnel-emergency-phone`}>{t("Emergency Phone")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-personnel-emergency-phone`}>{t("Emergency phone")}</FieldLabel>
               <PhoneInput
                 id={`${uid}-personnel-emergency-phone`}
                 value={emergencyContactPhone}

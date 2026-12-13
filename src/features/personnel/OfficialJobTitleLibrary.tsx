@@ -46,7 +46,7 @@ const OfficialJobTitleLibrary = ({
         sortingFn: (a, b) =>
           labelOf(a.original).localeCompare(labelOf(b.original)),
         meta: {
-          label: t("Official Title"),
+          label: t("Official title"),
           truncate: true,
           variant: "text",
           // Both languages, whichever the app shows.

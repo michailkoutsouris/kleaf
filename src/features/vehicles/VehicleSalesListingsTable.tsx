@@ -131,7 +131,7 @@ const VehicleSalesListingsTable = ({
             <DataTablePlaceholder />
           ),
         enableSorting: false,
-        meta: { label: t("Acquisition Cost"), align: "right" },
+        meta: { label: t("Acquisition cost"), align: "right" },
       },
       {
         id: "askingPrice",
@@ -143,7 +143,7 @@ const VehicleSalesListingsTable = ({
             <DataTablePlaceholder />
           ),
         sortingFn: (a, b) => (a.original.askingPrice ?? 0) - (b.original.askingPrice ?? 0),
-        meta: { label: t("Asking Price"), align: "right" },
+        meta: { label: t("Asking price"), align: "right" },
       },
       rowActionsColumn<VehicleSalesListingRecord>(
         (listing) => {

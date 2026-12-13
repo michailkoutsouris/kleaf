@@ -103,13 +103,13 @@ const CustomerDetailPage = () => {
           customer ? (
             <div className="kleaf-metric-grid">
               <MetricTile
-                title={t("Total Spent")}
+                title={t("Total spent")}
                 value={formatAmount(customer.totalPurchases)}
                 icon={ShoppingCartIcon}
                 onSelect={() => setHistoryOpen(true)}
               />
               <MetricTile
-                title={t("Avg. Purchase")}
+                title={t("Avg. purchase")}
                 value={formatAmount(customer.averagePurchaseValue)}
                 hint={t("{{count}} purchases", { count: sales.length })}
                 icon={SparkleIcon}
@@ -149,7 +149,7 @@ const CustomerDetailPage = () => {
                         onClick={() => setHistoryOpen(true)}
                       >
                         <ShoppingCartIcon />
-                        {t("Purchase History")}
+                        {t("Purchase history")}
                       </Button>
                     }
                     average
@@ -190,7 +190,7 @@ const CustomerDetailPage = () => {
                     items={[
                       { label: t("Company"), value: customer.companyName || t("Independent account") },
                       { label: taxIdLabel(customer.country), value: customer.taxId || <NotRecorded /> },
-                      { label: t("Tax Office"), value: customer.taxOffice || <NotRecorded /> },
+                      { label: t("Tax office"), value: customer.taxOffice || <NotRecorded /> },
                     ]}
                   />
                 </CardContent>

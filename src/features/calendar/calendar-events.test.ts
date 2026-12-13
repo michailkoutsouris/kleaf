@@ -24,7 +24,7 @@ const calendars: CalendarSourceRecord[] = [
   },
   {
     id: "custom",
-    title: "Custom Events",
+    title: "Custom events",
     color: "#64748b",
     defaultVisible: true,
   },

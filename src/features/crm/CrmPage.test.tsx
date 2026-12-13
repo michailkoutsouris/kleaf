@@ -267,7 +267,7 @@ describe("/operations/crm", () => {
       expect(toastMock).toHaveBeenCalledWith({
         title: "Deleted",
         description: `Lead: ${lead.title}`,
-        actions: [{ label: "Open History", link: { to: "history" }, to: "/operations/history" }],
+        actions: [{ label: "Open history", link: { to: "history" }, to: "/operations/history" }],
       }),
     );
     expect(service.sent("crm.deleteLead")).toEqual([expect.objectContaining({ id: "LED-1" })]);

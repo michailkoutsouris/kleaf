@@ -59,7 +59,7 @@ const AccommodationPage = () => {
         metrics={
           <div className="kleaf-metric-grid">
             <MetricTile
-              title={t("Total Bookings")}
+              title={t("Total bookings")}
               periods={{
                 all: {
                   value: formatNumber(metrics.totalBookings),

@@ -12,10 +12,10 @@ export type ImportField = {
 };
 
 export const CUSTOMER_IMPORT_FIELDS = [
-  { field: "fullName", label: "Full Name", required: true },
-  { field: "companyName", label: "Company Name" },
+  { field: "fullName", label: "Full name", required: true },
+  { field: "companyName", label: "Company name" },
   { field: "taxId", label: "Tax ID" },
-  { field: "taxOffice", label: "Tax Office" },
+  { field: "taxOffice", label: "Tax office" },
   { field: "email", label: "Email" },
   { field: "phone", label: "Phone" },
   { field: "address", label: "Address" },
@@ -28,9 +28,9 @@ export const CUSTOMER_IMPORT_FIELDS = [
 
 export const SUPPLIER_IMPORT_FIELDS = [
   { field: "name", label: "Name", required: true },
-  { field: "legalName", label: "Legal Name" },
+  { field: "legalName", label: "Legal name" },
   { field: "taxId", label: "Tax ID" },
-  { field: "taxOffice", label: "Tax Office" },
+  { field: "taxOffice", label: "Tax office" },
   { field: "email", label: "Email" },
   { field: "phone", label: "Phone" },
   { field: "mobile", label: "Mobile" },

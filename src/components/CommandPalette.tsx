@@ -107,7 +107,7 @@ const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) 
         title: t(QUICK_CREATE[id].label),
         description: t(QUICK_CREATE[id].description),
         icon: QUICK_CREATE[id].icon,
-        category: t("Quick Actions"),
+        category: t("Quick actions"),
         keywords: [...QUICK_CREATE[id].keywords],
         action: () => {
           onOpenChange(false);
@@ -289,7 +289,7 @@ const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) 
           handleClearSearch();
         }}
       >
-        <DialogTitle className="sr-only">{t("Command Palette")}</DialogTitle>
+        <DialogTitle className="sr-only">{t("Command palette")}</DialogTitle>
         <DialogDescription className="sr-only">
           {t("Search for actions, pages, and more…")}
         </DialogDescription>
@@ -314,7 +314,7 @@ const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) 
             {!search && recentSearches.length > 0 && (
               <div className="mb-2">
                 <div className="kleaf-group-label px-2 py-1.5">
-                  {t("Recent Searches")}
+                  {t("Recent searches")}
                 </div>
                 <div className="flex flex-wrap gap-1.5 px-2 pb-1">
                   {recentSearches.map((recent, idx) => (
@@ -343,7 +343,7 @@ const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) 
               <div
                 id="command-palette-results"
                 role="listbox"
-                aria-label={t("Command Palette")}
+                aria-label={t("Command palette")}
               >
                 {Object.entries(groupedCommands).map(([category, cmds]) => (
                   <div

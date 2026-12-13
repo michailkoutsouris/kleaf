@@ -103,7 +103,7 @@ export function LocalCalendarsDialog({
   );
 }
 
-/** THE calendar form: the calendars list's add/edit, and the event dialog's "New Calendar" sidecar. */
+/** THE calendar form: the calendars list's add/edit, and the event dialog's "New calendar" sidecar. */
 export function CalendarFormDialog({
   calendar,
   open,

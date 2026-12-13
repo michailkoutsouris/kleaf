@@ -117,7 +117,7 @@ const RentalAgreementsTable = ({
             <DataTablePlaceholder />
           ),
         sortingFn: (a, b) => (a.original.expectedReturnAt ?? "").localeCompare(b.original.expectedReturnAt ?? ""),
-        meta: { label: t("Expected Return") },
+        meta: { label: t("Expected return") },
       },
       {
         id: "agreementStatus",
@@ -161,7 +161,7 @@ const RentalAgreementsTable = ({
           <DataTableAmountText>{formatMoney(row.original.totalAmount ?? 0, currencyCode)}</DataTableAmountText>
         ),
         sortingFn: (a, b) => (a.original.totalAmount ?? 0) - (b.original.totalAmount ?? 0),
-        meta: { label: t("Total Amount"), align: "right" },
+        meta: { label: t("Total amount"), align: "right" },
       },
       rowActionsColumn<RentalAgreementRecord>(
         (rental) => {

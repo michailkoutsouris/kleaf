@@ -57,7 +57,7 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   await expect.poll(async () => (await rpc(page, "rentalAgreements.getRentalAgreement", { id: rental.id }))?.agreementStatus).toBe("active");
   await rentalRow.getByRole("button", { name: "Close rental" }).click();
   dialog = page.getByRole("dialog", { name: "Close rental" });
-  await numberField(dialog, "Return Mileage").fill("12345");
+  await numberField(dialog, "Return mileage").fill("12345");
   await holdToConfirm(dialog.getByRole("button", { name: "Hold to issue" }));
   await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
   await page.getByRole("dialog", { name: "Invoice created" }).getByRole("button", { name: "Close", exact: true }).click();
@@ -66,17 +66,17 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   expect((await rpc(page, "checkInLog.listEntries"))[0].checkedOutAt).toEqual(expect.any(Number));
 
   // The Audi listed, its asking price edited, then sold and invoiced.
-  await page.getByRole("tab", { name: "Sales Listings" }).click();
+  await page.getByRole("tab", { name: "Sales listings" }).click();
   await page.getByRole("button", { name: "Add listing" }).first().click();
   dialog = page.getByRole("dialog", { name: "Add listing" });
   await pickOption(page, dialog, "Pick a vehicle", /Audi A4/);
-  await numberField(dialog, "Asking Price").fill("15000");
+  await numberField(dialog, "Asking price").fill("15000");
   await dialog.getByRole("button", { name: "Add listing" }).click();
   await expect(dialog).toBeHidden();
   const listingRow = page.getByRole("row").filter({ hasText: "Audi A4" });
   await listingRow.getByRole("button", { name: "Edit listing" }).click();
   dialog = page.getByRole("dialog", { name: "Edit listing" });
-  await numberField(dialog, "Asking Price").fill("14500");
+  await numberField(dialog, "Asking price").fill("14500");
   await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(dialog).toBeHidden();
   const [listing] = await rpc(page, "vehicleSalesListings.listVehicleSalesListings");
@@ -85,7 +85,7 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   await listingRow.getByRole("button", { name: "Mark as sold" }).click();
   dialog = page.getByRole("dialog", { name: "Mark as sold" });
   await pickOption(page, dialog, "Pick a customer", /Acme Ltd/);
-  await numberField(dialog, "Sold Price").fill("14000");
+  await numberField(dialog, "Sold price").fill("14000");
   await holdToConfirm(dialog.getByRole("button", { name: "Hold to issue" }));
   await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
   await page.getByRole("dialog", { name: "Invoice created" }).getByRole("button", { name: "Close", exact: true }).click();

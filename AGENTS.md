@@ -220,7 +220,7 @@ Read before you change anything:
   (`ui/label-value.tsx`) when either is an element: the one key
   "{{label}}: {{value}}" words the colon per language (French "{{label}} : {{value}}").
   Never glue a colon in code (ESLint flags `` `${t("X")}: …` `` and `{t("X")}:`).
-  Keys are sentence case, one key per term: no case, period, colon or ellipsis
+  Keys are sentence case, one key per term: no case, period, question mark, colon or ellipsis
   twins ("Edit customer", not also "Edit Customer"), the ellipsis is "…", enum
   codes, brand names and URLs are no keys (a vocabulary label or the literal
   instead), and the English file maps each key to itself. The core (language list

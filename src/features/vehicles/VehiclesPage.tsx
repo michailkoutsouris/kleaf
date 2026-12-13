@@ -118,7 +118,7 @@ const VehiclesPage = () => {
           <div className="kleaf-metric-grid">
             <MetricTile
               variant="breakdown"
-              title={t("All Vehicles")}
+              title={t("All vehicles")}
               value={formatNumber(metrics?.totalVehicles ?? 0)}
               chart={
                 <Breakdown
@@ -134,7 +134,7 @@ const VehiclesPage = () => {
             />
             <MetricTile
               variant="progress"
-              title={t("Active Repair Orders")}
+              title={t("Active repair orders")}
               value={formatNumber(metrics?.openRepairOrders ?? 0)}
               unit={ofTotal(formatNumber(repairOrders.length))}
               chart={<Meter part={metrics?.openRepairOrders ?? 0} total={repairOrders.length} />}
@@ -142,7 +142,7 @@ const VehiclesPage = () => {
               onSelect={() => tiles.show(REPAIR_ORDER_FILTERS.open, "repair-orders")}
             />
             <MetricTile
-              title={t("Upcoming This Week")}
+              title={t("Upcoming this week")}
               value={formatNumber(metrics?.upcomingThisWeek ?? 0)}
               hint={t("This week")}
               chart={<DayBars values={week.values} current={week.current} />}
@@ -151,7 +151,7 @@ const VehiclesPage = () => {
             />
             <MetricTile
               variant="progress"
-              title={t("Listings Available")}
+              title={t("Listings available")}
               value={formatNumber(metrics?.listingsAvailable ?? 0)}
               unit={ofTotal(formatNumber(listings.length))}
               chart={<Meter part={metrics?.listingsAvailable ?? 0} total={listings.length} tone="success" />}

@@ -28,15 +28,15 @@ test("the owner books a stay with its climate resilience fee, edits it, deletes 
   await expect(page.getByText("No bookings available")).toBeVisible();
   await page.getByRole("button", { name: "Add booking" }).first().click();
   let dialog = page.getByRole("dialog", { name: "Add booking" });
-  await dialog.getByLabel(/^Guest Name/).fill("Ann Guest");
+  await dialog.getByLabel(/^Guest name/).fill("Ann Guest");
   const year = new Date().getFullYear();
   await pickDate(dialog.getByRole("button", { name: "Check-in" }).first(), `${year}-03-10`);
   await pickDate(dialog.getByRole("button", { name: "Check-out" }).first(), `${year}-03-14`);
   await expect(dialog.getByLabel("Nights")).toHaveValue("4");
-  await dialog.getByLabel("Total Paid by Guest").fill("400");
+  await dialog.getByLabel("Total paid by guest").fill("400");
   // A Greek business file names the per-stay tax after its country's preset.
   await dialog.getByLabel("Climate resilience fee").fill("8");
-  await dialog.getByLabel("Listing Name").fill("Sea View");
+  await dialog.getByLabel("Listing name").fill("Sea View");
   await dialog.getByRole("button", { name: "Add booking" }).click();
   await expect(dialog).toBeHidden();
 

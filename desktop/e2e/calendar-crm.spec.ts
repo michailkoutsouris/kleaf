@@ -42,7 +42,7 @@ test("the owner adds, edits and deletes events and local calendars, sees them in
   let dialog = page.getByRole("dialog", { name: "Add event" });
   await dialog.getByPlaceholder("Event title").fill("Team meeting");
   // The new calendar's form opens as a pane beside the event form, and the event takes it.
-  await page.getByRole("button", { name: "New Calendar" }).click();
+  await page.getByRole("button", { name: "New calendar" }).click();
   await page.getByRole("textbox", { name: /Calendar name/ }).fill("Workshop");
   await page.getByRole("button", { name: "Add calendar" }).click();
   await expect(page.getByRole("button", { name: "Add calendar" })).toBeHidden();
@@ -78,8 +78,8 @@ test("the owner adds, edits and deletes events and local calendars, sees them in
   await page.getByRole("dialog", { name: "Local calendars" }).getByRole("button", { name: "Close", exact: true }).click();
 
   // The calendar file holds the visible events, saved where the native dialog says.
-  await page.getByRole("button", { name: "Export Calendar" }).click();
-  const exportDialog = page.getByRole("dialog", { name: "Export Calendar" });
+  await page.getByRole("button", { name: "Export calendar" }).click();
+  const exportDialog = page.getByRole("dialog", { name: "Export calendar" });
   await exportDialog.getByRole("switch", { name: "Separate files" }).click();
   const icsPath = join(space.dir, "exported.ics");
   await answerSaveDialog(app, icsPath);

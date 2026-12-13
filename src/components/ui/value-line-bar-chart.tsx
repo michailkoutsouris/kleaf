@@ -28,7 +28,7 @@ import { Figure } from "@/components/ui/figure";
 interface ValueLineBarChartProps {
   data: Array<{ label: string; value: number }>;
   title?: string;
-  /** The series' name in the tooltip, when it is not the title (a "Sales Trend" chart of revenue). */
+  /** The series' name in the tooltip, when it is not the title (a "Sales trend" chart of revenue). */
   valueLabel?: string;
   description?: string;
   /** Show the average under the title (as `formatValue` writes it) and draw it as a dashed line. */

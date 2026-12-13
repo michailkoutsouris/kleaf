@@ -50,7 +50,7 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
 
   const formatDateValue = (value: string | null | undefined) => {
     const date = parseDateValue(dateValueOf(value));
-    return date ? formatDate(date) : t("Not Available");
+    return date ? formatDate(date) : t("Not available");
   };
 
   const columns = useDisplayMemo<ColumnDef<Booking>[]>(() => {
@@ -101,7 +101,7 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
         id: "listing",
         accessorFn: (booking) => booking.propertyName || "",
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Listing Name")} />
+          <DataTableColumnHeader column={column} label={t("Listing name")} />
         ),
         cell: ({ row }) =>
           row.original.propertyName ? (
@@ -132,7 +132,7 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
         cell: ({ row }) => (
           <DataTablePrimaryText>{row.original.guestName}</DataTablePrimaryText>
         ),
-        meta: { label: t("Guest Name") },
+        meta: { label: t("Guest name") },
       },
       {
         id: "checkIn",
@@ -172,9 +172,9 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
         meta: { label: t("Nights"), align: "right" },
       },
       ...[
-        ["total", "totalPrice", t("Total Paid by Guest")],
+        ["total", "totalPrice", t("Total paid by guest")],
         ["tax", "touristTax", touristTaxLabel],
-        ["net", "netAmount", t("Host Earnings")],
+        ["net", "netAmount", t("Host earnings")],
       ].map(([id, key, label]) => ({
         id,
         accessorFn: (booking: Booking) => Number(booking[key as keyof Booking] || 0),

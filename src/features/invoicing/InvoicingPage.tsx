@@ -461,7 +461,7 @@ const InvoicingPage = () => {
             action={
               <Button variant="outline" onClick={() => navigate(modulePath("sales"))}>
                 <ReceiptIcon />
-                {t("Go to Sales")}
+                {t("Go to sales")}
               </Button>
             }
           />
@@ -514,7 +514,7 @@ const InvoicingPage = () => {
         open={Boolean(pendingCredit)}
         onClose={() => setPendingCredit(null)}
         size="xl"
-        title={t("Issue credit note?")}
+        title={t("Issue credit note")}
         description={t(
           "A numbered credit note will be issued that fully credits this document. This is a legal document — it can be cancelled afterwards but not edited.",
         )}

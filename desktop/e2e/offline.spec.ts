@@ -656,7 +656,7 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
 
     // A credit note against it, and both documents in History from the desktop app.
     await rowAction(page, row, "Issue credit note");
-    await holdToConfirm(page.getByRole("alertdialog", { name: "Issue credit note?" }).getByRole("button", { name: "Hold to issue credit note" }));
+    await holdToConfirm(page.getByRole("alertdialog", { name: "Issue credit note" }).getByRole("button", { name: "Hold to issue credit note" }));
     await expect(page.getByText("Credit note issued")).toBeVisible();
     const history = (await rpc(page, "activity.list")).entries.filter((e) => e.entityType === "invoice");
     expect(history.map((e) => [e.action, e.entityLabel, e.changeSource])).toEqual([
@@ -698,7 +698,7 @@ test("a receipt, a delivery note and a credit note are each saved as a PDF, prin
 
     await goTo(page, "/operations/invoicing");
     await rowAction(page, page.getByRole("row").filter({ hasText: "RCT-00001" }), "Issue credit note");
-    await holdToConfirm(page.getByRole("alertdialog", { name: "Issue credit note?" }).getByRole("button", { name: "Hold to issue credit note" }));
+    await holdToConfirm(page.getByRole("alertdialog", { name: "Issue credit note" }).getByRole("button", { name: "Hold to issue credit note" }));
     await expect(page.getByText("Credit note issued")).toBeVisible();
 
     await app.evaluate(({ shell }) => {

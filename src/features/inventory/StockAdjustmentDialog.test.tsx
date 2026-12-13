@@ -37,7 +37,7 @@ describe("StockAdjustmentDialog", () => {
   it("says a quantity the schema refuses under the field, and saves nothing", async () => {
     open();
     fireEvent.change(screen.getByLabelText(/^Quantity/), { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: "Adjust Stock" }));
+    fireEvent.click(screen.getByRole("button", { name: "Adjust stock" }));
 
     expect(await screen.findByText("Please enter a valid quantity")).toBeInTheDocument();
     expect(service.fetch).not.toHaveBeenCalled();
@@ -49,23 +49,23 @@ describe("StockAdjustmentDialog", () => {
     fireEvent.change(screen.getByLabelText(/^Quantity/), { target: { value: "5" } });
 
     expect(screen.getByText("This adjustment would result in negative stock")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Adjust Stock" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Adjust stock" })).toBeDisabled();
   });
 
   it("sends a removal as an adjustment of minus the quantity", async () => {
     open();
     fireEvent.click(screen.getByRole("radio", { name: "Remove" }));
     fireEvent.change(screen.getByLabelText(/^Quantity/), { target: { value: "2" } });
-    fireEvent.click(screen.getByRole("button", { name: "Adjust Stock" }));
+    fireEvent.click(screen.getByRole("button", { name: "Adjust stock" }));
 
     await waitFor(() => expect(sent()).toEqual([expect.objectContaining({ itemId: "ITM-1", movementType: "adjustment", quantity: -2 })]));
   });
 
   it("sends 'Set to' as a count on the opened version and says the stock the service returns", async () => {
     open();
-    fireEvent.click(screen.getByRole("radio", { name: "Set To" }));
-    fireEvent.change(screen.getByLabelText(/^New Stock Level/), { target: { value: "8" } });
-    fireEvent.click(screen.getByRole("button", { name: "Adjust Stock" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Set to" }));
+    fireEvent.change(screen.getByLabelText(/^New stock level/), { target: { value: "8" } });
+    fireEvent.click(screen.getByRole("button", { name: "Adjust stock" }));
 
     await waitFor(() =>
       expect(service.sent("inventory.reconcileStockCount")).toEqual([
@@ -78,10 +78,10 @@ describe("StockAdjustmentDialog", () => {
 
   it("keeps 'Set to' for a serial item as a movement naming the serials", async () => {
     render(<StockAdjustmentDialog open onClose={vi.fn()} item={{ ...item, trackingMode: "serial" }} />);
-    fireEvent.click(screen.getByRole("radio", { name: "Set To" }));
-    fireEvent.change(screen.getByLabelText(/^New Stock Level/), { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Set to" }));
+    fireEvent.change(screen.getByLabelText(/^New stock level/), { target: { value: "4" } });
     fireEvent.change(screen.getByLabelText(/^Serial numbers/), { target: { value: "SN-9" } });
-    fireEvent.click(screen.getByRole("button", { name: "Adjust Stock" }));
+    fireEvent.click(screen.getByRole("button", { name: "Adjust stock" }));
 
     await waitFor(() =>
       expect(sent()).toEqual([expect.objectContaining({ movementType: "adjustment", quantity: 1, serials: ["SN-9"] })]),

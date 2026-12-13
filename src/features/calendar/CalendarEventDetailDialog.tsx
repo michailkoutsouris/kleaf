@@ -108,7 +108,7 @@ export function CalendarEventDetailDialog({
             <Button asChild variant={canModifyCustomEvent ? "outline" : "default"}>
               <Link to={eventRoute(event)!}>
                 <LinkIcon />
-                {t("Open Source")}
+                {t("Open source")}
               </Link>
             </Button>
           ) : null}

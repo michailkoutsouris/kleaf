@@ -320,7 +320,7 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
   );
   const resourceField = (
     <Field>
-      <FieldLabel htmlFor={`${uid}-resource`}>{workshop ? t("Bay / Lift") : t("Room / resource")}</FieldLabel>
+      <FieldLabel htmlFor={`${uid}-resource`}>{workshop ? t("Bay / lift") : t("Room / resource")}</FieldLabel>
       <Input
         id={`${uid}-resource`}
         value={resource}
@@ -389,7 +389,7 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
           <FieldRow>
             <DateTimePickerField
               name="scheduledStart"
-              label={t("Start Time")}
+              label={t("Start time")}
               required
               error={errors.scheduledStart}
               value={startAt ? toDateTimeValue(startAt) : ""}
@@ -399,7 +399,7 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
               }}
             />
             <DateTimePickerField
-              label={t("End Time")}
+              label={t("End time")}
               clearable
               value={endAt ? toDateTimeValue(endAt) : ""}
               onChange={(value) => setEndAt(parseDateTimeValue(value))}
@@ -411,7 +411,7 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
           <FieldSection title={t("Workshop")}>
             <FieldRow>
               {resourceField}
-              <EntityPicker {...staff.picker} label={t("Technician")} clearable noneLabel={t("Not Set")} placeholder={t("Not Set")} />
+              <EntityPicker {...staff.picker} label={t("Technician")} clearable noneLabel={t("Not set")} placeholder={t("Not set")} />
             </FieldRow>
             {locationField}
           </FieldSection>

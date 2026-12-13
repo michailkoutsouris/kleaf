@@ -51,7 +51,7 @@ test("the owner closes the register against the day's sales, edits the closure, 
   await expect(dialog.getByRole("combobox", { name: /Location/ })).toHaveText(/^Main Store/);
   await dialog.getByLabel(/^Cash sales/).fill("30");
   await dialog.getByLabel(/^Card\/bank sales/).fill("40");
-  await dialog.getByLabel(/^Closing Cash/).fill("130");
+  await dialog.getByLabel(/^Closing cash/).fill("130");
   // Card and total are 10 short of the day's 50 card and 80 total; the drawer (100 opening + 30) balances.
   await expect(dialog.getByText(shown("-10.00"))).toHaveCount(2);
   await expect(dialog.getByText("Saving will record 2 reconciliation warnings")).toBeVisible();
@@ -69,7 +69,7 @@ test("the owner closes the register against the day's sales, edits the closure, 
   // A recount: 5 short in the drawer, with the note the difference needs.
   await row.getByRole("button", { name: "Edit register closure" }).click();
   dialog = page.getByRole("dialog", { name: "Edit register closure" });
-  await dialog.getByLabel(/^Closing Cash/).fill("125");
+  await dialog.getByLabel(/^Closing cash/).fill("125");
   await expect(dialog.getByText("Short")).toBeVisible();
   await dialog.getByLabel("Notes").fill("Five short at the recount");
   await dialog.getByRole("button", { name: "Save changes" }).click();

@@ -69,14 +69,14 @@ const PersonnelPage = () => {
         metrics={
           <div className="kleaf-metric-grid">
             <MetricTile
-              title={t("Total Personnel")}
+              title={t("Total personnel")}
               value={formatNumber(metrics.totalPersonnel)}
               icon={UsersThreeIcon}
               onSelect={() => tiles.show([], "team")}
             />
             <MetricTile
               variant="progress"
-              title={t("Active Personnel")}
+              title={t("Active personnel")}
               value={formatNumber(metrics.activePersonnel)}
               unit={ofTotal(formatNumber(metrics.totalPersonnel))}
               chart={<Meter part={metrics.activePersonnel} total={metrics.totalPersonnel} tone="success" />}
@@ -94,7 +94,7 @@ const PersonnelPage = () => {
             />
             <MetricTile
               variant="attention"
-              title={t("Ending Soon")}
+              title={t("Ending soon")}
               value={formatNumber(metrics.endingSoon.length)}
               hint={t("Next {{count}} days", { count: CONTRACT_ENDING_DAYS })}
               items={metrics.endingSoon.map((person) => ({

@@ -112,10 +112,10 @@ describe("/operations/register-closure", () => {
 
     // Each tile's figure leads its description.
     for (const [title, amount] of [
-      ["Total Cash Sales", 200],
-      ["Total Declared Sales", 300],
+      ["Total cash sales", 200],
+      ["Total declared sales", 300],
       ["Total card/bank sales", 100],
-      ["Total Cash Mismatch", 12],
+      ["Total cash mismatch", 12],
     ] as const) {
       expect(await screen.findByRole("button", { name: title })).toHaveAccessibleDescription(
         expect.stringMatching(new RegExp(`^${formatMoney(amount, "USD").replace(/[$.]/g, "\\$&")}`)),
@@ -135,7 +135,7 @@ describe("/operations/register-closure", () => {
 
     expect(screen.getByRole("status", { name: "Loading…" })).toBeInTheDocument();
     await waitFor(() => expect(service.fetch).toHaveBeenCalled());
-    expect(screen.queryByRole("button", { name: "Total Cash Sales" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Total cash sales" })).not.toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 });

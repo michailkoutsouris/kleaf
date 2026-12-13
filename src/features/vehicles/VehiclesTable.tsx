@@ -138,7 +138,7 @@ const VehiclesTable = ({
         enableSorting: false,
         enableHiding: false,
         meta: {
-          label: t("Fuel Type"),
+          label: t("Fuel type"),
           variant: "multiSelect",
           options: VEHICLE_FUEL.options(),
         },
@@ -194,7 +194,7 @@ const VehiclesTable = ({
           (a.original.nextServiceDueDate ?? "").localeCompare(
             b.original.nextServiceDueDate ?? "",
           ),
-        meta: { label: t("Next Service Due") },
+        meta: { label: t("Next service due") },
       },
       rowActionsColumn<VehicleRecord>(
         (row) => (

@@ -20,12 +20,12 @@ describe("Field", () => {
   it("names a select by the field's visible label", () => {
     render(
       <Field>
-        <FieldLabel>Customer Type</FieldLabel>
+        <FieldLabel>Customer type</FieldLabel>
         <CustomerType />
       </Field>,
     );
 
-    expect(screen.getByRole("combobox", { name: "Customer Type" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Customer type" })).toBeInTheDocument();
   });
 
   it("leaves a select's own name alone, and a label pointing at another control to that control", () => {

@@ -80,13 +80,13 @@ const MarkSoldDialog = ({ open, onClose, listing }: MarkSoldDialogProps) => {
             {...customer.picker}
             id={`${uid}-mark-sold-customer`}
             name="soldToCustomerId"
-            label={t("Sold To")}
+            label={t("Sold to")}
             required
             error={form.errors.soldToCustomerId}
           />
           <Field>
             <FieldLabel htmlFor={`${uid}-mark-sold-price`} required>
-              {t("Sold Price")}
+              {t("Sold price")}
             </FieldLabel>
             <MoneyInput
               id={`${uid}-mark-sold-price`}
@@ -94,7 +94,7 @@ const MarkSoldDialog = ({ open, onClose, listing }: MarkSoldDialogProps) => {
               onChange={(event) => setSoldPrice(event.target.value)}
             />
           </Field>
-          <DatePickerField label={t("Sold On")} value={soldAt} onChange={setSoldAt} required />
+          <DatePickerField label={t("Sold on")} value={soldAt} onChange={setSoldAt} required />
           <Field>
             <FieldLabel htmlFor={`${uid}-mark-sold-tax-group`}>{t("Tax group")}</FieldLabel>
             <TaxGroupPicker
