@@ -15,7 +15,7 @@ import { readSettings, requireTaxGroup } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { roundMoney } from "../../../src/shared/rounding";
-import { findByPublicId, findForUpsert, findLive, replaceAvatar, softDelete, updateVersioned, type HistoryCtx, recordNotFound } from "../local/entity-store";
+import { findForUpsert, findLive, replaceAvatar, softDelete, updateVersioned, type HistoryCtx, recordNotFound } from "../local/entity-store";
 import { currencyOf, saleBalance } from "../../../src/shared/balances";
 import { toOptionalPhone } from "../lib/normalize";
 
@@ -178,7 +178,7 @@ const updateCustomerAvatar = defineHandler("customers.updateCustomerAvatar", asy
  *  the draft balance exceeds the limit. Warn-only — nothing here blocks. */
 const getCreditStatus = defineHandler("customers.getCreditStatus", async ({ db, args }) => {
   const customerId = normalizePublicId(args.customerId ?? "");
-  const cust = await findByPublicId(db, customers, customerId);
+  const cust = await findLive(db, customers, customerId);
   if (!cust) throw recordNotFound("customer");
 
   const { currency: businessCurrency } = await readSettings(db);

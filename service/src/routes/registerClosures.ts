@@ -93,7 +93,7 @@ function buildRegisterClosureViews(
     const openingCash = closure.openingCash ?? 0;
     const closingCash = closure.closingCash ?? 0;
     const others = active
-      .filter((other) => other.date === closure.date && other !== closure)
+      .filter((other) => other.date === closure.date && other !== closure && currencyOf(other, businessCurrency) === closureCurrency)
       .map((other) => ({ totalSales: other.totalSales ?? 0, cardSales: other.cardSales ?? 0 }));
     const warnings = computeClosureWarnings({ openingCash, cashSales, cardSales, totalSales, closingCash }, recorded, others, locationCount, closureCurrency);
 

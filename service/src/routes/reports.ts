@@ -424,10 +424,35 @@ const getReportData = defineHandler("reports.getReportData", async ({ db, sessio
     };
   });
 
-  const byCurrency = new Map<string | null, number>();
-  for (const r of rows) byCurrency.set(r.currency, (byCurrency.get(r.currency) ?? 0) + r.value);
+  const byCurrency = new Map<string | null, { sum: number; weighted: number; count: number; min: number; max: number }>();
+  for (let i = 0; i < rows.length; i += 1) {
+    const r = rows[i]!;
+    const rawValue = raw[i]?.report_value ?? 0;
+    const acc = byCurrency.get(r.currency);
+    if (!acc) {
+      byCurrency.set(r.currency, { sum: r.value, weighted: rawValue * r.count, count: r.count, min: r.value, max: r.value });
+    } else {
+      acc.sum += r.value;
+      acc.weighted += rawValue * r.count;
+      acc.count += r.count;
+      if (r.value < acc.min) acc.min = r.value;
+      if (r.value > acc.max) acc.max = r.value;
+    }
+  }
   const totals = [...byCurrency]
-    .map(([code, total]) => ({ currency: code, total: roundMetric(total, code) }))
+    .map(([code, acc]) => {
+      const value =
+        metric.agg === "avg"
+          ? acc.count > 0
+            ? acc.weighted / acc.count
+            : 0
+          : metric.agg === "min"
+            ? acc.min
+            : metric.agg === "max"
+              ? acc.max
+              : acc.sum;
+      return { currency: code, total: roundMetric(value, code) };
+    })
     .sort((a, b) => (a.currency ?? "").localeCompare(b.currency ?? ""));
   return {
     rows,

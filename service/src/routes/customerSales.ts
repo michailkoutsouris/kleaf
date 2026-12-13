@@ -33,7 +33,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, t
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { paidAmountFor } from "../../../src/shared/balances";
 import { PAYMENT_STATUSES, type PaymentMethod, type PaymentStatus, type SaleSourceType } from "../../../src/shared/vocabularies";
-import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned, recordNotFound, type HistoryCtx } from "../local/entity-store";
+import { assertVersion, findByPublicId, findForUpsert, findLive, softDelete, updateVersioned, recordNotFound, type HistoryCtx } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 
 type Product = typeof productsServices.$inferSelect;
@@ -420,9 +420,14 @@ async function retireSaleItems(db: Db, items: SaleItem[]) {
   }
 }
 
-async function readSaleFields(tx: Db, args: Record<string, any>, currency?: string | null) {
+async function readSaleFields(tx: Db, args: Record<string, any>, currency?: string | null, currentCustomerId?: string | null) {
   const customerPid = args.customerId ? String(args.customerId) : null;
-  const customer = customerPid ? await findByPublicId(tx, customers, customerPid) : null;
+  // Keeping the same customer on an edit still works if they were later deleted; assigning a new customer requires a live one.
+  const customer = customerPid
+    ? (currentCustomerId && normalizePublicId(customerPid) === currentCustomerId
+        ? await findByPublicId(tx, customers, customerPid)
+        : await findLive(tx, customers, customerPid))
+    : null;
   if (customerPid && !customer) throw new HttpError(400, "Invalid customerId");
   const prepared = await prepareSaleItems(tx, Array.isArray(args.items) ? args.items : [], customer, currency);
   // Receivables: fully paid by default; a partial payment is clamped to [0, total].
@@ -474,7 +479,8 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
 }
 
 async function updateSale(tx: Db, session: LocalSession, args: Record<string, any>, current: Sale, expectedVersion?: number) {
-  const { customer, fields } = await readSaleFields(tx, args, current.currency);
+  assertVersion(current, expectedVersion);
+  const { customer, fields } = await readSaleFields(tx, args, current.currency, current.customerId);
   const currentItems = await loadActiveSaleItems(tx, current.publicId);
   if (isEquivalent(current, currentItems, fields) && (await samePicks(tx, current.publicId, fields.items))) {
     return { result: { success: true, id: current.publicId } };

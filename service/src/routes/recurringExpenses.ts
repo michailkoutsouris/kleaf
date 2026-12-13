@@ -19,7 +19,7 @@ import {
   type RecurrenceRule,
 } from "../../../src/shared/recurrence";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
+import { findByPublicId, findForUpsert, findLive, recordNotFound, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 import { createPurchaseOrder } from "./purchaseOrders";
 
 type Recurring = typeof recurringExpenses.$inferSelect;
@@ -78,10 +78,13 @@ const upsertRecurringExpense = defineHandler("recurringExpenses.upsertRecurringE
         !existing ||
         args.nextDueDate !== existing.nextDueDate ||
         JSON.stringify(recurrence) !== JSON.stringify(existing.recurrence);
+      const requestedSupplierId = toOptionalString(args.supplierId);
+      const supplier = requestedSupplierId ? await findLive(tx, inventorySuppliers, requestedSupplierId) : null;
+      if (requestedSupplierId && !supplier) throw recordNotFound("inventory_supplier");
       const { currency } = await readSettings(tx);
       const payload = {
         name,
-        supplierId: toOptionalString(args.supplierId) ?? null,
+        supplierId: supplier?.publicId ?? null,
         amount: money(args.amount, currency),
         recurrence,
         firstDueDate: scheduleChanged ? args.nextDueDate : existing.firstDueDate,

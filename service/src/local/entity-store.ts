@@ -57,8 +57,8 @@ export async function findLive<T extends EntityTable>(db: LocalDb, table: T, id:
 
 /**
  * A record the call is about to change: 404 when it never existed, the
- * deleted-meanwhile conflict when it is deleted, and the conflict too when the
- * caller sent no `expectedVersion` (the version is compared when it writes).
+ * deleted-meanwhile conflict when it is deleted, and VERSION_CONFLICT when the
+ * caller sent no `expectedVersion` or a stale one.
  */
 export async function requireRecord<T extends EntityTable>(
   db: LocalDb,
@@ -69,7 +69,9 @@ export async function requireRecord<T extends EntityTable>(
 ): Promise<Row<T>> {
   const row = await findByPublicId(db, table, id);
   if (!row) throw recordNotFound(kind);
-  if (row.deletedAt != null || expectedVersion == null) throw versionConflict(row, expectedVersion);
+  if (row.deletedAt != null || expectedVersion == null || expectedVersion !== row.version) {
+    throw versionConflict(row, expectedVersion);
+  }
   return row;
 }
 

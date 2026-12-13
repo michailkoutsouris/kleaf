@@ -468,7 +468,12 @@ export function createLocalService(
       const current = open;
       if (!current) throw lockedError();
       return agents.authorize(
-        { reader: current.reader.db, writer: current.writer.db },
+        {
+          reader: current.reader.db,
+          write: (work) => exclusive(async () => {
+            if (open === current) await work(current.writer.db);
+          }),
+        },
         () => open === current,
         token,
         clientLabel,
@@ -483,7 +488,10 @@ export function createLocalService(
       const current = open;
       if (!current) return;
       const today = dateInTimeZone((await readSettings(current.reader.db)).timeZone, now());
-      await agents.noteChange(current.writer.db, grantId, today);
+      await exclusive(async () => {
+        if (open !== current) return;
+        await agents.noteChange(current.writer.db, grantId, today);
+      });
     },
 
     status() {

@@ -73,11 +73,12 @@ export function reportSummary(result: ReportResult, money: boolean, emptyCurrenc
   const totals = result.meta.totals.length ? result.meta.totals : [{ currency: emptyCurrency, total: 0 }];
   const join = (value: (t: { currency: string | null; total: number }) => number) =>
     totals.map((t) => formatReportValue(value(t), money ? t.currency : null, money)).join(CURRENCY_TOTAL_SEPARATOR);
-  const groups = (currency: string | null) => result.rows.filter((r) => r.currency === currency).length;
+  const rowsFor = (currency: string | null) => result.rows.filter((r) => r.currency === currency);
   return {
     total: join((t) => t.total),
     average: join((t) => {
-      const average = groups(t.currency) ? t.total / groups(t.currency) : 0;
+      const groupRows = rowsFor(t.currency);
+      const average = groupRows.length ? groupRows.reduce((sum, r) => sum + r.value, 0) / groupRows.length : 0;
       return money ? average : Math.round(average);
     }),
   };

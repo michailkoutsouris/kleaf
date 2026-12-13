@@ -8,6 +8,7 @@
 import { assertStatusChange } from "../lib/status-change";
 import { and, eq } from "drizzle-orm";
 
+import { pickWording } from "../../../src/shared/tax-engine";
 import { buildIssuerSnapshot, documentKindTraits, documentTitle, ISSUER_DETAILS, missingIssuerDetails, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind, type DeliveryDetails, type PartySnapshot, type SourceDetail, type InvoiceDocumentKind, type IssuerProfile } from "../../../src/shared/business-documents";
 import { documentWording, lineName, type DocumentWording } from "../../../src/shared/document-wording";
 import type { Language } from "../../../src/shared/i18n-core";
@@ -58,7 +59,7 @@ async function buildLabels(db: Db, language: Language, kind: BusinessDocumentKin
   return {
     ...documentLabels(language),
     title: documentTitle(titles, kind, language),
-    ...(registry && { registryNumber: registry[language] ?? Object.values(registry)[0] }),
+    ...(registry && { registryNumber: pickWording(registry, language) }),
   };
 }
 

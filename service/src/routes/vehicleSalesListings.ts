@@ -40,6 +40,12 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
   listing: Listing; vehicle: Vehicle; customer: Customer; soldPrice: number; soldAt: string; paymentMethod: PaymentMethod; expectedVersion?: number;
 }): Promise<Listing> {
   const { listing: existing, vehicle, customer } = a;
+  if (existing.listingStatus === "withdrawn") {
+    throw new HttpError(409, "Withdrawn vehicle sales listings cannot be sold or invoiced");
+  }
+  if (vehicle.ownership !== "dealer_stock") {
+    throw new HttpError(409, "Only dealer-stock vehicles can be sold from a listing");
+  }
   const taxGroupId = args.taxGroupId !== undefined ? await requireTaxGroup(db, args.taxGroupId) : existing.taxGroupId;
   const settings = await readSettings(db);
   const soldPrice = roundMoney(a.soldPrice, settings.currency);

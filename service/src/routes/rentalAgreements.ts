@@ -9,7 +9,7 @@
 import { toOptionalString } from "../lib/normalize";
 import { assertEditable, assertStatusChange } from "../lib/status-change";
 import { hasStatus } from "../../../src/shared/vocabulary";
-import { DEFAULT_RENTAL_PAYMENT_STATUS, DEFAULT_RENTAL_STATUS, RENTAL_MACHINE, type PaymentMethod, LOCKED_RENTAL_STATUSES } from "../../../src/shared/vocabularies";
+import { DEFAULT_RENTAL_PAYMENT_STATUS, DEFAULT_RENTAL_STATUS, OPEN_RENTAL_STATUSES, RENTAL_MACHINE, type PaymentMethod, LOCKED_RENTAL_STATUSES } from "../../../src/shared/vocabularies";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
@@ -83,6 +83,9 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
   returnMileage?: number; finalAmount?: number; damageNotes?: string; paymentMethod: PaymentMethod; expectedVersion?: number;
 }): Promise<Rental> {
   const { rental: existing, vehicle, customer } = a;
+  if (!hasStatus(OPEN_RENTAL_STATUSES, existing.agreementStatus)) {
+    throw new HttpError(409, "Only open rental agreements can be closed and invoiced");
+  }
   const returnDate = a.actualReturnAt.split("T")[0] || a.actualReturnAt;
   const amount = typeof a.finalAmount === "number" ? a.finalAmount
     : chargedDays({ ...existing, actualReturnAt: a.actualReturnAt }) * (existing.dailyRate ?? 0);
@@ -153,7 +156,7 @@ const upsertRentalAgreement = defineHandler("rentalAgreements.upsertRentalAgreem
       dailyRate,
       depositAmount: args.depositAmount == null ? null : roundMoney(args.depositAmount, currency),
       ...taxes,
-      paymentStatus: args.paymentStatus ?? DEFAULT_RENTAL_PAYMENT_STATUS,
+      paymentStatus: args.paymentStatus ?? existing?.paymentStatus ?? DEFAULT_RENTAL_PAYMENT_STATUS,
       agreementStatus: args.agreementStatus ?? currentStatus ?? DEFAULT_RENTAL_STATUS,
       pickupLocation: toOptionalString(args.pickupLocation),
       returnLocation: toOptionalString(args.returnLocation),

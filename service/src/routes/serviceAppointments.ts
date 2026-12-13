@@ -309,8 +309,15 @@ const updateServiceAppointmentStatus = defineHandler("serviceAppointments.update
         };
       }
       assertStatusChange(APPOINTMENT_MACHINE, existing.status, status, "appointment");
-      // Reopening a cancelled or no-show appointment takes its slot back, if it is still free.
+      // Reopening a cancelled or no-show appointment takes its slot back, if it is still free and staff are not closed.
       if (existing.scheduledStartUtc && existing.scheduledEndUtc) {
+        const assignedPerson = existing.personnelId ? await findLive(tx, personnel, existing.personnelId) : null;
+        await assertStaffNotClosed(tx, await readSchedule(tx), {
+          person: assignedPerson,
+          status,
+          scheduledStart: existing.scheduledStart,
+          durationMinutes: Math.round((existing.scheduledEndUtc.getTime() - existing.scheduledStartUtc.getTime()) / MINUTE_MS),
+        });
         assertStaffSlotFree(tx, {
           publicId: existing.publicId,
           personnelId: existing.personnelId,

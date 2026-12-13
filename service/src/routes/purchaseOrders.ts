@@ -14,6 +14,7 @@ import {
   DEFAULT_BILL_PAYMENT_STATUS,
   DEFAULT_PURCHASE_ORDER_STATUS,
   PURCHASE_ORDER_MACHINE,
+  RECEIVABLE_PURCHASE_ORDER_STATUSES,
   type PaymentMethod,
   type PaymentStatus,
   type PurchaseOrderKind,
@@ -473,7 +474,10 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
       if (args.discountAmount !== undefined) {
         set.discountAmount = money(args.discountAmount, currency, 0);
       }
-      if (args.currency !== undefined) set.currency = normalizeCurrencyCode(args.currency);
+      if (args.currency !== undefined) {
+        const normalized = normalizeCurrencyCode(args.currency);
+        if (normalized) set.currency = normalized;
+      }
       if (args.paymentStatus !== undefined) set.paymentStatus = args.paymentStatus;
       if (args.paymentMethod !== undefined) {
         set.paymentMethod = args.paymentMethod ?? null;
@@ -516,6 +520,10 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
         set.subtotal = totals.subtotal;
         set.taxAmount = totals.taxAmount;
         set.totalAmount = money(totals.total + shippingCost - discountAmount, currency, 0);
+      } else if (set.totalAmount === undefined && (args.shippingCost !== undefined || args.discountAmount !== undefined)) {
+        const baseSubtotal = set.subtotal ?? existing.subtotal ?? 0;
+        const baseTax = set.taxAmount ?? existing.taxAmount ?? 0;
+        set.totalAmount = money(baseSubtotal + baseTax + shippingCost - discountAmount, currency, 0);
       }
       const nextTotal = money(Number(set.totalAmount ?? existing.totalAmount ?? 0), currency, 0);
       if (args.status != null) await assertOrderStatusChange(tx, existing, args.status, nextTotal);
@@ -591,21 +599,20 @@ const approvePurchaseOrder = defineHandler("purchaseOrders.approvePurchaseOrder"
           approvedAt: Date.now(),
           ...(order.status === "draft" || order.status === "pending" ? { status: "approved" } : {}),
         });
+        const after = (await findLive(tx, purchaseOrders, order.publicId))!;
+        const result = await mapPurchaseOrder(tx, after);
+        await logEntityActivity(
+          { db: tx, session, args },
+          {
+            action: "update",
+            entityType: "purchase_order",
+            before: order,
+            after,
+          },
+        );
+        return { result };
       }
-      const after = (await findLive(tx, purchaseOrders, order.publicId))!;
-      const result = await mapPurchaseOrder(tx, after);
-      await logEntityActivity(
-        { db: tx, session, args },
-        {
-          action: "update",
-          entityType: "purchase_order",
-          before: order,
-          after,
-        },
-      );
-      return {
-        result,
-      };
+      return { result: await mapPurchaseOrder(tx, order) };
     },
   );
 });
@@ -638,6 +645,12 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
   const received = await runMutation<{ receiptId: string; orderStatus: PurchaseOrderStatus }>({ pool, args },
     async ({ tx, expectedVersion }) => {
       const order = await requireRecord(tx, purchaseOrders, args.id, "purchase_order", expectedVersion);
+      if (order.kind !== "order") {
+        throw new HttpError(409, "Only purchase orders can receive items");
+      }
+      if (!RECEIVABLE_PURCHASE_ORDER_STATUSES.includes(order.status as PurchaseOrderStatus)) {
+        throw new HttpError(409, "Purchase order cannot receive items in its current status");
+      }
       if (orderNeedsApproval(order, (await readSettings(tx)).procurement.poApprovalThreshold)) {
         throw new HttpError(409, APPROVAL_REQUIRED);
       }
@@ -677,6 +690,7 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
         .where(
           and(
             eq(purchaseOrderItems.purchaseOrderId, order.publicId),
+            isNull(purchaseOrderItems.deletedAt),
           ),
         );
       const byPublic = new Map(orderItems.map((item) => [item.publicId, item]));
@@ -796,16 +810,6 @@ const deletePurchaseOrder = defineHandler("purchaseOrders.deletePurchaseOrder", 
         const after = await updateVersioned(tx, purchaseOrders, order, expectedVersion, { status: "cancelled" });
         await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "purchase_order", before: order, after });
         return { result: { success: true, status: "cancelled" } };
-      }
-      const now = Date.now();
-      const receipts = await tx.select().from(purchaseOrderReceipts).where(eq(purchaseOrderReceipts.purchaseOrderId, order.publicId));
-      for (const receipt of receipts) {
-        await tx.update(purchaseOrderReceiptItems)
-          .set({ deletedAt: now, version: NEXT_VERSION, updatedAt: now })
-          .where(and(eq(purchaseOrderReceiptItems.receiptId, receipt.publicId), isNull(purchaseOrderReceiptItems.deletedAt)));
-        await tx.update(purchaseOrderReceipts)
-          .set({ deletedAt: now, version: NEXT_VERSION, updatedAt: now })
-          .where(and(eq(purchaseOrderReceipts.id, receipt.id), isNull(purchaseOrderReceipts.deletedAt)));
       }
       await softDelete({ db: tx, session, args }, purchaseOrders, { id: order.publicId, expectedVersion, entityType: "purchase_order" });
       return { result: { success: true, status: "deleted" } };

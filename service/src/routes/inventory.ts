@@ -198,10 +198,11 @@ async function itemSuppliers(db: Db, itemPublicId: string) {
       .select()
       .from(inventoryItemSuppliers)
       .where(and(eq(inventoryItemSuppliers.inventoryItemId, itemPublicId), isNull(inventoryItemSuppliers.deletedAt))),
-    db.select().from(inventorySuppliers),
+    db.select().from(inventorySuppliers).where(isNull(inventorySuppliers.deletedAt)),
   ]);
   const byId = new Map(supRows.map((s) => [s.publicId, s]));
   return links
+    .filter((l) => byId.has(l.supplierId))
     .sort((l, r) => Number(r.isPrimary ?? false) - Number(l.isPrimary ?? false))
     .map((l) => ({
       id: l.publicId,
@@ -253,7 +254,7 @@ export const listInventoryItems = defineHandler("inventory.listInventoryItems", 
   const [allItems, cats, sups] = await Promise.all([
     liveItems(db),
     db.select().from(inventoryCategories),
-    db.select().from(inventorySuppliers),
+    db.select().from(inventorySuppliers).where(isNull(inventorySuppliers.deletedAt)),
   ]);
 
   let items = allItems;
@@ -609,9 +610,16 @@ const transferStock = defineHandler("inventory.transferStock", async ({ session,
       else await recordOpeningStock(tx, destination, { ...transfer, movementType: "transfer_in" });
       const updatedSource = (await findLive(tx, inventoryItems, source.publicId))!;
       const updatedDestination = (await findLive(tx, inventoryItems, destinationPublicId))!;
+      // Transfers move stock across two items (and possibly serials/lots); undo cannot safely split them apart.
       await logEntityActivity(
         { db: tx, session, args },
-        { action: "update", entityType: "inventory_item", before: source, after: updatedSource },
+        { action: "update", entityType: "inventory_item", before: source, after: updatedSource, reversible: false },
+      );
+      await logEntityActivity(
+        { db: tx, session, args },
+        existingDestination
+          ? { action: "update", entityType: "inventory_item", before: existingDestination, after: updatedDestination, reversible: false }
+          : { action: "create", entityType: "inventory_item", before: null, after: updatedDestination, reversible: false },
       );
       return {
         result: {

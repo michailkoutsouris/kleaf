@@ -54,14 +54,19 @@ type ReverseReason = "not_found" | "already_reversed" | "is_reversal" | "entity_
 /** What reversing an entry does, for the confirm dialog to say; an import's is named by its entity type. */
 type ReverseEffect = "remove_created" | "restore_values" | "restore_deleted" | "cancel_invoice" | `undo_${ImportEntityType}`;
 
-function effectOf(action: string, entityType: string): ReverseEffect | null {
-  if (action === "create") {
-    if (isImport(entityType)) return `undo_${entityType as ImportEntityType}`;
-    // A numbered document stays in its series: undoing its creation cancels it.
-    return descriptorFor(entityType)?.undo === "numbered" ? "cancel_invoice" : "remove_created";
+/** Whether reversing `entry` cancels an issued numbered document rather than soft-deleting or restoring values. */
+const cancelsNumbered = (entry: ActivityEntryRow) =>
+  descriptorFor(entry.entity_type)?.undo === "numbered" &&
+  ((entry.action === "create" && entry.after?.document_number != null) || isIssue(entry));
+
+function effectOf(entry: ActivityEntryRow): ReverseEffect | null {
+  if (cancelsNumbered(entry)) return "cancel_invoice";
+  if (entry.action === "create") {
+    if (isImport(entry.entity_type)) return `undo_${entry.entity_type as ImportEntityType}`;
+    return "remove_created";
   }
-  if (action === "update") return "restore_values";
-  if (action === "delete") return "restore_deleted";
+  if (entry.action === "update") return "restore_values";
+  if (entry.action === "delete") return "restore_deleted";
   return null;
 }
 
@@ -243,7 +248,7 @@ export function analyzeReverse(db: LocalDb, entryId: string): ReverseAnalysis {
     entityId: entry.entity_id,
     entityLabel: entry.entity_label,
     alreadyReversed: entry.reversed_at != null,
-    effect: effectOf(entry.action, entry.entity_type),
+    effect: effectOf(entry),
   };
   const reversible = isReversible(entry.entity_type) && Boolean(entry.reversible);
   if (entry.reversed_at != null) return { ...base, reversible, canReverse: false, blockers: [], reason: "already_reversed" };
@@ -594,7 +599,7 @@ export function applyReverse(
 function applyInverse(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescriptor, entityBefore: Row | null, now: number, ofImport: boolean) {
   if (desc.undo === "sale") {
     reverseSale(tx, entry, desc, entityBefore, now);
-  } else if (desc.undo === "numbered" && (entry.action === "create" || isIssue(entry))) {
+  } else if (cancelsNumbered(entry)) {
     // A numbered document is never deleted from its series: undoing its creation or its issue cancels it.
     if (entityBefore && entityBefore.cancelled_at == null) {
       tx.run(sql`

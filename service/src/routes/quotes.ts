@@ -219,7 +219,7 @@ const upsertQuote = defineHandler("quotes.upsertQuote", async ({ pool, session, 
       const header = {
         customerId,
         status: existing ? existing.status : "draft",
-        issueDate: toOptionalString(args.issueDate) ?? session.today,
+        issueDate: toOptionalString(args.issueDate) ?? existing?.issueDate ?? session.today,
         validUntil: toOptionalString(args.validUntil),
         currency: normalizeCurrencyCode(args.currency) ?? existing?.currency ?? ((await readSettings(tx)).currency),
         language: documentLanguage(args.language ?? existing?.language, (await readSettings(tx)).documentLanguage),

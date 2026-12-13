@@ -176,7 +176,7 @@ export async function resolveCustomerPrices(
   let list: PriceList | null = null;
   const customerId = safeNormalizePublicId(rawCustomerId);
   if (customerId) {
-    const assigned = (await findByPublicId(db, customers, customerId))?.priceListId;
+    const assigned = (await findLive(db, customers, customerId))?.priceListId;
     if (assigned) list = await findLive(db, priceLists, assigned);
   }
 

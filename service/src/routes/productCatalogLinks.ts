@@ -12,7 +12,7 @@ import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { inventoryItems, inventorySuppliers, productInventoryComponents, productsServices, productServiceBundleComponents, productServiceSuppliers, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, findLive, softDelete, updateVersioned, type EntityTable, type HistoryCtx, recordNotFound } from "../local/entity-store";
+import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned, type EntityTable, type HistoryCtx, recordNotFound } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 import { componentCost } from "../../../src/shared/margin";
 import { roundMoney } from "../../../src/shared/rounding";
@@ -49,9 +49,16 @@ const SUPPLIER_LINK: LinkKind<typeof productServiceSuppliers> = {
 };
 
 /** The link `id` names, which must belong to `product` (404 otherwise), or the item's live link `match` picks when no id came. */
-async function findLink<T extends EntityTable>(db: Db, kind: LinkKind<T>, product: Product, id: unknown, match?: (row: T["$inferSelect"]) => boolean) {
+async function findLink<T extends EntityTable>(
+  db: Db,
+  kind: LinkKind<T>,
+  product: Product,
+  id: unknown,
+  match?: (row: T["$inferSelect"]) => boolean,
+  expectedVersion?: number,
+) {
   const row = id
-    ? await findByPublicId(db, kind.table, id)
+    ? await findForUpsert(db, kind.table, id, expectedVersion)
     : ((await db.select().from(kind.table as SQLiteTable)) as T["$inferSelect"][]).find((r) => r.deletedAt == null && kind.owner(r) === product.publicId && match?.(r)) ?? null;
   if (row && kind.owner(row) !== product.publicId) throw recordNotFound(kind.entityType);
   return row as (T["$inferSelect"] & { publicId: string; version: number; deletedAt: number | null }) | null;
@@ -78,7 +85,8 @@ async function saveLink<T extends EntityTable>(
 
 /** Deletes a link of `product` through the store (a repeated delete succeeds), bumping the item when it did. */
 async function deleteLink<T extends EntityTable>(ctx: HistoryCtx, kind: LinkKind<T>, product: Product, id: unknown, expectedVersion: number | undefined) {
-  if (!(await findLink(ctx.db, kind, product, id))) throw recordNotFound(kind.entityType);
+  const row = await findByPublicId(ctx.db, kind.table, id);
+  if (!row || kind.owner(row) !== product.publicId) throw recordNotFound(kind.entityType);
   const { deleted } = await softDelete(ctx, kind.table, { id, expectedVersion, entityType: kind.entityType });
   if (deleted) await bumpProductParent(ctx.db, product);
   return { success: true };
@@ -177,10 +185,11 @@ const listProductComponents = defineHandler("productComponents.listProductCompon
     if (!inv) continue;
     mapped.push(mapComponent(c, inv));
   }
+  const { currency } = await readSettings(db);
   return {
     productId: args.productId,
     components: mapped,
-    totalComponentCost: mapped.reduce((s, c) => s + (c.totalCost ?? 0), 0),
+    totalComponentCost: roundMoney(mapped.reduce((s, c) => s + (c.totalCost ?? 0), 0), currency),
   };
 });
 
@@ -193,7 +202,7 @@ const upsertProductComponent = defineHandler("productComponents.upsertProductCom
       const inv = await findLive(tx, inventoryItems, args.inventoryItemId);
       if (!inv) throw recordNotFound("inventory_item");
       const { currency } = await readSettings(tx);
-      const target = await findLink(tx, COMPONENT, product, args.id, (row) => row.inventoryItemId === inv.publicId);
+      const target = await findLink(tx, COMPONENT, product, args.id, (row) => row.inventoryItemId === inv.publicId, expectedVersion);
       const payload = { inventoryItemId: inv.publicId, quantityRequired: args.quantityRequired ?? 0, unitCost: roundMoney(args.unitCost ?? (inv.costPrice ?? 0), currency), wastePercent: args.wastePercent ?? 0, notes: toOptionalString(args.notes) };
       const saved = await saveLink({ db: tx, session, args }, COMPONENT, product, target, expectedVersion, { ...payload, productServiceId: product.publicId });
       const result = mapComponent(saved, inv);
@@ -249,7 +258,7 @@ const upsertBundleComponent = defineHandler("productBundles.upsertBundleComponen
       if (!child) throw recordNotFound("product_service");
       if (child.publicId === product.publicId) throw new HttpError(409, "A bundle cannot include itself");
       if (child.itemType === "bundle") throw new HttpError(409, "Nested bundles are not supported yet");
-      const target = await findLink(tx, BUNDLE_ITEM, product, args.id, (row) => row.childProductServiceId === child.publicId);
+      const target = await findLink(tx, BUNDLE_ITEM, product, args.id, (row) => row.childProductServiceId === child.publicId, expectedVersion);
       const payload = { parentProductServiceId: product.publicId, childProductServiceId: child.publicId, quantityRequired, notes: toOptionalString(args.notes) };
       const saved = await saveLink({ db: tx, session, args }, BUNDLE_ITEM, product, target, expectedVersion, payload);
       const result = await mapBundleLink(tx, saved);
@@ -314,7 +323,7 @@ const upsertProductSupplier = defineHandler("productSuppliers.upsertProductSuppl
       if (!product) throw recordNotFound("product_service");
       const supplier = await findLive(tx, inventorySuppliers, args.supplierId);
       if (!supplier) throw recordNotFound("inventory_supplier");
-      const target = await findLink(tx, SUPPLIER_LINK, product, args.id, (row) => row.supplierId === supplier.publicId);
+      const target = await findLink(tx, SUPPLIER_LINK, product, args.id, (row) => row.supplierId === supplier.publicId, expectedVersion);
       const now = Date.now();
       if (isPrimary) {
         await tx.update(productServiceSuppliers).set({ isPrimary: false, updatedAt: now, version: NEXT_VERSION }).where(and(eq(productServiceSuppliers.productServiceId, product.publicId), isNull(productServiceSuppliers.deletedAt), ...(target ? [sql`${productServiceSuppliers.publicId} <> ${target.publicId}`] : [])));

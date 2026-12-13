@@ -7,7 +7,7 @@
 import { getTableName, type Table } from "drizzle-orm";
 
 import { ENTITY_REGISTRY } from "../local/activity";
-import { PUBLIC_ID_PREFIXES } from "../lib/publicIds";
+import { PUBLIC_ID_PREFIXES, safeNormalizePublicId } from "../lib/publicIds";
 import { analyzeDelete } from "../local/deleteGuard";
 import * as schema from "../local/schema";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
@@ -22,8 +22,9 @@ const TYPE_BY_PREFIX = new Map<string, string>(
 );
 
 const deleteAnalyze = defineHandler("entities.deleteAnalyze", async ({ db, args }) => {
-  const entityType = TYPE_BY_PREFIX.get(args.id.slice(0, args.id.indexOf("-"))) ?? "";
-  return analyzeDelete(db, entityType, args.id);
+  const id = safeNormalizePublicId(args.id) ?? args.id;
+  const entityType = TYPE_BY_PREFIX.get(id.slice(0, id.indexOf("-"))) ?? "";
+  return analyzeDelete(db, entityType, id);
 });
 
 export const deletesHandlers = {

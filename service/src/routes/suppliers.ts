@@ -142,20 +142,23 @@ export const listSuppliers = defineHandler("suppliers.listSuppliers", async ({ d
 
 /** What a supplier save stores from its arguments; the caller adds the business currency when none is named. */
 function supplierFields(args: Record<string, any>, businessCountry: string) {
+  const rawCountry = toOptionalString(args.country);
+  const country = rawCountry ? normalizeCountryToAlpha3(rawCountry) : undefined;
+  if (rawCountry && !country) throw new HttpError(400, "Supplier country is invalid");
   return {
     name: String(args.name ?? "").trim(),
     legalName: toOptionalString(args.legalName),
     taxId: toOptionalString(args.taxId),
     taxOffice: toOptionalString(args.taxOffice),
     email: toOptionalString(args.email),
-    phone: toOptionalPhone(args.phone, { country: args.country, businessCountry }),
-    mobile: toOptionalPhone(args.mobile, { country: args.country, businessCountry }),
+    phone: toOptionalPhone(args.phone, { country, businessCountry }),
+    mobile: toOptionalPhone(args.mobile, { country, businessCountry }),
     website: toOptionalString(args.website),
     address: toOptionalString(args.address),
     city: toOptionalString(args.city),
     postalCode: toOptionalString(args.postalCode),
     region: toOptionalString(args.region),
-    country: toOptionalString(args.country),
+    country,
     // The schema checked them; an imported row has none.
     supplierType: args.supplierType ?? SUPPLIER_DEFAULTS.type,
     paymentTerms: args.paymentTerms ?? SUPPLIER_DEFAULTS.paymentTerms,

@@ -343,7 +343,7 @@ const upsertRepairOrder = defineHandler("repairOrders.upsertRepairOrder", async 
       vehicleId: vehicle.publicId,
       customerId: customerId,
       status: args.status ?? existing?.status ?? DEFAULT_REPAIR_ORDER_STATUS,
-      openedAt: toOptionalString(args.openedAt) ?? session.today,
+      openedAt: toOptionalString(args.openedAt) ?? existing?.openedAt ?? session.today,
       mileageAtService: args.mileageAtService ?? null,
       complaint: toOptionalString(args.complaint),
       diagnosis: toOptionalString(args.diagnosis),

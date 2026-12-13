@@ -38,7 +38,7 @@ export type AgentActivity = {
   connections: ReadonlyMap<string, number>;
 };
 
-type OpenFile = { reader: LocalDb; writer: LocalDb };
+type OpenFile = { reader: LocalDb; write: (work: (writer: LocalDb) => Promise<void>) => Promise<void> };
 
 /**
  * One run's agent access. `announce` tells every window the grants list
@@ -118,7 +118,9 @@ export function createAgentAccess({
       lastUsed.set(grant.publicId, usedAt);
       // The time of the last call outlasts a restart: saved at most once a minute, the rest in memory.
       if (grant.lastUsedAt == null || usedAt - grant.lastUsedAt >= LAST_USED_SAVE_MS) {
-        await file.writer.update(agentGrants).set({ lastUsedAt: usedAt }).where(eq(agentGrants.publicId, grant.publicId));
+        await file.write(async (writer) => {
+          await writer.update(agentGrants).set({ lastUsedAt: usedAt }).where(eq(agentGrants.publicId, grant.publicId));
+        });
       }
       const label = clientLabel?.replace(/\s+/g, " ").trim().slice(0, CLIENT_LABEL_MAX);
       if (label) labels.set(grant.publicId, label);
