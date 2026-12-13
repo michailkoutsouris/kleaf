@@ -9,7 +9,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { InvoiceActionsMenu, type InvoiceAction } from "./InvoiceActionsMenu";
 import { InvoicePreview } from "./InvoicePreview";
-import { useDocumentActions } from "@/components/documents/DocumentActions";
+import { DOCUMENT_ACTIONS, useDocumentActions } from "@/components/documents/DocumentActions";
 import { FiscalDocumentsDialog } from "./FiscalDocumentsDialog";
 import { Badge, VocabularyBadge } from "@/components/ui/badge";
 import { ServicePageShell } from "@/components/ServicePageShell";
@@ -370,7 +370,7 @@ const InvoicingPage = () => {
                   <CheckIcon />
                 </IconActionButton>
               ) : (
-                <IconActionButton aria-label={t("Save PDF")} onClick={() => void documents.savePdf(printed(invoice))} disabled={preparing(invoice)}>
+                <IconActionButton aria-label={t(DOCUMENT_ACTIONS.pdf.label)} onClick={() => void documents.savePdf(printed(invoice))} disabled={preparing(invoice)}>
                   <DownloadIcon />
                 </IconActionButton>
               )}

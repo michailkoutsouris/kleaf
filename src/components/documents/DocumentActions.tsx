@@ -70,22 +70,73 @@ export function useDocumentActions() {
   };
 }
 
+/** One definition per customer-delivery action so DocumentActions and row menus share icons, labels and wording. */
+export const DOCUMENT_ACTIONS = {
+  pdf: {
+    icon: DownloadIcon,
+    label: "Save PDF",
+  },
+  email: {
+    icon: EnvelopeIcon,
+    label: "Email draft",
+    description: "Save the PDF and open a draft in your mail app. Nothing is sent.",
+  },
+  print: {
+    icon: PrinterIcon,
+    label: "Print",
+    description: "Print the document as its PDF shows it.",
+  },
+} as const;
+
 /** The button group. `label` names it for assistive technology; the section it sits in shows its title. */
-export function DocumentActions({ document, label }: { document: PrintedDocument; label: string }) {
+export function DocumentActions({
+  document,
+  label,
+  disabledReason,
+}: {
+  document: PrintedDocument;
+  label: string;
+  /** When set (e.g. an unissued draft invoice), disables every action and explains why. */
+  disabledReason?: string;
+}) {
   const { busy, savePdf, emailDraft, print, sheet } = useDocumentActions();
+  const disabled = Boolean(disabledReason) || busy !== null;
+  const PdfIcon = DOCUMENT_ACTIONS.pdf.icon;
+  const EmailIcon = DOCUMENT_ACTIONS.email.icon;
+  const PrintIcon = DOCUMENT_ACTIONS.print.icon;
   return (
     <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
-      <Button type="button" variant="outline" onClick={() => void savePdf(document)} loading={busy?.action === "pdf"} disabled={busy !== null}>
-        <DownloadIcon />
-        {t("Save PDF")}
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => void savePdf(document)}
+        loading={busy?.action === "pdf"}
+        disabled={disabled}
+        title={disabledReason}
+      >
+        <PdfIcon />
+        {t(DOCUMENT_ACTIONS.pdf.label)}
       </Button>
-      <Button type="button" variant="outline" onClick={() => void emailDraft(document)} loading={busy?.action === "email"} disabled={busy !== null}>
-        <EnvelopeIcon />
-        {t("Email draft")}
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => void emailDraft(document)}
+        loading={busy?.action === "email"}
+        disabled={disabled}
+        title={disabledReason}
+      >
+        <EmailIcon />
+        {t(DOCUMENT_ACTIONS.email.label)}
       </Button>
-      <Button type="button" variant="outline" onClick={() => void print(document)} disabled={busy !== null}>
-        <PrinterIcon />
-        {t("Print")}
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => void print(document)}
+        disabled={disabled}
+        title={disabledReason}
+      >
+        <PrintIcon />
+        {t(DOCUMENT_ACTIONS.print.label)}
       </Button>
       {sheet}
     </div>

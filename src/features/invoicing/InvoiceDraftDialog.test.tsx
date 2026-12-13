@@ -113,11 +113,25 @@ describe("the invoicing dialog", () => {
     await holdToConfirm(screen.getByRole("button", { name: "Hold to issue" }));
 
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: "card", draft: false }));
-    // The issued invoice shows as it prints, bank account included, ready to save or open.
+    // The issued invoice shows as it prints, bank account included, ready to save, email, print or open.
     const sheet = await screen.findByRole("article", { name: /INV-00001/ });
     await waitFor(() => expect(sheet).toHaveTextContent(payment.iban));
-    expect(screen.getByRole("button", { name: "Save PDF" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save PDF" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Email draft" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Print" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "View invoice" })).toBeInTheDocument();
+  });
+
+  it("holds customer-delivery actions back on a draft preview and explains why", async () => {
+    const onConfirm = open();
+    onConfirm.mockResolvedValueOnce({ ...document, documentNumber: undefined, status: "draft" } as unknown as InvoiceRecord);
+
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
+
+    expect(await screen.findByText("Issue the document first.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save PDF" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Email draft" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Print" })).toBeDisabled();
   });
 
   it("does nothing more when the source's own answers stop it", async () => {

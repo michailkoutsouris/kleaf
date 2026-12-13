@@ -1,9 +1,11 @@
+import { DOCUMENT_ACTIONS } from "@/components/documents/DocumentActions";
 import { ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
-import { ClipboardTextIcon, EnvelopeIcon, PrinterIcon, TrashIcon, TruckIcon, ArrowCounterClockwiseIcon } from "@/components/ui/phosphor-icons";
+import { ClipboardTextIcon, TrashIcon, TruckIcon, ArrowCounterClockwiseIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { documentKindTraits } from "@/shared/business-documents";
 import { nextDeliveryStatus } from "@/shared/vocabularies";
 import { isCancelledInvoice, isDraftInvoice } from "./invoice-document";
+import { draftNotIssuedReason } from "./invoice-format";
 import type { InvoiceRecord } from "./invoices-storage";
 
 export type InvoiceAction = "print" | "email" | "delivery" | "fiscal" | "credit" | "remove";
@@ -26,33 +28,32 @@ export function InvoiceActionsMenu({ invoice, credited, busy = false, onAction }
   const draft = isDraftInvoice(invoice);
   const cancelled = isCancelledInvoice(invoice);
   const traits = documentKindTraits(invoice.documentKind);
-  const notIssued = draft ? t("Issue the document first.") : undefined;
-  const creditReason = draft
-    ? t("Issue the document first.")
-    : cancelled
+  const notIssued = draftNotIssuedReason(invoice);
+  const creditReason = notIssued
+    ?? (cancelled
       ? t("This document was cancelled.")
       : credited
         ? t("This document already has a credit note.")
         : !traits.creditable
           ? t("Only an invoice or a receipt can be credited.")
-          : undefined;
+          : undefined);
 
   const send: Array<ActionsMenuOption & { key: InvoiceAction }> = [
     {
       key: "print",
-      icon: PrinterIcon,
+      icon: DOCUMENT_ACTIONS.print.icon,
       tone: "neutral",
-      title: t("Print"),
-      description: t("Print the document as its PDF shows it."),
+      title: t(DOCUMENT_ACTIONS.print.label),
+      description: t(DOCUMENT_ACTIONS.print.description),
       enabled: !draft,
       reason: notIssued,
     },
     {
       key: "email",
-      icon: EnvelopeIcon,
+      icon: DOCUMENT_ACTIONS.email.icon,
       tone: "neutral",
-      title: t("Email draft"),
-      description: t("Save the PDF and open a draft in your mail app. Nothing is sent."),
+      title: t(DOCUMENT_ACTIONS.email.label),
+      description: t(DOCUMENT_ACTIONS.email.description),
       enabled: !draft && !busy,
       reason: notIssued ?? (busy ? t("The PDF is being prepared.") : undefined),
     },
