@@ -28,7 +28,7 @@ import {
   savePriceList,
   type PriceListRecord,
 } from "./price-lists-storage";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { PRICE_LIST_MAX } from "@/shared/field-limits";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { RECORD_WORDING } from "@/lib/record-wording";
@@ -85,7 +85,7 @@ export function PriceListsDialog({
 
   const [editor, setEditor] = useState<EditorState | null>(null);
   const tierRows = useLineRows(emptyTier, { keepOne: false });
-  const [busy, setBusy] = useState(false);
+  const { saving: busy, save, conflictDialog } = useSave();
 
   const patch = (p: Partial<EditorState>) =>
     setEditor((e) => (e ? { ...e, ...p } : e));
@@ -121,28 +121,31 @@ export function PriceListsDialog({
 
   const onSave = async () => {
     if (!editor) return;
-    setBusy(true);
-    try {
-      await savePriceList({
-        id: editor.id,
-        expectedVersion: editor.version,
-        name: editor.name.trim(),
-        adjustmentPercent: Number(editor.adjustmentPercent) || 0,
-        pricesIncludeTax: editor.pricesIncludeTax,
-        notes: editor.notes.trim() || undefined,
-        items: validTiers.map((r) => ({
-          catalogItemId: r.catalogItemId,
-          minQuantity: r.minQuantity.trim() === "" ? undefined : Number(r.minQuantity),
-          unitPrice: Number(r.unitPrice),
-        })),
-      });
-      recordSavedToast("price_list", { isNew: !editor.id, name: editor.name.trim() });
-      setEditor(null);
-    } catch (err) {
-      errorToast(t("Couldn't save the price list"), err);
-    } finally {
-      setBusy(false);
-    }
+    const current = editor;
+    await save(
+      async (atVersion) => {
+        await savePriceList({
+          id: current.id,
+          expectedVersion: atVersion ?? current.version,
+          name: current.name.trim(),
+          adjustmentPercent: Number(current.adjustmentPercent) || 0,
+          pricesIncludeTax: current.pricesIncludeTax,
+          notes: current.notes.trim() || undefined,
+          items: validTiers.map((r) => ({
+            catalogItemId: r.catalogItemId,
+            minQuantity: r.minQuantity.trim() === "" ? undefined : Number(r.minQuantity),
+            unitPrice: Number(r.unitPrice),
+          })),
+        });
+        recordSavedToast("price_list", { isNew: !current.id, name: current.name.trim() });
+      },
+      {
+        silent: true,
+        errorTitle: t("Couldn't save the price list"),
+        onSaved: () => setEditor(null),
+        onReload: () => setEditor(null),
+      },
+    );
   };
 
   const remove = useRowDelete<PriceListRecord>(lists, (list, options) => deletePriceList(list.id, options), {
@@ -327,6 +330,7 @@ export function PriceListsDialog({
         </FormDialogFooter>
       </FormDialogShell>
       <DeleteConfirmDialog {...remove.dialogProps} title={t(RECORD_WORDING.price_list.delete)} />
+      {conflictDialog}
     </>
   );
 }

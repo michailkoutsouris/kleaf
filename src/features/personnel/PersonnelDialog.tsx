@@ -36,7 +36,7 @@ import { savePersonnel, updatePersonnel, type Personnel } from "./personnel-stor
 import { maxLengths } from "@/lib/validation";
 import { personnelSchema } from "./form-schemas";
 import { PERSONNEL_EMPLOYMENT_TYPE, PERSONNEL_PAY_TYPE, PERSONNEL_STATUS } from "./personnel-ui";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { numberOrUndefined } from "@/lib/formats";
 import {
   DEFAULT_PERSONNEL_STATUS,
@@ -69,7 +69,7 @@ const PersonnelDialog = ({
   const { countryAlpha2 } = useBusiness();
   const form = useFormErrors<"firstName" | "lastName" | "email">();
   const { fields, errors } = form;
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { saving: isSubmitting, save, conflictDialog } = useSave();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [preferredName, setPreferredName] = useState("");
@@ -160,27 +160,30 @@ const PersonnelDialog = ({
 
     if (!data) return;
 
-    setIsSubmitting(true);
-    try {
-      const payload = {
-        ...data,
-        locationId: locationId || undefined,
-      };
-      if (personnel) {
-        const saved = await updatePersonnel(personnel, payload);
-        recordSavedToast("personnel", { isNew: false, name: saved.fullName });
-      } else {
-        // Not `onSaved?.(await savePersonnel(…))`: an optional call skips its arguments, so nothing saved.
+    const payload = {
+      ...data,
+      locationId: locationId || undefined,
+    };
+    await save(
+      async (atVersion) => {
+        if (personnel) {
+          const saved = await updatePersonnel(atVersion != null ? { ...personnel, version: atVersion } : personnel, payload);
+          recordSavedToast("personnel", { isNew: false, name: saved.fullName });
+          return undefined;
+        }
         const saved = await savePersonnel(payload);
-        onSaved?.(saved);
         recordSavedToast("personnel", { isNew: true, name: saved.fullName });
-      }
-      onClose();
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error);
-    } finally {
-      setIsSubmitting(false);
-    }
+        return saved;
+      },
+      {
+        silent: true,
+        onSaved: (saved) => {
+          if (saved) onSaved?.(saved);
+          onClose();
+        },
+        onReload: onClose,
+      },
+    );
   };
 
   const sidecarActions: SidecarAction[] = [
@@ -188,6 +191,7 @@ const PersonnelDialog = ({
   ];
 
   return (
+    <>
     <FormDialogShell showsMoney fields={fields}
       open={open}
       onClose={onClose}
@@ -412,6 +416,8 @@ const PersonnelDialog = ({
         </FormDialogFooter>
       </div>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 };
 

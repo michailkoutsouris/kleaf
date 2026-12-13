@@ -17,7 +17,7 @@ import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { LEAD_ACTIVITY, LEAD_STAGE } from "./lead-ui";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { maxLengths } from "@/lib/validation";
 import { leadActivitySchema } from "./form-schemas";
@@ -36,7 +36,7 @@ export function LeadActivityDialog({
   const [kind, setKind] = useState<LoggedLeadActivityKind>("note");
   const [body, setBody] = useState("");
   const [happenedAt, setHappenedAt] = useState(() => toDateTimeValue(new Date()));
-  const [busy, setBusy] = useState(false);
+  const { saving: busy, save, conflictDialog } = useSave();
 
   // Why the activity was refused, under the note; cleared as it is typed.
   const form = useFormErrors<"body">();
@@ -48,18 +48,20 @@ export function LeadActivityDialog({
     if (!parsed) return;
     const when = parseDateTimeValue(happenedAt);
     if (!when) return;
-    setBusy(true);
-    try {
-      await addLeadActivity(lead.id, lead.version, kind, parsed.body!, when.getTime());
-      onClose();
-    } catch (err) {
-      errorToast(t("Couldn't log the activity"), err, "We couldn't log this activity. Reload the lead and try again.");
-    } finally {
-      setBusy(false);
-    }
+    await save(
+      (atVersion) => addLeadActivity(lead.id, atVersion ?? lead.version, kind, parsed.body!, when.getTime()),
+      {
+        silent: true,
+        errorTitle: t("Couldn't log the activity"),
+        errorFallback: "We couldn't log this activity. Reload the lead and try again.",
+        onSaved: onClose,
+        onReload: onClose,
+      },
+    );
   };
 
   return (
+    <>
     <FormDialogShell
       open
       onClose={onClose}
@@ -129,6 +131,8 @@ export function LeadActivityDialog({
         </FormDialogFooter>
       </div>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 }
 

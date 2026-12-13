@@ -27,7 +27,7 @@ import { deleteShift, saveShift, type ShiftRecord } from "./shifts-storage";
 import type { Personnel } from "./personnel-storage";
 import { InsetList } from "@/components/ui/list";
 import { Figure } from "@/components/ui/figure";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { NOTES_MAX } from "@/shared/field-limits";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { recordSavedToast } from "@/lib/record-toasts";
@@ -79,7 +79,7 @@ export function ShiftsSection({
   );
 
   const [dialog, setDialog] = useState<DialogState | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { saving: busy, save, conflictDialog } = useSave();
   const shiftDelete = useRowDelete(shifts, (shift: ShiftRecord, options) => deleteShift(shift.id, options), {
     kind: "work_shift",
     rowId: (shift) => shift.id,
@@ -124,25 +124,28 @@ export function ShiftsSection({
       date: dialog.date ? undefined : t("Pick a date"),
     });
     if (refused) return;
-    setBusy(true);
-    try {
-      await saveShift({
-        id: dialog.id,
-        expectedVersion: dialog.version,
-        personnelId: dialog.personnelId,
-        date: dialog.date,
-        startTime: dialog.startTime,
-        endTime: dialog.endTime,
-        breakMinutes: Number(dialog.breakMinutes) || 0,
-        notes: dialog.notes.trim() || undefined,
-      });
-      recordSavedToast("work_shift", { isNew: !dialog.id });
-      setDialog(null);
-    } catch (err) {
-      errorToast(t("Couldn't save the shift"), err);
-    } finally {
-      setBusy(false);
-    }
+    const current = dialog;
+    await save(
+      async (atVersion) => {
+        await saveShift({
+          id: current.id,
+          expectedVersion: atVersion ?? current.version,
+          personnelId: current.personnelId,
+          date: current.date,
+          startTime: current.startTime,
+          endTime: current.endTime,
+          breakMinutes: Number(current.breakMinutes) || 0,
+          notes: current.notes.trim() || undefined,
+        });
+        recordSavedToast("work_shift", { isNew: !current.id });
+      },
+      {
+        silent: true,
+        errorTitle: t("Couldn't save the shift"),
+        onSaved: () => setDialog(null),
+        onReload: () => setDialog(null),
+      },
+    );
   };
 
 
@@ -306,6 +309,7 @@ export function ShiftsSection({
         ) : null}
 
       <DeleteConfirmDialog title={t(RECORD_WORDING.work_shift.delete)} {...shiftDelete.dialogProps} />
+      {conflictDialog}
     </section>
   );
 }

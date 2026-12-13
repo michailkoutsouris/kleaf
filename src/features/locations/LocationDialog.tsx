@@ -24,7 +24,7 @@ import {
 import { LOCATION_TYPE } from "./location-ui";
 import { t } from "@/lib/i18n";
 import { saveLocation, type LocationRecord } from "./locations-storage";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { maxLengths } from "@/lib/validation";
 import { locationSchema } from "./form-schemas";
@@ -79,7 +79,7 @@ export function LocationDialog({
 }: LocationDialogProps) {
   const uid = useId();
   const [values, setValues] = useState<LocationForm>(emptyForm);
-  const [busy, setBusy] = useState(false);
+  const { saving: busy, save, conflictDialog } = useSave();
   // Shown under the name once a save is refused for it, and cleared as it is typed.
   const form = useFormErrors<"name">();
   const nameError = form.errors.name;
@@ -114,34 +114,40 @@ export function LocationDialog({
     event.preventDefault();
     const parsed = form.check(locationSchema, values);
     if (!parsed) return;
-    setBusy(true);
-    try {
-      const saved = await saveLocation({
-        id: location?.publicId ?? undefined,
-        version: location?.version,
-        name: parsed.name,
-        code: parsed.code || null,
-        type: values.type,
-        address: values.address.trim() || null,
-        city: values.city.trim() || null,
-        postalCode: values.postalCode.trim() || null,
-        region: values.region.trim() || null,
-        country: values.country.trim() || null,
-        phone: parsed.phone || null,
-        notes: values.notes.trim() || null,
-        isDefault: values.isDefault || undefined,
-      });
-      recordSavedToast("location", { isNew: !location, name: saved.name });
-      onSaved?.(saved);
-      onClose();
-    } catch (err) {
-      errorToast(t("Couldn't save the location"), err);
-    } finally {
-      setBusy(false);
-    }
+    await save(
+      async (atVersion) => {
+        const saved = await saveLocation({
+          id: location?.publicId ?? undefined,
+          version: atVersion ?? location?.version,
+          name: parsed.name,
+          code: parsed.code || null,
+          type: values.type,
+          address: values.address.trim() || null,
+          city: values.city.trim() || null,
+          postalCode: values.postalCode.trim() || null,
+          region: values.region.trim() || null,
+          country: values.country.trim() || null,
+          phone: parsed.phone || null,
+          notes: values.notes.trim() || null,
+          isDefault: values.isDefault || undefined,
+        });
+        recordSavedToast("location", { isNew: !location, name: saved.name });
+        return saved;
+      },
+      {
+        silent: true,
+        errorTitle: t("Couldn't save the location"),
+        onSaved: (saved) => {
+          onSaved?.(saved);
+          onClose();
+        },
+        onReload: onClose,
+      },
+    );
   };
 
   return (
+    <>
     <FormDialogShell
       open={open}
       onClose={onClose}
@@ -248,5 +254,7 @@ export function LocationDialog({
         </FormDialogFooter>
       </div>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 }

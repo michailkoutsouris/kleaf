@@ -63,6 +63,7 @@ import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatMoney, useDisplayMemo } from "@/lib/formats";
 import { lineAmount, lineTaxGroupId, spreadDiscount } from "@/shared/tax-engine";
 import { roundMoney, QUANTITY_INPUT } from "@/shared/rounding";
+import { useSave } from "@/hooks/use-save";
 import { errorToast } from "@/lib/errors";
 import { TRACKING_CODE_MAX } from "@/shared/field-limits";
 import { recordSavedToast } from "@/lib/record-toasts";
@@ -133,7 +134,7 @@ const RepairOrderDialog = ({
   const orderCurrency = repairOrder?.currency ?? currencyCode;
   const { settings: taxSettings, pricesIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
   const isEdit = Boolean(repairOrder);
-  const [submitting, setSubmitting] = useState(false);
+  const { saving: submitting, save, conflictDialog } = useSave();
 
   const [vehicleId, setVehicleId] = useState("");
   const [customerId, setCustomerId] = useState("");
@@ -374,39 +375,40 @@ const RepairOrderDialog = ({
     });
     if (!data) return;
 
-    setSubmitting(true);
-    try {
-      const validatedItems = (data.items ?? []).map((item, index) => ({
-        ...item,
-        id: items[index]?.publicId,
-      }));
-      const saved = await saveRepairOrder(
-        {
-          vehicleId: data.vehicleId,
-          customerId: data.customerId ?? null,
-          status: data.status,
-          openedAt: data.openedAt,
-          mileageAtService: data.mileageAtService,
-          complaint: data.complaint,
-          diagnosis: data.diagnosis,
-          recommendation: data.recommendation,
-          technicianId: technicianId || undefined,
-          serialNumber: serialNumber.trim() || undefined,
-          isWarrantyWork,
-          discountAmount: data.discountAmount,
-          notes: data.notes,
-          locationId: locationId || undefined,
-          items: validatedItems,
-        },
-        repairOrder,
-      );
-      recordSavedToast("repair_order", { isNew: !repairOrder, name: saved.publicId });
-      onClose();
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error);
-    } finally {
-      setSubmitting(false);
-    }
+    const validatedItems = (data.items ?? []).map((item, index) => ({
+      ...item,
+      id: items[index]?.publicId,
+    }));
+    await save(
+      async (atVersion) => {
+        const saved = await saveRepairOrder(
+          {
+            vehicleId: data.vehicleId,
+            customerId: data.customerId ?? null,
+            status: data.status,
+            openedAt: data.openedAt,
+            mileageAtService: data.mileageAtService,
+            complaint: data.complaint,
+            diagnosis: data.diagnosis,
+            recommendation: data.recommendation,
+            technicianId: technicianId || undefined,
+            serialNumber: serialNumber.trim() || undefined,
+            isWarrantyWork,
+            discountAmount: data.discountAmount,
+            notes: data.notes,
+            locationId: locationId || undefined,
+            items: validatedItems,
+          },
+          repairOrder ? (atVersion != null ? { ...repairOrder, version: atVersion } : repairOrder) : undefined,
+        );
+        recordSavedToast("repair_order", { isNew: !repairOrder, name: saved.publicId });
+      },
+      {
+        silent: true,
+        onSaved: onClose,
+        onReload: onClose,
+      },
+    );
   };
 
   const sidecarActions: SidecarAction[] = [
@@ -419,6 +421,7 @@ const RepairOrderDialog = ({
   ];
 
   return (
+    <>
     <FormDialogShell showsMoney fields={form.fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="4xl" title={dialogWording("repair_order", !isEdit).title}>
       <div>
         <FieldSection title={t("Job")}>
@@ -714,6 +717,8 @@ const RepairOrderDialog = ({
         </FormDialogFooter>
       </div>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 };
 

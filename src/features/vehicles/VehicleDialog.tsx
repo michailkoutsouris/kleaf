@@ -56,7 +56,7 @@ import {
   VEHICLE_OWNERSHIP,
   VEHICLE_TRANSMISSION,
 } from "./vehicle-ui";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { numberOrUndefined, useDisplayMemo } from "@/lib/formats";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { dialogWording } from "@/lib/record-wording";
@@ -92,7 +92,7 @@ const VehicleDialog = ({
   const form = useFormErrors<VehicleField>();
   const { fields, errors } = form;
   const isEdit = Boolean(vehicle);
-  const [submitting, setSubmitting] = useState(false);
+  const { saving: submitting, save, conflictDialog } = useSave();
 
   const [ownership, setOwnership] = useState<VehicleOwnership>("customer");
   const [customerId, setCustomerId] = useState("");
@@ -245,23 +245,27 @@ const VehicleDialog = ({
       notes: notes.trim() || undefined,
     });
     if (!data) return;
-    setSubmitting(true);
-    try {
-      const saved = await saveVehicle(
-        {
-          ...data,
-          locationId: locationId || undefined,
+    await save(
+      async (atVersion) => {
+        const saved = await saveVehicle(
+          {
+            ...data,
+            locationId: locationId || undefined,
+          },
+          vehicle ? (atVersion != null ? { ...vehicle, version: atVersion } : vehicle) : undefined,
+        );
+        recordSavedToast("vehicle", { isNew: !vehicle, name: vehicleHeadline(saved) || saved.publicId, id: saved.publicId });
+        return saved;
+      },
+      {
+        silent: true,
+        onSaved: (saved) => {
+          onSaved?.(saved);
+          onClose();
         },
-        vehicle,
-      );
-      recordSavedToast("vehicle", { isNew: !vehicle, name: vehicleHeadline(saved) || saved.publicId, id: saved.publicId });
-      onSaved?.(saved);
-      onClose();
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error);
-    } finally {
-      setSubmitting(false);
-    }
+        onReload: onClose,
+      },
+    );
   };
 
   const sidecarActions: SidecarAction[] = [customer.quickAdd, location.quickAdd];
@@ -283,6 +287,7 @@ const VehicleDialog = ({
   );
 
   return (
+    <>
     <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={dialogWording("vehicle", !isEdit).title}>
       <div>
         <FieldSection title={t("Vehicle")}>
@@ -538,6 +543,8 @@ const VehicleDialog = ({
         </FormDialogFooter>
       </div>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 };
 

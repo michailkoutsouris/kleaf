@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { VocabularyBadge } from "@/components/ui/badge";
@@ -15,7 +15,6 @@ import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Switch } from "@/components/ui/switch";
-import { toast } from "@/lib/toast";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { useDisplayMemo } from "@/lib/formats";
@@ -23,7 +22,7 @@ import { updateCatalogItem, type StoreCatalogItem } from "@/features/products-se
 import { formatUnitLabel } from "@/lib/unit-options";
 import { ZeroState } from "@/components/ui/state";
 import { CATALOG_ITEM_TYPE } from "@/features/products-services/catalog-ui";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 
 interface AppointmentTopicsManagerProps {
   items: StoreCatalogItem[];
@@ -48,24 +47,32 @@ const AppointmentTopicsManager = ({
   items,
 }: AppointmentTopicsManagerProps) => {
   const [actingId, setActingId] = useState<string | null>(null);
+  const { save, conflictDialog } = useSave();
   const { formatAmount: formatPrice } = useBusinessCurrency();
 
-  const handleToggle = async (item: StoreCatalogItem, checked: boolean) => {
-    setActingId(item.id);
-    try {
-      await updateCatalogItem(item, { isAppointmentTopic: checked });
-      toast({
-        title: checked ? t("Appointment topic enabled") : t("Appointment topic disabled"),
-        description: checked
-          ? t("This catalog item can now be assigned to staff and offered for appointments.")
-          : t("This catalog item is no longer available as an appointment topic."),
-      });
-    } catch (error) {
-      errorToast(t("Unable to update appointment topic"), error);
-    } finally {
-      setActingId(null);
-    }
-  };
+  const handleToggle = useCallback(
+    async (item: StoreCatalogItem, checked: boolean) => {
+      setActingId(item.id);
+      try {
+        await save(
+          (atVersion) =>
+            updateCatalogItem(atVersion != null ? { ...item, version: atVersion } : item, {
+              isAppointmentTopic: checked,
+            }),
+          {
+            title: checked ? t("Appointment topic enabled") : t("Appointment topic disabled"),
+            description: checked
+              ? t("This catalog item can now be assigned to staff and offered for appointments.")
+              : t("This catalog item is no longer available as an appointment topic."),
+            errorTitle: t("Unable to update appointment topic"),
+          },
+        );
+      } finally {
+        setActingId(null);
+      }
+    },
+    [save],
+  );
 
   const columns = useDisplayMemo<ColumnDef<StoreCatalogItem>[]>(
     () => [
@@ -137,7 +144,7 @@ const AppointmentTopicsManager = ({
         { buttons: 2 },
       ),
     ],
-    [actingId, formatPrice],
+    [actingId, formatPrice, handleToggle],
   );
 
   const table = useDataTable({
@@ -167,6 +174,7 @@ const AppointmentTopicsManager = ({
           <DataTableToolbar table={table} exportName="appointment-topics" />
         </DataTable>
       )}
+      {conflictDialog}
     </div>
   );
 };

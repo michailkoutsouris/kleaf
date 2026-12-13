@@ -63,7 +63,7 @@ import {
 } from "@/lib/unit-options";
 import { roundMoney } from "@/shared/rounding";
 import { DEFAULT_UNIT } from "@/shared/units";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { CATALOG_ITEM_TYPE } from "./catalog-ui";
 import { Figure } from "@/components/ui/figure";
 import { recordSavedToast } from "@/lib/record-toasts";
@@ -125,7 +125,7 @@ const CatalogItemDialog = ({
   const { fields, errors } = form;
   const { settings: taxSettings } = useTaxSettings();
   const [formState, setFormState] = useState<FormState>(defaultState);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { saving: isSubmitting, save, conflictDialog } = useSave();
   const [manualState, setManualState] =
     useState<CatalogManualTemplateState>(manualDefaultState);
   const [isMadeInHouse, setIsMadeInHouse] = useState(false);
@@ -169,7 +169,6 @@ const CatalogItemDialog = ({
   useFormFill(open, [item, template], () => {
     setFormState(defaultState);
     setManualState(manualDefaultState);
-    setIsSubmitting(false);
     setIsMadeInHouse(false);
     setLocationId("");
     setItemType("product");
@@ -265,17 +264,23 @@ const CatalogItemDialog = ({
       };
     }
 
-    setIsSubmitting(true);
-    try {
-      const saved = item ? await updateCatalogItem(item, payload) : await createCatalogItem({ ...payload, templateId: template?.id });
-      recordSavedToast("product_service", { isNew: !item, name: saved.customName });
-      onSaved?.(saved);
-      onClose();
-    } catch (submitError) {
-      errorToast(t("Couldn't save changes"), submitError);
-    } finally {
-      setIsSubmitting(false);
-    }
+    await save(
+      async (atVersion) => {
+        const saved = item
+          ? await updateCatalogItem(atVersion != null ? { ...item, version: atVersion } : item, payload)
+          : await createCatalogItem({ ...payload, templateId: template?.id });
+        recordSavedToast("product_service", { isNew: !item, name: saved.customName });
+        return saved;
+      },
+      {
+        silent: true,
+        onSaved: (saved) => {
+          onSaved?.(saved);
+          onClose();
+        },
+        onReload: onClose,
+      },
+    );
   };
 
   const showComponents = Boolean(showProduction && isMadeInHouse && item);
@@ -287,6 +292,7 @@ const CatalogItemDialog = ({
   ];
 
   return (
+    <>
     <FormDialogShell showsMoney fields={fields}
       open={open}
       onClose={onClose}
@@ -452,6 +458,8 @@ const CatalogItemDialog = ({
         </FormDialogFooter>
       </div>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 };
 

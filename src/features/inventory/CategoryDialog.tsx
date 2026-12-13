@@ -10,7 +10,7 @@ import { maxLengths } from "@/lib/validation";
 import { inventoryCategorySchema } from "./form-schemas";
 import { useFormErrors } from "@/hooks/use-form-errors";
 
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { dialogWording } from "@/lib/record-wording";
 
@@ -38,7 +38,7 @@ const CategoryDialog = ({
   const uid = useId();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [saving, setSaving] = useState(false);
+  const { saving, save, conflictDialog } = useSave();
   // Shown under the name once a save is refused for it, and cleared as it is typed.
   const form = useFormErrors<"name">();
   const nameError = form.errors.name;
@@ -57,25 +57,30 @@ const CategoryDialog = ({
     });
     if (!data) return;
 
-    setSaving(true);
-    try {
-      const saved = await saveInventoryCategory({
-        ...(category ? { id: category.id, version: category.version } : {}),
-        name: data.name,
-        description: data.description,
-        ...(category ? {} : { sortOrder: data.sortOrder }),
-      });
-      recordSavedToast("inventory_category", { isNew: !category, name: saved.name });
-      onSaved?.(saved);
-      onClose();
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error);
-    } finally {
-      setSaving(false);
-    }
+    await save(
+      async (atVersion) => {
+        const saved = await saveInventoryCategory({
+          ...(category ? { id: category.id, version: atVersion ?? category.version } : {}),
+          name: data.name,
+          description: data.description,
+          ...(category ? {} : { sortOrder: data.sortOrder }),
+        });
+        recordSavedToast("inventory_category", { isNew: !category, name: saved.name });
+        return saved;
+      },
+      {
+        silent: true,
+        onSaved: (saved) => {
+          onSaved?.(saved);
+          onClose();
+        },
+        onReload: onClose,
+      },
+    );
   };
 
   return (
+    <>
     <FormDialogShell fields={form.fields}
       open={open}
       onClose={onClose}
@@ -125,6 +130,8 @@ const CategoryDialog = ({
         </SaveButton>
       </FormDialogFooter>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 };
 

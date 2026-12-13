@@ -25,7 +25,7 @@ import { t } from "@/lib/i18n";
 import { RECORD_WORDING } from "@/lib/record-wording";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { maxLengths } from "@/lib/validation";
 import { fiscalDocumentSchema } from "./form-schemas";
@@ -57,7 +57,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
   const { errors } = form;
   const [values, setValues] = useState(EMPTY);
   const [editing, setEditing] = useState<FiscalDocumentRecord | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { saving: busy, save, conflictDialog } = useSave();
   const { data: records } = useRpcQuery(api.fiscalDocuments.listFiscalDocuments, target ?? {}, {
     enabled: open && target != null,
   });
@@ -94,25 +94,30 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
     const parsed = form.check(fiscalDocumentSchema, values);
     if (!parsed) return;
     const fields = { channel: values.channel, documentNumber: parsed.documentNumber!, authorityMark: parsed.authorityMark! };
-    setBusy(true);
-    try {
-      await saveFiscalDocument(editing ? { id: editing.id, expectedVersion: editing.version, ...fields } : { ...fields, ...target });
-      recordSavedToast("fiscal_document", {
-        isNew: !editing,
-        name: fields.documentNumber,
-        link: target?.invoiceId ? { to: "invoice", id: target.invoiceId } : { to: "sales" },
-      });
-      stopEdit();
-    } catch (error) {
-      errorToast(t("Couldn't save the fiscal document"), error);
-    } finally {
-      setBusy(false);
-    }
+    await save(
+      async (atVersion) => {
+        await saveFiscalDocument(
+          editing ? { id: editing.id, expectedVersion: atVersion ?? editing.version, ...fields } : { ...fields, ...target },
+        );
+        recordSavedToast("fiscal_document", {
+          isNew: !editing,
+          name: fields.documentNumber,
+          link: target?.invoiceId ? { to: "invoice", id: target.invoiceId } : { to: "sales" },
+        });
+      },
+      {
+        silent: true,
+        errorTitle: t("Couldn't save the fiscal document"),
+        onSaved: stopEdit,
+        onReload: stopEdit,
+      },
+    );
   };
 
   const listed = records ?? [];
 
   return (
+    <>
     <FormDialogShell fields={form.fields}
       open={open}
       onClose={onClose}
@@ -254,5 +259,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
         {...recordDelete.dialogProps}
       />
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 }

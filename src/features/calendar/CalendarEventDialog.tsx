@@ -31,7 +31,7 @@ import { t } from "@/lib/i18n";
 import { useBusiness } from "@/context/BusinessContext";
 import { dateInTimeZone, isCalendarDate } from "@/shared/business-dates";
 import { parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { maxLengths } from "@/lib/validation";
 import { calendarEventSchema } from "./form-schemas";
 import { DEFAULT_EVENT_MS, DEFAULT_EVENT_START } from "@/shared/calendar";
@@ -128,7 +128,7 @@ export function CalendarEventDialog({
   const [values, setValues] = useState<CalendarEventFormValues>(() =>
     getFormValues(event, preset, resolvedDefaultCalendarId),
   );
-  const [isSaving, setIsSaving] = useState(false);
+  const { saving: isSaving, save, conflictDialog } = useSave();
   // A calendar made from the sidecar is listed (and picked) before the list refreshes.
   const [allCalendars, addCalendar] = useAddedRecords(calendars, (calendar) => calendar.id);
 
@@ -154,27 +154,32 @@ export function CalendarEventDialog({
     if (!data) return;
     const { startAt } = data;
     const endAt = values.endAt || undefined;
-    setIsSaving(true);
-    try {
-      await saveCalendarEvent({
-        ...values,
-        title: data.title,
-        calendarId: values.calendarId ?? resolvedDefaultCalendarId,
-        description: values.description?.trim() || undefined,
-        location: values.location?.trim() || undefined,
-        startAt,
-        endAt,
-        allDay: values.allDay,
-        color: values.color || CUSTOM_CALENDAR_COLOR,
-      });
-      recordSavedToast("calendar_event", { isNew: !event, name: data.title });
-      onSaved?.();
-      onClose();
-    } catch (error) {
-      errorToast(t("Couldn't save event"), error);
-    } finally {
-      setIsSaving(false);
-    }
+    await save(
+      async (atVersion) => {
+        await saveCalendarEvent({
+          ...values,
+          expectedVersion: atVersion ?? values.expectedVersion,
+          title: data.title,
+          calendarId: values.calendarId ?? resolvedDefaultCalendarId,
+          description: values.description?.trim() || undefined,
+          location: values.location?.trim() || undefined,
+          startAt,
+          endAt,
+          allDay: values.allDay,
+          color: values.color || CUSTOM_CALENDAR_COLOR,
+        });
+        recordSavedToast("calendar_event", { isNew: !event, name: data.title });
+      },
+      {
+        silent: true,
+        errorTitle: t("Couldn't save event"),
+        onSaved: () => {
+          onSaved?.();
+          onClose();
+        },
+        onReload: onClose,
+      },
+    );
   };
 
   const setAllDay = (checked: boolean) => {
@@ -203,6 +208,7 @@ export function CalendarEventDialog({
   };
 
   return (
+    <>
     <FormDialogShell fields={fields}
       open={open}
       onClose={onClose}
@@ -356,5 +362,7 @@ export function CalendarEventDialog({
         </FormDialogFooter>
       </div>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 }

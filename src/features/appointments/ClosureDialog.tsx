@@ -31,7 +31,7 @@ import {
 import { normalizeRecurrence } from "@/shared/recurrence";
 import { businessDayHours, readScheduleSettings, type StaffAvailability } from "@/shared/schedule";
 import { useBusiness, useSettings } from "@/context/BusinessContext";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { maxLengths } from "@/lib/validation";
 import { closureSchema } from "./form-schemas";
 import { recordSavedToast } from "@/lib/record-toasts";
@@ -73,7 +73,7 @@ export default function ClosureDialog({ open, onClose, closure, initial }: Props
   const [endTime, setEndTime] = useState("");
   const [recurrence, setRecurrence] = useState<RecurrenceDraft>(null);
   const [notes, setNotes] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const { saving: submitting, save, conflictDialog } = useSave();
   const closureDelete = useRowDelete(
     null,
     async (deleted: StaffAvailabilityRecord, options) => {
@@ -150,25 +150,33 @@ export default function ClosureDialog({ open, onClose, closure, initial }: Props
       notes: data.notes || null,
     };
 
-    setSubmitting(true);
-    try {
-      // Time off over booked appointments is allowed: the owner sees which ones first.
-      if (overlaps === null && kind === "off") {
-        const found = await listOverlappingAppointments(entry);
-        if (found.length > 0) {
-          setOverlaps(found);
-          return;
+    await save(
+      async (atVersion) => {
+        // Time off over booked appointments is allowed: the owner sees which ones first.
+        if (overlaps === null && kind === "off" && atVersion === undefined) {
+          const found = await listOverlappingAppointments(entry);
+          if (found.length > 0) {
+            setOverlaps(found);
+            return false;
+          }
         }
-      }
-      await saveStaffAvailability({ id: closure?.id, expectedVersion: closure?.version, ...entry });
-      recordSavedToast("staff_availability", { isNew: !closure, link: { to: "appointments" } });
-      setOverlaps(null);
-      onClose();
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error);
-    } finally {
-      setSubmitting(false);
-    }
+        await saveStaffAvailability({ id: closure?.id, expectedVersion: atVersion ?? closure?.version, ...entry });
+        recordSavedToast("staff_availability", { isNew: !closure, link: { to: "appointments" } });
+        return true;
+      },
+      {
+        silent: true,
+        onSaved: (saved) => {
+          if (!saved) return;
+          setOverlaps(null);
+          onClose();
+        },
+        onReload: () => {
+          setOverlaps(null);
+          onClose();
+        },
+      },
+    );
   };
 
   const whenFields = spans && shownAllDay ? (
@@ -349,6 +357,7 @@ export default function ClosureDialog({ open, onClose, closure, initial }: Props
       </ConfirmDialog>
 
       <DeleteConfirmDialog title={t(RECORD_WORDING.staff_availability.delete)} {...closureDelete.dialogProps} />
+      {conflictDialog}
     </>
   );
 }

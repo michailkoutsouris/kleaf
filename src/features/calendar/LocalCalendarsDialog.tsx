@@ -22,7 +22,7 @@ import { deleteCalendar, saveCalendar } from "./calendar-storage";
 import { t } from "@/lib/i18n";
 import { dialogWording, RECORD_WORDING } from "@/lib/record-wording";
 import { InsetList, ListRow } from "@/components/ui/list";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { maxLengths } from "@/lib/validation";
 import { calendarSourceSchema } from "./form-schemas";
@@ -119,7 +119,7 @@ export function CalendarFormDialog({
   const [title, setTitle] = useState("");
   const [color, setColor] = useState(CUSTOM_CALENDAR_COLOR);
   const [defaultVisible, setDefaultVisible] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const { saving: busy, save, conflictDialog } = useSave();
   const form = useFormErrors<"title">();
   const titleError = form.errors.title;
 
@@ -134,25 +134,31 @@ export function CalendarFormDialog({
     event.preventDefault();
     const parsed = form.check(calendarSourceSchema, { title });
     if (!parsed) return;
-    setBusy(true);
-    try {
-      const saved = await saveCalendar({
-        ...(calendar ? { id: calendar.id, expectedVersion: calendar.version } : {}),
-        title: parsed.title!,
-        color,
-        defaultVisible,
-      });
-      recordSavedToast("calendar_source", { isNew: !calendar, name: saved.title });
-      onSaved?.(saved);
-      onClose();
-    } catch (error) {
-      errorToast(t("Couldn't save calendar"), error);
-    } finally {
-      setBusy(false);
-    }
+    await save(
+      async (atVersion) => {
+        const saved = await saveCalendar({
+          ...(calendar ? { id: calendar.id, expectedVersion: atVersion ?? calendar.version } : {}),
+          title: parsed.title!,
+          color,
+          defaultVisible,
+        });
+        recordSavedToast("calendar_source", { isNew: !calendar, name: saved.title });
+        return saved;
+      },
+      {
+        silent: true,
+        errorTitle: t("Couldn't save calendar"),
+        onSaved: (saved) => {
+          onSaved?.(saved);
+          onClose();
+        },
+        onReload: onClose,
+      },
+    );
   };
 
   return (
+    <>
     <FormDialogShell
       open={open}
       onClose={onClose}
@@ -199,5 +205,7 @@ export function CalendarFormDialog({
         </FormDialogFooter>
       </div>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 }

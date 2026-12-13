@@ -58,7 +58,8 @@ import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { Figure } from "@/components/ui/figure";
 import { profitMargin } from "@/shared/margin";
 import { MarginFigure } from "@/components/ui/margin-figure";
-import { errorText, errorToast } from "@/lib/errors";
+import { errorText } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { WARRANTY_MONTHS_MAX } from "@/shared/field-limits";
 import { DEFAULT_ACTIVE_STATUS, type TrackingMode, type ActiveStatus } from "@/shared/vocabularies";
 import { QUANTITY_INPUT } from "@/shared/rounding";
@@ -90,7 +91,7 @@ const InventoryItemDialog = ({
   const form = useFormErrors<"sku" | "name" | "costPrice">();
   const { fields, errors } = form;
   const { currencyCode: businessCurrency } = useBusinessCurrency();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { saving: isSubmitting, save, conflictDialog } = useSave();
   const [suppliers, setSuppliers] = useState<SupplierLinkRow[]>([]);
   const supplierChoices = useSupplierLinkChoices(open, setSuppliers, providedSuppliers);
   // The item's supplier links come with its full record.
@@ -220,9 +221,7 @@ const InventoryItemDialog = ({
       });
     if (!data) return;
 
-    setIsSubmitting(true);
-    try {
-      const itemData = {
+    const itemData = {
         id: item?.id,
         version: item?.version,
         sku: data.sku,
@@ -257,17 +256,23 @@ const InventoryItemDialog = ({
         })),
       };
 
-      const savedItem = await saveInventoryItem(itemData);
-
-      recordSavedToast("inventory_item", { isNew: !item, name: savedItem.name });
-
-      onSaved?.(savedItem);
-      onClose();
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error);
-    } finally {
-      setIsSubmitting(false);
-    }
+      await save(
+        async (atVersion) => {
+          const savedItem = await saveInventoryItem(
+            atVersion != null ? { ...itemData, version: atVersion } : itemData,
+          );
+          recordSavedToast("inventory_item", { isNew: !item, name: savedItem.name });
+          return savedItem;
+        },
+        {
+          silent: true,
+          onSaved: (savedItem) => {
+            onSaved?.(savedItem);
+            onClose();
+          },
+          onReload: onClose,
+        },
+      );
   };
 
   const sidecarActions: SidecarAction[] = [
@@ -279,6 +284,7 @@ const InventoryItemDialog = ({
   const margin = profitMargin(parseFloat(sellingPrice), parseFloat(costPrice));
 
   return (
+    <>
     <FormDialogShell showsMoney fields={fields}
       open={open}
       onClose={onClose}
@@ -608,6 +614,8 @@ const InventoryItemDialog = ({
         </FormDialogFooter>
       </div>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 };
 

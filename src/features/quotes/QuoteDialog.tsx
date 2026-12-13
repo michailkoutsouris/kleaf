@@ -31,7 +31,7 @@ import { saveQuote, type QuoteRecord } from "./quotes-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { Language } from "@/shared/i18n-core";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { quoteLineSchema } from "./form-schemas";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { walkInLabel } from "@/lib/walk-in";
@@ -94,7 +94,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
   const [notes, setNotes] = useState("");
   const lines = useLineRows(emptyLine);
   const { rows, update: updateRow, remove: handleRemoveItem } = lines;
-  const [busy, setBusy] = useState(false);
+  const { saving: busy, save, conflictDialog } = useSave();
   // Why nothing could be saved, under the first line's fields; cleared as they are filled.
   const form = useFormErrors<"catalogItemId" | "quantity" | "unitPrice">();
   const { fields, errors } = form;
@@ -188,30 +188,32 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
       return;
     }
     form.reset();
-    setBusy(true);
-    try {
-      const saved = await saveQuote({
-        id: quote?.id,
-        version: quote?.version,
-        customerId: customerId || undefined,
-        validUntil: validUntil || undefined,
-        language,
-        notes: notes.trim() || undefined,
-        items: validRows.map((r) => ({
-          catalogItemId: r.catalogItemId,
-          quantity: Number(r.quantity),
-          unitPrice: Number(r.unitPrice),
-          discountAmount: Number(r.discountAmount) || 0,
-          taxGroupId: r.taxGroupId || undefined,
-        })),
-      });
-      recordSavedToast("quote", { isNew: !quote, name: saved.id });
-      onClose();
-    } catch (error) {
-      errorToast(t("Couldn't save the quote"), error);
-    } finally {
-      setBusy(false);
-    }
+    await save(
+      async (atVersion) => {
+        const saved = await saveQuote({
+          id: quote?.id,
+          version: atVersion ?? quote?.version,
+          customerId: customerId || undefined,
+          validUntil: validUntil || undefined,
+          language,
+          notes: notes.trim() || undefined,
+          items: validRows.map((r) => ({
+            catalogItemId: r.catalogItemId,
+            quantity: Number(r.quantity),
+            unitPrice: Number(r.unitPrice),
+            discountAmount: Number(r.discountAmount) || 0,
+            taxGroupId: r.taxGroupId || undefined,
+          })),
+        });
+        recordSavedToast("quote", { isNew: !quote, name: saved.id });
+      },
+      {
+        silent: true,
+        errorTitle: t("Couldn't save the quote"),
+        onSaved: onClose,
+        onReload: onClose,
+      },
+    );
   };
 
   const handleCatalogCreated = (created: { id: string; defaultPrice?: number }) => {
@@ -227,6 +229,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
   ];
 
   return (
+    <>
     <FormDialogShell showsMoney fields={fields}
       open={open}
       onClose={onClose}
@@ -428,5 +431,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
         </FormDialogFooter>
       </div>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 }

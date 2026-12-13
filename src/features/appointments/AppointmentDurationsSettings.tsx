@@ -9,11 +9,10 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/components/ui/settings-panel";
-import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { updateCatalogItem, type StoreCatalogItem } from "@/features/products-services/catalog-storage";
 import { APPOINTMENT_MINUTES, appointmentMinutes, DEFAULT_APPOINTMENT_MINUTES, isBookableTopic } from "@/shared/schedule";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 
 type Props = { services: StoreCatalogItem[] };
 
@@ -21,7 +20,7 @@ type Props = { services: StoreCatalogItem[] };
 export function AppointmentDurationsSettings({ services }: Props) {
   const eligible = services.filter(isBookableTopic);
   const [draft, setDraft] = useState<Record<string, { duration: number }>>({});
-  const [saving, setSaving] = useState(false);
+  const { saving, save: runSave, conflictDialog } = useSave();
 
   // A refetch that changes no topic keeps what the owner is typing.
   const saved = eligible.map((service) => `${service.id}:${service.version}`).join();
@@ -43,24 +42,29 @@ export function AppointmentDurationsSettings({ services }: Props) {
   const changed = eligible.some(isChanged);
 
   const save = async () => {
-    setSaving(true);
-    try {
-      await Promise.all(
-        eligible.filter(isChanged).map((service) =>
-          updateCatalogItem(service, {
-            appointmentDurationMinutes: appointmentMinutes(draft[service.id]?.duration) ?? APPOINTMENT_MINUTES.min,
-          }),
-        ),
-      );
-      toast({
+    const queue = eligible.filter(isChanged).map((service) => ({
+      service,
+      duration: appointmentMinutes(draft[service.id]?.duration) ?? APPOINTMENT_MINUTES.min,
+    }));
+    const savedIds = new Set<string>();
+    await runSave(
+      async (atVersion) => {
+        let appliedVersion = atVersion;
+        for (const { service, duration } of queue) {
+          if (savedIds.has(service.id)) continue;
+          const target = appliedVersion != null ? { ...service, version: appliedVersion } : service;
+          appliedVersion = undefined;
+          await updateCatalogItem(target, { appointmentDurationMinutes: duration });
+          savedIds.add(service.id);
+        }
+      },
+      {
         title: t("Appointment durations saved"),
         description: t("Appointment topic durations were updated."),
-      });
-    } catch (error) {
-      errorToast(t("Couldn't save services"), error);
-    } finally {
-      setSaving(false);
-    }
+        errorTitle: t("Couldn't save services"),
+        onReload: () => setDraftFor(null),
+      },
+    );
   };
 
   return (
@@ -116,6 +120,7 @@ export function AppointmentDurationsSettings({ services }: Props) {
           })}
         </SettingsPanel>
       )}
+      {conflictDialog}
     </SettingsSection>
   );
 }

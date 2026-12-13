@@ -24,7 +24,7 @@ import { LotRows, SerialsField, lotsFromRows, type LotDraft } from "./LotRows";
 import { formatUnitLabel, formatQuantity } from "@/lib/unit-options";
 import { PlusIcon, MinusIcon, ArrowCounterClockwiseIcon, CheckIcon } from "@/components/ui/phosphor-icons";
 import { stockAdjustmentSchema } from "./form-schemas";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { STOCK_ADJUSTMENT_REASONS, STOCK_MOVEMENT_DIRECTION } from "@/shared/vocabularies";
 import { QUANTITY_INPUT } from "@/shared/rounding";
 
@@ -67,7 +67,7 @@ const StockAdjustmentDialog = ({
   onSaved,
 }: StockAdjustmentDialogProps) => {
   const uid = useId();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { saving: isSubmitting, save, conflictDialog } = useSave();
   const [serialsText, setSerialsText] = useState("");
   const [lotRows, setLotRows] = useState<LotDraft[]>([]);
   const trackingMode = item?.trackingMode === "serial" || item?.trackingMode === "lot" ? item.trackingMode : null;
@@ -105,41 +105,43 @@ const StockAdjustmentDialog = ({
     const finalMovementType =
       data.adjustmentType === "set" ? "adjustment" : data.adjustmentType === "remove" && data.movementType === "in" ? "out" : data.movementType;
 
-    setIsSubmitting(true);
-
     const serials = parseSerials(serialsText);
     const lots = lotsFromRows(lotRows);
 
-    try {
-      // "Set to" is a count: the service works out the difference from the stock it holds, on the version this
-      // dialog opened at, so a move saved meanwhile refuses it instead of being undone.
-      const newStock =
-        asCount
-          ? (await reconcileInventoryStockCount(item, qty, { notes: data.notes ?? undefined })).currentStock
-          : (
-              await createStockMovement(item.id, {
-                movementType: finalMovementType,
-                quantity: finalMovementType === "adjustment" ? delta : Math.abs(delta),
-                notes: data.notes ?? undefined,
-                batchNumber: data.batchNumber ?? undefined,
-                serials: trackingMode === "serial" && serials.length ? serials : undefined,
-                lots: trackingMode === "lot" && lots.length ? lots : undefined,
-              })
-            ).stockAfter ?? item.currentStock + delta;
+    await save(
+      async (atVersion) => {
+        const target = atVersion != null ? { ...item, version: atVersion } : item;
+        // "Set to" is a count: the service works out the difference from the stock it holds, on the version this
+        // dialog opened at, so a move saved meanwhile refuses it instead of being undone.
+        const newStock =
+          asCount
+            ? (await reconcileInventoryStockCount(target, qty, { notes: data.notes ?? undefined })).currentStock
+            : (
+                await createStockMovement(item.id, {
+                  movementType: finalMovementType,
+                  quantity: finalMovementType === "adjustment" ? delta : Math.abs(delta),
+                  notes: data.notes ?? undefined,
+                  batchNumber: data.batchNumber ?? undefined,
+                  serials: trackingMode === "serial" && serials.length ? serials : undefined,
+                  lots: trackingMode === "lot" && lots.length ? lots : undefined,
+                })
+              ).stockAfter ?? item.currentStock + delta;
 
-      toast({
-        title: t("Changes saved"),
-        description: t("Stock adjusted. New stock: {{stock}}", { stock: formatQuantity(newStock, item.unit) }),
-        actions: [toastLinks.inventory()],
-      });
-
-      onSaved?.();
-      onClose();
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error);
-    } finally {
-      setIsSubmitting(false);
-    }
+        toast({
+          title: t("Changes saved"),
+          description: t("Stock adjusted. New stock: {{stock}}", { stock: formatQuantity(newStock, item.unit) }),
+          actions: [toastLinks.inventory()],
+        });
+      },
+      {
+        silent: true,
+        onSaved: () => {
+          onSaved?.();
+          onClose();
+        },
+        onReload: onClose,
+      },
+    );
   };
 
 
@@ -168,6 +170,7 @@ const StockAdjustmentDialog = ({
       : undefined;
 
   return (
+    <>
     <FormDialogShell fields={form.fields}
       open={open}
       onClose={onClose}
@@ -302,6 +305,8 @@ const StockAdjustmentDialog = ({
         </div>
       ) : null}
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 };
 

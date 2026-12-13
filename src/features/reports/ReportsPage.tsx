@@ -87,6 +87,7 @@ import {
   saveReport,
 } from "./reports-storage";
 import { cn } from "@/lib/utils";
+import { useSave } from "@/hooks/use-save";
 import { errorToast } from "@/lib/errors";
 
 const CHART_ICONS: Record<ReportChartType, PhosphorIcon> = {
@@ -317,7 +318,7 @@ export default function ReportsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingVersion, setEditingVersion] = useState<number>();
   const [reportName, setReportName] = useState("");
-  const [saving, setSaving] = useState(false);
+  const { saving, save, conflictDialog } = useSave();
   const [saveOpen, setSaveOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [deleting, setDeleting] = useState<SavedReportRecord | null>(null);
@@ -428,19 +429,22 @@ export default function ReportsPage() {
 
   const onSaveConfirm = async (name: string) => {
     if (!query || !name) return;
-    setSaving(true);
-    try {
-      const savedRec = await saveReport({ id: editingId ?? undefined, expectedVersion: editingVersion, name, config: query });
-      setEditingId(savedRec.publicId);
-      setEditingVersion(savedRec.version);
-      setReportName(name);
-      setSaveOpen(false);
-      toast({ title: t("Report saved"), description: t("Your report is available in the saved list."), actions: [toastLinks.reports()] });
-    } catch (err) {
-      errorToast(t("Couldn't save the report"), err);
-    } finally {
-      setSaving(false);
-    }
+    await save(
+      (atVersion) => saveReport({ id: editingId ?? undefined, expectedVersion: atVersion ?? editingVersion, name, config: query }),
+      {
+        title: t("Report saved"),
+        description: t("Your report is available in the saved list."),
+        actions: [toastLinks.reports()],
+        errorTitle: t("Couldn't save the report"),
+        onSaved: (savedRec) => {
+          setEditingId(savedRec.publicId);
+          setEditingVersion(savedRec.version);
+          setReportName(name);
+          setSaveOpen(false);
+        },
+        onReload: () => setSaveOpen(false),
+      },
+    );
   };
 
   const onDelete = async (r: SavedReportRecord) => {
@@ -674,6 +678,7 @@ export default function ReportsPage() {
         catalog={catalog}
         currencyCode={currencyCode}
       />
+      {conflictDialog}
     </ServicePageShell>
   );
 }

@@ -68,7 +68,7 @@ import {
   type PaymentStatus,
   type PurchaseOrderStatus,
 } from "@/shared/vocabularies";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { percentLineAmount } from "@/shared/tax-engine";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { PercentInput } from "@/components/ui/percent-input";
@@ -114,7 +114,7 @@ const PurchaseOrderDialog = ({
   const { fields, errors } = form;
   const { currencyCode: businessCurrency } = useBusinessCurrency();
   const { settings: taxSettings, pricesIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
-  const [isLoading, setIsLoading] = useState(false);
+  const { saving: isLoading, save, conflictDialog } = useSave();
   // An order being edited shows its skeleton until its saved values are in the
   // form, so the fields never mount on the previous record's (or empty) state.
   const orderQuery = useRpcQuery(
@@ -247,49 +247,45 @@ const PurchaseOrderDialog = ({
     });
     if (!data) return;
 
-    setIsLoading(true);
-    try {
-      const orderData: Parameters<typeof savePurchaseOrder>[0] =
-        {
-          supplierId: data.supplierId,
-          orderDate: data.orderDate,
-          expectedDate: data.expectedDate,
-          shippingCost: data.shippingCost,
-          discountAmount: data.discountAmount,
-          currency: data.currency,
-          paymentStatus: data.paymentStatus,
-          notes: data.notes,
-          internalNotes: data.internalNotes,
-          locationId: locationId || undefined,
-          items: data.items.map((item) => ({
-            itemId: item.itemId,
-            description: item.description,
-            quantityOrdered: item.quantityOrdered,
-            unitPrice: item.unitPrice,
-            discountPercent: item.discountPercent,
-            taxGroupId: item.taxGroupId,
-            notes: item.notes,
-          })),
-        };
+    const orderData: Parameters<typeof savePurchaseOrder>[0] = {
+      supplierId: data.supplierId,
+      orderDate: data.orderDate,
+      expectedDate: data.expectedDate,
+      shippingCost: data.shippingCost,
+      discountAmount: data.discountAmount,
+      currency: data.currency,
+      paymentStatus: data.paymentStatus,
+      notes: data.notes,
+      internalNotes: data.internalNotes,
+      locationId: locationId || undefined,
+      items: data.items.map((item) => ({
+        itemId: item.itemId,
+        description: item.description,
+        quantityOrdered: item.quantityOrdered,
+        unitPrice: item.unitPrice,
+        discountPercent: item.discountPercent,
+        taxGroupId: item.taxGroupId,
+        notes: item.notes,
+      })),
+      ...(isEditing && order ? { id: order.id, version: order.version, status } : {}),
+    };
 
-      if (isEditing && order) {
-        orderData.id = order.id;
-        orderData.version = order.version;
-        // Preserve the current status — it changes only via the actions dialog.
-        orderData.status = status;
-      }
-
-      const saved = await savePurchaseOrder(orderData);
-
-      recordSavedToast("purchase_order", { isNew: !isEditing, name: saved.id });
-
-      onSaved?.();
-      onClose();
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error);
-    } finally {
-      setIsLoading(false);
-    }
+    await save(
+      async (atVersion) => {
+        const saved = await savePurchaseOrder(
+          atVersion != null ? { ...orderData, version: atVersion } : orderData,
+        );
+        recordSavedToast("purchase_order", { isNew: !isEditing, name: saved.id });
+      },
+      {
+        silent: true,
+        onSaved: () => {
+          onSaved?.();
+          onClose();
+        },
+        onReload: onClose,
+      },
+    );
   };
 
   const handleInventoryItemCreated = (created?: InventoryItem) => {
@@ -315,6 +311,7 @@ const PurchaseOrderDialog = ({
   const currencyCode = currency || businessCurrency;
 
   return (
+    <>
     <FormDialogShell showsMoney fields={fields}
       open={open}
       onClose={onClose}
@@ -562,6 +559,8 @@ const PurchaseOrderDialog = ({
         )}
       </FormDialogFooter>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 };
 

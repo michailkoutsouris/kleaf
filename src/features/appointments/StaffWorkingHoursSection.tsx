@@ -9,7 +9,6 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { SettingsSection } from "@/components/ui/settings-panel";
 import { StaffRows } from "./StaffRows";
-import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { DEFAULT_OPENING_HOURS, readScheduleSettings, readWeek, type DayHours, type WeekdayKey } from "@/shared/schedule";
 import { useSettings } from "@/context/BusinessContext";
@@ -18,7 +17,7 @@ import { t } from "@/lib/i18n";
 import { currentLanguage } from "@/lib/preferences";
 import { updatePersonnel, type Personnel } from "@/features/personnel/personnel-storage";
 import { CheckboxRow } from "@/components/ui/list";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 
 const weekdayKey = (weekday: number) => String(weekday) as WeekdayKey;
 
@@ -36,7 +35,7 @@ export function StaffWorkingHoursSection({
   const weekOf = (person: Personnel) => readWeek(person.workingHours, businessWeek);
   const [hours, setHours] = useState<Record<WeekdayKey, DayHours>>(DEFAULT_OPENING_HOURS);
   const [color, setColor] = useState(DEFAULT_STAFF_COLOR);
-  const [saving, setSaving] = useState(false);
+  const { saving, save: runSave, conflictDialog } = useSave();
 
   const editing = personnel.find((person) => person.id === expandedId);
 
@@ -65,25 +64,21 @@ export function StaffWorkingHoursSection({
 
   const save = async () => {
     if (!editing) return;
-    setSaving(true);
-    try {
-      await updatePersonnel(editing, {
-        workingHours: hours,
-        calendarColor: color,
-      });
-      toast({
+    await runSave(
+      (atVersion) =>
+        updatePersonnel(atVersion != null ? { ...editing, version: atVersion } : editing, {
+          workingHours: hours,
+          calendarColor: color,
+        }),
+      {
         title: t("Availability saved"),
-        description: t(
-          "The staff calendar was updated.",
-        ),
+        description: t("The staff calendar was updated."),
         actions: [toastLinks.personnel()],
-      });
-      setExpandedId(null);
-    } catch (error) {
-      errorToast(t("Couldn't save availability"), error);
-    } finally {
-      setSaving(false);
-    }
+        errorTitle: t("Couldn't save availability"),
+        onSaved: () => setExpandedId(null),
+        onReload: () => setExpandedId(null),
+      },
+    );
   };
 
   return (
@@ -170,6 +165,7 @@ export function StaffWorkingHoursSection({
           </>
         )}
       />
+      {conflictDialog}
     </SettingsSection>
   );
 }

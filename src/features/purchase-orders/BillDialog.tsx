@@ -17,7 +17,7 @@ import { saveBill } from "./purchase-orders-storage";
 import { billSchema } from "./form-schemas";
 import { useBusiness } from "@/context/BusinessContext";
 import { afterBusinessToday, businessToday, dateValueOf } from "@/lib/formats";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { roundMoney } from "@/shared/rounding";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { dialogWording } from "@/lib/record-wording";
@@ -39,7 +39,7 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [billDate, setBillDate] = useState("");
-  const [saving, setSaving] = useState(false);
+  const { saving, save, conflictDialog } = useSave();
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const supplier = useSupplierPicker({
     value: supplierId,
@@ -72,24 +72,25 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
     const data = form.check(billSchema, { supplierId, date: billDate, amount });
     if (!data) return;
 
-    setSaving(true);
-    try {
-      await saveBill({
-        ...(bill ? { id: bill.id, version: bill.version } : {}),
-        supplierId,
-        name: name.trim() || undefined,
-        amount: roundMoney(data.amount, billCurrency),
-        date: data.date,
-        kind: bill?.kind,
-        orderStatus: bill?.orderStatus,
-      });
-      recordSavedToast("purchase_order", { isNew: !bill, name: name.trim() || null, recordKind: "expense", link: { to: "expenses" } });
-      onClose();
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error);
-    } finally {
-      setSaving(false);
-    }
+    await save(
+      async (atVersion) => {
+        await saveBill({
+          ...(bill ? { id: bill.id, version: atVersion ?? bill.version } : {}),
+          supplierId,
+          name: name.trim() || undefined,
+          amount: roundMoney(data.amount, billCurrency),
+          date: data.date,
+          kind: bill?.kind,
+          orderStatus: bill?.orderStatus,
+        });
+        recordSavedToast("purchase_order", { isNew: !bill, name: name.trim() || null, recordKind: "expense", link: { to: "expenses" } });
+      },
+      {
+        silent: true,
+        onSaved: onClose,
+        onReload: onClose,
+      },
+    );
   };
 
   const payment = usePaymentActions(bill ?? null);
@@ -100,6 +101,7 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
   ];
 
   return (
+    <>
     <FormDialogShell showsMoney fields={fields}
       open={open}
       onClose={onClose}
@@ -177,6 +179,8 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
         </FormDialogFooter>
       </div>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 };
 

@@ -38,7 +38,7 @@ import {
   type ListingStatus,
   type VehicleAcquisitionSource,
 } from "@/shared/vocabularies";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { dialogWording } from "@/lib/record-wording";
 
@@ -60,7 +60,7 @@ const VehicleSalesListingDialog = ({
   const { timeZone } = useBusiness();
   const uid = useId();
   const form = useFormErrors<"vehicleId">();
-  const [submitting, setSubmitting] = useState(false);
+  const { saving: submitting, save, conflictDialog } = useSave();
   const isEdit = Boolean(listing);
 
   const [vehicleId, setVehicleId] = useState("");
@@ -144,25 +144,30 @@ const VehicleSalesListingDialog = ({
       taxGroupId: taxGroupId || null,
     });
     if (!data) return;
-    setSubmitting(true);
-    try {
-      const saved = await saveVehicleSalesListing(
-        data,
-        listing,
-      );
-      recordSavedToast("vehicle_sales_listing", { isNew: !listing, name: saved.publicId });
-      onSaved?.(saved);
-      onClose();
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error);
-    } finally {
-      setSubmitting(false);
-    }
+    await save(
+      async (atVersion) => {
+        const saved = await saveVehicleSalesListing(
+          data,
+          listing ? (atVersion != null ? { ...listing, version: atVersion } : listing) : undefined,
+        );
+        recordSavedToast("vehicle_sales_listing", { isNew: !listing, name: saved.publicId });
+        return saved;
+      },
+      {
+        silent: true,
+        onSaved: (saved) => {
+          onSaved?.(saved);
+          onClose();
+        },
+        onReload: onClose,
+      },
+    );
   };
 
   const sidecarActions: SidecarAction[] = [vehicle.quickAdd];
 
   return (
+    <>
     <FormDialogShell showsMoney fields={form.fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={dialogWording("vehicle_sales_listing", !isEdit).title}>
       <div>
         <FieldSection title={t("Listing")}>
@@ -285,6 +290,8 @@ const VehicleSalesListingDialog = ({
         </FormDialogFooter>
       </div>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 };
 

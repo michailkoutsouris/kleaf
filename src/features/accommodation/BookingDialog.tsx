@@ -25,7 +25,7 @@ import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/f
 import { maxLengths } from "@/lib/validation";
 import { bookingSchema } from "./form-schemas";
 import { useTouristTaxLabel } from "./use-tourist-tax-label";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { dialogWording } from "@/lib/record-wording";
 
@@ -68,7 +68,7 @@ const BookingDialog = ({
   const [hostServiceFee, setHostServiceFee] = useState("");
   const [grossRevenue, setGrossRevenue] = useState("");
   const [netAmount, setNetAmount] = useState("");
-  const [saving, setSaving] = useState(false);
+  const { saving, save, conflictDialog } = useSave();
 
   const { currencyCode: businessCurrency } = useBusinessCurrency();
   const touristTaxLabel = useTouristTaxLabel();
@@ -152,8 +152,7 @@ const BookingDialog = ({
       });
     if (!data) return;
 
-    try {
-      const payload = {
+    const payload = {
         platform: data.platform ?? DEFAULT_BOOKING_PLATFORM,
         platformBookingId: data.platformBookingId || "",
         bookingStatus,
@@ -177,25 +176,28 @@ const BookingDialog = ({
         ...(booking ? {} : { bookingDate: businessToday(timeZone) }),
       } satisfies Partial<Booking>;
 
-      setSaving(true);
-      if (booking) {
-        await updateBooking(booking, payload);
-      } else {
-        await saveBooking(payload);
-      }
-
-      recordSavedToast("booking", { isNew: !booking, name: payload.guestName });
-
-      onSaved?.();
-      onClose();
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error);
-    } finally {
-      setSaving(false);
-    }
+      await save(
+        async (atVersion) => {
+          if (booking) {
+            await updateBooking(atVersion != null ? { ...booking, version: atVersion } : booking, payload);
+          } else {
+            await saveBooking(payload);
+          }
+          recordSavedToast("booking", { isNew: !booking, name: payload.guestName });
+        },
+        {
+          silent: true,
+          onSaved: () => {
+            onSaved?.();
+            onClose();
+          },
+          onReload: onClose,
+        },
+      );
   };
 
   return (
+    <>
     <FormDialogShell showsMoney fields={fields}
       open={open}
       onClose={onClose}
@@ -458,6 +460,8 @@ const BookingDialog = ({
         </FormDialogFooter>
       </div>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 };
 

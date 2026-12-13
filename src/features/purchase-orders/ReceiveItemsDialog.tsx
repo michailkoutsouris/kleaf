@@ -29,7 +29,7 @@ import { maxLengths } from "@/lib/validation";
 import { purchaseOrderReceiptSchema } from "./form-schemas";
 import { useFormErrors } from "@/hooks/use-form-errors";
 
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { type TrackingMode } from "@/shared/vocabularies";
 import { Code } from "@/components/ui/figure";
 
@@ -70,7 +70,7 @@ const ReceiveItemsDialog = ({
   const uid = useId();
   // No field here shows a refusal: what the schema refuses is said in a toast.
   const form = useFormErrors();
-  const [isLoading, setIsLoading] = useState(false);
+  const { saving: isLoading, save, conflictDialog } = useSave();
   const orderQuery = useRpcQuery(
     api.purchaseOrders.getPurchaseOrder,
     { id: order?.id ?? "" },
@@ -179,52 +179,53 @@ const ReceiveItemsDialog = ({
     });
     if (!data) return;
 
-    setIsLoading(true);
-    try {
+    type LineDetail = {
+      serials?: string[];
+      lots?: ReturnType<typeof lotsFromRows>;
+    };
+    const detailByOrderItem = new Map<string, LineDetail>(
+      itemsWithQuantity.map((line): [string, LineDetail] => {
+        if (line.trackingMode === "serial") {
+          const serials = parseSerials(line.trackingText);
+          return [line.orderItemId, serials.length ? { serials } : {}];
+        }
+        if (line.trackingMode === "lot") {
+          const lots = lotsFromRows(line.lots);
+          return [line.orderItemId, lots.length ? { lots } : {}];
+        }
+        return [line.orderItemId, {}];
+      }),
+    );
+    const receiptItems = data.items.map((entry) => ({
+      orderItemId: entry.orderItemId,
+      quantityReceived: entry.quantityReceived,
+      notes: entry.notes,
+      ...(detailByOrderItem.get(entry.orderItemId) ?? {}),
+    }));
 
-      type LineDetail = {
-        serials?: string[];
-        lots?: ReturnType<typeof lotsFromRows>;
-      };
-      const detailByOrderItem = new Map<string, LineDetail>(
-        itemsWithQuantity.map((line): [string, LineDetail] => {
-          if (line.trackingMode === "serial") {
-            const serials = parseSerials(line.trackingText);
-            return [line.orderItemId, serials.length ? { serials } : {}];
-          }
-          if (line.trackingMode === "lot") {
-            const lots = lotsFromRows(line.lots);
-            return [line.orderItemId, lots.length ? { lots } : {}];
-          }
-          return [line.orderItemId, {}];
-        }),
-      );
-      const receiptItems = data.items.map((entry) => ({
-        orderItemId: entry.orderItemId,
-        quantityReceived: entry.quantityReceived,
-        notes: entry.notes,
-        ...(detailByOrderItem.get(entry.orderItemId) ?? {}),
-      }));
-
-      const result = await receivePurchaseOrder(
-        order.id,
-        order.version,
-        receiptItems,
-        data.receiptNotes,
-      );
-
-      recordSavedToast("purchase_order", { isNew: false, completed: result.orderStatus === "received", name: order.id, id: order.id });
-
-      onSaved?.();
-      onClose();
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error);
-    } finally {
-      setIsLoading(false);
-    }
+    await save(
+      async (atVersion) => {
+        const result = await receivePurchaseOrder(
+          order.id,
+          atVersion ?? order.version,
+          receiptItems,
+          data.receiptNotes,
+        );
+        recordSavedToast("purchase_order", { isNew: false, completed: result.orderStatus === "received", name: order.id, id: order.id });
+      },
+      {
+        silent: true,
+        onSaved: () => {
+          onSaved?.();
+          onClose();
+        },
+        onReload: onClose,
+      },
+    );
   };
 
   return (
+    <>
     <FormDialogShell
       open={open}
       onClose={onClose}
@@ -391,6 +392,8 @@ const ReceiveItemsDialog = ({
         )}
       </FormDialogFooter>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 };
 

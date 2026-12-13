@@ -1,11 +1,13 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import SupplierDialog from "./SupplierDialog";
+import type { InventorySupplier } from "./suppliers-storage";
+import { holdToConfirm } from "@/test/hold-to-confirm";
 import { renderInApp } from "@/test/render";
-import { serveRpc } from "@/test/service";
+import { refusal, serveRpc } from "@/test/service";
 
 /** The business currency (none chosen yet: null). */
 let currency: string | null = "GBP";
@@ -86,5 +88,66 @@ describe("SupplierDialog", () => {
     const saved = await savedSupplier();
     expect(saved).toMatchObject({ name: "Beta Oils" });
     expect(saved).not.toHaveProperty("currency");
+  });
+
+  it("recovers from VERSION_CONFLICT by keeping the draft and reapplying at currentVersion", async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    const conflictService = serveRpc({
+      "suppliers.getSupplier": { id: "SUP-1", name: "Old Name", contacts: [], version: 2 },
+      "suppliers.upsertSupplier": (args) => {
+        calls += 1;
+        if (calls === 1) {
+          return refusal("VERSION_CONFLICT", "The record changed since it was loaded.", 409, {
+            details: { expectedVersion: 2, currentVersion: 4, current: { publicId: "SUP-1", version: 4, deletedAt: null } },
+          });
+        }
+        return { id: "SUP-1", name: (args as { name?: string }).name ?? "New Name", version: 5 };
+      },
+    });
+    const onClose = vi.fn();
+    const onSaved = vi.fn();
+    const supplier = {
+      id: "SUP-1",
+      name: "Old Name",
+      supplierType: "distributor",
+      country: "GRC",
+      paymentTerms: "net_30",
+      paymentMethod: "bank_transfer",
+      version: 2,
+      createdAt: 1,
+      updatedAt: 1,
+    } as InventorySupplier;
+
+    renderInApp(
+      <MemoryRouter>
+        <SupplierDialog open onClose={onClose} onSaved={onSaved} supplier={supplier} />
+      </MemoryRouter>,
+      { business: { country: "GR", currency: "GBP" } },
+    );
+
+    const nameInput = await screen.findByLabelText(/supplier name/i);
+    await waitFor(() => expect(nameInput).toHaveValue("Old Name"));
+    await user.clear(nameInput);
+    await user.type(nameInput, "Revised Supplier");
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+    const alert = await screen.findByRole("alertdialog", { name: "Record changed" });
+    expect(within(alert).getByText(/Current version/)).toHaveTextContent("4");
+    expect(onClose).not.toHaveBeenCalled();
+
+    await holdToConfirm(within(alert).getByRole("button", { name: /Hold to reapply changes/ }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(
+      conflictService.sent("suppliers.upsertSupplier").map((a) => ({
+        expectedVersion: (a as { expectedVersion?: number }).expectedVersion,
+        name: (a as { name?: string }).name,
+      })),
+    ).toEqual([
+      { expectedVersion: 2, name: "Revised Supplier" },
+      { expectedVersion: 4, name: "Revised Supplier" },
+    ]);
   });
 });

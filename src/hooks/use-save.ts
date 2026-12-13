@@ -12,6 +12,10 @@ export type SaveDone<T = unknown> = {
   title?: string;
   description?: string;
   actions?: ToastAction[];
+  /** Custom failure toast title; "Couldn't save changes" by default. */
+  errorTitle?: string;
+  /** Optional failure fallback key passed to `errorToast`. */
+  errorFallback?: string;
   /** Pass true when `write` already shows its own confirmation toast (e.g. recordSavedToast). */
   silent?: boolean;
   /** Runs after `write` succeeds, on the first try or after a VERSION_CONFLICT reapply. */
@@ -51,7 +55,7 @@ export function useSave() {
       const reply = await write(atVersion);
       if (isDesktopReply(reply) && reply.status !== 200) {
         setPending(null);
-        errorToast(t("Couldn't save changes"), reply.body);
+        errorToast(done.errorTitle ?? t("Couldn't save changes"), reply.body, done.errorFallback);
         return false;
       }
       setPending(null);
@@ -67,7 +71,7 @@ export function useSave() {
         return false;
       }
       setPending(null);
-      errorToast(t("Couldn't save changes"), error);
+      errorToast(done.errorTitle ?? t("Couldn't save changes"), error, done.errorFallback);
       return false;
     } finally {
       setSaving(false);

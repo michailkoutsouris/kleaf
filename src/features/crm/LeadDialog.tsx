@@ -17,7 +17,7 @@ import { saveLead, type LeadRecord } from "./crm-storage";
 import type { Customer } from "@/features/customers/customers-storage";
 import { t } from "@/lib/i18n";
 import { LEAD_SOURCE } from "./lead-ui";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { maxLengths } from "@/lib/validation";
 import { leadSchema } from "./form-schemas";
@@ -83,35 +83,38 @@ export function LeadDialog({
   const form = useFormErrors<"title">();
   const titleError = form.errors.title;
   const [values, setValues] = useState<LeadForm>(() => (lead ? formFromLead(lead) : { ...EMPTY_FORM }));
-  const [busy, setBusy] = useState(false);
+  const { saving: busy, save, conflictDialog } = useSave();
 
   const onSave = async (event?: FormEvent) => {
     event?.preventDefault();
     const parsed = form.check(leadSchema, values);
     if (!parsed) return;
-    setBusy(true);
-    try {
-      const saved = await saveLead({
-        id: values.id,
-        expectedVersion: values.version,
-        customerId: values.customerId || null,
-        title: parsed.title,
-        contactName: parsed.contactName || undefined,
-        companyName: parsed.companyName || undefined,
-        phone: values.phone.trim() || undefined,
-        email: parsed.email || undefined,
-        source: isEnumValue(LEAD_SOURCES, values.source) ? values.source : undefined,
-        valueEstimate: values.valueEstimate.trim() === "" ? null : Number(values.valueEstimate),
-        nextFollowUpAt: values.nextFollowUpAt || null,
-        notes: parsed.notes || undefined,
-      });
-      recordSavedToast("lead", { isNew: !values.id, name: saved.title, id: saved.id });
-      onClose();
-    } catch (err) {
-      errorToast(t("Couldn't save the lead"), err, "We couldn't save this lead. Review the details and try again.");
-    } finally {
-      setBusy(false);
-    }
+    await save(
+      async (atVersion) => {
+        const saved = await saveLead({
+          id: values.id,
+          expectedVersion: atVersion ?? values.version,
+          customerId: values.customerId || null,
+          title: parsed.title,
+          contactName: parsed.contactName || undefined,
+          companyName: parsed.companyName || undefined,
+          phone: values.phone.trim() || undefined,
+          email: parsed.email || undefined,
+          source: isEnumValue(LEAD_SOURCES, values.source) ? values.source : undefined,
+          valueEstimate: values.valueEstimate.trim() === "" ? null : Number(values.valueEstimate),
+          nextFollowUpAt: values.nextFollowUpAt || null,
+          notes: parsed.notes || undefined,
+        });
+        recordSavedToast("lead", { isNew: !values.id, name: saved.title, id: saved.id });
+      },
+      {
+        silent: true,
+        errorTitle: t("Couldn't save the lead"),
+        errorFallback: "We couldn't save this lead. Review the details and try again.",
+        onSaved: onClose,
+        onReload: onClose,
+      },
+    );
   };
 
   /** Picking a customer fills the lead's contact from it. */
@@ -134,6 +137,7 @@ export function LeadDialog({
   const sidecarActions: SidecarAction[] = [customer.quickAdd];
 
   return (
+    <>
     <FormDialogShell showsMoney fields={form.fields}
       open
       onClose={onClose}
@@ -296,5 +300,7 @@ export function LeadDialog({
         </FormDialogFooter>
       </div>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 }

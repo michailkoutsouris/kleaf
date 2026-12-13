@@ -32,6 +32,7 @@ import { RECORD_WORDING } from "@/lib/record-wording";
 import { deleteRecurringExpense, generateRecurringExpenseBill, saveRecurringExpense, type RecurringExpenseRecord } from "./purchase-orders-storage";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatDate, useDisplayMemo } from "@/lib/formats";
+import { useSave } from "@/hooks/use-save";
 import { errorToast } from "@/lib/errors";
 import { maxLengths } from "@/lib/validation";
 import { recurringExpenseSchema } from "./form-schemas";
@@ -79,7 +80,7 @@ export default function RecurringExpensesPanel() {
   /** "" for an expense with no supplier. */
   const [supplierId, setSupplierId] = useState("");
   const supplier = useSupplierPicker({ value: supplierId, onChange: setSupplierId });
-  const [saving, setSaving] = useState(false);
+  const { saving, save, conflictDialog } = useSave();
 
   const openCreate = () => {
     dialog.openNew();
@@ -105,24 +106,26 @@ export default function RecurringExpensesPanel() {
       also: { repeatUntil: recurrenceError(recurrence) },
     });
     if (!data) return;
-    setSaving(true);
-    try {
-      await saveRecurringExpense({
-        id: editing?.id,
-        expectedVersion: editing?.version,
-        name: data.name,
-        amount: data.amount,
-        recurrence: normalizeRecurrence(recurrence) ?? DEFAULT_RECURRING_EXPENSE_RECURRENCE,
-        nextDueDate: data.nextDueDate,
-        supplierId: supplierId || null,
-      });
-      recordSavedToast("recurring_expense", { isNew: !editing, name: data.name });
-      dialog.close();
-    } catch (error) {
-      errorToast(t("Couldn't save"), error);
-    } finally {
-      setSaving(false);
-    }
+    await save(
+      async (atVersion) => {
+        await saveRecurringExpense({
+          id: editing?.id,
+          expectedVersion: atVersion ?? editing?.version,
+          name: data.name,
+          amount: data.amount,
+          recurrence: normalizeRecurrence(recurrence) ?? DEFAULT_RECURRING_EXPENSE_RECURRENCE,
+          nextDueDate: data.nextDueDate,
+          supplierId: supplierId || null,
+        });
+        recordSavedToast("recurring_expense", { isNew: !editing, name: data.name });
+      },
+      {
+        silent: true,
+        errorTitle: t("Couldn't save"),
+        onSaved: dialog.close,
+        onReload: dialog.close,
+      },
+    );
   };
 
   const handleGenerate = async (e: RecurringExpenseRecord) => {
@@ -361,6 +364,7 @@ export default function RecurringExpensesPanel() {
           </SaveButton>
         </FormDialogFooter>
       </FormDialogShell>
+      {conflictDialog}
     </>
   );
 }

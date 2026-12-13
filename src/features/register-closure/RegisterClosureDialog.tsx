@@ -27,7 +27,7 @@ import {
 import { registerClosureSchema } from "./form-schemas";
 import { Figure } from "@/components/ui/figure";
 import { roundMoney } from "@/shared/rounding";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import type { RpcResult } from "@/lib/rpc-api";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { dialogWording } from "@/lib/record-wording";
@@ -94,7 +94,7 @@ const RegisterClosureDialog = ({
   const { timeZone } = useBusiness();
   const uid = useId();
   const { currencyCode: businessCurrency } = useBusinessCurrency();
-  const [loading, setLoading] = useState(false);
+  const { saving: loading, save, conflictDialog } = useSave();
   // Optional shortcut: the day's measured income (Z total + unregistered
   // cash). Pure client math — autofills Closing Cash, nothing is stored.
   const [measuredIncomeInput, setMeasuredIncomeInput] = useState("");
@@ -238,29 +238,29 @@ const RegisterClosureDialog = ({
     if (filled.locationId !== locationId) setValues(filled);
     const data = form.check(registerClosureSchema, filled);
     if (!data) return;
-    setLoading(true);
-    try {
-      await saveRegisterClosure({
-        id: closure?.id,
-        version: closure?.version,
-        date: data.date,
-        openingCash: data.openingCash,
-        cashSales: data.cashSales,
-        cardSales: data.cardSales,
-        totalSales: data.totalSales,
-        closingCash: data.closingCash,
-        notes: data.notes,
-        locationId: data.locationId,
-      });
-
-      recordSavedToast("register_closure", { isNew: !closure, name: formatDate(parseDateValue(dateValueOf(data.date))) });
-
-      onClose();
-    } catch (error) {
-      errorToast(t("Couldn't save"), error);
-    } finally {
-      setLoading(false);
-    }
+    await save(
+      async (atVersion) => {
+        await saveRegisterClosure({
+          id: closure?.id,
+          version: atVersion ?? closure?.version,
+          date: data.date,
+          openingCash: data.openingCash,
+          cashSales: data.cashSales,
+          cardSales: data.cardSales,
+          totalSales: data.totalSales,
+          closingCash: data.closingCash,
+          notes: data.notes,
+          locationId: data.locationId,
+        });
+        recordSavedToast("register_closure", { isNew: !closure, name: formatDate(parseDateValue(dateValueOf(data.date))) });
+      },
+      {
+        silent: true,
+        errorTitle: t("Couldn't save"),
+        onSaved: onClose,
+        onReload: onClose,
+      },
+    );
   };
 
   /** A field's value changed: the reason it was refused for no longer stands. */
@@ -291,6 +291,7 @@ const RegisterClosureDialog = ({
   ];
 
   return (
+    <>
     <FormDialogShell showsMoney fields={form.fields}
       open={open}
       onClose={onClose}
@@ -489,6 +490,8 @@ const RegisterClosureDialog = ({
         </FormDialogFooter>
       </div>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 };
 

@@ -55,7 +55,7 @@ import {
   type SupplierType,
 } from "@/shared/vocabularies";
 import { ErrorState } from "@/components/ui/state";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { dialogWording } from "@/lib/record-wording";
 
@@ -89,7 +89,7 @@ const SupplierDialog = ({
   const form = useFormErrors();
   const { fields } = form;
   const { currencyCode: businessCurrency } = useBusinessCurrency();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { saving: isSubmitting, save, conflictDialog } = useSave();
   
   const [name, setName] = useState("");
   const [legalName, setLegalName] = useState("");
@@ -192,10 +192,7 @@ const SupplierDialog = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    setIsSubmitting(true);
-
-    try {
-      const data = form.check(inventorySupplierProfileSchema, {
+    const data = form.check(inventorySupplierProfileSchema, {
         businessCountry: business.countryAlpha2,
         name: name.trim(),
         legalName: legalName.trim() || undefined,
@@ -271,21 +268,28 @@ const SupplierDialog = ({
         })),
       };
 
-      const savedSupplier = await saveInventorySupplier(supplierData);
-
-      recordSavedToast("inventory_supplier", { isNew: !supplier, name: savedSupplier.name, id: savedSupplier.id });
-
-      onSaved?.(savedSupplier);
-      onClose();
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error);
-    } finally {
-      setIsSubmitting(false);
-    }
+      await save(
+        async (atVersion) => {
+          const savedSupplier = await saveInventorySupplier(
+            atVersion != null ? { ...supplierData, version: atVersion } : supplierData,
+          );
+          recordSavedToast("inventory_supplier", { isNew: !supplier, name: savedSupplier.name, id: savedSupplier.id });
+          return savedSupplier;
+        },
+        {
+          silent: true,
+          onSaved: (savedSupplier) => {
+            onSaved?.(savedSupplier);
+            onClose();
+          },
+          onReload: onClose,
+        },
+      );
   };
 
 
   return (
+    <>
     <FormDialogShell showsMoney fields={fields}
       open={open}
       onClose={onClose}
@@ -596,6 +600,8 @@ const SupplierDialog = ({
         </FormDialogFooter>
       </div>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 };
 

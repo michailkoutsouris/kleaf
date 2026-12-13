@@ -47,7 +47,7 @@ import { customerSaleSchema } from "./form-schemas";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { Figure } from "@/components/ui/figure";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { DEFAULT_SALE_PAYMENT_STATUS } from "@/shared/vocabularies";
 import { owed } from "@/shared/balances";
 import { QUANTITY_INPUT } from "@/shared/rounding";
@@ -115,7 +115,7 @@ const CustomerSaleDialog = ({
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>(DEFAULT_SALE_PAYMENT_STATUS);
   const [paidAmountInput, setPaidAmountInput] = useState("");
   const [notes, setNotes] = useState("");
-  const [loading, setLoading] = useState(false);
+  const { saving: loading, save, conflictDialog } = useSave();
   // The catalog to sell from, read while the dialog is open; an item added from the sidecar
   // joins it at once, before the refresh after its save brings it back with the rest.
   const { data: catalogRows, isPending: catalogLoading } = useRpcQuery(api.catalog.listCatalogItems, {}, { enabled: open });
@@ -239,36 +239,37 @@ const CustomerSaleDialog = ({
       ...chosenUnits(itemRows[index], catalogMap.get(item.catalogItemId)?.trackingMode),
     }));
 
-    setLoading(true);
-    try {
-      const saleData = {
-        customerId: parsedCustomerId,
-        date,
-        paymentMethod,
-        paymentStatus,
-        paidAmount:
-          paymentStatus === "partial"
-            ? Math.max(0, Number(paidAmountInput) || 0)
-            : undefined,
-        notes: notes.trim() || undefined,
-        items: preparedItems,
-      };
+    const saleData = {
+      customerId: parsedCustomerId,
+      date,
+      paymentMethod,
+      paymentStatus,
+      paidAmount:
+        paymentStatus === "partial"
+          ? Math.max(0, Number(paidAmountInput) || 0)
+          : undefined,
+      notes: notes.trim() || undefined,
+      items: preparedItems,
+    };
 
-      if (sale) {
-        await updateCustomerSale(sale, saleData);
-      } else {
-        await saveCustomerSale(saleData);
-      }
-
-      recordSavedToast("customer_sale", { isNew: !sale, name: sale?.id });
-
-      onSaved?.();
-      onClose();
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error);
-    } finally {
-      setLoading(false);
-    }
+    await save(
+      async (atVersion) => {
+        if (sale) {
+          await updateCustomerSale(atVersion != null ? { ...sale, version: atVersion } : sale, saleData);
+        } else {
+          await saveCustomerSale(saleData);
+        }
+        recordSavedToast("customer_sale", { isNew: !sale, name: sale?.id });
+      },
+      {
+        silent: true,
+        onSaved: () => {
+          onSaved?.();
+          onClose();
+        },
+        onReload: onClose,
+      },
+    );
   };
 
   const hasCatalogItems = hasPickableCatalogItems(catalogItems);
@@ -346,6 +347,7 @@ const CustomerSaleDialog = ({
     errors[key] ? <FieldError id={`${uid}-sale-error-${key}`}>{errors[key]}</FieldError> : null;
 
   return (
+    <>
     <FormDialogShell showsMoney fields={fields}
       open={open}
       onClose={onClose}
@@ -611,6 +613,8 @@ const CustomerSaleDialog = ({
         </FormDialogFooter>
       </div>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 };
 

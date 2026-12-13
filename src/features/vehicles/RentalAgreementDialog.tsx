@@ -33,7 +33,7 @@ import {
   type RentalPaymentStatus,
   type RentalStatus,
 } from "@/shared/vocabularies";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { RENTAL_DEFAULT_TIME } from "@/shared/calendar";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { dialogWording } from "@/lib/record-wording";
@@ -54,7 +54,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, onSaved }: RentalAgreeme
   const uid = useId();
   const form = useFormErrors<RentalField>();
   const { fields, errors } = form;
-  const [submitting, setSubmitting] = useState(false);
+  const { saving: submitting, save, conflictDialog } = useSave();
   const isEdit = Boolean(rental);
 
   const [vehicleId, setVehicleId] = useState("");
@@ -148,22 +148,30 @@ const RentalAgreementDialog = ({ open, onClose, rental, onSaved }: RentalAgreeme
       taxGroupId: taxGroupId || null,
     });
     if (!data) return;
-    setSubmitting(true);
-    try {
-      const saved = await saveRentalAgreement(data, rental);
-      recordSavedToast("rental_agreement", { isNew: !rental, name: saved.publicId });
-      onSaved?.(saved);
-      onClose();
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error);
-    } finally {
-      setSubmitting(false);
-    }
+    await save(
+      async (atVersion) => {
+        const saved = await saveRentalAgreement(
+          data,
+          rental ? (atVersion != null ? { ...rental, version: atVersion } : rental) : undefined,
+        );
+        recordSavedToast("rental_agreement", { isNew: !rental, name: saved.publicId });
+        return saved;
+      },
+      {
+        silent: true,
+        onSaved: (saved) => {
+          onSaved?.(saved);
+          onClose();
+        },
+        onReload: onClose,
+      },
+    );
   };
 
   const sidecarActions: SidecarAction[] = [vehicle.quickAdd, customer.quickAdd];
 
   return (
+    <>
     <FormDialogShell showsMoney fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={dialogWording("rental_agreement", !isEdit).title}>
       <div>
         <FieldSection title={t("Rental")}>
@@ -322,6 +330,8 @@ const RentalAgreementDialog = ({ open, onClose, rental, onSaved }: RentalAgreeme
         </FormDialogFooter>
       </div>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 };
 

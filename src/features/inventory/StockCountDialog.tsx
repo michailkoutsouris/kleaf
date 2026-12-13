@@ -11,7 +11,7 @@ import { t } from "@/lib/i18n";
 import { formatQuantity, formatSignedQuantity, formatUnitLabel } from "@/lib/unit-options";
 import { itemTitle } from "./inventory-ui";
 import { CheckIcon } from "@/components/ui/phosphor-icons";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { QUANTITY_INPUT } from "@/shared/rounding";
 
 interface StockCountDialogProps {
@@ -32,7 +32,7 @@ const StockCountDialog = ({
   const fields = useFieldRegistry();
   const [countedQuantity, setCountedQuantity] = useState("");
   const [notes, setNotes] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { saving: isSubmitting, save, conflictDialog } = useSave();
 
   useFormFill(open, [item], () => {
     if (!item) return;
@@ -63,26 +63,31 @@ const StockCountDialog = ({
       return;
     }
 
-    setIsSubmitting(true);
-    try {
-      const { currentStock } = await reconcileInventoryStockCount(item, countedValue, {
-        notes: notes.trim() || undefined,
-      });
-      toast({
-        title: t("Changes saved"),
-        description: t("Stock count reconciled. New stock: {{stock}}", { stock: formatQuantity(currentStock, item.unit) }),
-        actions: [toastLinks.inventory()],
-      });
-      onSaved?.();
-      handleOpenChange(false);
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error);
-    } finally {
-      setIsSubmitting(false);
-    }
+    await save(
+      async (atVersion) => {
+        const target = atVersion != null ? { ...item, version: atVersion } : item;
+        const { currentStock } = await reconcileInventoryStockCount(target, countedValue, {
+          notes: notes.trim() || undefined,
+        });
+        toast({
+          title: t("Changes saved"),
+          description: t("Stock count reconciled. New stock: {{stock}}", { stock: formatQuantity(currentStock, item.unit) }),
+          actions: [toastLinks.inventory()],
+        });
+      },
+      {
+        silent: true,
+        onSaved: () => {
+          onSaved?.();
+          handleOpenChange(false);
+        },
+        onReload: () => handleOpenChange(false),
+      },
+    );
   };
 
   return (
+    <>
     <FormDialogShell fields={fields}
       open={open}
       onClose={() => handleOpenChange(false)}
@@ -148,6 +153,8 @@ const StockCountDialog = ({
         </div>
       ) : null}
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 };
 

@@ -54,7 +54,7 @@ import {
   topicForStaff,
   type ScheduleSettings,
 } from "@/shared/schedule";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 import { MINUTE_MS } from "@/shared/business-dates";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { walkInLabel } from "@/lib/walk-in";
@@ -106,7 +106,7 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
   const form = useFormErrors<ErrorKey>();
   const { fields, errors } = form;
   const { data: settings } = useSettings();
-  const [submitting, setSubmitting] = useState(false);
+  const { saving: submitting, save, conflictDialog } = useSave();
   // "" is an anonymous client: the picker's none row.
   const [customerId, setCustomerId] = useState("");
   const [vehicleId, setVehicleId] = useState("");
@@ -263,42 +263,45 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
     }, { also: pickers });
     if (!data) return;
 
-    setSubmitting(true);
-    try {
-      const saved = await saveServiceAppointment(
-        {
-          vehicleId: data.vehicleId ?? null,
-          customerId: data.customerId ?? null,
-          customerName: data.customerName,
-          customerPhone: data.customerPhone,
-          customerEmail: data.customerEmail,
-          personnelId: data.personnelId ?? null,
-          serviceId: data.serviceId ?? null,
-          durationMinutes: data.durationMinutes,
-          totalPrice: data.totalPrice,
-          scheduledStart: data.scheduledStart,
-          scheduledEnd: data.scheduledEnd,
-          bayLabel: data.bayLabel,
-          status: data.status,
-          appointmentType: data.appointmentType,
-          notes: data.notes,
-          locationId: locationId || undefined,
+    await save(
+      async (atVersion) => {
+        const saved = await saveServiceAppointment(
+          {
+            vehicleId: data.vehicleId ?? null,
+            customerId: data.customerId ?? null,
+            customerName: data.customerName,
+            customerPhone: data.customerPhone,
+            customerEmail: data.customerEmail,
+            personnelId: data.personnelId ?? null,
+            serviceId: data.serviceId ?? null,
+            durationMinutes: data.durationMinutes,
+            totalPrice: data.totalPrice,
+            scheduledStart: data.scheduledStart,
+            scheduledEnd: data.scheduledEnd,
+            bayLabel: data.bayLabel,
+            status: data.status,
+            appointmentType: data.appointmentType,
+            notes: data.notes,
+            locationId: locationId || undefined,
+          },
+          { id: appointment?.publicId, expectedVersion: atVersion ?? appointment?.version },
+        );
+        recordSavedToast("service_appointment", {
+          isNew: !appointment,
+          name: saved.customerName,
+          link: { to: workshop ? "workshopAppointments" : "appointments" },
+        });
+        return saved;
+      },
+      {
+        silent: true,
+        onSaved: (saved) => {
+          onSaved?.(saved);
+          onClose();
         },
-        { id: appointment?.publicId, expectedVersion: appointment?.version },
-      );
-      recordSavedToast("service_appointment", {
-        isNew: !appointment,
-        name: saved.customerName,
-        link: { to: workshop ? "workshopAppointments" : "appointments" },
-      });
-      onSaved?.(saved);
-      onClose();
-    } catch (error) {
-      // A double booking or a staff member's time off comes back as one of the server's own sentences.
-      errorToast(t("Couldn't save changes"), error);
-    } finally {
-      setSubmitting(false);
-    }
+        onReload: onClose,
+      },
+    );
   };
 
   const statusField = (
@@ -333,6 +336,7 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
   const locationField = <EntityPicker {...location.picker} name="location" label={t("Location")} required error={errors.location} />;
 
   return (
+    <>
     <FormDialogShell
       fields={fields}
       open={open}
@@ -454,5 +458,7 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
         </FormDialogFooter>
       </div>
     </FormDialogShell>
+    {conflictDialog}
+    </>
   );
 }

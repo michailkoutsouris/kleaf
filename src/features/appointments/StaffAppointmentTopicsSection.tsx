@@ -7,7 +7,6 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { StaffRows } from "./StaffRows";
 import { SectionHeader } from "@/components/ui/section-header";
-import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { formatDuration } from "@/lib/formats";
@@ -16,7 +15,7 @@ import type { StoreCatalogItem } from "@/features/products-services/catalog-stor
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { CheckboxRow, toggleId } from "@/components/ui/list";
 import { APPOINTMENT_MINUTES, appointmentMinutes, DEFAULT_APPOINTMENT_MINUTES, isBookableTopic } from "@/shared/schedule";
-import { errorToast } from "@/lib/errors";
+import { useSave } from "@/hooks/use-save";
 
 type Props = {
   personnel: Personnel[];
@@ -34,7 +33,7 @@ export function StaffAppointmentTopicsSection({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [overrides, setOverrides] =
     useState<PersonnelAppointmentTopicOverrides>({});
-  const [saving, setSaving] = useState(false);
+  const { saving, save: runSave, conflictDialog } = useSave();
 
   const availableTopics = useMemo(() => topics.filter(isBookableTopic), [topics]);
   const editing = personnel.find((person) => person.id === expandedId);
@@ -84,25 +83,21 @@ export function StaffAppointmentTopicsSection({
         ]),
     );
 
-    setSaving(true);
-    try {
-      await updatePersonnel(editing, {
-        bookableServiceIds: selectedIds,
-        bookableServiceOverrides: nextOverrides,
-      });
-      toast({
+    await runSave(
+      (atVersion) =>
+        updatePersonnel(atVersion != null ? { ...editing, version: atVersion } : editing, {
+          bookableServiceIds: selectedIds,
+          bookableServiceOverrides: nextOverrides,
+        }),
+      {
         title: t("Appointment topics saved"),
-        description: t(
-          "This staff member's topics, prices and durations now apply to the schedule.",
-        ),
+        description: t("This staff member's topics, prices and durations now apply to the schedule."),
         actions: [toastLinks.personnel()],
-      });
-      setExpandedId(null);
-    } catch (error) {
-      errorToast(t("Couldn't save appointment topics"), error);
-    } finally {
-      setSaving(false);
-    }
+        errorTitle: t("Couldn't save appointment topics"),
+        onSaved: () => setExpandedId(null),
+        onReload: () => setExpandedId(null),
+      },
+    );
   };
 
   return (
@@ -196,6 +191,7 @@ export function StaffAppointmentTopicsSection({
           </>
         )}
       />
+      {conflictDialog}
     </section>
   );
 }
