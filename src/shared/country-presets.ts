@@ -9,6 +9,7 @@ import { DOCUMENT_KINDS, type BusinessDocumentKind } from "./business-documents"
 import { normalizeCurrencyCode } from "./currency";
 import { FALLBACK_LANGUAGE, isLanguage, type Language } from "./i18n-core";
 import { TAX_WORDING_MAX } from "./field-limits";
+import { PERCENT } from "./rounding";
 import { TAX_KINDS } from "./tax-engine";
 
 const compiles = (pattern: string) => {
@@ -25,7 +26,7 @@ const compiles = (pattern: string) => {
 const wordingOf = (max: number) => z.record(z.string().max(16), z.string().max(max));
 const text = wordingOf(2_000);
 const taxCodeId = z.string().min(1).max(64);
-const percent = z.number().finite().min(0, "Rate must be between 0 and 100").max(100, "Rate must be between 0 and 100");
+const percent = z.number().finite().min(PERCENT.min).max(PERCENT.max);
 /** One tax code as the settings keep it (settings.saveTaxCode takes one). */
 export const taxCodeSettings = z.object({
   id: taxCodeId,

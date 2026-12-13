@@ -26,6 +26,7 @@ import { roundQuantity } from "../../../src/shared/rounding";
 import { and, eq, isNull } from "drizzle-orm";
 
 import { addMonths } from "../../../src/shared/business-dates";
+import { TRACKING_CODE_MAX } from "../../../src/shared/field-limits";
 import { STOCK_MOVEMENT_DIRECTION, STOCK_MOVEMENT_TYPES, type StockMovementType, type StockReferenceType, type TrackingMode } from "../../../src/shared/vocabularies";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { allocatePublicId } from "../lib/publicIds";
@@ -175,7 +176,9 @@ export function cleanSerials(raw: unknown): string[] {
   const unique = [...new Set(list)];
   if (unique.length !== list.length) throw new HttpError(400, "Duplicate serial numbers in the request");
   for (const s of unique) {
-    if (s.length > 120) throw new HttpError(400, "Serial numbers must be at most 120 characters");
+    if (s.length > TRACKING_CODE_MAX) {
+      throw new HttpError(400, "Serial numbers must be at most {{max}} characters", { max: TRACKING_CODE_MAX });
+    }
   }
   return unique;
 }

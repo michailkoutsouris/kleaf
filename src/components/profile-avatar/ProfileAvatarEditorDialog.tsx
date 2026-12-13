@@ -9,6 +9,8 @@ import { EmptyState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import {
+  AVATAR_ACCEPT,
+  AVATAR_FORMATS_TEXT,
   AVATAR_PREVIEW_SIZE,
   type AvatarCropState,
   type AvatarImageSource,
@@ -247,7 +249,7 @@ export function ProfileAvatarEditorDialog({
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/png,image/jpeg,image/webp"
+          accept={AVATAR_ACCEPT}
           className="sr-only"
           tabIndex={-1}
           aria-hidden="true"
@@ -261,7 +263,7 @@ export function ProfileAvatarEditorDialog({
               density="compact"
               icon={<ImageBrokenIcon aria-hidden="true" />}
               title={t("No image uploaded yet")}
-              description={t("PNG, JPEG or WebP. You place the round crop after choosing it.")}
+              description={t("{{formats}}. You place the round crop after choosing it.", { formats: AVATAR_FORMATS_TEXT })}
               action={uploadButton}
             />
           ) : (

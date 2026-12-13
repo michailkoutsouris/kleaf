@@ -13,7 +13,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { IMPORT_LIMITS, readImportFile, type ImportTable } from "@/lib/import-file";
+import { IMPORT_FILE_ACCEPT, IMPORT_LIMITS, readImportFile, type ImportTable } from "@/lib/import-file";
 import { formErrors, previewImport, runImport, type ImportDefinition, type ImportPreview, type ImportRequest } from "@/lib/import-storage";
 import type { ImportField } from "@/shared/import-fields";
 import { useBusiness } from "@/context/BusinessContext";
@@ -178,7 +178,7 @@ export function ImportDialog({ definition, open, onClose }: { definition: Import
             <Input
               id={`${uid}-import-file`}
               type="file"
-              accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              accept={IMPORT_FILE_ACCEPT}
               onChange={(event) => void chooseFile(event.target.files?.[0])}
               aria-invalid={checked && !file ? true : undefined}
               aria-describedby={checked && !file ? "import-file-error import-file-hint" : `${uid}-import-file-hint`}

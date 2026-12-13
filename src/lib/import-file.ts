@@ -14,6 +14,14 @@ import { IMPORT_LIMITS } from "@/shared/import-limits";
 
 export { IMPORT_LIMITS };
 
+/** Accepted import file kinds: one list for the file picker's `accept` attribute and `readImportFile`. */
+export const IMPORT_FILE_TYPES = [
+  { kind: "csv", extension: ".csv", mime: "text/csv" },
+  { kind: "xlsx", extension: ".xlsx", mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
+] as const;
+
+export const IMPORT_FILE_ACCEPT = IMPORT_FILE_TYPES.flatMap(({ extension, mime }) => [extension, mime]).join(",");
+
 /** What a workbook's parts may unpack to: a few-MB workbook unpacks to tens of MB. */
 const XLSX_UNPACKED_BYTES = 100 * 1024 * 1024;
 
@@ -36,14 +44,15 @@ const unreadableWorkbook = () =>
 
 export async function readImportFile(file: File): Promise<ImportTable> {
   const name = file.name.toLowerCase();
-  if (!name.endsWith(".csv") && !name.endsWith(".xlsx")) throw refuse("Choose a CSV or Excel (.xlsx) file.");
+  const fileType = IMPORT_FILE_TYPES.find(({ extension }) => name.endsWith(extension));
+  if (!fileType) throw refuse("Choose a CSV or Excel (.xlsx) file.");
   if (file.size > IMPORT_LIMITS.bytes) {
     throw refuse("This file is larger than {{size}} MB. Split it into smaller files and import each one.", {
       size: IMPORT_LIMITS.bytes / 1024 / 1024,
     });
   }
   const bytes = await readBytes(file);
-  const rows = name.endsWith(".csv") ? readCsv(bytes) : readXlsx(bytes);
+  const rows = fileType.kind === "csv" ? readCsv(bytes) : readXlsx(bytes);
 
   while (rows.length > 0 && rows[rows.length - 1].every((cell) => !cell.trim())) rows.pop();
   if (rows.length - 1 > IMPORT_LIMITS.rows) throw tooManyRows();

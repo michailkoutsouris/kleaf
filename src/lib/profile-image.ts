@@ -1,10 +1,20 @@
+import { formatNumber } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { AVATAR_MIME_TYPES, type AvatarMimeType } from "@/shared/field-limits";
 
 const AVATAR_OUTPUT_SIZE = 320;
 export const AVATAR_PREVIEW_SIZE = 256;
 const AVATAR_PREVIEW_MAX_WIDTH = 448;
 const AVATAR_PREVIEW_MAX_HEIGHT = 320;
-const AVATAR_MAX_SOURCE_BYTES = 8 * 1024 * 1024;
+const AVATAR_MAX_SOURCE_MB = 8;
+const AVATAR_MAX_SOURCE_BYTES = AVATAR_MAX_SOURCE_MB * 1024 * 1024;
+const AVATAR_FORMAT_NAME: Record<AvatarMimeType, string> = {
+  "image/png": "PNG",
+  "image/jpeg": "JPEG",
+  "image/webp": "WebP",
+};
+export const AVATAR_ACCEPT = AVATAR_MIME_TYPES.join(",");
+export const AVATAR_FORMATS_TEXT = AVATAR_MIME_TYPES.map((mime) => AVATAR_FORMAT_NAME[mime]).join(", ");
 const isAvatarMimeType = (type: string): type is AvatarMimeType => (AVATAR_MIME_TYPES as readonly string[]).includes(type);
 
 export type AvatarImageSource = {
@@ -32,11 +42,11 @@ type AvatarPreviewGeometry = AvatarPreviewSize & {
 
 function validateAvatarBlob(blob: Blob) {
   if (!isAvatarMimeType(blob.type)) {
-    throw new Error("Please use a JPG, PNG, or WebP image.");
+    throw new Error(t("Please use a {{formats}} image.", { formats: AVATAR_FORMATS_TEXT }));
   }
 
   if (blob.size > AVATAR_MAX_SOURCE_BYTES) {
-    throw new Error("Please use an image smaller than 8 MB.");
+    throw new Error(t("Please use an image smaller than {{size}} MB.", { size: formatNumber(AVATAR_MAX_SOURCE_MB) }));
   }
 }
 
