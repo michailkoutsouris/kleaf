@@ -80,7 +80,7 @@ export function analyzeDelete(db: LocalDb, entityType: string, publicId: string)
 }
 
 const blocked = (message: string, analysis: DeleteAnalysis) =>
-  new RpcError({ status: 409, code: "DELETE_BLOCKED", message, details: { ...analysis } });
+  new RpcError({ status: 409, code: "DELETE_BLOCKED", message, details: analysis });
 
 /**
  * Runs on the delete's write transaction, before the entity is removed. Without

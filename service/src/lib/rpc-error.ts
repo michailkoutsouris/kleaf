@@ -1,28 +1,28 @@
 import { interpolate, type TranslationParams } from "../../../src/shared/i18n-core";
-import type { ErrorBody, ErrorCode } from "../../../src/shared/errors";
+import type { ErrorBody, ErrorCode, ErrorDetails } from "../../../src/shared/errors";
 
-export type RpcErrorDetails = Record<string, unknown>;
+export type RpcErrorArgs<C extends ErrorCode = ErrorCode> = {
+  status: number;
+  code: C;
+  message: string;
+  details?: ErrorDetails<C>;
+  params?: TranslationParams;
+  cause?: unknown;
+};
 
 /**
  * Every failure a caller sees (src/shared/errors.ts). `message` is English;
  * with `params` it is a template whose `{{slots}}` they fill, so the window
  * can translate the template and agents read the filled text.
  */
-export class RpcError extends Error {
+export class RpcError<C extends ErrorCode = ErrorCode> extends Error {
   readonly status: number;
-  readonly code: ErrorCode;
-  readonly details?: RpcErrorDetails;
+  readonly code: C;
+  readonly details?: ErrorDetails<C>;
   readonly key?: string;
   readonly params?: TranslationParams;
 
-  constructor(args: {
-    status: number;
-    code: ErrorCode;
-    message: string;
-    details?: RpcErrorDetails;
-    params?: TranslationParams;
-    cause?: unknown;
-  }) {
+  constructor(args: RpcErrorArgs<C>) {
     super(interpolate(args.message, args.params), { cause: args.cause });
     this.name = "RpcError";
     this.status = args.status;
@@ -34,14 +34,19 @@ export class RpcError extends Error {
     }
   }
 
-  toJSON(): ErrorBody {
+  /** Narrows this error by `code`, typing `details` from ErrorDetailsMap. */
+  is<K extends ErrorCode>(code: K): this is RpcError<K> {
+    return (this.code as ErrorCode) === code;
+  }
+
+  toJSON(): ErrorBody<C> {
     return {
       status: this.status,
       code: this.code,
       message: this.message,
-      details: this.details,
+      ...(this.details !== undefined ? { details: this.details } : {}),
       ...(this.params ? { key: this.key, params: this.params } : {}),
-    };
+    } as ErrorBody<C>;
   }
 }
 
@@ -49,7 +54,7 @@ export class RpcError extends Error {
  * A handler's own refusal (a record not found, a rule the input breaks):
  * HTTP_ERROR with the status and message it gives.
  */
-export class HttpError extends RpcError {
+export class HttpError extends RpcError<"HTTP_ERROR"> {
   constructor(status: number, message: string, params?: TranslationParams) {
     super({ status, code: "HTTP_ERROR", message, params });
     this.name = "HttpError";

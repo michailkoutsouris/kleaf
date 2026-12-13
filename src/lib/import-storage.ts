@@ -3,8 +3,11 @@ import type { ZodTypeAny } from "zod";
 import type { ModuleId } from "@/lib/modules";
 import type { ImportField } from "@/shared/import-fields";
 import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
+import type { ImportRowError } from "@/shared/errors";
 import type { RpcName } from "@/shared/rpc-catalogue";
 import { validationIssues } from "@/lib/validation";
+
+export type { ImportRowError };
 
 /**
  * A file's rows below its header, the column (by position) each mapped field
@@ -24,13 +27,6 @@ interface ImportFileChoice {
   /** The empty select's text, and what the dialog asks for when it is left empty. */
   placeholder: string;
   options: () => ReadonlyArray<{ value: string; label: string }>;
-}
-
-/** A row the import can't take: its row number in the file (the header is row 1), the field and why. */
-export interface ImportRowError {
-  row: number;
-  field: string | null;
-  message: string;
 }
 
 /** The rows as they would be imported, and why any can't be. */

@@ -8,16 +8,14 @@ import { toastLinks } from "@/lib/toast-actions";
 import { ISSUER_DETAILS, type IssuerDetail } from "@/shared/business-documents";
 
 /** A missing issuer detail as the business profile labels it: the tax ID by the business country's name for it. */
-const detailLabel = (field: string, businessCountry: string | undefined) =>
-  field === "taxId"
-    ? taxIdLabel(businessCountry)
-    : t(Object.hasOwn(ISSUER_DETAILS, field) ? ISSUER_DETAILS[field as IssuerDetail] : field);
+const detailLabel = (field: IssuerDetail, businessCountry: string | undefined) =>
+  field === "taxId" ? taxIdLabel(businessCountry) : t(ISSUER_DETAILS[field] ?? field);
 
 /** `businessCountry` (alpha-2) names the tax ID as that country does. */
 export function issueFailureToast(title: string, error: unknown, businessCountry: string | undefined) {
   const coded = codedError(error);
   if (coded?.code === "BUSINESS_PROFILE_INCOMPLETE") {
-    const missing = ((coded.details as { missing?: string[] } | undefined)?.missing ?? []).map((field) => detailLabel(field, businessCountry));
+    const missing = (coded.details?.missing ?? []).map((field) => detailLabel(field, businessCountry));
     return {
       title,
       description: t("Fill in your business profile to issue documents: {{details}}. You can save this one as a draft meanwhile.", {

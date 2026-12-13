@@ -3,19 +3,26 @@
 import { desktop } from "@/lib/desktop";
 import { refreshAfterChange } from "@/lib/query-client";
 import type { RpcArgs, RpcName, RpcResult } from "@/lib/rpc-api";
-import { isErrorCode, type ErrorBody, type ErrorCode, type VersionConflictDetails } from "@/shared/errors";
+import {
+  isErrorCode,
+  type ErrorBody,
+  type ErrorBodyFor,
+  type ErrorCode,
+  type ErrorDetails,
+  type VersionConflictDetails,
+} from "@/shared/errors";
 import type { TranslationParams } from "@/shared/i18n-core";
 import { changeKindOf } from "@/shared/rpc-catalogue";
 
 /** A failed call: the service's error body (src/shared/errors.ts). Word it with errorText (src/lib/errors.ts). */
-export class RpcError extends Error {
+export class RpcError<C extends ErrorCode = ErrorCode> extends Error {
   readonly status: number;
-  readonly code: ErrorCode;
-  readonly details?: Record<string, unknown>;
+  readonly code: C;
+  readonly details?: ErrorDetails<C>;
   readonly key?: string;
   readonly params?: TranslationParams;
 
-  constructor(body: ErrorBody) {
+  constructor(body: ErrorBodyFor<C>) {
     super(body.message);
     this.name = "RpcError";
     this.status = body.status;
@@ -23,6 +30,11 @@ export class RpcError extends Error {
     this.details = body.details;
     this.key = body.key;
     this.params = body.params;
+  }
+
+  /** Narrows this error by `code`, typing `details` from ErrorDetailsMap. */
+  is<K extends ErrorCode>(code: K): this is RpcError<K> {
+    return (this.code as ErrorCode) === code;
   }
 }
 
@@ -53,9 +65,10 @@ function createClientMutationId(): string {
 /** The error body the service sent; anything else (no JSON, no known code) is an internal error. */
 async function readErrorBody(response: Response): Promise<ErrorBody> {
   const body = (await response.json().catch(() => null)) as Partial<ErrorBody> | null;
-  return body && isErrorCode(body.code) && typeof body.message === "string"
-    ? { ...body, status: response.status, code: body.code, message: body.message }
-    : { status: response.status, code: "INTERNAL_ERROR", message: "Something went wrong. Please try again." };
+  if (body && isErrorCode(body.code) && typeof body.message === "string") {
+    return { ...body, status: response.status, code: body.code, message: body.message } as ErrorBody;
+  }
+  return { status: response.status, code: "INTERNAL_ERROR", message: "Something went wrong. Please try again." };
 }
 
 async function send(name: RpcName, args: object, options: RpcRequestOptions) {
@@ -82,8 +95,8 @@ async function rpcCall<N extends RpcName>(
 
   if (!response.ok) {
     const rpcError = new RpcError(await readErrorBody(response));
-    if (mutation && rpcError.code === "VERSION_CONFLICT") {
-      const conflict = { rpcName: name, draft: { ...args } as Record<string, unknown>, details: rpcError.details as VersionConflictDetails };
+    if (mutation && rpcError.is("VERSION_CONFLICT") && rpcError.details) {
+      const conflict = { rpcName: name, draft: { ...args } as Record<string, unknown>, details: rpcError.details };
       for (const listener of conflictListeners) listener(conflict);
     }
     throw rpcError;

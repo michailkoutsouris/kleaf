@@ -14,10 +14,10 @@ import { toastLinks } from "@/lib/toast-actions";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { IMPORT_LIMITS, readImportFile, type ImportTable } from "@/lib/import-file";
-import { formErrors, previewImport, runImport, type ImportDefinition, type ImportPreview, type ImportRequest, type ImportRowError } from "@/lib/import-storage";
+import { formErrors, previewImport, runImport, type ImportDefinition, type ImportPreview, type ImportRequest } from "@/lib/import-storage";
 import type { ImportField } from "@/shared/import-fields";
 import { useBusiness } from "@/context/BusinessContext";
-import { errorText, errorToast } from "@/lib/errors";
+import { codedError, errorText, errorToast } from "@/lib/errors";
 import { Figure } from "@/components/ui/figure";
 
 const NOT_IMPORTED = "none";
@@ -136,7 +136,8 @@ export function ImportDialog({ definition, open, onClose }: { definition: Import
       toast({ title: t(definition.imported), description: t(definition.added, { count: imported }), actions: [toastLinks.history()] });
       close();
     } catch (error) {
-      const failed = (error as { details?: { errors?: ImportRowError[] } }).details?.errors;
+      const coded = codedError(error);
+      const failed = coded?.code === "IMPORT_ROWS_INVALID" || coded?.code === "IMPORT_FAILED" ? coded.details?.errors : undefined;
       if (failed?.length) setPreview((current) => ({ records: current?.records ?? [], errors: failed }));
       toast({
         title: t(definition.failed),

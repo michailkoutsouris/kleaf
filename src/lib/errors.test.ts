@@ -4,9 +4,13 @@ import { dependentText, errorText } from "@/lib/errors";
 import { formatNumber } from "@/lib/formats";
 import { setLanguage } from "@/lib/i18n";
 import { RpcError } from "@/lib/rpc-client";
+import type { ErrorBodyFor, ErrorCode } from "@/shared/errors";
 
-const rpcError = (code: RpcError["code"], message: string, extra: Partial<ConstructorParameters<typeof RpcError>[0]> = {}) =>
-  new RpcError({ status: 400, code, message, ...extra });
+const rpcError = <C extends ErrorCode>(
+  code: C,
+  message: string,
+  extra: Partial<Omit<ErrorBodyFor<C>, "code" | "message" | "status">> = {},
+) => new RpcError({ status: 400, code, message, ...extra });
 
 describe("errorText", () => {
   it("translates the service's message", () => {

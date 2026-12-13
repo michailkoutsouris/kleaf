@@ -2,6 +2,7 @@
 // window's transport: a code from ERROR_CODES, the English message (what an
 // agent reads), and for a message with slots its template `key` and `params`.
 // The window words a failure from these in one place (src/lib/errors.ts).
+import type { IssuerDetail } from "./business-documents";
 import type { Translate, TranslationParams } from "./i18n-core";
 
 /** Every code a failure can carry. AGENTS.md names each (service/tests/error-codes-documented.test.ts). */
@@ -79,24 +80,78 @@ export type ErrorCode = (typeof ERROR_CODES)[number];
 export const isErrorCode = (value: unknown): value is ErrorCode =>
   typeof value === "string" && (ERROR_CODES as readonly string[]).includes(value);
 
-/** A failure as it crosses a process boundary (an RPC's error body, a shell reply). */
-export type ErrorBody = {
-  status: number;
-  code: ErrorCode;
-  /** English, slots filled. */
+/** A row an import can't take: its row number in the file (the header is row 1), the field and why. */
+export interface ImportRowError {
+  row: number;
+  field: string | null;
   message: string;
-  details?: Record<string, unknown>;
-  /** The message's template, sent when it has slots: the window translates it and fills `params`. */
-  key?: string;
-  params?: TranslationParams;
-};
+}
 
-/** A failure's own message in the reader's language: its template translated and filled, else the message as a key. */
-export const messageText = (body: Partial<ErrorBody>, t: Translate) => t(body.key ?? body.message ?? "", body.params);
+/** A group of records that depend on another (a delete's or a reversal's blockers). */
+export interface Dependent {
+  label: string;
+  count: number;
+}
+
+/** One entry in a DELETE_BLOCKED refusal (DeleteAnalysis rows carry `key` and `kind`). */
+export interface DeleteBlockedItem extends Dependent {
+  key?: string;
+  kind?: "cascade" | "manual";
+}
+
+/** What a DELETE_BLOCKED refusal carries (service/src/local/deleteGuard.ts builds it). */
+export interface DeleteBlockedDetails {
+  entityType?: string;
+  publicId?: string;
+  blockers: DeleteBlockedItem[];
+  cascadeable?: DeleteBlockedItem[];
+  manual: DeleteBlockedItem[];
+  canDelete?: boolean;
+  canCascade?: boolean;
+}
 
 /** What a VERSION_CONFLICT carries (service/src/local/entity-store.ts builds it). */
 export type VersionConflictDetails = {
   expectedVersion: number | null;
   currentVersion: number | null;
-  current: { publicId: string | null; version: number; deletedAt: string | null } | null;
+  current: { publicId: string | null; version: number; deletedAt: number | null } | null;
 };
+
+/** Details each error code may carry across the service, desktop shell and window boundary. */
+export interface ErrorDetailsMap {
+  DELETE_BLOCKED: DeleteBlockedDetails;
+  VERSION_CONFLICT: VersionConflictDetails;
+  RECORD_NOT_FOUND: { id: string };
+  BUSINESS_PROFILE_INCOMPLETE: { missing: IssuerDetail[] };
+  IMPORT_ROWS_INVALID: { errors: ImportRowError[] };
+  IMPORT_FAILED: { errors: ImportRowError[] };
+  BUSINESS_FILE_TOO_OLD: { schemaVersion: number };
+  BUSINESS_FILE_TOO_NEW: { schemaVersion: number; appSchemaVersion: number };
+  BUSINESS_FILE_UPGRADE_FAILED: { schemaVersion: number; appSchemaVersion: number };
+  STAFF_CLOSED: { availability: string | null; notes: string | null };
+}
+
+type ErrorDetailsByCode = {
+  [C in ErrorCode]: C extends keyof ErrorDetailsMap ? ErrorDetailsMap[C] : undefined;
+};
+
+/** The typed details for code `C`, or `undefined` when that code carries none. */
+export type ErrorDetails<C extends ErrorCode = ErrorCode> = ErrorDetailsByCode[C];
+
+/** One failure shape for a given code `C` (covariant in `C`, used by constructors and partial shell replies). */
+export type ErrorBodyFor<C extends ErrorCode = ErrorCode> = {
+  status: number;
+  code: C;
+  /** English, slots filled. */
+  message: string;
+  details?: ErrorDetails<C>;
+  /** The message's template, sent when it has slots: the window translates it and fills `params`. */
+  key?: string;
+  params?: TranslationParams;
+};
+
+/** A failure as it crosses a process boundary (an RPC's error body, a shell reply), narrowed by `code`. */
+export type ErrorBody<C extends ErrorCode = ErrorCode> = { [K in C]: ErrorBodyFor<K> }[C];
+
+/** A failure's own message in the reader's language: its template translated and filled, else the message as a key. */
+export const messageText = (body: Partial<ErrorBodyFor>, t: Translate) => t(body.key ?? body.message ?? "", body.params);

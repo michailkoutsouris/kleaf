@@ -7,7 +7,7 @@ import { waitFor } from "@testing-library/react";
 import { vi } from "vitest";
 
 import type { RpcArgs, RpcName, RpcResult } from "@/lib/rpc-api";
-import type { ErrorBody, ErrorCode } from "@/shared/errors";
+import type { ErrorBodyFor, ErrorCode } from "@/shared/errors";
 
 /** A test's stand-in for what an RPC returns: any part of it. */
 type Fixture<T> = T extends readonly (infer Item)[] ? Fixture<Item>[] : T extends object ? { [K in keyof T]?: Fixture<T[K]> } : T;
@@ -24,8 +24,12 @@ type RpcAnswer<N extends RpcName> = Answer<N> | ((args: SentArgs<N>) => Answer<N
 export type RpcAnswers = { [N in RpcName]?: RpcAnswer<N> };
 
 /** The service refusing a call, as rpc-client reads it (src/shared/errors.ts). */
-export const refusal = (code: ErrorCode, message: string, status = 400, extra: Partial<ErrorBody> = {}) =>
-  Response.json({ code, message, ...extra }, { status });
+export const refusal = <C extends ErrorCode>(
+  code: C,
+  message: string,
+  status = 400,
+  extra: Partial<Omit<ErrorBodyFor<C>, "code" | "message" | "status">> = {},
+) => Response.json({ code, message, ...extra }, { status });
 
 const nameOf = (url: unknown) => String(url).replace(/^\/api\/rpc\//, "") as RpcName;
 

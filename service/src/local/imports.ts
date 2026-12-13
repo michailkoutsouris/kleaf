@@ -5,6 +5,7 @@
 // idempotency receipt, every row or none, and one more History entry stands
 // for the whole import (undone as one: the import types in src/shared/entity-types.ts).
 import type { ImportEntityType } from "../../../src/shared/entity-types";
+import type { ImportRowError } from "../../../src/shared/errors";
 import type { z } from "zod";
 
 import { HttpError, RpcError } from "../lib/rpc-error";
@@ -13,7 +14,6 @@ import type { LocalDb, LocalPool } from "./database";
 import { runMutation } from "./mutations";
 import { activityLog } from "./schema";
 
-type ImportRowError = { row: number; field: string | null; message: string };
 export type ImportRequest = { rows: string[][]; mapping: Record<string, number | null | undefined> };
 export type CheckedRows<T> = { records: Array<{ row: number; record: T }>; errors: ImportRowError[] };
 

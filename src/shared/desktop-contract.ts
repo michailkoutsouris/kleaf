@@ -13,7 +13,7 @@ import type { CountrySetup } from "../../service/src/local/business-settings";
 import type { BackupRecord, LocalChange, UnlockSecret } from "../../service/src/local/service";
 import type { ServiceResult } from "../../service/src/local/process-adapter";
 import type { LoggedChange } from "../../service/src/routes/types";
-import type { ErrorBody } from "./errors";
+import type { ErrorBodyFor } from "./errors";
 
 export type { BackupRecord, LocalChange, UnlockSecret };
 
@@ -24,7 +24,7 @@ export type AgentActivity = { agent: string; changes: LoggedChange[] };
 export const DESKTOP_GLOBAL = "kleafDesktop";
 
 /** A refused call's body (src/shared/errors.ts); word it with errorText. */
-export type DesktopError = Partial<ErrorBody>;
+export type DesktopError = Partial<ErrorBodyFor>;
 export type DesktopReply<T = unknown> = { status: number; body: T };
 /** A call's answer: the result with status 200, else the error. */
 type Reply<T> = DesktopReply<T | DesktopError>;

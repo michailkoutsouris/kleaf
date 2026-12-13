@@ -6,7 +6,16 @@
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
-import { isErrorCode, messageText, type ErrorBody, type ErrorCode } from "@/shared/errors";
+import {
+  isErrorCode,
+  messageText,
+  type DeleteBlockedDetails,
+  type Dependent,
+  type ErrorBody,
+  type ErrorCode,
+} from "@/shared/errors";
+
+export type { Dependent };
 
 const GENERIC = "Something went wrong. Please try again.";
 
@@ -18,21 +27,25 @@ const CODE_TEXT: Partial<Record<ErrorCode, string>> = {
   VERSION_CONFLICT: "This record changed elsewhere. Your unsaved changes were kept for review.",
 };
 
-type Coded = Partial<Omit<ErrorBody, "code">> & { code: ErrorCode };
+type CodedError<C extends ErrorCode = ErrorCode> = C extends ErrorCode
+  ? Partial<Omit<ErrorBody<C>, "code">> & { code: C }
+  : never;
 
-/** A failure with a known code: the transport's RpcError or a desktop shell reply's body. */
-export const codedError = (error: unknown): Coded | null =>
-  typeof error === "object" && error !== null && "code" in error && isErrorCode(error.code) ? (error as Coded) : null;
-
-/** A group of records that depend on another (a delete's or a reversal's blockers). */
-export type Dependent = { label: string; count: number };
+/** A failure with a known code: the transport's RpcError or a desktop shell reply's body, narrowed by `code`. */
+export function codedError(error: unknown): CodedError | null;
+export function codedError<C extends ErrorCode>(error: unknown, code: C): CodedError<C> | null;
+export function codedError(error: unknown, code?: ErrorCode): CodedError | null {
+  if (typeof error !== "object" || error === null || !("code" in error) || !isErrorCode(error.code)) return null;
+  if (code !== undefined && error.code !== code) return null;
+  return error as CodedError;
+}
 
 /** One group of dependents in words, "3 × Repair orders": the count formatted, the label translated. */
 export const dependentText = ({ label, count }: Dependent) => `${formatNumber(count)} × ${t(label)}`;
 
 /** A refused delete names what still uses the record (its DELETE_BLOCKED analysis); a refused cascade only what can't go with it. */
-function blockedText(details: Record<string, unknown> | undefined) {
-  const { blockers = [], manual = [] } = (details ?? {}) as { blockers?: Dependent[]; manual?: Dependent[] };
+function blockedText(details: DeleteBlockedDetails | undefined) {
+  const { blockers = [], manual = [] } = details ?? {};
   const rows = manual.length ? manual : blockers;
   if (!rows.length) return null;
   const records = rows.map(dependentText).join(", ");
