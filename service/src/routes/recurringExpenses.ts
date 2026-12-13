@@ -1,29 +1,37 @@
 // Recurring expenses on the business file (ADR-0002): rent, utilities,
 // subscriptions. Nothing posts on its own: the owner posts a due one, which
 // creates its expense (a purchase order of kind expense, the Expenses tab's model)
-// and moves the next due date on by the cadence in the same write transaction.
+// and steps the next due date from its first due date using RecurrenceRule in
+// the same write transaction.
 import { asc } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { toOptionalString } from "../lib/normalize";
-import { addDays, addMonths } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
 import { runMutation } from "../local/mutations";
 import { inventorySuppliers, recurringExpenses, createStamp } from "../local/schema";
 import { roundTo } from "../../../src/shared/rounding";
-import type { RecurringExpenseCadence } from "../../../src/shared/vocabularies";
+import {
+  DEFAULT_RECURRING_EXPENSE_RECURRENCE,
+  normalizeRecurrence,
+  nthRecurrenceDate,
+  type RecurrenceRule,
+} from "../../../src/shared/recurrence";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 import { createPurchaseOrder } from "./purchaseOrders";
 
 type Recurring = typeof recurringExpenses.$inferSelect;
 
-
 const money = (v: unknown) => (Number.isFinite(Number(v)) ? roundTo(Number(v), 2) : 0);
 
-/** A due date (YYYY-MM-DD) moved on by one cadence period. */
-const advanceDate = (date: string, cadence: RecurringExpenseCadence) =>
-  cadence === "weekly" ? addDays(date, 7) : addMonths(date, { monthly: 1, quarterly: 3, yearly: 12 }[cadence]);
+/** Strips weekdays: recurring expenses step by period from their first due date. */
+const expenseRecurrence = (value: unknown): RecurrenceRule | undefined => {
+  const rule = normalizeRecurrence(value);
+  if (!rule) return undefined;
+  const { weekdays: _weekdays, ...rest } = rule;
+  return rest;
+};
 
 function mapRecurring(row: Recurring) {
   return {
@@ -31,7 +39,9 @@ function mapRecurring(row: Recurring) {
     name: row.name,
     supplierId: row.supplierId ?? null,
     amount: row.amount ?? 0,
-    cadence: row.cadence,
+    recurrence: row.recurrence,
+    firstDueDate: row.firstDueDate,
+    postedCount: row.postedCount,
     nextDueDate: row.nextDueDate,
     isActive: row.isActive !== false,
     notes: row.notes ?? undefined,
@@ -51,21 +61,28 @@ const listRecurringExpenses = defineHandler("recurringExpenses.listRecurringExpe
 
 const upsertRecurringExpense = defineHandler("recurringExpenses.upsertRecurringExpense", async ({ pool, session, args }) => {
   const name: string = args.name;
-  const cadence: RecurringExpenseCadence = args.cadence ?? "monthly";
-  const payload = {
-    name,
-    supplierId: toOptionalString(args.supplierId) ?? null,
-    amount: money(args.amount),
-    cadence,
-    nextDueDate: args.nextDueDate, // a calendar date: its schema refuses any other
-    isActive: args.isActive === undefined ? true : Boolean(args.isActive),
-    notes: toOptionalString(args.notes) ?? null,
-  };
+  const requestedRecurrence = expenseRecurrence(args.recurrence);
   const requestedId = args.id ? normalizePublicId(args.id) : null;
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = requestedId ? await findForUpsert(tx, recurringExpenses, requestedId, expectedVersion) : null;
       const publicId = existing?.publicId ?? requestedId ?? allocatePublicId(tx, "recurringExpenses");
+      const recurrence = requestedRecurrence ?? existing?.recurrence ?? DEFAULT_RECURRING_EXPENSE_RECURRENCE;
+      const scheduleChanged =
+        !existing ||
+        args.nextDueDate !== existing.nextDueDate ||
+        JSON.stringify(recurrence) !== JSON.stringify(existing.recurrence);
+      const payload = {
+        name,
+        supplierId: toOptionalString(args.supplierId) ?? null,
+        amount: money(args.amount),
+        recurrence,
+        firstDueDate: scheduleChanged ? args.nextDueDate : existing.firstDueDate,
+        postedCount: scheduleChanged ? 0 : existing.postedCount,
+        nextDueDate: args.nextDueDate, // a calendar date: its schema refuses any other
+        isActive: args.isActive === undefined ? (existing?.isActive ?? true) : Boolean(args.isActive),
+        notes: toOptionalString(args.notes) ?? null,
+      };
       const now = Date.now();
       let saved: Recurring;
       if (existing) {
@@ -75,7 +92,7 @@ const upsertRecurringExpense = defineHandler("recurringExpenses.upsertRecurringE
         saved = (await findByPublicId(tx, recurringExpenses, publicId))!;
       }
       await logEntityActivity({ db: tx, session, args }, existing ? { action: "update", entityType: "recurring_expense", before: existing, after: saved } : { action: "create", entityType: "recurring_expense", before: null, after: saved });
-      return { result: mapRecurring(saved)};
+      return { result: mapRecurring(saved) };
     },
   );
 });
@@ -87,7 +104,7 @@ const deleteRecurringExpense = defineHandler("recurringExpenses.deleteRecurringE
   }));
 
 // Post a recurring expense: create its expense (a purchase order of kind expense
-// dated on the due date), then move the next due date on. Both commit together.
+// dated on the due date), then step the next due date from firstDueDate. Both commit together.
 const generateRecurringExpenseBill = defineHandler("recurringExpenses.generateRecurringExpenseBill", async ({ session, args, pool }) => {
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
@@ -103,7 +120,16 @@ const generateRecurringExpenseBill = defineHandler("recurringExpenses.generateRe
         notes: `${rec.name}${rec.notes ? ` — ${rec.notes}` : ""}`,
         amount: rec.amount ?? 0,
       });
-      const advanced = await updateVersioned(tx, recurringExpenses, rec, expectedVersion, { nextDueDate: advanceDate(rec.nextDueDate, rec.cadence as RecurringExpenseCadence) });
+      const nextCount = rec.postedCount + 1;
+      const nextDueDate = nthRecurrenceDate(rec.recurrence, rec.firstDueDate, nextCount);
+      const ended =
+        (rec.recurrence.count != null && nextCount >= rec.recurrence.count) ||
+        (rec.recurrence.until != null && nextDueDate > rec.recurrence.until);
+      const advanced = await updateVersioned(tx, recurringExpenses, rec, expectedVersion, {
+        nextDueDate,
+        postedCount: nextCount,
+        ...(ended ? { isActive: false } : {}),
+      });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "recurring_expense", before: rec, after: advanced });
       return { result: { billId: bill.publicId, generatedForDate: billDate } };
     },

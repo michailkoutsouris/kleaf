@@ -73,7 +73,7 @@ describe("Needs attention", () => {
     const rent = await mutate(service, "recurringExpenses.upsertRecurringExpense", {
       name: "Office rent",
       amount: 800,
-      cadence: "monthly",
+      recurrence: { frequency: "monthly", interval: 1 },
       nextDueDate: day(0),
     });
     const appointment = await mutate(service, "serviceAppointments.upsertServiceAppointment", {

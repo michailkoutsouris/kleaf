@@ -52,7 +52,7 @@ async function seedAttention() {
   });
   const supplier = await mutate(page, "suppliers.upsertSupplier", { name: "Power Co" });
   await mutate(page, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, kind: "expense", subtotal: 120, notes: "Electricity" });
-  await mutate(page, "recurringExpenses.upsertRecurringExpense", { name: "Office rent", amount: 800, cadence: "monthly", nextDueDate: today });
+  await mutate(page, "recurringExpenses.upsertRecurringExpense", { name: "Office rent", amount: 800, recurrence: { frequency: "monthly", interval: 1 }, nextDueDate: today });
   await mutate(page, "serviceAppointments.upsertServiceAppointment", {
     customerName: "Maria Visit",
     scheduledStart: `${tomorrow}T10:00`,

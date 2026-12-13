@@ -843,13 +843,16 @@ it is saved with (`upsertPurchaseOrder` with `kind: "expense"` on create, then
 tell an expense from an order by counting its lines: read `kind`. The Expenses tab reads
 `pageData.getExpensesPageData` (`routes/pageData.ts`: the suppliers and every
 live order as an expense). Recurring expenses (`routes/recurringExpenses.ts`,
-REX-) keep an amount, a cadence (weekly, monthly, quarterly, yearly) and a
+REX-) keep an amount, a `RecurrenceRule` (`src/shared/recurrence.ts`, edited
+through `RecurrenceFields`), its anchor `firstDueDate` with `postedCount`, and a
 calendar-date `nextDueDate` (its schema refuses one that does not exist).
 Nothing posts on its own: `generateRecurringExpenseBill` is the owner's one
-click, which creates the expense dated on the due date and moves the due date
-on by the cadence in one write transaction (a repeated client mutation id
-replays it), with a History entry for each. The window opens the recurring
-expenses card when one is due and marks it. Tests:
+click, which creates the expense dated on the due date and steps the next due
+date from `firstDueDate` (`nthRecurrenceDate`, so month-end dates never slide;
+a series that hits its `count` or `until` deactivates) in one write transaction
+(a repeated client mutation id replays it), with a History entry for each. Needs
+attention and the Expenses panel share `isRecurringExpenseDue` (active and within
+7 days): the panel opens when one is due and marks it. Tests:
 `service/tests/local/expenses.test.ts`, `recurring-expenses.test.ts`, the
 expense cases in `purchase-orders.test.ts`
 and `desktop/e2e/expenses.spec.ts`.

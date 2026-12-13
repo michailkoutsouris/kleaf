@@ -15,6 +15,17 @@ import { RECURRENCE_FREQUENCIES } from "@/shared/vocabularies";
 /** How often something repeats: Daily, Weekly, Monthly, Yearly. */
 export const RECURRENCE_FREQUENCY = defineVocabulary(RECURRENCE_FREQUENCIES.entries);
 
+const EVERY_KEYS: Record<RecurrenceFrequency, string> = {
+  daily: "Every {{count}} days",
+  weekly: "Every {{count}} weeks",
+  monthly: "Every {{count}} months",
+  yearly: "Every {{count}} years",
+};
+
+/** Short human description of a repeat rule ("Monthly", "Every 3 months"). */
+export const recurrenceLabel = (rule: RecurrenceRule): string =>
+  rule.interval <= 1 ? RECURRENCE_FREQUENCY.label(rule.frequency) : t(EVERY_KEYS[rule.frequency], { count: rule.interval });
+
 /**
  * A repeat as a form holds it: `until: ""` is "ends on a date" before the date
  * is picked. Send it through normalizeRecurrence (src/shared/recurrence.ts),
@@ -40,6 +51,7 @@ export function RecurrenceFields({
   onChange,
   firstDate,
   weekdays = false,
+  required = false,
   error,
   name = "repeatUntil",
 }: {
@@ -48,6 +60,8 @@ export function RecurrenceFields({
   /** The first date ("YYYY-MM-DD"): a weekly repeat falls on its weekday until others are picked. */
   firstDate?: string;
   weekdays?: boolean;
+  /** True when the record always repeats (recurring expenses): hides "Does not repeat". */
+  required?: boolean;
   error?: string;
   name?: string;
 }) {
@@ -67,7 +81,7 @@ export function RecurrenceFields({
           <FieldLabel htmlFor={`${uid}-frequency`}>{t("Repeats")}</FieldLabel>
           <Select
             value={value?.frequency ?? ""}
-            none={t("Does not repeat")}
+            none={required ? undefined : t("Does not repeat")}
             onValueChange={(frequency) =>
               onChange(frequency ? { interval: 1, ...value, frequency: frequency as RecurrenceFrequency } : null)
             }

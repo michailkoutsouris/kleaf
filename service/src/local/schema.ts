@@ -75,7 +75,6 @@ import type {
   PERSONNEL_STATUSES,
   PURCHASE_ORDER_STATUSES,
   QUOTE_STATUSES,
-  RECURRING_EXPENSE_CADENCES,
   RENTAL_PAYMENT_STATUSES,
   RENTAL_STATUSES,
   REPAIR_ORDER_STATUSES,
@@ -1434,9 +1433,10 @@ export const purchaseOrderReceiptItems = sqliteTable(
 );
 
 /**
- * Rent, utilities, subscriptions: an amount, a cadence and the next due date.
- * Posting a due one (by hand, never on its own) creates its expense (a
- * purchase order of kind expense) and moves the next due date on by the cadence.
+ * Rent, utilities, subscriptions: an amount, a repeat rule (RecurrenceRule)
+ * anchored to its first due date, and the next due date. Posting a due one
+ * (by hand, never on its own) creates its expense (a purchase order of kind
+ * expense) and steps to the next occurrence from firstDueDate.
  */
 export const recurringExpenses = sqliteTable(
   "recurring_expenses",
@@ -1448,7 +1448,9 @@ export const recurringExpenses = sqliteTable(
     name: text().notNull(),
     supplierId: text(), // SUP- publicId, optional
     amount: money().notNull(),
-    cadence: text().$type<V<typeof RECURRING_EXPENSE_CADENCES>>().notNull(),
+    recurrence: text({ mode: "json" }).$type<RecurrenceRule>().notNull(),
+    firstDueDate: text().notNull(), // YYYY-MM-DD anchor so month-end dates never slide
+    postedCount: integer().notNull().default(0),
     nextDueDate: text().notNull(), // YYYY-MM-DD
     isActive: bool(),
     notes: text(),

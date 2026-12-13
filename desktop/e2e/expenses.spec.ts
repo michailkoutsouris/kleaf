@@ -28,8 +28,8 @@ test("the owner lists, creates and edits expenses, sees the due recurring expens
   await mutate(page, "suppliers.upsertSupplier", { name: "Utility Co" });
   const { timeZone } = (await rpc(page, "settings.getSettings")) as { timeZone: string };
   const today = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-  await mutate(page, "recurringExpenses.upsertRecurringExpense", { name: "Office rent", amount: 800, cadence: "monthly", nextDueDate: today });
-  await mutate(page, "recurringExpenses.upsertRecurringExpense", { name: "Insurance", amount: 300, cadence: "yearly", nextDueDate: "2099-01-01" });
+  await mutate(page, "recurringExpenses.upsertRecurringExpense", { name: "Office rent", amount: 800, recurrence: { frequency: "monthly", interval: 1 }, nextDueDate: today });
+  await mutate(page, "recurringExpenses.upsertRecurringExpense", { name: "Insurance", amount: 300, recurrence: { frequency: "yearly", interval: 1 }, nextDueDate: "2099-01-01" });
 
   await goTo(page, "/operations/suppliers-orders?tab=expenses");
   const tab = page.getByRole("tabpanel", { name: "Expenses" });

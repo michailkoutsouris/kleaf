@@ -960,7 +960,9 @@ CREATE TABLE `recurring_expenses` (
 	`name` text NOT NULL,
 	`supplier_id` text,
 	`amount` real NOT NULL,
-	`cadence` text NOT NULL,
+	`recurrence` text NOT NULL,
+	`first_due_date` text NOT NULL,
+	`posted_count` integer DEFAULT 0 NOT NULL,
 	`next_due_date` text NOT NULL,
 	`is_active` integer,
 	`notes` text

@@ -6,7 +6,7 @@ import { IconActionButton } from "@/components/ui/icon-action-button";
 import { InsetList, ListRow } from "@/components/ui/list";
 import { CalendarXIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { AddRecordButton } from "@/components/ui/add-record-button";
-import { RECURRENCE_FREQUENCY } from "@/components/ui/recurrence-fields";
+import { recurrenceLabel } from "@/components/ui/recurrence-fields";
 import { SettingsEmptyState, SettingsPanel, SettingsSection } from "@/components/ui/settings-panel";
 import { RECORD_DATE, formatDate, parseDateValue } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
@@ -30,7 +30,7 @@ function entrySummary(entry: StaffAvailabilityRecord) {
   return [
     STAFF_AVAILABILITY_KIND.label(entry.kind),
     dates,
-    entry.recurrence ? RECURRENCE_FREQUENCY.label(entry.recurrence.frequency) : null,
+    entry.recurrence ? recurrenceLabel(entry.recurrence) : null,
     hours,
     entry.notes,
   ]

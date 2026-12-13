@@ -1,5 +1,4 @@
-import { calendarDate, deleteArgs, expenseAmount, idArg, longText, mutationBase, noArgs, optionalIdArg, shortText, z } from "./common";
-import { RECURRING_EXPENSE_CADENCES } from "../vocabularies";
+import { calendarDate, deleteArgs, expenseAmount, idArg, longText, mutationBase, noArgs, optionalIdArg, recurrenceArg, shortText, z } from "./common";
 import type { RpcTable } from "../rpc-catalogue";
 import { RECURRING_EXPENSE_NAME_MAX } from "../field-limits";
 
@@ -10,7 +9,7 @@ const upsert = z
     name: z.string().max(RECURRING_EXPENSE_NAME_MAX).trim().min(1, "Name is required"),
     supplierId: shortText.optional().nullable(),
     amount: expenseAmount,
-    cadence: z.enum(RECURRING_EXPENSE_CADENCES.values).optional(),
+    recurrence: recurrenceArg.omit({ weekdays: true }).optional(),
     nextDueDate: calendarDate,
     isActive: z.boolean().optional(),
     notes: longText.optional().nullable(),

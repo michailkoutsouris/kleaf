@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "6c9e8c55-ed3d-46d1-b6d6-2cbeff710939",
+  "id": "1c353a59-9921-4fb4-bea8-f3d3ab359819",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activity_log": {
@@ -6513,12 +6513,27 @@
           "notNull": true,
           "autoincrement": false
         },
-        "cadence": {
-          "name": "cadence",
+        "recurrence": {
+          "name": "recurrence",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "first_due_date": {
+          "name": "first_due_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "posted_count": {
+          "name": "posted_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
         },
         "next_due_date": {
           "name": "next_due_date",

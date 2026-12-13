@@ -150,7 +150,7 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
     name: "a recurring expense",
     rpc: "recurringExpenses.upsertRecurringExpense",
     save: async (version) =>
-      (await import("@/features/purchase-orders/purchase-orders-storage")).saveRecurringExpense({ id: "REX-1", expectedVersion: version, name: "Rent", amount: 500, cadence: "monthly", nextDueDate: "2026-12-01" }),
+      (await import("@/features/purchase-orders/purchase-orders-storage")).saveRecurringExpense({ id: "REX-1", expectedVersion: version, name: "Rent", amount: 500, recurrence: { frequency: "monthly", interval: 1 }, nextDueDate: "2026-12-01" }),
   },
   {
     name: "a recurring expense's bill",

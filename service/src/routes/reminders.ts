@@ -6,6 +6,7 @@ import { and, isNull } from "drizzle-orm";
 
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { addDays } from "../../../src/shared/business-dates";
+import { isRecurringExpenseDue } from "../../../src/shared/recurrence";
 import { UPCOMING_APPOINTMENT_STATUSES, type AppointmentStatus } from "../../../src/shared/vocabularies";
 import {
   customerSales,
@@ -41,7 +42,6 @@ const num = (v: unknown) => {
 };
 
 const APPOINTMENT_HORIZON_DAYS = 2;
-const RECURRING_HORIZON_DAYS = 7;
 const LOT_EXPIRY_HORIZON_DAYS = 30;
 
 /** What needs attention on the business date `today`: the dashboard's list and the notification center's attention items. */
@@ -138,10 +138,8 @@ export async function remindersOn(db: LocalDb, today: string) {
   }
 
   // Recurring expenses due within the horizon (or overdue).
-  const recurringHorizon = daysFromNow(RECURRING_HORIZON_DAYS);
   for (const rec of recurring) {
-    if (rec.isActive === false) continue;
-    if (rec.nextDueDate > recurringHorizon) continue;
+    if (!isRecurringExpenseDue(rec, today)) continue;
     const overdue = rec.nextDueDate < today;
     reminders.push({
       id: `recurring_due:${rec.publicId}`,

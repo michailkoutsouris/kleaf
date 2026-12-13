@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { call, mutate, freshBusinessFile, versionOf, addLocation } from "./helpers";
 
-const rent = { name: "Office rent", amount: 800, cadence: "monthly", nextDueDate: "2026-12-01" };
+const rent = { name: "Office rent", amount: 800, recurrence: { frequency: "monthly", interval: 1 } as const, nextDueDate: "2026-12-01" };
 
 describe("recurring expenses", () => {
   it("can be created, edited and deleted", async () => {
@@ -18,7 +18,9 @@ describe("recurring expenses", () => {
       name: "Office rent",
       supplierId: null,
       amount: 800,
-      cadence: "monthly",
+      recurrence: { frequency: "monthly", interval: 1 },
+      firstDueDate: "2026-12-01",
+      postedCount: 0,
       nextDueDate: "2026-12-01",
       isActive: true,
       version: 1,
@@ -29,7 +31,7 @@ describe("recurring expenses", () => {
       id: created.id,
       name: "Office and storage rent",
       amount: 912.5,
-      cadence: "quarterly",
+      recurrence: { frequency: "monthly", interval: 3 },
       nextDueDate: "2027-01-15",
       expectedVersion: 1,
     });
@@ -37,7 +39,9 @@ describe("recurring expenses", () => {
       id: created.id,
       name: "Office and storage rent",
       amount: 912.5,
-      cadence: "quarterly",
+      recurrence: { frequency: "monthly", interval: 3 },
+      firstDueDate: "2027-01-15",
+      postedCount: 0,
       nextDueDate: "2027-01-15",
       version: 2,
     });
@@ -91,19 +95,35 @@ describe("recurring expenses", () => {
       expect.objectContaining({ id: monthly.id, nextDueDate: "2027-01-01", version: 2 }),
     ]);
 
-    // Each cadence moves the date on by its own period.
-    for (const [cadence, next] of [["weekly", "2026-12-08"], ["quarterly", "2027-03-01"], ["yearly", "2027-12-01"]]) {
-      const expense = await mutate(service, "recurringExpenses.upsertRecurringExpense", { ...rent, cadence });
+    // Each recurrence rule moves the date on by its own period (quarterly = monthly every 3).
+    for (const [recurrence, next] of [
+      [{ frequency: "weekly", interval: 1 }, "2026-12-08"],
+      [{ frequency: "monthly", interval: 3 }, "2027-03-01"],
+      [{ frequency: "yearly", interval: 1 }, "2027-12-01"],
+    ] as const) {
+      const expense = await mutate(service, "recurringExpenses.upsertRecurringExpense", { ...rent, recurrence });
       await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id: expense.id, expectedVersion: await versionOf(service, "recurringExpenses.listRecurringExpenses", expense.id) });
       const [saved] = (await call(service, "recurringExpenses.listRecurringExpenses")).filter((e: any) => e.id === expense.id);
       expect(saved.nextDueDate).toBe(next);
     }
 
-    // Rent due on the 31st falls due at the end of February, not in March.
+    // Rent due on the 31st falls due at the end of February, then returns to March 31 (never slides to the 28th).
     const monthEnd = await mutate(service, "recurringExpenses.upsertRecurringExpense", { ...rent, nextDueDate: "2027-01-31" });
     await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id: monthEnd.id, expectedVersion: await versionOf(service, "recurringExpenses.listRecurringExpenses", monthEnd.id) });
-    const [advanced] = (await call(service, "recurringExpenses.listRecurringExpenses")).filter((e: any) => e.id === monthEnd.id);
-    expect(advanced.nextDueDate).toBe("2027-02-28");
+    const [feb] = (await call(service, "recurringExpenses.listRecurringExpenses")).filter((e: any) => e.id === monthEnd.id);
+    expect(feb.nextDueDate).toBe("2027-02-28");
+    await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id: monthEnd.id, expectedVersion: feb.version });
+    const [mar] = (await call(service, "recurringExpenses.listRecurringExpenses")).filter((e: any) => e.id === monthEnd.id);
+    expect(mar.nextDueDate).toBe("2027-03-31");
+
+    // A limited series deactivates once its last occurrence is posted.
+    const twice = await mutate(service, "recurringExpenses.upsertRecurringExpense", {
+      ...rent,
+      recurrence: { frequency: "monthly", interval: 1, count: 1 },
+    });
+    await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id: twice.id, expectedVersion: twice.version });
+    const [finished] = (await call(service, "recurringExpenses.listRecurringExpenses")).filter((e: any) => e.id === twice.id);
+    expect(finished.isActive).toBe(false);
   });
 
   it("post again with the same client mutation id: no second expense, and the due date moves once", async () => {

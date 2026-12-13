@@ -14,13 +14,7 @@ import { Field, FieldError, FieldLabel, FieldRow } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { MoneyInput } from "@/components/ui/money-input";
-import {
-  Select,
-  SelectContent,
-  SelectOptions,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { RecurrenceFields, recurrenceError, recurrenceLabel, type RecurrenceDraft } from "@/components/ui/recurrence-fields";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
@@ -40,20 +34,20 @@ import { businessToday, formatDate, useDisplayMemo } from "@/lib/formats";
 import { errorToast } from "@/lib/errors";
 import { maxLengths } from "@/lib/validation";
 import { recurringExpenseSchema } from "./form-schemas";
-import { defineVocabulary } from "@/lib/vocabulary";
-import { RECURRING_EXPENSE_CADENCES } from "@/shared/vocabularies";
+import {
+  DEFAULT_RECURRING_EXPENSE_RECURRENCE,
+  isRecurringExpenseDue,
+  normalizeRecurrence,
+} from "@/shared/recurrence";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { dialogWording } from "@/lib/record-wording";
 
-
-type Cadence = RecurringExpenseRecord["cadence"];
-const CADENCE = defineVocabulary(RECURRING_EXPENSE_CADENCES.entries);
 const MAX = maxLengths(recurringExpenseSchema);
 
 export default function RecurringExpensesPanel() {
   const { timeZone } = useBusiness();
   const uid = useId();
-  const form = useFormErrors<"name" | "amount" | "nextDueDate">();
+  const form = useFormErrors<"name" | "amount" | "nextDueDate" | "repeatUntil">();
   const { fields, errors } = form;
   const dialog = useDialogTarget<RecurringExpenseRecord>();
   const editing = dialog.record;
@@ -69,7 +63,7 @@ export default function RecurringExpensesPanel() {
   const [sectionOpen, setSectionOpen] = useState(false);
   // Once the first answer arrives it opens if any is due, so the due ones show (or
   // if the list failed to load, so the retry shows). After that it is the owner's.
-  const anyDue = expenses.some((e) => e.nextDueDate <= today);
+  const anyDue = expenses.some((e) => isRecurringExpenseDue(e, today));
   const openDecided = useRef(false);
   useEffect(() => {
     if (openDecided.current || (data === undefined && !loadFailed)) return;
@@ -79,7 +73,7 @@ export default function RecurringExpensesPanel() {
 
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
-  const [cadence, setCadence] = useState<Cadence>("monthly");
+  const [recurrence, setRecurrence] = useState<RecurrenceDraft>(DEFAULT_RECURRING_EXPENSE_RECURRENCE);
   const [nextDueDate, setNextDueDate] = useState("");
   /** "" for an expense with no supplier. */
   const [supplierId, setSupplierId] = useState("");
@@ -91,7 +85,7 @@ export default function RecurringExpensesPanel() {
     form.reset();
     setName("");
     setAmount("");
-    setCadence("monthly");
+    setRecurrence(DEFAULT_RECURRING_EXPENSE_RECURRENCE);
     setNextDueDate(businessToday(timeZone));
     setSupplierId("");
   };
@@ -100,13 +94,18 @@ export default function RecurringExpensesPanel() {
     form.reset();
     setName(e.name);
     setAmount(String(e.amount));
-    setCadence(e.cadence);
+    setRecurrence(e.recurrence);
     setNextDueDate(e.nextDueDate);
     setSupplierId(e.supplierId ?? "");
   };
 
   const handleSave = async () => {
     const data = form.check(recurringExpenseSchema, { name, amount, nextDueDate });
+    const repeatProblem = recurrenceError(recurrence);
+    if (repeatProblem) {
+      form.refuse({ repeatUntil: repeatProblem });
+      return;
+    }
     if (!data) return;
     setSaving(true);
     try {
@@ -115,7 +114,7 @@ export default function RecurringExpensesPanel() {
         expectedVersion: editing?.version,
         name: data.name,
         amount: data.amount,
-        cadence,
+        recurrence: normalizeRecurrence(recurrence) ?? DEFAULT_RECURRING_EXPENSE_RECURRENCE,
         nextDueDate: data.nextDueDate,
         supplierId: supplierId || null,
       });
@@ -166,11 +165,10 @@ export default function RecurringExpensesPanel() {
         meta: { label: t("Name") },
       },
       {
-        id: "cadence",
-        accessorKey: "cadence",
-        cell: ({ row }) => CADENCE.label(row.original.cadence),
+        id: "recurrence",
+        accessorFn: (row) => recurrenceLabel(row.recurrence),
         enableSorting: false,
-        meta: { label: t("Cadence") },
+        meta: { label: t("Repeats") },
       },
       {
         id: "amount",
@@ -187,8 +185,12 @@ export default function RecurringExpensesPanel() {
         cell: ({ row }) => (
           <span className="flex items-center gap-2">
             <DataTableDateText>{formatDate(row.original.nextDueDate)}</DataTableDateText>
-            {row.original.nextDueDate <= today ? (
-              <Badge tone="warning">{t("Due now")}</Badge>
+            {isRecurringExpenseDue(row.original, today) ? (
+              row.original.nextDueDate <= today ? (
+                <Badge tone="warning">{t("Due now")}</Badge>
+              ) : (
+                <Badge tone="info">{t("Due soon")}</Badge>
+              )
             ) : null}
           </span>
         ),
@@ -225,7 +227,7 @@ export default function RecurringExpensesPanel() {
     getRowId: (row) => row.id,
   });
 
-  const dueCount = expenses.filter((e) => e.nextDueDate <= today).length;
+  const dueCount = expenses.filter((e) => isRecurringExpenseDue(e, today)).length;
   const regionId = "recurring-expenses-list";
 
   return (
@@ -323,17 +325,6 @@ export default function RecurringExpensesPanel() {
             />
             {errors.amount && <FieldError id={`${uid}-recurring-amount-error`}>{errors.amount}</FieldError>}
           </Field>
-          <Field>
-            <FieldLabel htmlFor={`${uid}-recurring-cadence`}>{t("Cadence")}</FieldLabel>
-            <Select value={cadence} onValueChange={(v) => setCadence(v as Cadence)}>
-              <SelectTrigger id={`${uid}-recurring-cadence`}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectOptions options={CADENCE.options()} />
-              </SelectContent>
-            </Select>
-          </Field>
           <DatePickerField
             name="nextDueDate"
             label={t("Next due date")}
@@ -354,6 +345,17 @@ export default function RecurringExpensesPanel() {
             placeholder={t("No supplier")}
           />
         </FieldRow>
+        <div className="mt-4 space-y-4">
+          <RecurrenceFields
+            required
+            value={recurrence}
+            onChange={(next) => {
+              setRecurrence(next ?? DEFAULT_RECURRING_EXPENSE_RECURRENCE);
+              form.clear("repeatUntil");
+            }}
+            error={errors.repeatUntil}
+          />
+        </div>
         <FormDialogFooter cancel="Cancel" busy={saving}>
           <SaveButton isNew={!editing} onClick={handleSave} loading={saving}>
             {dialogWording("recurring_expense", !editing).save}

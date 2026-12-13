@@ -224,7 +224,7 @@ const NUMBERS = [
   "appointmentDurationMinutes", "breakMinutes", "bufferMinutes", "checkedInAt", "checkedOutAt", "checked_in_at", "checked_out_at", "completedAt",
   "componentCount", "countedQuantity", "createdAt", "created_at", "currentStock", "customEvents", "durationMinutes", "duration_minutes",
   "expectedQuantity", "happenedAt", "hours", "interval", "itemCount", "mileage", "mileage_at_service", "min", "minimumStock", "modulus",
-  "numGuests", "numNights", "num_guests", "num_nights", "openOrderCount", "operationEvents", "productCount", "quantity",
+  "numGuests", "numNights", "num_guests", "num_nights", "openOrderCount", "operationEvents", "postedCount", "productCount", "quantity",
   "rate", "reorderQuantity", "returnMileage", "return_mileage", "sequenceNumber", "sequence_number",
   "slotMinutes", "sortOrder", "stock", "stockAfter", "stockBefore", "supplierCount", "upcomingEvents", "updatedAt", "updated_at",
   "varianceQuantity", "vatRate", "version", "warning", "weights", "wonAt", "year",

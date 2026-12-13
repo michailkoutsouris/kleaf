@@ -266,10 +266,10 @@ export async function generateSampleBusiness(service: LocalService, path: string
       ...(paid ? { paymentStatus: "paid", paidAmount: amount } : {}),
     });
   }
-  const rent = await write("recurringExpenses.upsertRecurringExpense", { name: "Ενοίκιο", amount: 900, cadence: "monthly", nextDueDate: day(-1), supplierId: landlord.id });
+  const rent = await write("recurringExpenses.upsertRecurringExpense", { name: "Ενοίκιο", amount: 900, recurrence: { frequency: "monthly", interval: 1 }, nextDueDate: day(-1), supplierId: landlord.id });
   await write("recurringExpenses.generateRecurringExpenseBill", { id: rent.id, expectedVersion: rent.version });
-  await write("recurringExpenses.upsertRecurringExpense", { name: "Ίντερνετ", amount: 35, cadence: "monthly", nextDueDate: day(4), supplierId: power.id });
-  await write("recurringExpenses.upsertRecurringExpense", { name: "Ασφάλεια καταστήματος", amount: 420, cadence: "yearly", nextDueDate: day(90) });
+  await write("recurringExpenses.upsertRecurringExpense", { name: "Ίντερνετ", amount: 35, recurrence: { frequency: "monthly", interval: 1 }, nextDueDate: day(4), supplierId: power.id });
+  await write("recurringExpenses.upsertRecurringExpense", { name: "Ασφάλεια καταστήματος", amount: 420, recurrence: { frequency: "yearly", interval: 1 }, nextDueDate: day(90) });
 
   const sales: { id: string; customer: (typeof customers)[number] | null }[] = [];
   for (let i = 0; i < 24; i++) {
