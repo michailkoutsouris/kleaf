@@ -175,7 +175,7 @@ export const MODULES = {
     tabs: [
       { id: "suppliers", label: "Suppliers" },
       { id: "orders", label: "Purchase orders" },
-      { id: "expenses", label: "Expenses", palette: { description: "Manage expenses and bills", keywords: ["bills", "expenses", "costs"] } },
+      { id: "expenses", label: "Expenses", palette: { description: "Manage expenses", keywords: ["bills", "expenses", "costs"] } },
     ],
     palette: { description: "Manage suppliers and purchase orders", keywords: ["suppliers", "vendors", "orders", "purchase"] },
   },

@@ -189,7 +189,7 @@ const DashboardPage = () => {
               icon={<StaticModuleIcon module="sales" />}
               title={t("No data")}
               description={t(
-                "No sales or bills have been recorded yet. Add entries to unlock dashboard analytics.",
+                "No sales or expenses have been recorded yet. Add entries to unlock dashboard analytics.",
               )}
               action={
                 <>

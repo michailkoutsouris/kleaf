@@ -41,7 +41,7 @@ export const purchaseOrderReceiptSchema = z.object({
 /** A bill's header (an expense: a purchase order whose subtotal is its amount); its payment is saved from its own sidecar. */
 export const billSchema = z.object({
   supplierId: required(purchaseOrderArgs.shape.supplierId, "Supplier is required"),
-  date: requiredDate(purchaseOrderArgs.shape.orderDate.unwrap(), "Bill date is required"),
+  date: requiredDate(purchaseOrderArgs.shape.orderDate.unwrap(), "Expense date is required"),
   amount: numberString(required(purchaseOrderArgs.shape.subtotal, "Amount is required")),
 });
 

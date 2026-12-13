@@ -259,7 +259,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
       <DeleteConfirmDialog
         {...remove.dialogProps}
         title={t(RECORD_WORDING.bill.delete)}
-        description={t("This bill will be deleted if it is still a draft. Otherwise it will be cancelled and removed from the expense ledger.")}
+        description={t("This expense will be deleted if it is still a draft. Otherwise it will be cancelled and removed from the expense ledger.")}
       />
 
       <BillDetailDialog

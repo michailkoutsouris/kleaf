@@ -231,7 +231,7 @@ const SuppliersOrdersPage = () => {
               <ZeroState
                 icon={<StaticModuleIcon module="suppliers-orders" />}
                 title={t("No expenses yet")}
-                description={t("Record a bill when it arrives and mark it paid when you pay it.")}
+                description={t("Record an expense when it arrives and mark it paid when you pay it.")}
                 action={
                   <AddRecordButton kind="bill" onClick={billDialog.openNew} />
                 }

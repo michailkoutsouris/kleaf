@@ -133,12 +133,12 @@ export default function RecurringExpensesPanel() {
     try {
       await generateRecurringExpenseBill(e.id, e.version);
       toast({
-        title: t("Bill created"),
-        description: t("An expense bill was created and the next due date advanced."),
+        title: t("Expense created"),
+        description: t("An expense was created and the next due date advanced."),
         actions: [toastLinks.expenses()],
       });
     } catch (error) {
-      errorToast(t("Couldn't create bill"), error);
+      errorToast(t("Couldn't create expense"), error);
     } finally {
       setBusyId(null);
     }
@@ -201,7 +201,7 @@ export default function RecurringExpensesPanel() {
       rowActionsColumn<RecurringExpenseRecord>((expense) => (
         <>
           <IconActionButton
-            aria-label={t("Create bill")}
+            aria-label={t("Create expense")}
             loading={busyId === expense.id}
             onClick={() => handleGenerate(expense)}
           >
@@ -251,7 +251,7 @@ export default function RecurringExpensesPanel() {
             ) : data !== undefined ? (
               <span className="truncate text-control text-muted-foreground">
                 {expenses.length === 0
-                  ? t("Rent, utilities, subscriptions: create each period's bill in one click.")
+                  ? t("Rent, utilities, subscriptions: create each period's expense in one click.")
                   : t("{{count}} set up, none due", { count: expenses.length })}
               </span>
             ) : null}
@@ -278,7 +278,7 @@ export default function RecurringExpensesPanel() {
       <DeleteConfirmDialog
         {...remove.dialogProps}
         title={t(RECORD_WORDING.recurring_expense.delete)}
-        description={t("No more bills will be created from it. The bills it already created stay in the ledger.")}
+        description={t("No more expenses will be created from it. The expenses it already created stay in the ledger.")}
       />
 
       <FormDialogShell showsMoney

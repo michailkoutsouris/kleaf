@@ -130,7 +130,7 @@ test("one OS notification per app start, after the first unlock, and only when s
   await clickMenu(app, "lock");
   await unlock(page);
   await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
-  await expect(page.getByText("No sales or bills have been recorded yet.", { exact: false })).toBeVisible();
+  await expect(page.getByText("No sales or expenses have been recorded yet.", { exact: false })).toBeVisible();
   expect(await notices()).toHaveLength(1);
 });
 
@@ -145,6 +145,6 @@ test("no OS notification when nothing needs attention", async () => {
   await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
   // The main process reads the count before the window's first reads reach the service, which
   // answers in turn: once the dashboard shows, the notice would already be there.
-  await expect(page.getByText("No sales or bills have been recorded yet.", { exact: false })).toBeVisible();
+  await expect(page.getByText("No sales or expenses have been recorded yet.", { exact: false })).toBeVisible();
   expect(await notices()).toEqual([]);
 });

@@ -70,8 +70,8 @@ test("the owner lists, creates and edits expenses, sees the due recurring expens
   await expect(recurringTable.getByRole("row").filter({ hasText: "Insurance" })).not.toContainText("Due now");
 
   // One click posts it: its expense is in the ledger and the next due date moved on.
-  await rent.getByRole("button", { name: "Create bill" }).click();
-  await expect(page.getByText("An expense bill was created and the next due date advanced.").first()).toBeVisible();
+  await rent.getByRole("button", { name: "Create expense" }).click();
+  await expect(page.getByText("An expense was created and the next due date advanced.").first()).toBeVisible();
   await expect(rent).not.toContainText("Due now");
   await expect(ledger.getByRole("row").filter({ hasText: "Office rent" })).toContainText(/800[.,]00/);
 

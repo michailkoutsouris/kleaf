@@ -150,7 +150,7 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
 
             <DatePickerField
               name="date"
-              label={t("Bill Date")}
+              label={t("Expense date")}
               required
               error={errors.date}
               value={billDate}

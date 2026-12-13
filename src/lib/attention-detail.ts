@@ -30,7 +30,7 @@ export function formatAttentionDetail(r: AttentionFacts): string {
     case "receivable":
       return `${t("Owes {{amount}}", { amount: money(r) })}${r.date ? ` · ${formatDate(r.date)}` : ""}`;
     case "bill_due":
-      return labelValue(t("Unpaid bill"), money(r));
+      return labelValue(t("Unpaid expense"), money(r));
     case "appointment":
       return t("Upcoming appointment");
     case "recurring_due":
