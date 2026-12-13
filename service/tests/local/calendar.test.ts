@@ -183,8 +183,10 @@ describe("the projection of other modules", () => {
     const stock = await write(service, "vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Audi", model: "A4" });
     const rentalArgs = { vehicleId: fleet.id, customerId: customer.publicId, pickupAt: "2026-08-01T09:00", expectedReturnAt: "2026-08-03T09:00", dailyRate: 40 };
     const rental = await write(service, "rentalAgreements.upsertRentalAgreement", rentalArgs);
-    const cancelled = await write(service, "rentalAgreements.upsertRentalAgreement", rentalArgs);
-    await write(service, "rentalAgreements.deleteRentalAgreement", { id: cancelled.id });
+    const deleted = await write(service, "rentalAgreements.upsertRentalAgreement", rentalArgs);
+    await write(service, "rentalAgreements.deleteRentalAgreement", { id: deleted.id });
+    // A cancelled rental no longer holds its dates on the calendar.
+    await write(service, "rentalAgreements.upsertRentalAgreement", { ...rentalArgs, agreementStatus: "cancelled" });
     const listing = await write(service, "vehicleSalesListings.upsertVehicleSalesListing", {
       vehicleId: stock.id,
       listingStatus: "draft",
@@ -221,6 +223,30 @@ describe("the projection of other modules", () => {
         amount: 80,
       }),
     ]);
+  });
+
+  it("hides cancelled and no-show appointments on the Appointments calendar", async () => {
+    const { service } = await freshBusinessFile();
+    await write(service, "locations.upsertLocation", { name: "Bay 1", type: "site" });
+    const scheduled = await write(service, "serviceAppointments.upsertServiceAppointment", {
+      customerName: "Scheduled Guest",
+      scheduledStart: "2026-08-02T10:00",
+      scheduledEnd: "2026-08-02T11:00",
+      status: "scheduled",
+    });
+    await write(service, "serviceAppointments.upsertServiceAppointment", {
+      customerName: "Cancelled Guest",
+      scheduledStart: "2026-08-02T12:00",
+      scheduledEnd: "2026-08-02T13:00",
+      status: "cancelled",
+    });
+    await write(service, "serviceAppointments.upsertServiceAppointment", {
+      customerName: "No Show Guest",
+      scheduledStart: "2026-08-02T14:00",
+      scheduledEnd: "2026-08-02T15:00",
+      status: "no_show",
+    });
+    expect((await page(service)).events.filter((e) => e.calendarId === "appointments").map((e) => e.recordId)).toEqual([scheduled.id]);
   });
 });
 
@@ -342,6 +368,30 @@ describe("recurring events", () => {
       "2026-03-09T23:00:00.000Z", // Mon Mar 9 19:00 EDT (DST shifted)
       "2026-03-11T23:00:00.000Z", // Wed Mar 11 19:00 EDT
     ]);
+  });
+
+  it("hides cancelled and no-show appointments on the Appointments calendar", async () => {
+    const { service } = await freshBusinessFile();
+    await write(service, "locations.upsertLocation", { name: "Bay 1", type: "site" });
+    const scheduled = await write(service, "serviceAppointments.upsertServiceAppointment", {
+      customerName: "Scheduled Guest",
+      scheduledStart: "2026-08-02T10:00",
+      scheduledEnd: "2026-08-02T11:00",
+      status: "scheduled",
+    });
+    await write(service, "serviceAppointments.upsertServiceAppointment", {
+      customerName: "Cancelled Guest",
+      scheduledStart: "2026-08-02T12:00",
+      scheduledEnd: "2026-08-02T13:00",
+      status: "cancelled",
+    });
+    await write(service, "serviceAppointments.upsertServiceAppointment", {
+      customerName: "No Show Guest",
+      scheduledStart: "2026-08-02T14:00",
+      scheduledEnd: "2026-08-02T15:00",
+      status: "no_show",
+    });
+    expect((await page(service)).events.filter((e) => e.calendarId === "appointments").map((e) => e.recordId)).toEqual([scheduled.id]);
   });
 });
 

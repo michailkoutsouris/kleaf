@@ -24,9 +24,14 @@ describe("balances", () => {
     expect(paidAmountFor("partial", 80, undefined, 12)).toBe(12);
   });
 
-  it("is overdue after 30 days, like the aging buckets", () => {
+  it("is overdue after 30 days when unset, or after an issued invoice's due date", () => {
     expect(isOverdue("2026-11-01", "2026-12-01")).toBe(false);
     expect(isOverdue("2026-10-31", "2026-12-01")).toBe(true);
+    // Short due date: overdue at 10 days even though under 30 days from sale.
+    expect(isOverdue("2026-11-20", "2026-12-01", "2026-12-01")).toBe(false);
+    expect(isOverdue("2026-11-20", "2026-12-02", "2026-12-01")).toBe(true);
+    // Long due date (net-60): not overdue at 45 days until due date passes.
+    expect(isOverdue("2026-10-01", "2026-11-15", "2026-12-01")).toBe(false);
   });
 
   it("totals per currency, never across them", () => {

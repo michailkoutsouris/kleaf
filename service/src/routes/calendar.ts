@@ -12,7 +12,7 @@ import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { DAY_MS, addDays, dateInTimeZone, isCalendarDate, wallClockInTimeZone, zonedDateTimeToUtc } from "../../../src/shared/business-dates";
 import { customerDisplayName } from "../../../src/shared/customer-name";
-import { FREEING_BOOKING_STATUSES } from "../../../src/shared/vocabularies";
+import { FREEING_APPOINTMENT_STATUSES, FREEING_BOOKING_STATUSES, FREEING_RENTAL_STATUSES } from "../../../src/shared/vocabularies";
 import { hasStatus } from "../../../src/shared/vocabulary";
 import type { Link } from "../../../src/shared/links";
 import { BUILT_IN_CALENDARS, DEFAULT_CALENDAR_COLOR, DEFAULT_EVENT_MS, type CalendarId, type CalendarRecordTable } from "../../../src/shared/calendar";
@@ -216,7 +216,8 @@ const listCalendarPageData = defineHandler("calendar.listCalendarPageData", asyn
     pushEvent(events, { id: `booking:${booking.publicId}`, calendarId: "accommodation", label: "Booking", title: booking.guestName ?? "", start: booking.checkInDate ?? "", end: booking.checkOutDate ?? undefined, allDay: true, editable: false, source: "operation", recordId: booking.publicId, recordTable: "bookings", link: { to: "bookings" }, status: booking.bookingStatus ?? undefined, description: booking.propertyName ?? undefined, amount: booking.totalPrice ?? undefined });
   }
   const vehicleByPublicId = new Map(vehicleRows.filter(activeRow).map((v) => [v.publicId, v] as const));
-  for (const appointment of appointmentRows.filter(activeRow)) {
+  // Cancelled and no-show appointments no longer hold their slots.
+  for (const appointment of appointmentRows.filter((row) => activeRow(row) && !hasStatus(FREEING_APPOINTMENT_STATUSES, row.status))) {
     const vehicle = appointment.vehicleId ? vehicleByPublicId.get(appointment.vehicleId) : undefined;
     const who = vehicle ? vehicleHeadline(vehicle) || vehicle.licensePlate : appointment.customerName;
     pushEvent(events, { id: `service-appointment:${appointment.publicId}`, calendarId: "appointments", label: "Appointment", title: who ?? "", start: appointment.scheduledStart, end: appointment.scheduledEnd ?? undefined, allDay: false, editable: false, source: "operation", recordId: appointment.publicId, recordTable: "serviceAppointments", link: { to: "appointments" }, status: appointment.status ?? undefined, location: appointment.bayLabel ?? undefined, description: appointment.notes ?? undefined });
@@ -225,7 +226,8 @@ const listCalendarPageData = defineHandler("calendar.listCalendarPageData", asyn
     const vehicle = publicId ? vehicleByPublicId.get(publicId) : undefined;
     return vehicle ? vehicleHeadline(vehicle) || vehicle.licensePlate || "" : "";
   };
-  for (const rental of rentalRows.filter(activeRow)) {
+  // A cancelled rental no longer holds its vehicle's dates.
+  for (const rental of rentalRows.filter((row) => activeRow(row) && !hasStatus(FREEING_RENTAL_STATUSES, row.agreementStatus))) {
     pushEvent(events, { id: `rental-agreement:${rental.publicId}`, calendarId: "vehicles", label: "Rental", title: vehicleTitle(rental.vehicleId), start: rental.pickupAt, end: rental.actualReturnAt ?? rental.expectedReturnAt, allDay: false, editable: false, source: "operation", recordId: rental.publicId, recordTable: "rentalAgreements", link: { to: "rentals" }, status: rental.agreementStatus ?? undefined, location: rental.pickupLocation ?? undefined, amount: rental.totalAmount ?? undefined });
   }
   for (const listing of listingRows.filter(activeRow)) {

@@ -50,8 +50,24 @@ export function daysOpen(date: string | null, today: string): number {
   return isCalendarDate(day) ? Math.max(0, daysBetween(day, today)) : 0;
 }
 
-/** An open sale is overdue once it leaves the current aging bucket (over 30 days). */
-export const isOverdue = (saleDate: string | null, today: string) => OVERDUE_AGING_BUCKETS.includes(agingBucketOf(daysOpen(saleDate, today)));
+/**
+ * How old an open sale is for aging buckets: when an issued invoice sets a
+ * due date, the sale stays current (0) through that date and ages past it
+ * starting at 31 days (1–30 days past due → d30, 31–60 → d60, 61+ → d90);
+ * without a due date, it ages from the sale date (overdue after 30 days).
+ */
+export function overdueAge(saleDate: string | null, today: string, dueDate?: string | null): number {
+  const due = dueDate?.slice(0, 10);
+  if (isCalendarDate(due)) {
+    const pastDue = daysBetween(due, today);
+    return pastDue > 0 ? 30 + pastDue : 0;
+  }
+  return daysOpen(saleDate, today);
+}
+
+/** An open sale is overdue once its issued invoice's due date has passed, or after 30 days when unset. */
+export const isOverdue = (saleDate: string | null, today: string, dueDate?: string | null) =>
+  OVERDUE_AGING_BUCKETS.includes(agingBucketOf(overdueAge(saleDate, today, dueDate)));
 
 /** One currency's total: a money aggregate is a list of these, never one number over mixed currencies. */
 export type CurrencyTotal = { currency: string | null; amount: number };

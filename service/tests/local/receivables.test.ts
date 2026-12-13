@@ -131,6 +131,30 @@ describe("the aging buckets", () => {
     );
     expect(totals).toEqual([{ currency: "EUR", outstanding: 31, current: 1, d30: 2, d60: 0, d90: 28 }]);
   });
+
+  it("follows an issued invoice's due date for aging and Needs attention, falling back to 30 days when unset", async () => {
+    const { service } = await receivablesFile();
+    await mutate(service, "businessProfile.saveBusinessProfile", {
+      companyName: "AR Test Ltd",
+      address: "1 High Street",
+      city: "London",
+      postalCode: "SW1A 1AA",
+      taxId: "GB123456789",
+    });
+    // SAL-RCV00001 is 10 days old (would be current under 30-day rule), issue with due date 2 days ago -> overdue (d30).
+    await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-RCV00001", dueDate: daysAgo(2) });
+    // SAL-RCV00002 is 45 days old (would be d30 under 30-day rule), issue with due date 10 days ahead -> current (not overdue).
+    await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-RCV00002", dueDate: addDays(dateInTimeZone("UTC"), 10) });
+
+    const aging = await call(service, "receivables.getAging");
+    const acmeRow = aging.rows.find((row: { customerName: string }) => row.customerName === "Acme");
+    expect(acmeRow).toMatchObject({ outstanding: 550, current: 150, d30: 100, d60: 0, d90: 300 });
+
+    const reminders = (await call(service, "reminders.listReminders")).reminders as Array<{ category: string; entityId: string; date?: string }>;
+    const overdueSales = reminders.filter((r) => r.category === "receivable").map((r) => r.entityId);
+    expect(overdueSales).toContain("SAL-RCV00001");
+    expect(overdueSales).not.toContain("SAL-RCV00002");
+  });
 });
 
 describe("the payment reminder", () => {

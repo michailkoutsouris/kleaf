@@ -19,6 +19,7 @@ import {
   inventorySuppliers,
 } from "../local/schema";
 import { listDueFollowUps } from "./crm";
+import { dueDatesBySale } from "./receivables";
 import { readSettings } from "../local/business-settings";
 import type { LocalDb } from "../local/database";
 import type { Link } from "../../../src/shared/links";
@@ -48,7 +49,7 @@ const LOT_EXPIRY_HORIZON_DAYS = 30;
 export async function remindersOn(db: LocalDb, today: string) {
   const daysFromNow = (n: number) => addDays(today, n);
 
-  const [items, sales, orders, appts, recurring, customerRows, supplierRows, lots, followUps, { currency: businessCurrency }] = await Promise.all([
+  const [items, sales, orders, appts, recurring, customerRows, supplierRows, lots, followUps, dueBySale, { currency: businessCurrency }] = await Promise.all([
     db.select().from(inventoryItems).where(and(isNull(inventoryItems.deletedAt))),
     db.select().from(customerSales).where(and(isNull(customerSales.deletedAt))),
     db.select().from(purchaseOrders).where(and(isNull(purchaseOrders.deletedAt))),
@@ -58,6 +59,7 @@ export async function remindersOn(db: LocalDb, today: string) {
     db.select({ publicId: inventorySuppliers.publicId, name: inventorySuppliers.name }).from(inventorySuppliers),
     db.select().from(inventoryLots).where(and(isNull(inventoryLots.deletedAt))),
     listDueFollowUps(db, today),
+    dueDatesBySale(db),
     readSettings(db),
   ]);
 
@@ -82,10 +84,11 @@ export async function remindersOn(db: LocalDb, today: string) {
     });
   }
 
-  // Overdue receivables: open customer sales past the current aging bucket.
+  // Overdue receivables: open customer sales past their issued invoice's due date (or 30 days when unset).
   for (const sale of sales) {
+    const dueDate = dueBySale.get(sale.publicId);
     const saleDate = sale.saleDate ?? "";
-    if (!saleDate || !isOverdue(saleDate, today)) continue;
+    if ((!dueDate && !saleDate) || !isOverdue(saleDate, today, dueDate)) continue;
     const outstanding = saleBalance(sale, businessCurrency);
     if (outstanding <= 0) continue;
     reminders.push({
@@ -96,7 +99,7 @@ export async function remindersOn(db: LocalDb, today: string) {
       entityId: sale.publicId,
       amount: outstanding,
       currency: currencyOf(sale, businessCurrency),
-      date: saleDate,
+      date: dueDate ?? saleDate,
       meta: { customerId: sale.customerId ?? "" },
       link: sale.customerId ? { to: "customer", id: sale.customerId } : { to: "sales" },
     });

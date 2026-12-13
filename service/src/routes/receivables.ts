@@ -2,20 +2,23 @@
 // sales, by customer and age bucket, and the facts of a payment reminder (a
 // read: it writes nothing). The window words the letter; the owner opens it as
 // an email draft in their own mail app or prints it. Nothing is sent.
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
 
+import { documentKindTraits } from "../../../src/shared/business-documents";
 import { customerDisplayName } from "../../../src/shared/customer-name";
-import { customers, customerSales } from "../local/schema";
+import { customers, customerSales, invoices } from "../local/schema";
 import { roundMoney } from "../../../src/shared/rounding";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { agingBucketOf, type PaymentStatus } from "../../../src/shared/vocabularies";
-import { daysOpen, saleBalance, totalsByCurrency } from "../../../src/shared/balances";
+import { daysOpen, overdueAge, saleBalance, totalsByCurrency } from "../../../src/shared/balances";
 import { readSettings } from "../local/business-settings";
+import type { LocalDb } from "../local/database";
 import { findLive, recordNotFound } from "../local/entity-store";
 
 
 type SaleRow = {
+  publicId?: string;
   customerId: string | null;
   currency: string | null;
   saleDate: string | null;
@@ -33,13 +36,47 @@ type CustomerRow = {
   deletedAt: number | null;
 };
 
+/** Due dates carried by issued, live invoices/receipts, keyed by their customer sale's public ID. */
+export async function dueDatesBySale(db: LocalDb): Promise<Map<string, string>> {
+  const rows = await db
+    .select({
+      sourceSaleId: invoices.sourceSaleId,
+      dueDate: invoices.dueDate,
+      documentKind: invoices.documentKind,
+    })
+    .from(invoices)
+    .where(
+      and(
+        isNull(invoices.deletedAt),
+        isNull(invoices.cancelledAt),
+        isNotNull(invoices.documentNumber),
+        isNotNull(invoices.sourceSaleId),
+        isNotNull(invoices.dueDate),
+      ),
+    );
+  const map = new Map<string, string>();
+  for (const row of rows) {
+    if (!row.sourceSaleId || !row.dueDate) continue;
+    // Credit notes and delivery notes do not govern a sale's payment due date.
+    if (!documentKindTraits(row.documentKind).creditable) continue;
+    map.set(row.sourceSaleId, row.dueDate);
+  }
+  return map;
+}
+
 /**
  * Aging of the sales' open balances on `today`, one row per customer and
  * currency (walk-in sales together), largest first. Amounts in different
  * currencies are never added: a sale with no currency is in `businessCurrency`,
  * and the totals come one per currency.
  */
-export function agingOf(sales: SaleRow[], customerRows: CustomerRow[], today: string, businessCurrency: string | null) {
+export function agingOf(
+  sales: SaleRow[],
+  customerRows: CustomerRow[],
+  today: string,
+  businessCurrency: string | null,
+  dueBySale?: ReadonlyMap<string, string>,
+) {
   const byPublicId = new Map(customerRows.filter((c) => c.deletedAt == null).map((c) => [c.publicId, c] as const));
   type Amounts = { outstanding: number; current: number; d30: number; d60: number; d90: number };
   type Row = Amounts & {
@@ -58,7 +95,8 @@ export function agingOf(sales: SaleRow[], customerRows: CustomerRow[], today: st
     const outstanding = saleBalance(sale, currency);
     if (outstanding <= 0) continue;
     const age = daysOpen(sale.saleDate, today);
-    const bucket = agingBucketOf(age);
+    const dueDate = sale.publicId ? dueBySale?.get(sale.publicId) : undefined;
+    const bucket = agingBucketOf(overdueAge(sale.saleDate, today, dueDate));
     const key = `${sale.customerId ?? ""}\u0000${currency ?? ""}`;
     const customer = sale.customerId ? byPublicId.get(sale.customerId) : undefined;
     const row: Row = byCustomer.get(key) ?? {
@@ -92,11 +130,13 @@ export function agingOf(sales: SaleRow[], customerRows: CustomerRow[], today: st
 }
 
 const getAging = defineHandler("receivables.getAging", async ({ db, session }) => {
-  const [sales, customerRows] = await Promise.all([
+  const [sales, customerRows, dueBySale, { currency }] = await Promise.all([
     db.select().from(customerSales),
     db.select().from(customers),
+    dueDatesBySale(db),
+    readSettings(db),
   ]);
-  return agingOf(sales, customerRows, session.today, (await readSettings(db)).currency);
+  return agingOf(sales, customerRows, session.today, currency, dueBySale);
 });
 
 /**

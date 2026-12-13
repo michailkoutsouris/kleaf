@@ -150,6 +150,8 @@ export const LOCKED_RENTAL_STATUSES: readonly RentalStatus[] = ["completed"];
 export const OPEN_RENTAL_STATUSES: readonly RentalStatus[] = ["reserved", "active", "overdue"];
 /** A rental whose vehicle is out now. */
 export const ON_RENT_STATUSES: readonly RentalStatus[] = ["active", "overdue"];
+/** A rental that gives its vehicle's dates back. */
+export const FREEING_RENTAL_STATUSES: readonly string[] = ["cancelled"] satisfies RentalStatus[];
 
 export const RENTAL_PAYMENT_STATUSES = defineEnum({
   unpaid: { label: "Unpaid" },
