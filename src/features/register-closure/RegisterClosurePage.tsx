@@ -134,6 +134,8 @@ const RegisterClosurePage = () => {
   const cardSales = inBusiness(metrics.totalCardSales);
   const cashSales = inBusiness(metrics.totalCashSales);
   const tenderTotal = cardSales + cashSales;
+  // With more paid back than taken in, one of the two is below zero and is no share of the total.
+  const shares = cardSales >= 0 && cashSales >= 0;
 
   // A tile's all-time view, then the last day, 7 and 30 days of its series.
   const periods = (all: MetricView, daily: number[], chart: "line" | "bars" = "line") => ({
@@ -172,7 +174,7 @@ const RegisterClosurePage = () => {
               periods={periods(
                 {
                   value: totals(metrics.totalCardSales),
-                  hint: shareOfTotal(cardSales, tenderTotal),
+                  hint: shares ? shareOfTotal(cardSales, tenderTotal) : undefined,
                   chart: (
                     <Breakdown
                       vocabulary={PAYMENT_METHOD}
@@ -193,8 +195,8 @@ const RegisterClosurePage = () => {
               periods={periods(
                 {
                   value: totals(metrics.totalCashSales),
-                  unit: ofTotal(formatMetricAmount(tenderTotal)),
-                  chart: <Meter part={cashSales} total={tenderTotal} />,
+                  unit: shares ? ofTotal(formatMetricAmount(tenderTotal)) : undefined,
+                  chart: shares ? <Meter part={cashSales} total={tenderTotal} /> : undefined,
                 },
                 series.cash,
               )}

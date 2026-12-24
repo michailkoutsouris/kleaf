@@ -12,12 +12,13 @@ import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { HttpError } from "../lib/rpc-error";
 import { paymentStatusFor } from "../../../src/shared/balances";
 import { moneyDecimals, roundMoney } from "../../../src/shared/rounding";
+import { saleTotal } from "../../../src/shared/sale-returns";
 import type { PaymentMethod, PaymentStatus } from "../../../src/shared/vocabularies";
 import { logEntityActivity } from "./activity";
 import type { LocalDb } from "./database";
 import { asEntered, recordNotFound, type HistoryCtx } from "./entity-store";
 import { NEXT_VERSION } from "./mutations";
-import { createStamp, customerSales, payments, purchaseOrders, type Payment } from "./schema";
+import { createStamp, customerSales, payments, purchaseOrders, type CustomerSale, type Payment } from "./schema";
 
 /** The records money is received or paid for. */
 export type PaidKind = "customer_sale" | "purchase_order";
@@ -26,9 +27,17 @@ export type PaidKind = "customer_sale" | "purchase_order";
 export interface PaidRecord {
   kind: PaidKind;
   publicId: string;
+  /** What it comes to by now: a sale's without what came back of it. */
   total: number;
   currency: string | null;
+  /** What was paid back for goods that came back (./sale-returns.ts): the payments, less this, are what is paid. */
+  refunded?: number;
 }
+
+/** A sale as its payments are counted against it. */
+export const paidSale = (sale: Pick<CustomerSale, "publicId" | "amount" | "returnedAmount" | "refundedAmount" | "currency">): PaidRecord => ({
+  kind: "customer_sale", publicId: sale.publicId, total: saleTotal(sale, sale.currency), currency: sale.currency, refunded: sale.refundedAmount,
+});
 
 /** What a record keeps of its payments. */
 export interface PaidSums {
@@ -51,17 +60,23 @@ const livePayments = (db: LocalDb, { kind, publicId }: Pick<PaidRecord, "kind" |
 
 const sumOf = (rows: readonly Pick<Payment, "amount">[], currency: string | null) => roundMoney(rows.reduce((sum, row) => sum + row.amount, 0), currency);
 
+/** What is paid of a record by now: its payments, less what was paid back. */
+const paidNow = (rows: readonly Pick<Payment, "amount">[], { currency, refunded }: Pick<PaidRecord, "currency" | "refunded">) => roundMoney(sumOf(rows, currency) - (refunded ?? 0), currency);
+
 /** An amount as a refusal names it: "20.00 EUR". */
 const amountText = (amount: number, currency: string | null) => [amount.toFixed(moneyDecimals(currency)), currency].filter(Boolean).join(" ");
 
 /**
  * What the record's payments add up to, for the save that writes it on the record. Refuses a total
- * below what is paid: money that came in does not go away with an edit. A record that comes to
- * nothing keeps the `status` it was given.
+ * below what is paid: money that came in does not go away with an edit, and payments below what was
+ * paid back out of them. A record that comes to nothing keeps the `status` it was given.
  */
 export function paidSums(db: LocalDb, record: PaidRecord, status: PaymentStatus): PaidSums {
-  const paidAmount = sumOf(livePayments(db, record), record.currency);
+  const paidAmount = paidNow(livePayments(db, record), record);
   const total = roundMoney(record.total, record.currency);
+  if (paidAmount < 0) {
+    throw new HttpError(409, "{{refunded}} of this sale was paid back, so its payments cannot come to less. Delete the return first", { refunded: amountText(record.refunded ?? 0, record.currency) });
+  }
   if (paidAmount > Math.max(0, total)) {
     throw new HttpError(409, "{{paid}} is already paid, which is more than the total of {{total}}. Lower or remove a payment first", {
       paid: amountText(paidAmount, record.currency),
@@ -99,10 +114,10 @@ interface PaymentEntry {
  * Brings what is paid of the record to `target`: one more payment for what is missing, or, when
  * less is paid than was entered, the latest payments lowered or removed (or the `first` entered).
  */
-export function bringPaidTo(db: LocalDb, record: Pick<PaidRecord, "kind" | "publicId" | "currency">, target: number, entry: PaymentEntry, from: "latest" | "first" = "latest") {
+export function bringPaidTo(db: LocalDb, record: Pick<PaidRecord, "kind" | "publicId" | "currency" | "refunded">, target: number, entry: PaymentEntry, from: "latest" | "first" = "latest") {
   const rows = livePayments(db, record);
   const now = Date.now();
-  let over = roundMoney(sumOf(rows, record.currency) - target, record.currency);
+  let over = roundMoney(paidNow(rows, record) - target, record.currency);
   if (over < 0) {
     db.insert(payments).values({ publicId: allocatePublicId(db, "payments"), ...parentOf(record), ...entry, amount: -over, ...createStamp(now) }).run();
   }
@@ -176,7 +191,7 @@ export async function recordPayment(
   const before = args.paymentId ? paymentOf(db, record, args.paymentId) : null;
   const amount = roundMoney(args.amount, record.currency);
   if (!(amount > 0)) throw new HttpError(400, "Amount must be greater than 0");
-  const open = roundMoney(record.total - sumOf(livePayments(db, record), record.currency) + (before?.amount ?? 0), record.currency);
+  const open = roundMoney(record.total - paidNow(livePayments(db, record), record) + (before?.amount ?? 0), record.currency);
   if (open <= 0) throw new HttpError(409, "Nothing is owed on this record any more");
   if (amount > open) throw new HttpError(409, "The payment is more than the {{open}} still owed", { open: amountText(open, record.currency) });
   const now = Date.now();
@@ -211,15 +226,17 @@ export const lastMethod = <M extends PaymentMethod | null>(db: LocalDb, record: 
 function storedRecord(db: LocalDb, kind: PaidKind, publicId: string) {
   if (kind === "customer_sale") {
     const row = db.select().from(customerSales).where(and(eq(customerSales.publicId, publicId), isNull(customerSales.deletedAt))).get();
-    return row && { ...row, kind, total: row.amount ?? 0, day: row.saleDate };
+    return row && { ...row, ...paidSale(row), kind, day: row.saleDate };
   }
   const row = db.select().from(purchaseOrders).where(and(eq(purchaseOrders.publicId, publicId), isNull(purchaseOrders.deletedAt))).get();
-  return row && { ...row, kind, total: row.totalAmount ?? 0, day: row.orderDate };
+  return row && { ...row, kind, total: row.totalAmount ?? 0, refunded: 0, day: row.orderDate };
 }
 
 /** Writes the sums of a live record's payments on it, after an undo changed one or the other. */
 function settle(db: LocalDb, record: NonNullable<ReturnType<typeof storedRecord>>) {
-  const sums = paidSums(db, record, record.paymentStatus);
+  // Nothing is owed on a sale that came back whole, whether or not it was ever paid.
+  const cameBack = record.kind === "customer_sale" && record.returnedAmount > 0;
+  const sums = paidSums(db, record, cameBack ? "paid" : record.paymentStatus);
   const paymentMethod = lastMethod(db, record, record.paymentMethod);
   if (sums.paidAmount === record.paidAmount && sums.paymentStatus === record.paymentStatus && paymentMethod === record.paymentMethod) return;
   const stamp = { version: NEXT_VERSION, updatedAt: Date.now() };
@@ -228,6 +245,12 @@ function settle(db: LocalDb, record: NonNullable<ReturnType<typeof storedRecord>
   } else {
     db.update(purchaseOrders).set({ ...sums, paymentMethod, ...stamp }).where(eq(purchaseOrders.publicId, record.publicId)).run();
   }
+}
+
+/** Writes a sale's sums on it after what came back of it changed. */
+export function settleSale(db: LocalDb, publicId: string) {
+  const sale = storedRecord(db, "customer_sale", publicId);
+  if (sale) settle(db, sale);
 }
 
 /** Settles the record of a payment an undo changed, brought back or removed. */
@@ -251,7 +274,7 @@ export function undoRecordPayments(db: LocalDb, entry: { action: string; before:
     const { payments: became, paid_amount: paidBecame } = entry.after;
     if (Array.isArray(was) && Array.isArray(became)) takeBack(db, was, became);
     else if (Number(paidWas ?? 0) !== Number(paidBecame ?? 0)) {
-      const paid = sumOf(livePayments(db, record), record.currency) + Number(paidWas ?? 0) - Number(paidBecame ?? 0);
+      const paid = paidNow(livePayments(db, record), record) + Number(paidWas ?? 0) - Number(paidBecame ?? 0);
       bringPaidTo(db, record, Math.min(Math.max(0, paid), Math.max(0, record.total)), { paidOn: record.day!, paymentMethod: record.paymentMethod }, "first");
     }
   }

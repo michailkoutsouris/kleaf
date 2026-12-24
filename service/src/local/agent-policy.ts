@@ -48,7 +48,7 @@ export function refusal(grant: AgentPermissions, policy: OperationPolicy): { mes
  * snake_case. Over-hiding is harmless here (paidAt, priceListId).
  */
 const MONEY_FIELD =
-  /price|cost|amount|total|subtotal|balance|paid|owed|outstanding|credit|debit|revenue|income|salary|wage|fee|deposit|margin|profit|value|cash|sales|charge|budget|spent|payment(?!_?(method|terms|type))|due(?!_?(date|at|mileage|items|follow))/i;
+  /price|cost|amount|total|subtotal|balance|paid|owed|outstanding|credit|debit|revenue|income|salary|wage|fee|deposit|margin|profit|value|cash|sales|charge|budget|spent|refund|payment(?!_?(method|terms|type))|due(?!_?(date|at|mileage|items|follow))/i;
 
 /** The numbers that are not money, by a word of their name: quantities, counts, times, measures and tax rates. */
 const SAFE_NUMBER =

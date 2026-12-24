@@ -17,11 +17,11 @@ let service: ReturnType<typeof serveRpc>;
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date("2026-12-24T10:00:00Z"), toFake: ["Date"] });
   // The service answers with the record as it is after the payment.
-  const answer = (paidAmount: number, payments: Payment[]) => ({ version: 4, amount: 100, total: 100, status: "ordered", paymentMethod: "cash", paidAmount, paymentStatus: paidAmount >= 100 ? ("paid" as const) : ("partial" as const), payments });
+  const answer = (paidAmount: number, payments: Payment[]) => ({ version: 4, amount: 100, returnedAmount: 0, returns: [], total: 100, status: "ordered", paymentMethod: "cash", paidAmount, paymentStatus: paidAmount >= 100 ? ("paid" as const) : ("partial" as const), payments });
   service = serveRpc({
     "customerSales.recordPayment": (args: { amount: number; date: string; paymentMethod?: Payment["paymentMethod"] }) => answer(40 + args.amount, [payment(), payment({ id: "PAY-AAAA0002", date: args.date, amount: args.amount, paymentMethod: args.paymentMethod ?? null })]),
     "purchaseOrders.recordPayment": (args: { amount: number }) => answer(40 + args.amount, [payment({ amount: args.amount })]),
-    "customerSales.deletePayment": () => ({ version: 4, amount: 100, paymentMethod: "cash", paidAmount: 0, paymentStatus: "unpaid", payments: [] }),
+    "customerSales.deletePayment": () => ({ version: 4, amount: 100, returnedAmount: 0, returns: [], paymentMethod: "cash", paidAmount: 0, paymentStatus: "unpaid", payments: [] }),
     "entities.deleteAnalyze": { blockers: [], cascades: [] },
   } as never);
 });
@@ -35,6 +35,12 @@ const open = (more: Partial<PaidRecord> = {}) => {
 const amount = () => screen.getByLabelText(/^Amount/, { selector: "input" });
 
 describe("the payments of a record", () => {
+  it("counts what was paid back for returned goods, and lists it beside the payments", () => {
+    open({ total: 70, paidAmount: 30, refunds: [{ id: "RET-1", date: "2026-12-10", amount: 10, paymentMethod: "card" }] });
+    expect(screen.getByText("Paid back for a return").closest("tr")).toHaveTextContent("-€10.00");
+    expect(amount()).toHaveValue(40);
+  });
+
   it("offers what is still owed as the next payment, records it at the version shown, and shows the record as it then is", async () => {
     const user = userEvent.setup();
     const onPaid = open();
@@ -72,7 +78,7 @@ describe("the payments of a record", () => {
 
   it("shows the total the service answers with, when the record was changed elsewhere meanwhile", async () => {
     const user = userEvent.setup();
-    service = serveRpc({ "customerSales.recordPayment": { version: 6, amount: 200, paymentMethod: "cash", paidAmount: 100, paymentStatus: "partial", payments: [payment(), payment({ id: "PAY-AAAA0002", amount: 60 })] } } as never);
+    service = serveRpc({ "customerSales.recordPayment": { version: 6, amount: 200, returnedAmount: 0, returns: [], paymentMethod: "cash", paidAmount: 100, paymentStatus: "partial", payments: [payment(), payment({ id: "PAY-AAAA0002", amount: 60 })] } } as never);
     open();
     await user.click(screen.getByRole("button", { name: "Record payment" }));
     await waitFor(() => expect(screen.getByText(/200\.00/)).toBeInTheDocument());

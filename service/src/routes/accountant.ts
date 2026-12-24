@@ -31,8 +31,11 @@ import {
   inventorySuppliers,
   invoices,
   purchaseOrders,
+  saleReturns,
+  type CustomerSale,
 } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
+import { returnLines } from "../local/sale-returns";
 import { documentWording } from "../../../src/shared/document-wording";
 import { buildCustomerSnapshot, businessDocumentLanguage, calculateTotals, saleDocumentLines } from "../local/documents";
 import { readSettings } from "../local/business-settings";
@@ -148,6 +151,55 @@ async function loadRecordedFiscalDocuments(db: Db) {
   return { byInvoice, bySale };
 }
 
+/** The ones of `sales` that a recorded fiscal document covers but no issued business document does, with their lines and customers. */
+async function withoutDocument(db: Db, sales: CustomerSale[], bySale: Map<string, RecordedFiscalDocument[]>) {
+  const covered = sales.filter((sale) => bySale.has(sale.publicId));
+  const saleIds = covered.map((sale) => sale.publicId);
+  const documented = await db.select({
+    saleId: invoices.sourceSaleId,
+    documentKind: invoices.documentKind,
+    documentNumber: invoices.documentNumber,
+    cancelledAt: invoices.cancelledAt,
+  }).from(invoices).where(and(inArray(invoices.sourceSaleId, saleIds), isNull(invoices.deletedAt)));
+  const hasDocument = new Set(documented.filter(inBooks).map((d) => d.saleId));
+  const open = covered.filter((sale) => !hasDocument.has(sale.publicId));
+  const items = await db.select().from(customerSaleItems).where(and(
+    inArray(customerSaleItems.customerSaleId, open.map((sale) => sale.publicId)),
+    isNull(customerSaleItems.deletedAt),
+  ));
+  const customerIds = open.map((sale) => sale.customerId).filter((id): id is string => Boolean(id));
+  const customerById = new Map((await db.select().from(customers).where(inArray(customers.publicId, customerIds))).map((c) => [c.publicId, c]));
+  // Worded as a document issued now would be: in the business file's document language.
+  return { open, items, customerById, language: await businessDocumentLanguage(db, undefined) };
+}
+
+/** What came back in the period of sales with no issued business document: a credit note stands for the others. */
+async function undocumentedReturns(db: Db, from: string, to: string, bySale: Map<string, RecordedFiscalDocument[]>, currency: string): Promise<JournalEntry[]> {
+  const returns = await db.select().from(saleReturns).where(and(isNull(saleReturns.deletedAt), gte(saleReturns.returnDate, from), lte(saleReturns.returnDate, to)));
+  const sales = await db.select().from(customerSales).where(and(inArray(customerSales.publicId, returns.map((one) => one.customerSaleId)), isNull(customerSales.deletedAt)));
+  const { open, items, customerById, language } = await withoutDocument(db, sales, bySale);
+  return returns.flatMap((back) => {
+    const sale = open.find((one) => one.publicId === back.customerSaleId);
+    if (!sale) return [];
+    const saleCurrency = sale.currency ?? currency;
+    const returned = returnLines(db, [back]).flatMap((line) => {
+      const sold = items.find((item) => item.publicId === line.customerSaleItemId);
+      return sold ? [{ ...sold, quantity: line.quantity, netAmount: line.netAmount, taxAmount: line.taxAmount, lineTotal: line.lineTotal, taxes: line.taxes }] : [];
+    });
+    const lines = saleDocumentLines(sale, returned, language, saleCurrency);
+    return [{
+      issueDate: back.returnDate,
+      documentNumber: back.publicId,
+      kind: "sale_return",
+      customer: buildCustomerSnapshot(customerById.get(sale.customerId ?? "") ?? null, documentWording(language).source.walkInCustomer),
+      lines,
+      totals: calculateTotals(lines, { totalOverride: back.amount, currency: saleCurrency }),
+      currency: saleCurrency,
+      fiscalDocuments: bySale.get(sale.publicId) ?? [],
+    }];
+  });
+}
+
 /**
  * The period's sales that a recorded fiscal document covers but no issued
  * business document does: their lines as a document would show them, in the
@@ -160,33 +212,12 @@ async function undocumentedSales(
   bySale: Map<string, RecordedFiscalDocument[]>,
   currency: string,
 ): Promise<JournalEntry[]> {
-  const sales = (await db.select().from(customerSales).where(and(
+  const sales = await db.select().from(customerSales).where(and(
     isNull(customerSales.deletedAt),
     gte(customerSales.saleDate, from),
     lte(customerSales.saleDate, to),
-  ))).filter((sale) => bySale.has(sale.publicId));
-  const saleIds = sales.map((sale) => sale.publicId);
-  if (saleIds.length === 0) return [];
-  const [documented, items] = await Promise.all([
-    db.select({
-      saleId: invoices.sourceSaleId,
-      documentKind: invoices.documentKind,
-      documentNumber: invoices.documentNumber,
-      cancelledAt: invoices.cancelledAt,
-    }).from(invoices).where(and(inArray(invoices.sourceSaleId, saleIds), isNull(invoices.deletedAt))),
-    db.select().from(customerSaleItems).where(and(
-      inArray(customerSaleItems.customerSaleId, saleIds),
-      isNull(customerSaleItems.deletedAt),
-    )),
-  ]);
-  const hasDocument = new Set(documented.filter(inBooks).map((d) => d.saleId));
-  const open = sales.filter((sale) => !hasDocument.has(sale.publicId));
-  const customerIds = open.map((sale) => sale.customerId).filter((id): id is string => Boolean(id));
-  const customerRows = customerIds.length === 0 ? [] : await db.select().from(customers)
-    .where(and(inArray(customers.publicId, customerIds)));
-  const customerById = new Map(customerRows.map((c) => [c.publicId, c]));
-  // Worded as a document issued now would be: in the business file's document language.
-  const language = await businessDocumentLanguage(db, undefined);
+  ));
+  const { open, items, customerById, language } = await withoutDocument(db, sales, bySale);
   return open.map((sale) => {
     const saleCurrency = sale.currency ?? currency;
     const lines = saleDocumentLines(sale, items.filter((item) => item.customerSaleId === sale.publicId), language, saleCurrency);
@@ -263,10 +294,11 @@ async function computeExport(db: Db, from: string, to: string) {
     });
   }
   entries.push(...(await undocumentedSales(db, from, to, recorded.bySale, businessCurrency ?? "")));
+  entries.push(...(await undocumentedReturns(db, from, to, recorded.bySale, businessCurrency ?? "")));
 
   const salesRows: SalesJournalRow[] = [];
   for (const entry of entries) {
-    const sign = booksSign(entry.kind);
+    const sign = entry.kind === "sale_return" ? -1 : booksSign(entry.kind);
     const { totals, lines, customer } = entry;
     const { rates, summary } = summaryFor(entry.currency);
 

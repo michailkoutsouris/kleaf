@@ -205,6 +205,15 @@ describe("RegisterClosureDialog", () => {
     expect(moneyInput("total-sales").value).toBe("110");
   });
 
+  it("back-derives cash below zero on a day that paid back more than it took", () => {
+    renderDialog();
+    fillMoney("card-sales", "50");
+    const total = moneyInput("total-sales");
+    fireEvent.change(total, { target: { value: "30" } });
+    fireEvent.blur(total);
+    expect([moneyInput("cash-sales").value, moneyInput("total-sales").value]).toEqual(["-20", "30"]);
+  });
+
   it("hides the org-wide sales comparison and warning prediction in multi-location orgs", async () => {
     locations = [
       { publicId: "LOC-1", name: "Main store", code: null, isDefault: true },
@@ -246,6 +255,16 @@ describe("RegisterClosureDialog", () => {
     expect(measured.value).toBe("89");
     fillMoney("card-sales", "44");
     expect(moneyInput("closing-cash").value).toBe("145");
+  });
+
+  it("takes a day that paid back more than it took in", async () => {
+    renderDialog();
+    await pickLocation();
+    fillMoney("cash-sales", "-12");
+    fillMoney("card-sales", "0");
+    fillMoney("closing-cash", "38");
+    fireEvent.click(screen.getByRole("button", { name: /Close the register/ }));
+    await waitFor(() => expect(saves()).toEqual([expect.objectContaining({ cashSales: -12, totalSales: -12, closingCash: 38 })]));
   });
 
   it("submits the full payload including locationId", async () => {

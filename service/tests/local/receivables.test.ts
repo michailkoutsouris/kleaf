@@ -118,6 +118,7 @@ describe("the aging buckets", () => {
       currency: null,
       saleDate,
       amount,
+      returnedAmount: 0,
       paymentStatus: "unpaid" as const,
       paidAmount: 0,
       deletedAt: null,

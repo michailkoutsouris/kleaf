@@ -132,10 +132,10 @@ export async function updateDeliveryStatus(
   return saved;
 }
 
-/** Issue a credit note (πιστωτικό) that fully credits the given invoice. */
+/** Issue a credit note (πιστωτικό) for the given invoice: all of it, or what came back in the return `returnId`. */
 export async function createCreditNote(
   id: string,
-  options: Pick<InvoiceDraftOptions, "language" | "issueDate" | "notes"> = {},
+  options: Pick<InvoiceDraftOptions, "language" | "issueDate" | "notes"> & { returnId?: string } = {},
 ) {
   const saved = await rpcMutation(
     api.invoices.createCreditNote,

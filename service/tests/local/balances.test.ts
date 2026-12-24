@@ -6,11 +6,13 @@ import { billBalance, isOverdue, saleBalance, totalsByCurrency } from "../../../
 
 describe("balances", () => {
   it("counts a paid amount only on a partly paid document", () => {
-    const sale = { amount: 100, paidAmount: 40, deletedAt: null };
+    const sale = { amount: 100, returnedAmount: 0, paidAmount: 40, deletedAt: null };
     expect(saleBalance({ ...sale, paymentStatus: "partial" })).toBe(60);
     expect(saleBalance({ ...sale, paymentStatus: "unpaid" })).toBe(100);
     expect(saleBalance({ ...sale, paymentStatus: "paid" })).toBe(0);
     expect(saleBalance({ ...sale, paymentStatus: "unpaid", deletedAt: 1 })).toBe(0);
+    // What came back is no longer owed.
+    expect(saleBalance({ ...sale, returnedAmount: 25, paymentStatus: "partial" })).toBe(35);
     const bill = { totalAmount: 50, paidAmount: 0, deletedAt: null };
     expect(billBalance({ ...bill, paymentStatus: "unpaid" })).toBe(50);
     expect(billBalance({ ...bill, paymentStatus: "unpaid", status: "cancelled" })).toBe(0);

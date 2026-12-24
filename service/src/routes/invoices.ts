@@ -6,7 +6,7 @@
 // series number is unique, and a source has one live document. Nothing is
 // emailed: the window saves the PDF and opens a mailto draft.
 import { assertStatusChange } from "../lib/status-change";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
 import { pickWording } from "../../../src/shared/tax-engine";
 import { buildIssuerSnapshot, documentKindTraits, documentTitle, ISSUER_DETAILS, missingIssuerDetails, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind, type DeliveryDetails, type PartySnapshot, type SourceDetail, type InvoiceDocumentKind, type IssuerProfile } from "../../../src/shared/business-documents";
@@ -15,14 +15,16 @@ import type { Language } from "../../../src/shared/i18n-core";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { DELIVERY_MACHINE, DELIVERY_PURPOSES, type InvoiceSourceType, type PaymentMethod, type SaleSourceType } from "../../../src/shared/vocabularies";
 import { toOptionalString } from "../lib/normalize";
-import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
+import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { HttpError, RpcError } from "../lib/rpc-error";
 
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { buildCustomerSnapshot, businessDocumentLanguage, calculateTotals, moneyOrZero, saleDocumentLines, taxedLine, type LineSnapshot } from "../local/documents";
+import { assertCreditable, assertStillCredits, isCredited } from "../local/credit-notes";
 import { runMutation } from "../local/mutations";
-import { customers, customerSales, invoices, repairOrders, vehicles, type Customer, type Invoice, rentalAgreements, vehicleSalesListings, createStamp } from "../local/schema";
+import { returnLines } from "../local/sale-returns";
+import { customers, customerSales, invoices, repairOrders, saleReturns, vehicles, type Customer, type CustomerSale, type Invoice, rentalAgreements, vehicleSalesListings, createStamp } from "../local/schema";
 import { findProfile } from "./businessProfile";
 import { loadSaleLines } from "./customerSales";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
@@ -33,7 +35,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, t
 import type { RpcParsedArgs } from "../../../src/shared/rpc-schemas";
 import { sellListing } from "./vehicleSalesListings";
 import { vehicleHeadline } from "../../../src/shared/vehicle-label";
-import { roundMoney } from "../../../src/shared/rounding";
+import { roundMoney, roundQuantity } from "../../../src/shared/rounding";
 import { dateInTimeZone, isCalendarDate } from "../../../src/shared/business-dates";
 import { assertVersion, findByPublicId, findLive, recordNotFound, requireRecord, softDelete, updateVersioned, versionConflict, withId, type RecordKind } from "../local/entity-store";
 import { DEFAULT_UNIT, type UnitCode } from "../../../src/shared/units";
@@ -72,11 +74,12 @@ async function loadCurrency(db: Db, recorded?: string | null) {
   return recorded ?? (await readSettings(db)).currency;
 }
 
+/** The document a source has now; a cancelled one stays in its series and leaves room for another. */
 async function findActiveInvoiceBySource(db: Db, sourceType: InvoiceSourceType, sourceId: string) {
   const rows = await db.select().from(invoices).where(
     and(eq(invoices.sourceType, sourceType), eq(invoices.sourceId, sourceId)),
   );
-  return rows.filter((r) => r.deletedAt == null).sort((l, r) => r.createdAt - l.createdAt)[0] ?? null;
+  return rows.filter((r) => r.deletedAt == null && r.cancelledAt == null).sort((l, r) => r.createdAt - l.createdAt)[0] ?? null;
 }
 
 /** A live customer sale with its live lines and live customer, or 404. */
@@ -510,11 +513,38 @@ const createVehicleRentalInvoice = sourceInvoice(
   },
 );
 
+/** The issued invoice or receipt of a sale that a credit note for returned items can credit: none once all of it is credited. */
+export async function creditableDocument(db: Db, sale: Pick<CustomerSale, "publicId">): Promise<Invoice | null> {
+  const documents = db.select().from(invoices).where(and(eq(invoices.sourceSaleId, sale.publicId), isNull(invoices.deletedAt), isNull(invoices.cancelledAt))).all();
+  return documents.find((one) => documentKindTraits(one.documentKind).creditable && one.documentNumber != null && !isCredited(db, one)) ?? null;
+}
+
+/** What a credit note for one return of the sale `original` was issued for says: the lines that came back, at what the customer was credited. */
+async function returnedPart(db: Db, original: Invoice, returnId: string, language: Language) {
+  const row = await findLive(db, saleReturns, returnId);
+  if (!row || row.customerSaleId !== original.sourceSaleId) throw recordNotFound("sale_return", returnId);
+  const { sale, items } = await loadSale(db, row.customerSaleId, undefined);
+  const lineItems = returnLines(db, [row]).flatMap(({ customerSaleItemId, quantity, lineTotal, netAmount, taxAmount, taxes }) => {
+    const sold = items.find((item) => item.publicId === customerSaleItemId);
+    if (!sold) return [];
+    const part = quantity / (sold.quantity ?? 1);
+    const [line] = saleDocumentLines(sale, [{ ...sold, quantity, lineTotal, netAmount, taxAmount, taxes, discountAmount: roundMoney((sold.discountAmount ?? 0) * part, original.currency) }], language);
+    // Worded as the credited document words it. A rental's own line is there by the rental, in days.
+    const invoiced = original.lineItems.find((one) => one.id === sold.publicId || one.id === sold.sourceLineId);
+    const rental = sale.sourceType === "rental_agreement" && !sold.productServiceId ? original.lineItems.find((one) => one.id === sale.sourceId) : undefined;
+    if (rental) return [{ ...line!, description: rental.description, unit: rental.unit, unitPrice: rental.unitPrice, quantity: roundQuantity(rental.quantity * part) }];
+    return [{ ...line!, description: invoiced?.description ?? line!.description }];
+  });
+  // Never dated before the document it credits.
+  const issueDate = row.returnDate > original.issueDate ? row.returnDate : original.issueDate;
+  return { sourceId: row.publicId, issueDate, paymentMethod: row.refundMethod ?? undefined, lineItems, totalOverride: row.amount };
+}
+
 /**
- * A credit note that fully credits an issued document: a new document in the
- * credit note series referencing the original (relatedInvoiceId). One
- * active credit note per document; amounts mirror the original (the kind
- * conveys direction, so lines stay positive).
+ * A credit note against an issued document, in the credit note series: of all
+ * of it, once, or with `returnId` of what came back in that return, once per
+ * return. It references the document (relatedInvoiceId); the kind conveys
+ * direction, so amounts stay positive.
  */
 const createCreditNote = defineHandler("invoices.createCreditNote", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
@@ -525,27 +555,30 @@ const createCreditNote = defineHandler("invoices.createCreditNote", async ({ poo
     if (!documentKindTraits(original.documentKind).creditable) throw new HttpError(409, "Only an invoice or a receipt can be credited.");
     if (original.cancelledAt != null) throw new HttpError(409, "Cancelled documents cannot be credited");
     if (original.documentNumber == null) throw new HttpError(409, "Issue the document before crediting it");
-    const existing = await findActiveInvoiceBySource(tx, "invoice_credit", original.publicId);
+    const sourceType = args.returnId ? ("sale_return" as const) : ("invoice_credit" as const);
+    const existing = await findActiveInvoiceBySource(tx, sourceType, args.returnId ? normalizePublicId(args.returnId) : original.publicId);
     if (existing) return issued(withId(existing));
     const language = await businessDocumentLanguage(tx, args.language ?? original.language);
-    const lines = original.lineItems;
-    const originalTotals = original.totals;
+    const credited = args.returnId
+      ? await returnedPart(tx, original, args.returnId, language)
+      : {
+          sourceId: original.publicId, issueDate: undefined, paymentMethod: original.paymentMethod ?? undefined, lineItems: original.lineItems,
+          totalOverride: original.totals?.grossAmount ?? calculateTotals(original.lineItems, { currency: original.currency }).grossAmount,
+        };
+    assertCreditable(tx, original, { all: !args.returnId, amount: credited.totalOverride });
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
-      sourceType: "invoice_credit",
-      sourceId: original.publicId,
+      ...credited,
+      sourceType,
       documentKind: "credit_note",
       relatedInvoiceId: original.publicId,
       customerSnapshotOverride: original.customerSnapshot,
       customer: null,
       language,
-      issueDate: args.issueDate,
+      issueDate: args.issueDate ?? credited.issueDate,
       currency: original.currency,
-      paymentMethod: original.paymentMethod ?? undefined,
-      lineItems: lines,
       sourceMetadata: detail("creditsDocument", original.documentNumber ?? original.publicId),
       notes: args.notes,
-      totalOverride: originalTotals?.grossAmount ?? calculateTotals(lines, { currency: original.currency }).grossAmount,
       clientMutationId: args.clientMutationId,
     });
     return issued(result);
@@ -608,6 +641,7 @@ const issueInvoice = defineHandler("invoices.issueInvoice", async ({ pool, sessi
     const inv = await requireRecord(tx, invoices, args.id, "invoice", expectedVersion);
     if (inv.documentNumber != null) return issued(withId(inv));
     if (inv.cancelledAt != null) throw new HttpError(409, "Cancelled documents cannot be issued");
+    assertStillCredits(tx, inv.publicId);
     const fields = await issueFields(tx, inv.documentKind, inv.issueDate);
     return issued(withId(await updateInvoice(tx, session, args, inv, expectedVersion, fields)));
   }));

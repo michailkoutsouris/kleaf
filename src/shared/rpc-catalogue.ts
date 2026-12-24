@@ -143,8 +143,12 @@ export const RPC_CATALOGUE = {
     rpcs: {
       deleteCustomerSale: { kind: "write", agent: false },
       deletePayment: { kind: "write", agent: false },
+      deleteReturn: { kind: "write", agent: false },
+      // The stock behind a product: the sale and the refusals tell an agent what it needs.
+      getReturnOptions: { kind: "read", agent: false },
       listCustomerSales: READ,
       recordPayment: { kind: "write", money: true },
+      recordReturn: { kind: "write", money: true },
       upsertCustomerSale: { kind: "write", getter: "listCustomerSales" },
     },
   },

@@ -2,10 +2,14 @@ import { useState } from "react";
 
 import { api, type RpcResult } from "@/lib/rpc-api";
 import { rpcMutation } from "@/lib/rpc-client";
+import { saleTotal } from "@/shared/sale-returns";
 import type { PaymentMethod, PaymentStatus } from "@/shared/vocabularies";
 
 /** A payment of a sale, an order or an expense, as each of them lists its own. */
 export type Payment = RpcResult<"customerSales.listCustomerSales">[number]["payments"][number];
+
+/** Money paid back to a customer with a return. */
+export type Refund = Pick<Payment, "id" | "date" | "amount" | "paymentMethod">;
 
 /** What a record comes to and what is paid of it: what every payment's answer says anew. */
 interface PaidSums {
@@ -14,6 +18,8 @@ interface PaidSums {
   paidAmount: number;
   paymentStatus: PaymentStatus;
   payments: Payment[];
+  /** What was paid back for goods that came back, which `paidAmount` is without; none on an order or expense. */
+  refunds?: Refund[];
   /** How it was paid last, or is expected to be. */
   paymentMethod: PaymentMethod | null;
   /** A cancelled order: nothing more is paid for it. */
@@ -39,7 +45,9 @@ export interface PaymentDraft {
 
 /** The sums of a sale, and of an order or expense, as the service answers them. */
 export const saleSums = (sale: RpcResult<"customerSales.listCustomerSales">[number]): PaidSums => ({
-  version: sale.version, total: sale.amount, paidAmount: sale.paidAmount, paymentStatus: sale.paymentStatus, payments: sale.payments, paymentMethod: sale.paymentMethod, closed: false,
+  // What came back is no longer owed.
+  version: sale.version, total: saleTotal(sale, sale.currency), paidAmount: sale.paidAmount, paymentStatus: sale.paymentStatus, payments: sale.payments, paymentMethod: sale.paymentMethod, closed: false,
+  refunds: sale.returns.flatMap(({ id, date, refundAmount, refundMethod }) => (refundAmount > 0 ? [{ id, date, amount: refundAmount, paymentMethod: refundMethod }] : [])),
 });
 const orderSums = (order: RpcResult<"purchaseOrders.recordPayment">): PaidSums => ({
   version: order.version, total: order.total, paidAmount: order.paidAmount, paymentStatus: order.paymentStatus, payments: order.payments,

@@ -2,9 +2,14 @@
 // through (the helpers that read what was typed are in src/lib/validation.ts).
 import * as z from "zod";
 
-import { argsOf, formObject, required, numberString } from "@/lib/validation";
+import { argsOf, formObject, required, requiredDate, numberString } from "@/lib/validation";
 import { discountWithinLine } from "@/shared/rpc-schemas/common";
 import { lineSellsAnItem, SALE_LINE_REFUSED, saleItem } from "@/shared/rpc-schemas/customerSales";
+
+const returnArgs = argsOf("customerSales.recordReturn");
+export const returnSchema = returnArgs.pick({ lines: true, refundMethod: true, notes: true }).extend({
+  date: requiredDate(returnArgs.shape.date, "Return date is required"),
+});
 
 const customerSaleArgs = argsOf("customerSales.upsertCustomerSale");
 const saleLineForm = formObject(saleItem);

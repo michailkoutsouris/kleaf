@@ -7,6 +7,7 @@ import { formatNumber, formatTotalsByCurrency } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { customerDisplayName } from "@/shared/customer-name";
+import { salesByDay } from "@/shared/sale-returns";
 
 /** A customer's sales in a dialog, opened from the Customers page's table and the customer's page (pages compose it). */
 export default function PurchaseHistoryDialog({ customer, onClose }: { customer: Customer | null; onClose: () => void }) {
@@ -22,7 +23,7 @@ export default function PurchaseHistoryDialog({ customer, onClose }: { customer:
         sales?.length
           ? [
               { label: t("Sales"), value: <Figure>{formatNumber(sales.length)}</Figure> },
-              { label: t("Total"), value: <Figure>{formatTotalsByCurrency(sales, currencyCode)}</Figure> },
+              { label: t("Total"), value: <Figure>{formatTotalsByCurrency(salesByDay(sales), currencyCode)}</Figure> },
             ]
           : undefined
       }

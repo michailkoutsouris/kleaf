@@ -69,7 +69,10 @@ interface DimDef {
 }
 interface SourceDef {
   label: string;
+  /** Its table, or a query of the rows it reads. */
   table: string;
+  /** The column its records are counted by, where a row of it is not always one; every row otherwise. */
+  counts?: string;
   dateColumn: string;
   dateFormat: DateFormat;
   /** The record's own currency column; a source without one is in the business currency. */
@@ -100,8 +103,22 @@ const COUNT_METRIC = "__count";
 const sqlList = (values: readonly string[]) => values.map((v) => `'${v}'`).join(", ");
 const LIVE_EXPENSE_WHERE = `coalesce(status, '') <> '${VOID_PURCHASE_ORDER_STATUS}'`;
 const IN_BOOKS_WHERE = `cancelled_at IS NULL AND document_number IS NOT NULL AND document_kind NOT IN (${sqlList(OFF_BOOKS_DOCUMENT_KINDS)})`;
-/** A column of the sale a sale line belongs to. */
-const saleField = (column: string) => `(SELECT s.${column} FROM customer_sales s WHERE s.public_id = customer_sale_items.customer_sale_id)`;
+// What came back of a sale is a row of its own beside it, on its own day: a figure of what was sold
+// is empty on it, and one of what came back is empty on a sale, so no sum or average mixes the two.
+const SALES_AND_RETURNS = `(
+  SELECT deleted_at, public_id AS sale_id, sale_date AS day, currency, customer_id, payment_method, payment_status, amount, paid_amount, NULL AS returned, amount AS kept
+  FROM customer_sales
+  UNION ALL
+  SELECT r.deleted_at, NULL, r.return_date, s.currency, s.customer_id, s.payment_method, s.payment_status, NULL, NULL, r.amount, -r.amount
+  FROM sale_returns r JOIN customer_sales s ON s.public_id = r.customer_sale_id)`;
+const ITEMS_AND_RETURNS = `(
+  SELECT i.deleted_at, i.public_id AS line_id, s.sale_date AS day, s.currency, s.customer_id, i.product_service_id, i.quantity, i.line_total, i.net_amount,
+    NULL AS returned_quantity, i.quantity AS kept_quantity, i.net_amount AS kept_net
+  FROM customer_sale_items i JOIN customer_sales s ON s.public_id = i.customer_sale_id
+  UNION ALL
+  SELECT b.deleted_at, NULL, r.return_date, s.currency, s.customer_id, i.product_service_id, NULL, NULL, NULL, b.quantity, -b.quantity, -b.net_amount
+  FROM sale_return_items b JOIN sale_returns r ON r.public_id = b.sale_return_id
+    JOIN customer_sale_items i ON i.public_id = b.customer_sale_item_id JOIN customer_sales s ON s.public_id = r.customer_sale_id)`;
 const booked = (expr: string) => `(${expr}) * (CASE WHEN document_kind IN (${sqlList(NEGATIVE_DOCUMENT_KINDS)}) THEN -1 ELSE 1 END)`;
 
 const SOURCE_REGISTRY: Record<string, SourceDef> = {
@@ -129,12 +146,15 @@ const SOURCE_REGISTRY: Record<string, SourceDef> = {
   },
   customer_sales: {
     label: "Sales",
-    table: "customer_sales",
-    dateColumn: "sale_date",
+    table: SALES_AND_RETURNS,
+    counts: "sale_id",
+    dateColumn: "day",
     dateFormat: "text",
     currencyColumn: "currency",
     metrics: {
       amount: money("Sale total"),
+      returned: money("Returned"),
+      kept: money("Sales less returns", "", ["sum"]),
       paid_amount: money("Amount paid"),
     },
     dims: {
@@ -143,21 +163,25 @@ const SOURCE_REGISTRY: Record<string, SourceDef> = {
       payment_status: enumDim("Payment status", "payment_status", PAYMENT_STATUSES),
     },
   },
-  // What the sales sold, a row a line; a line's date, customer and currency are its sale's.
+  // What the sales sold, a row a line; a line's customer and currency are its sale's.
   sold_items: {
     label: "Items sold",
-    table: "customer_sale_items",
-    dateColumn: saleField("sale_date"),
+    table: ITEMS_AND_RETURNS,
+    counts: "line_id",
+    dateColumn: "day",
     dateFormat: "text",
-    currencyColumn: saleField("currency"),
+    currencyColumn: "currency",
     metrics: {
       quantity: qty("Quantity", "", ["sum", "avg"]),
       line_total: money("Line total"),
       net_amount: money("Net total"),
+      returned_quantity: qty("Returned quantity", "", ["sum"]),
+      kept_quantity: qty("Quantity less returns", "", ["sum"]),
+      kept_net: money("Net total less returns", "", ["sum"]),
     },
     dims: {
       item: { label: "Item", kind: "fk-catalog-item", column: "product_service_id" },
-      customer: customerDim(saleField("customer_id")),
+      customer: customerDim(),
     },
   },
   invoices: {
@@ -448,6 +472,8 @@ const getReportData = defineHandler("reports.getReportData", async ({ db, sessio
     : src.currencyColumn
       ? sql`coalesce(${sql.raw(src.currencyColumn)}, ${businessCurrency})`
       : sql`${businessCurrency}`;
+  // Where a source's rows are of two kinds, a report reads those its metric is about: no empty group for the others.
+  if (src.counts) where.push(sql.raw(`${metric.agg === "count" ? src.counts : metric.expr} IS NOT NULL`));
   const value = metric.agg === "count" ? sql`COUNT(*)` : sql.raw(`${metric.agg.toUpperCase()}(${metric.expr})`);
   const sort = args.sort ?? (group.kind === "time" ? "label_asc" : "value_desc");
   const orderBy = sql.raw(

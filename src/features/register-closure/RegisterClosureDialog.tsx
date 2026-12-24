@@ -26,6 +26,7 @@ import {
 } from "@/shared/register-closure";
 import { registerClosureSchema } from "./form-schemas";
 import { Figure } from "@/components/ui/figure";
+import { MONEY_MAX } from "@/shared/currency";
 import { roundMoney } from "@/shared/rounding";
 import { useSave } from "@/hooks/use-save";
 import type { RpcResult } from "@/lib/rpc-api";
@@ -162,12 +163,12 @@ const RegisterClosureDialog = ({
 
   // Typing the total first back-derives whichever of cash/card is missing.
   const handleTotalBlur = () => {
-    if (declaredTotal <= 0) return;
+    if (!hasTotal) return;
     if (hasCash && !hasCard) {
-      const derived = Math.max(0, roundMoney(declaredTotal - declaredCash, closureCurrency));
+      const derived = roundMoney(declaredTotal - declaredCash, closureCurrency);
       setValue("cardSales", String(derived));
     } else if (!hasCash && hasCard) {
-      const derived = Math.max(0, roundMoney(declaredTotal - declaredCard, closureCurrency));
+      const derived = roundMoney(declaredTotal - declaredCard, closureCurrency);
       setValue("cashSales", String(derived));
     }
   };
@@ -331,6 +332,8 @@ const RegisterClosureDialog = ({
               <MoneyInput
                 id={`${uid}-register-closure-cash-sales`}
                 currencyCode={closureCurrency}
+                // Below zero on a day that paid back more than it took in.
+                min={-MONEY_MAX}
                 placeholder={t("Cash received in the day")}
                 value={cashSales}
                 onChange={(e) => change("cashSales", e.target.value)}
@@ -356,6 +359,7 @@ const RegisterClosureDialog = ({
               <MoneyInput
                 id={`${uid}-register-closure-card-sales`}
                 currencyCode={closureCurrency}
+                min={-MONEY_MAX}
                 placeholder={t("Card payments received in the day")}
                 value={cardSales}
                 onChange={(e) => change("cardSales", e.target.value)}
@@ -381,6 +385,7 @@ const RegisterClosureDialog = ({
               <MoneyInput
                 id={`${uid}-register-closure-total-sales`}
                 currencyCode={closureCurrency}
+                min={-MONEY_MAX}
                 placeholder={t("Enter total to auto-fill the other")}
                 value={totalSales}
                 onChange={(e) => change("totalSales", e.target.value)}

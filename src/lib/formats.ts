@@ -161,7 +161,8 @@ export function formatNumber(
   options: Intl.NumberFormatOptions = {},
   locale = formatLocale(),
 ): string {
-  return numberFormat(options, locale).format(Number.isFinite(value) ? Number(value) : 0);
+  // Plus 0: a negated nothing is 0, never "-0".
+  return numberFormat(options, locale).format(Number.isFinite(value) ? Number(value) + 0 : 0);
 }
 
 /** A number with an explicit sign on non-zero values: "+5", "-3", "0". */

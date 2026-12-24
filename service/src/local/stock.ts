@@ -32,7 +32,7 @@ import { isEnumValue } from "../../../src/shared/vocabulary";
 import { allocatePublicId } from "../lib/publicIds";
 import { HttpError } from "../lib/rpc-error";
 import type { LocalDb } from "./database";
-import { asEntered, updateVersioned } from "./entity-store";
+import { asEntered, versionConflict } from "./entity-store";
 import { NEXT_VERSION } from "./mutations";
 import { inventoryItems, inventoryItemSuppliers, inventoryLots, inventorySerials, inventoryStockMovements, createStamp, type InventoryLot, type InventorySerial } from "./schema";
 
@@ -81,6 +81,8 @@ type InventoryItem = typeof inventoryItems.$inferSelect;
 /** What a stock movement records besides the stock it moved. */
 type Movement = {
   movementType: StockMovementType;
+  /** One of two movements that leave the stock as it was (damaged goods come back and go): it may pass below zero. */
+  evenIfShort?: boolean;
   movementId?: string;
   unitCost?: number | null;
   /** `net` when `unitCost` is a delivery's real price without tax; else it is the item's typed cost. */
@@ -93,9 +95,9 @@ type Movement = {
   expiryDate?: string | null;
 };
 
-async function insertMovement(tx: LocalDb, itemPublicId: string, stockBefore: number, stockAfter: number, m: Movement) {
+function insertMovement(tx: LocalDb, itemPublicId: string, stockBefore: number, stockAfter: number, m: Movement) {
   const now = Date.now();
-  const [movement] = await tx.insert(inventoryStockMovements).values({
+  return tx.insert(inventoryStockMovements).values({
     publicId: m.movementId ?? allocatePublicId(tx, "inventoryStockMovements"),
     inventoryItemId: itemPublicId,
     movementType: m.movementType,
@@ -111,8 +113,7 @@ async function insertMovement(tx: LocalDb, itemPublicId: string, stockBefore: nu
     trackingDetail: m.trackingDetail?.serials || m.trackingDetail?.lots ? m.trackingDetail : null,
     notes: m.notes ?? null,
     ...createStamp(now),
-  }).returning();
-  return movement!;
+  }).returning().get();
 }
 
 /**
@@ -120,14 +121,18 @@ async function insertMovement(tx: LocalDb, itemPublicId: string, stockBefore: nu
  * transaction: refuses stock below zero (unless the item may go negative),
  * saves the item at its read version (or `expectedVersion`), and stores the
  * movement with its signed quantity. Serial and lot detail is the caller's,
- * worked out before. Returns the saved item and movement.
+ * worked out before. Returns the saved item and movement. It runs at once: a History undo, which
+ * cannot wait, moves a return's stock through it too.
  */
-export async function moveStock(tx: LocalDb, item: InventoryItem, m: Movement & { delta: number; expectedVersion?: number }) {
+export function moveStock(tx: LocalDb, item: InventoryItem, m: Movement & { delta: number; expectedVersion?: number }) {
   const stockBefore = item.currentStock ?? 0;
   const stockAfter = roundQuantity(stockBefore + m.delta);
-  if (m.delta < 0) assertStockAvailable(item, stockAfter);
-  const saved = await updateVersioned(tx, inventoryItems, item, m.expectedVersion, { currentStock: stockAfter });
-  return { item: saved, movement: await insertMovement(tx, item.publicId, stockBefore, stockAfter, m) };
+  if (m.delta < 0 && !m.evenIfShort) assertStockAvailable(item, stockAfter);
+  const version = m.expectedVersion ?? item.version;
+  const stored = and(eq(inventoryItems.publicId, item.publicId), isNull(inventoryItems.deletedAt));
+  const saved = tx.update(inventoryItems).set({ currentStock: stockAfter, version: NEXT_VERSION, updatedAt: Date.now() }).where(and(stored, eq(inventoryItems.version, version))).returning().get();
+  if (!saved) throw versionConflict(tx.select().from(inventoryItems).where(eq(inventoryItems.publicId, item.publicId)).get() ?? null, version);
+  return { item: saved, movement: insertMovement(tx, item.publicId, stockBefore, stockAfter, m) };
 }
 
 /**
@@ -265,6 +270,8 @@ export function applyTrackedIncrease(
     detail: TrackingDetail | undefined;
     sourceType: StockReferenceType;
     sourceId?: string | null;
+    /** Units that were here before come back: a lot then holds more, but did not receive more. */
+    comingBack?: boolean;
   },
 ): TrackingDetail {
   const mode = itemTrackingMode(args.item);
@@ -337,7 +344,7 @@ export function applyTrackedIncrease(
     if (prior) {
       db.update(inventoryLots)
         .set({
-          quantityReceived: roundQuantity(prior.quantityReceived + alloc.quantity),
+          ...(args.comingBack ? {} : { quantityReceived: roundQuantity(prior.quantityReceived + alloc.quantity) }),
           quantityRemaining: roundQuantity(prior.quantityRemaining + alloc.quantity),
           ...(alloc.expiryDate ? { expiryDate: alloc.expiryDate } : {}),
           version: NEXT_VERSION, updatedAt: now,
@@ -503,6 +510,7 @@ export function invertTrackedDetail(
       detail: args.detail,
       sourceType: "reversal",
       sourceId: args.refId ?? null,
+      comingBack: true,
     });
   } else {
     applyTrackedDecrease(db, {

@@ -22,6 +22,7 @@ import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { CHART_DAY, formatDate, formatTimeAgo, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { dayTotals } from "@/lib/metric-series";
 import { inCurrency } from "@/shared/balances";
+import { salesByDay } from "@/shared/sale-returns";
 import { taxIdLabel } from "@/lib/tax-id-warning";
 import { t } from "@/lib/i18n";
 import { updateCustomerAvatar } from "./customers-storage";
@@ -50,10 +51,7 @@ const CustomerDetailPage = () => {
   // Revenue chart plots sales in the business currency so different currencies are never added together.
   const chartData = useDisplayMemo(
     () =>
-      dayTotals(inCurrency(sales, currencyCode, currencyCode), (sale) => sale.date, {
-        timeZone,
-        value: (sale) => Number(sale.amount ?? 0),
-      }).map(({ day, total }) => ({
+      dayTotals(salesByDay(inCurrency(sales, currencyCode, currencyCode)), (row) => row.date, { timeZone, value: (row) => row.amount }).map(({ day, total }) => ({
         label: formatDate(day, CHART_DAY),
         revenue: total,
       })),

@@ -123,6 +123,16 @@ describe("/operations/register-closure", () => {
     }
   });
 
+  it("gives no shares of a total one part of which is below zero", async () => {
+    const usd = (amount: number) => [{ currency: "USD", amount }];
+    renderPage({
+      closures: REGISTER_CLOSURES_FIXTURES, suggestions: [], baseRegisterAmount: 100, currency: "USD",
+      metrics: { totalCashSales: usd(-50), totalDeclaredSales: usd(50), totalCardSales: usd(100), totalCashMismatch: usd(0) },
+    });
+    expect(await screen.findByRole("button", { name: "Total card takings" })).not.toHaveAccessibleDescription(/%/);
+    expect(screen.getByRole("button", { name: "Total cash takings" })).not.toHaveAccessibleDescription(/%|of /);
+  });
+
   it("lists the suggested days even without saved closures", async () => {
     renderPage({ closures: [], suggestions: REGISTER_CLOSURE_SUGGESTIONS_FIXTURES, baseRegisterAmount: 100, currency: "USD" });
 

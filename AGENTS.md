@@ -956,6 +956,40 @@ and no new writer of `payments` belongs outside that file.
   settles the record's sums again (`undoRecordPayments`, `settleAfterPaymentUndo`).
 - Files of 1.0.4 kept only the sums: migration `0001_payments` makes one payment
   of each, dated on the sale or bill.
+
+**Returns** (`src/local/sale-returns.ts`, `routes/saleReturns.ts`; RET-, lines
+RTI-) are goods a customer brought back from a sale, on their own day. The sale
+stays as it was sold: `amount` is what was sold, `returnedAmount` and
+`refundedAmount` the sums of its live returns. What a sale comes to by now is
+`saleTotal` (`src/shared/sale-returns.ts`), and `paidAmount` is its payments less
+what was paid back.
+- `customerSales.recordReturn` takes lines, quantities, `damaged` and, where only
+  some of a tracked line came back, their serials or lots. The service works out
+  the rest from what is stored, never from today's price, tax or recipe: each
+  part is its share of the line (`returnedFigures`) and of the stock the line took
+  (`takenByLines`, `stockComingBack`), the last part taking what the rounding
+  left. A repair order's part is found by the sale line's `sourceLineId`, one for
+  one and never more than the order took. It lowers what is owed first; only the
+  rest is paid back.
+- Everything that follows from a return, or from it going away, is
+  `followReturn`: stock, serials and lots, the customer's totals, the sale's sums.
+  Recording, deleting and undoing either all run it; no other code may.
+- Damaged goods come back and leave at once as `damaged`, so stock does not rise.
+- While a return stands, the sale's items cannot change, the sale cannot be
+  deleted and its creation or a line edit cannot be undone. A return whose credit
+  note stands cannot be deleted or undone either. A vehicle's sale takes none.
+- `invoices.createCreditNote` with `returnId` credits only what came back; a
+  document is credited whole or by its returns, never both and never for more
+  than it says. That rule is `src/local/credit-notes.ts`, asked when a credit
+  note is made, when its draft is issued and when an undo brings one back.
+- A sale is never dated after its first return.
+- Totals over time count a return on its own day, below zero where more came back
+  than was sold: `salesByDay` (tiles, revenue, the customer's chart), the tax
+  quarters, the register closure (by the way it was paid back), the reports'
+  "returned" and "less returns" figures, and the accountant's journal (a credit
+  note, or the return itself for a sale whose document was issued outside kleaf).
+- Tests: `service/tests/local/sale-returns.test.ts`, `ReturnsDialog.test.tsx`,
+  `desktop/e2e/returns.spec.ts`.
 - Window: `src/features/payments/` (`PaymentsDialog`, its sidecar button and row
   button, `PaymentList`), for sales, orders and expenses alike.
 - Not payments yet: a rental's deposit, a booking's price, a refund.
@@ -1082,8 +1116,8 @@ case in `desktop/e2e/offline.spec.ts`.
 customer's an invoice, unless the owner passes `kind`; the Sales page's
 dialog pre-selects it and lets the owner switch), a credit note against an
 issued one (`createCreditNote`: it copies the original's lines, totals and
-customer and references it by `relatedInvoiceId`; one per document,
-never for a credit note, a delivery note, a draft or a cancelled document), a
+customer and references it by `relatedInvoiceId`; one per document, or one
+per return of its sale with `returnId`; never for a credit note, a delivery note, a draft or a cancelled document), a
 delivery note with its status (`createDeliveryNote`, `updateDeliveryStatus`),
 the document language and removal. A document (and a quote, by its
 `language`) is in any of the interface's six languages; its fixed wording,

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -147,6 +147,23 @@ describe("CustomerSalesReport", () => {
 
     expect(screen.getAllByText("Unpaid")).toHaveLength(1);
     expect(screen.queryByText("Paid")).not.toBeInTheDocument();
+  });
+
+  it("has a column for what came back only when something did, free goods too, and on the line that did", async () => {
+    const { rerender } = render(<CustomerSalesReport customers={CUSTOMERS_FIXTURES} sales={SALES_FIXTURES} />);
+    expect(screen.queryByRole("columnheader", { name: "Returned" })).not.toBeInTheDocument();
+    const returned = saleFixture({
+      ...SALES_FIXTURES[0], returnedAmount: 16, refundedAmount: 16, paidAmount: 16,
+      returns: [{ id: "RET-1", date: "2026-03-05", amount: 16, netAmount: 16, taxAmount: 0, refundAmount: 16, refundMethod: "cash", notes: null, creditNote: null, items: [{ saleItemId: "SLI-AAAABBBB", quantity: 1, lineTotal: 16, netAmount: 16, taxAmount: 0, damaged: false }] }],
+    });
+    const free = { ...returned, id: "SAL-FREE0000", returnedAmount: 0, returns: [{ ...returned.returns[0]!, amount: 0 }] };
+    rerender(<CustomerSalesReport customers={CUSTOMERS_FIXTURES} sales={[returned, free, { ...SALES_FIXTURES[0]!, id: "SAL-KEPT0000" }]} />);
+    expect(screen.getByRole("columnheader", { name: "Returned" })).toBeInTheDocument();
+    expect(screen.getByText("SAL-AAAABBBB").closest("tr")).toHaveTextContent(/-.?16[.,]00/);
+    expect(screen.getByText("SAL-FREE0000").closest("tr")).toHaveTextContent(/120[.,]00[^-]*0[.,]00/);
+    expect(screen.getByRole("button", { name: /Returned/ })).toBeInTheDocument();
+    await userEvent.setup().click(within(screen.getByText("SAL-AAAABBBB").closest("tr")!).getAllByRole("button")[0]!);
+    expect(await screen.findByText("Returned: 1")).toBeInTheDocument();
   });
 
   it("expands a sale into its product line table from the leading control", async () => {

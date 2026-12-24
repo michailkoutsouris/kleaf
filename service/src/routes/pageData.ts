@@ -13,6 +13,7 @@ import {
   UPCOMING_APPOINTMENT_STATUSES,
 } from "../../../src/shared/vocabularies";
 import { currencyOf, inCurrency, owed, totalsByCurrency } from "../../../src/shared/balances";
+import { salesByDay } from "../../../src/shared/sale-returns";
 import type { LocalDb } from "../local/database";
 import { inventorySuppliers, purchaseOrders } from "../local/schema";
 import { readSettings } from "../local/business-settings";
@@ -129,30 +130,34 @@ const getAccommodationPageData = defineHandler("pageData.getAccommodationPageDat
   };
 });
 
-type QuarterSale = { date: string; amount: number; currency: string | null; items?: Array<{ lineTotal: number; netAmount: number; taxAmount: number }> };
+type Figures = { netAmount: number; taxAmount: number; lineTotal: number };
+type QuarterSale = { date: string; amount: number; currency: string | null; items: readonly Figures[]; returns: ReadonlyArray<{ date: string; amount: number; items: readonly Figures[] }> };
 
 /**
  * The business year's four quarters of tax, each line's net and tax as the tax
  * engine saved them (lineTotal is the gross), and the quarter's gross per day,
- * each one per currency. Sale dates are business dates, so the quarter is read
- * from the date itself.
+ * each one per currency. What came back counts negative in the quarter of its own
+ * day. Dates are business dates, so the quarter is read from the date itself.
  */
 function vatQuarters(sales: QuarterSale[], year: string, businessCurrency: string | null) {
   type Line = { currency: string | null; amount: number };
   const quarters = [1, 2, 3, 4].map((quarter) => ({ quarter, lines: 0, net: [] as Line[], vat: [] as Line[], gross: [] as Line[], days: new Map<string, Line[]>() }));
-  for (const sale of sales) {
-    if (sale.date?.slice(0, 4) !== year) continue;
-    const q = quarters[Math.floor((Number(sale.date.slice(5, 7)) - 1) / 3)];
-    if (!q) continue;
-    const currency = currencyOf(sale, businessCurrency);
-    for (const item of sale.items ?? []) {
-      q.lines += 1;
-      q.net.push({ currency, amount: item.netAmount });
-      q.vat.push({ currency, amount: item.taxAmount });
-      q.gross.push({ currency, amount: item.lineTotal });
+  const count = (row: { date: string; amount: number; items: readonly Figures[] }, currency: string | null, sign: 1 | -1) => {
+    const q = row.date?.slice(0, 4) === year ? quarters[Math.floor((Number(row.date.slice(5, 7)) - 1) / 3)] : undefined;
+    if (!q) return;
+    for (const item of row.items) {
+      if (sign > 0) q.lines += 1;
+      q.net.push({ currency, amount: sign * item.netAmount });
+      q.vat.push({ currency, amount: sign * item.taxAmount });
+      q.gross.push({ currency, amount: sign * item.lineTotal });
     }
-    const day = sale.date.slice(0, 10);
-    q.days.set(day, [...(q.days.get(day) ?? []), { currency, amount: sale.amount }]);
+    const day = row.date.slice(0, 10);
+    q.days.set(day, [...(q.days.get(day) ?? []), { currency, amount: sign * row.amount }]);
+  };
+  for (const sale of sales) {
+    const currency = currencyOf(sale, businessCurrency);
+    count(sale, currency, 1);
+    for (const back of sale.returns) count(back, currency, -1);
   }
   return quarters.map(({ net, vat, gross, days, ...q }) => ({
     ...q,
@@ -168,7 +173,8 @@ function vatQuarters(sales: QuarterSale[], year: string, businessCurrency: strin
 const getReportsPageData = defineHandler("pageData.getReportsPageData", async (ctx) => {
   const [customers, sales, settings] = await Promise.all([all(listCustomers, ctx), all(listCustomerSales, ctx), readSettings(ctx.db)]);
   const businessCurrency = settings.currency;
-  const revenue = totalsByCurrency(sales, businessCurrency);
+  // What was sold, less what came back.
+  const revenue = totalsByCurrency(salesByDay(sales), businessCurrency);
   const vatYear = ctx.session.today.slice(0, 4);
   return {
     customers,

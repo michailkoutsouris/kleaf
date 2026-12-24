@@ -9,11 +9,13 @@ import { customerDisplayName, customerOtherName } from "../../../src/shared/cust
 import { and, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { isRecordSale, keepsFigures, orderLineDiscounts, sentOr } from "../../../src/shared/sale-lines";
-import { deriveCustomerSegment } from "../../../src/shared/customer-segments";
+import { saleTotal } from "../../../src/shared/sale-returns";
 import { lineAmount, type LineTax } from "../../../src/shared/tax-engine";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { logEntityActivity } from "../local/activity";
+import { applyCustomerDelta } from "../local/customer-totals";
+import { assertNothingBack, assertSoldBeforeReturns, liveReturns, returnLines } from "../local/sale-returns";
 import {
   applyCustomerSaleStockImpacts,
   assertCustomerSaleStockAvailability,
@@ -24,9 +26,9 @@ import {
 } from "./customerSaleStock";
 import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
-import { bringPaidTo, lastMethod, movePayments, paidSums, paidTarget, paymentViews, recordPayment, removePayment, snapshotPayments, type PaidRecord } from "../local/payments";
+import { bringPaidTo, lastMethod, movePayments, paidSale, paidSums, paidTarget, paymentViews, recordPayment, removePayment, snapshotPayments, type PaidRecord } from "../local/payments";
 
-import { customers, customerSaleItems, customerSaleItemStockImpacts, customerSales, productsServices, repairOrderItems, repairOrders, type Customer, type CustomerSale as Sale, type CustomerSaleItem as SaleItem, type CustomerSaleItemStockImpact, createStamp } from "../local/schema";
+import { customers, invoices, saleReturnItems, saleReturns, customerSaleItems, customerSaleItemStockImpacts, customerSales, productsServices, repairOrderItems, repairOrders, type Customer, type CustomerSale as Sale, type CustomerSaleItem as SaleItem, type CustomerSaleItemStockImpact, type SaleReturn, type SaleReturnItem, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { resolveCustomerPrices } from "./priceLists";
 import { readSettings, taxLine } from "../local/business-settings";
@@ -47,37 +49,6 @@ const saleQty = (v: unknown) => {
   const n = Number(v);
   return !Number.isFinite(n) || n <= 0 ? 1 : roundQuantity(n);
 };
-
-/**
- * Adds a sale's amount and visit to the customer's running totals (negative to
- * take them off); a sale that is added or edited also sets the last purchase
- * date. The sale handlers and the History undo of a sale both run this, so a
- * save and its undo change the same fields.
- */
-export function applyCustomerDelta(
-  db: Db,
-  customer: Customer | null | undefined,
-  amountDelta: number,
-  visitDelta: number,
-  saleDate?: string | null,
-  currency?: string | null,
-) {
-  if (!customer) return;
-  const totalPurchases = roundMoney(Math.max(0, (customer.totalPurchases ?? 0) + amountDelta), currency);
-  const totalVisits = Math.max(0, (customer.totalVisits ?? 0) + visitDelta);
-  db
-    .update(customers)
-    .set({
-      totalPurchases,
-      totalVisits,
-      averagePurchaseValue: totalVisits > 0 ? roundMoney(totalPurchases / totalVisits, currency) : 0,
-      lastPurchaseDate: visitDelta >= 0 && saleDate ? saleDate : customer.lastPurchaseDate,
-      customerSegment: deriveCustomerSegment(totalPurchases, totalVisits),
-      version: NEXT_VERSION, updatedAt: Date.now(),
-    })
-    .where(eq(customers.id, customer.id))
-    .run();
-}
 
 /** The record that made a sale by itself: its entity type and publicId. */
 export interface SaleSource { type: SaleSourceType; id: string }
@@ -112,7 +83,7 @@ type NewSale = {
 async function insertSale(ctx: HistoryCtx, sale: NewSale, writeLines: (salePublicId: string) => Promise<void>) {
   const { db } = ctx;
   const saleCurrency = sale.currency ?? (await readSettings(db)).currency;
-  const record = paidSale({ publicId: sale.publicId, amount: sale.amount, currency: saleCurrency });
+  const record = paidSale({ publicId: sale.publicId, amount: sale.amount, returnedAmount: 0, refundedAmount: 0, currency: saleCurrency });
   bringPaidTo(db, record, sale.paid, { paidOn: sale.saleDate, paymentMethod: sale.paymentMethod });
   const [row] = await db
     .insert(customerSales)
@@ -452,10 +423,6 @@ const snapshotImpact = (i: CustomerSaleItemStockImpact) => ({
   trackingDetail: i.trackingDetail,
   notes: i.notes,
 });
-/** The sale as its payments are counted against it. */
-const paidSale = (sale: Pick<Sale, "publicId" | "amount" | "currency">): PaidRecord => ({
-  kind: "customer_sale", publicId: sale.publicId, total: sale.amount ?? 0, currency: sale.currency,
-});
 const snapshot = async (db: Db, sale: Sale) => ({
   ...sale,
   payments: snapshotPayments(db, paidSale(sale)),
@@ -464,7 +431,7 @@ const snapshot = async (db: Db, sale: Sale) => ({
 });
 
 /** Resolves, checks and applies the stock the lines take, and records each impact. */
-async function takeStock(db: Db, salePublicId: string, lines: Array<SaleItem & { prepared: PreparedItem }>, today: string) {
+async function takeStock(db: Db, salePublicId: string, lines: Array<SaleItem & { prepared: PreparedItem }>, saleDate: string) {
   const impacts = await resolveCustomerSaleStockImpacts(
     db,
     lines.flatMap(({ publicId, quantity, notes, prepared }) =>
@@ -472,7 +439,7 @@ async function takeStock(db: Db, salePublicId: string, lines: Array<SaleItem & {
   );
   await assertCustomerSaleStockAvailability(db, impacts);
   if (impacts.length === 0) return;
-  await applyCustomerSaleStockImpacts(db, { salePublicId, impacts, today });
+  await applyCustomerSaleStockImpacts(db, { salePublicId, impacts, today: saleDate });
   await persistCustomerSaleStockImpacts(db, { customerSaleId: salePublicId, impacts });
 }
 
@@ -509,10 +476,11 @@ async function readSaleFields(tx: Db, args: Record<string, any>, currency?: stri
         : await findLive(tx, customers, customerPid))
     : null;
   if (customerPid && !customer) throw recordNotFound("customer", customerPid);
-  const own = current && isRecordSale(current) ? await loadRecordLines(tx, current.publicId) : [];
+  // A sale with goods back keeps the figures those were worked out from, whatever today's taxes are.
+  const own = !current ? [] : liveReturns(tx, current.publicId).length > 0 ? await loadSaleLines(tx, current.publicId) : isRecordSale(current) ? await loadRecordLines(tx, current.publicId) : [];
   const prepared = await prepareSaleItems(tx, Array.isArray(args.items) ? args.items : [], customer, currency, own);
   // With nothing said of it a new sale is paid, and an edit leaves its payments as they are.
-  const paid = paidTarget(current || args.paymentStatus || args.paidAmount != null ? args : { paymentStatus: "paid" }, prepared.total, prepared.currency, current);
+  const paid = paidTarget(current || args.paymentStatus || args.paidAmount != null ? args : { paymentStatus: "paid" }, saleTotal({ amount: prepared.total, returnedAmount: current?.returnedAmount ?? 0 }, prepared.currency), prepared.currency, current);
   const fields: SaleFields = {
     customerId: customer?.publicId,
     saleDate: String(args.date),
@@ -553,7 +521,7 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
       paymentMethod: fields.paymentMethod, paid: fields.paid, paymentStatus: fields.paymentStatus,
       notes: fields.notes, source: from?.source,
     },
-    async (salePublicId) => takeStock(tx, salePublicId, await createSaleItems(tx, salePublicId, fields.items), session.today),
+    async (salePublicId) => takeStock(tx, salePublicId, await createSaleItems(tx, salePublicId, fields.items), fields.saleDate),
   );
   return publicId;
 }
@@ -563,7 +531,10 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
   const { customer, fields } = await readSaleFields(tx, args, current.currency, current);
   const currentItems = await loadSaleLines(tx, current.publicId);
   // What was sold is as it was: nothing goes in or out of stock again for a note or a payment.
-  const sameLines = (current.customerId ?? undefined) === fields.customerId && equalLines(currentItems, fields) && (await samePicks(tx, current.publicId, fields.items));
+  const sameItems = equalLines(currentItems, fields) && (await samePicks(tx, current.publicId, fields.items));
+  if (!sameItems) assertNothingBack(tx, current.publicId);
+  assertSoldBeforeReturns(tx, { ...current, saleDate: fields.saleDate });
+  const sameLines = sameItems && (current.customerId ?? undefined) === fields.customerId;
   if (sameLines && equalHeader(current, fields)) return current.publicId;
   const before = await snapshot(tx, current);
 
@@ -571,12 +542,12 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
   const saleCurrency = current.currency ?? (await readSettings(tx)).currency;
   const oldCustomer = current.customerId ? await findByPublicId(tx, customers, current.customerId) : null;
   if (oldCustomer && oldCustomer.publicId !== customer?.publicId) {
-    applyCustomerDelta(tx, oldCustomer, -(current.amount ?? 0), -1, undefined, saleCurrency);
+    applyCustomerDelta(tx, oldCustomer, -saleTotal(current, saleCurrency), -1, undefined, saleCurrency);
   } else if (oldCustomer) {
     applyCustomerDelta(tx, oldCustomer, fields.amount - (current.amount ?? 0), 0, fields.saleDate, saleCurrency);
   }
   if (customer && oldCustomer?.publicId !== customer.publicId) {
-    applyCustomerDelta(tx, customer, fields.amount, 1, fields.saleDate, saleCurrency);
+    applyCustomerDelta(tx, customer, saleTotal({ ...current, amount: fields.amount }, saleCurrency), 1, fields.saleDate, saleCurrency);
   }
 
   const record = paidSale({ ...current, amount: fields.amount });
@@ -599,13 +570,49 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
   if (!sameLines) {
     await retireSaleItems(tx, currentItems);
     const saved = await createSaleItems(tx, current.publicId, fields.items);
-    await takeStock(tx, current.publicId, saved.filter((line) => !kept.has(line.publicId)), session.today);
+    await takeStock(tx, current.publicId, saved.filter((line) => !kept.has(line.publicId)), fields.saleDate);
   }
   await logEntityActivity(
     { db: tx, session, args },
     { action: "update", entityType: "customer_sale", before, after: await snapshot(tx, updated) },
   );
   return current.publicId;
+}
+
+/** Each sale's live returns as reads give them, by the sale's id: one sale's, or every sale's. */
+function returnViews(db: Db, saleId?: string) {
+  const returns = db.select().from(saleReturns).where(and(saleId ? eq(saleReturns.customerSaleId, saleId) : undefined, isNull(saleReturns.deletedAt))).orderBy(saleReturns.returnDate, asEntered).all();
+  const lines = saleId ? returnLines(db, returns) : db.select().from(saleReturnItems).where(isNull(saleReturnItems.deletedAt)).orderBy(asEntered).all();
+  const credits = new Map(
+    db.select({ id: invoices.publicId, number: invoices.documentNumber, returnId: invoices.sourceId }).from(invoices)
+      .where(and(eq(invoices.sourceType, "sale_return"), isNull(invoices.deletedAt), isNull(invoices.cancelledAt))).all()
+      .map((row) => [row.returnId, { id: row.id, number: row.number }]),
+  );
+  const linesByReturn = new Map<string, SaleReturnItem[]>();
+  for (const line of lines) linesByReturn.set(line.saleReturnId, [...(linesByReturn.get(line.saleReturnId) ?? []), line]);
+  const bySale = new Map<string, ReturnType<typeof viewOf>[]>();
+  const viewOf = (row: SaleReturn) => ({
+      id: row.publicId,
+      date: row.returnDate,
+      amount: row.amount,
+      netAmount: row.netAmount,
+      taxAmount: row.taxAmount,
+      refundAmount: row.refundAmount,
+      refundMethod: row.refundMethod,
+      notes: row.notes,
+      creditNote: credits.get(row.publicId) ?? null,
+      items: (linesByReturn.get(row.publicId) ?? []).map((line) => ({
+        saleItemId: line.customerSaleItemId,
+        quantity: line.quantity,
+        lineTotal: line.lineTotal,
+        netAmount: line.netAmount,
+        taxAmount: line.taxAmount,
+        damaged: line.damaged,
+        ...mergeTrackingDetails(line.stock.map((stock) => stock.trackingDetail)),
+      })),
+  });
+  for (const row of returns) bySale.set(row.customerSaleId, [...(bySale.get(row.customerSaleId) ?? []), viewOf(row)]);
+  return bySale;
 }
 
 /** The live sales as the window and agents read them, newest first: all, a customer's, or the one with `id`. */
@@ -618,6 +625,7 @@ async function saleViews(db: Db, { customerId, id }: { customerId?: string | nul
   ]);
   const customersByPublicId = new Map(allCustomers.map((c) => [c.publicId, c]));
   const paymentsBySale = paymentViews(db, "customer_sale", id);
+  const returnsBySale = returnViews(db, id);
   // The serials or lots each line took, for the sale dialog to show and keep on an edit.
   const picksByLine = new Map<string, TrackingDetail[]>();
   for (const impact of allImpacts) {
@@ -656,6 +664,10 @@ async function saleViews(db: Db, { customerId, id }: { customerId?: string | nul
         paymentStatus: sale.paymentStatus,
         paidAmount: sale.paidAmount ?? 0,
         payments: paymentsBySale.get(sale.publicId) ?? [],
+        // `amount` is what was sold. What came back of it, and what was paid back for that:
+        returnedAmount: sale.returnedAmount,
+        refundedAmount: sale.refundedAmount,
+        returns: returnsBySale.get(sale.publicId) ?? [],
         notes: sale.notes ?? undefined,
         sourceType: sale.sourceType ?? undefined,
         sourceId: sale.sourceId ?? undefined,
@@ -726,12 +738,13 @@ const deleteCustomerSale = defineHandler("customerSales.deleteCustomerSale", asy
 
       // History keeps the sale with its lines and the stock they took, for undo.
       const before = await snapshot(tx, sale);
+      // First, so that a sale with goods back is refused as that.
+      await softDelete({ db: tx, session, args }, customerSales, { id: sale.publicId, expectedVersion, entityType: "customer_sale", before });
       const customer = sale.customerId ? await findByPublicId(tx, customers, sale.customerId) : null;
       const saleCurrency = sale.currency ?? (await readSettings(tx)).currency;
       applyCustomerDelta(tx, customer, -(sale.amount ?? 0), -1, undefined, saleCurrency);
       await returnStock(tx, sale.publicId);
       await retireSaleItems(tx, await loadSaleLines(tx, sale.publicId));
-      await softDelete({ db: tx, session, args }, customerSales, { id: sale.publicId, expectedVersion, entityType: "customer_sale", before });
       return { result: { success: true } };
     },
   );

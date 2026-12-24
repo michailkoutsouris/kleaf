@@ -6,6 +6,7 @@ import { LabelValue } from "@/components/ui/label-value";
 
 import CustomerSalesReport from "./CustomerSalesReport";
 import { ReceivablesSection } from "./ReceivablesSection";
+import { ReturnsDialog } from "./ReturnsDialog";
 import { SaleActionsMenu } from "./SaleActionsMenu";
 import { PaymentsDialog } from "@/features/payments/PaymentsDialog";
 import CustomerSaleDialog from "./CustomerSaleDialog";
@@ -28,6 +29,7 @@ import { useRowDelete } from "@/hooks/use-row-delete";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { CHART_DAY, businessToday, formatDate, formatNumber, formatTotalsByCurrency } from "@/lib/formats";
 import { amountIn, inCurrency, type CurrencyTotal } from "@/shared/balances";
+import { salesByDay } from "@/shared/sale-returns";
 import { t } from "@/lib/i18n";
 import { RECORD_WORDING } from "@/lib/record-wording";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -59,6 +61,7 @@ const SalesPage = () => {
   // The sale whose recorded fiscal documents are open.
   const [fiscalFor, setFiscalFor] = useState<CustomerSaleRecord | null>(null);
   const [paymentsOf, setPaymentsOf] = useState<string | null>(null);
+  const [returnsOf, setReturnsOf] = useState<string | null>(null);
 
   const pageRead = useRpcQuery(api.pageData.getReportsPageData, {});
   const { data: pageData } = pageRead;
@@ -76,6 +79,7 @@ const SalesPage = () => {
   const sales = useMemo(() => pageData?.sales ?? [], [pageData?.sales]);
   // The sale as it is now, not as its row was when the dialog opened.
   const paymentsFor = sales.find((sale) => sale.id === paymentsOf);
+  const returnsFor = sales.find((sale) => sale.id === returnsOf);
   const hasResolvedReportsPage = pageData !== undefined;
   /** A sale's buyer as its table row names it ("" when unknown). */
   const buyerName = (sale: CustomerSaleRecord) => sale.customerName;
@@ -94,6 +98,7 @@ const SalesPage = () => {
   const vatSummary = pageData?.vat.quarters[vatQuarter - 1] ?? { lines: 0, net: [], vat: [], gross: [], days: [] };
   // Figures list every currency; the meter and the chart plot the business currency's.
   const totals = (amounts: CurrencyTotal[]) => formatTotalsByCurrency(amounts, businessCurrency);
+  const vatInBusiness = amountIn(vatSummary.vat, businessCurrency);
   const vatDailySeries = inCurrency(vatSummary.days, businessCurrency, businessCurrency).map(({ date, total }) => ({
     label: formatDate(`${date}T00:00:00`, CHART_DAY),
     total,
@@ -116,15 +121,15 @@ const SalesPage = () => {
   // The all-time figures are the server's.
   const metrics = pageData?.metrics ?? { customersWithSales: 0, revenue: [], totalTransactions: 0, averageTransaction: [] };
 
-  // The tiles' periods: each sale counts on its business date; amounts plot the business currency's sales.
+  // The tiles' periods: each sale and each return counts on its business date; amounts plot the business currency's.
   const tileSeries = useMemo(() => {
-    const amount = (sale: CustomerSaleRecord) => sale.amount;
     const inBusiness = inCurrency(sales, businessCurrency, businessCurrency);
+    const takings = salesByDay(inBusiness);
     return {
-      revenue: dailySeries(inBusiness, (sale) => sale.date, { timeZone, value: amount }),
+      revenue: dailySeries(takings, (row) => row.date, { timeZone, value: (row) => row.amount }),
       count: dailySeries(sales, (sale) => sale.date, { timeZone }),
       businessCount: dailySeries(inBusiness, (sale) => sale.date, { timeZone }),
-      revenueByMonth: monthlySeries(inBusiness, (sale) => sale.date, { timeZone, value: amount }),
+      revenueByMonth: monthlySeries(takings, (row) => row.date, { timeZone, value: (row) => row.amount }),
       countByMonth: monthlySeries(sales, (sale) => sale.date, { timeZone }),
     };
   }, [sales, timeZone, businessCurrency]);
@@ -242,6 +247,7 @@ const SalesPage = () => {
                     sale={sale}
                     onDeliveryNote={deliveryDialog.openEdit}
                     onPayments={(sale) => setPaymentsOf(sale.id)}
+                    onReturns={(sale) => setReturnsOf(sale.id)}
                     onFiscalDocuments={handleFiscalDocuments}
                     onDelete={askDelete}
                   />
@@ -262,15 +268,17 @@ const SalesPage = () => {
 
           <TabsContent value="tax">
             <SectionHeader className="pt-1" title={`${t("Collected by quarter")} · ${vatYear}`} actions={vatQuarterSwitcher} />
-            {vatSummary.lines > 0 ? (
+            {/* A quarter with only returns has figures too, below zero. */}
+            {vatSummary.lines > 0 || vatSummary.days.length > 0 ? (
               <>
                 <div className="kleaf-metric-grid">
                   <MetricTile
                     variant="progress"
                     title={t("VAT collected")}
                     value={totals(vatSummary.vat)}
-                    unit={ofTotal(totals(vatSummary.gross))}
-                    chart={<Meter part={amountIn(vatSummary.vat, businessCurrency)} total={amountIn(vatSummary.gross, businessCurrency)} />}
+                    // Tax below zero is no share of a total.
+                    unit={vatInBusiness >= 0 ? ofTotal(totals(vatSummary.gross)) : undefined}
+                    chart={vatInBusiness >= 0 ? <Meter part={vatInBusiness} total={amountIn(vatSummary.gross, businessCurrency)} /> : undefined}
                   />
                   <MetricTile
                     title={t("Net sales")}
@@ -327,6 +335,7 @@ const SalesPage = () => {
       <SaleInvoiceDialog open={invoiceDialog.open} onClose={invoiceDialog.close} sale={invoiceDialog.record} />
 
       {paymentsFor ? <PaymentsDialog open onClose={() => setPaymentsOf(null)} record={paidSale(paymentsFor)} /> : null}
+      {returnsFor ? <ReturnsDialog open onClose={() => setReturnsOf(null)} sale={returnsFor} /> : null}
 
       {fiscalFor ? (
         <FiscalDocumentsDialog open onClose={() => setFiscalFor(null)} target={{ saleId: fiscalFor.id }} subject={fiscalFor.id} />

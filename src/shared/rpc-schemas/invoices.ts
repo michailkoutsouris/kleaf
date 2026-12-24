@@ -90,11 +90,13 @@ export const invoicesSchemas = {
       status: z.enum(DELIVERY_STATUSES.values),
     }),
   // Credit note: id = the credited invoice's publicId; everything else is
-  // copied from the original (lines, totals, customer snapshot).
+  // copied from the original (lines, totals, customer snapshot). With returnId,
+  // it credits only what came back in that return of the invoice's sale.
   "invoices.createCreditNote": z
     .object({
       ...mutationBase,
       id: idArg,
+      returnId: optionalIdArg,
       draft,
       language,
       issueDate: calendarDate.optional().nullable(),

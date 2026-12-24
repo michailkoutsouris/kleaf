@@ -10,6 +10,7 @@ import { calendarHandlers } from "./calendar";
 import { catalogHandlers } from "./catalog";
 import { customerHandlers } from "./customers";
 import { customerSaleHandlers } from "./customerSales";
+import { saleReturnHandlers } from "./saleReturns";
 import { fileHandlers } from "./files";
 import { inventoryHandlers } from "./inventory";
 import { invoiceHandlers } from "./invoices";
@@ -67,6 +68,7 @@ export const localRpcHandlers = {
   ...agentGrantHandlers,
   ...trackingHandlers,
   ...customerSaleHandlers,
+  ...saleReturnHandlers,
   ...receivablesHandlers,
   ...recurringExpenseHandlers,
   ...quoteHandlers,

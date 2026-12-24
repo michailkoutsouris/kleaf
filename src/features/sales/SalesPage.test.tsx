@@ -182,6 +182,20 @@ describe("/operations/sales", () => {
     vi.useRealTimers();
   });
 
+  it("shows a quarter in which goods only came back, below zero", async () => {
+    vi.useFakeTimers({ now: new Date("2026-03-15T10:00:00Z"), toFake: ["Date"] });
+    page = {
+      customers: CUSTOMERS_FIXTURES, sales: SALES_FIXTURES, ...SERVER_FIGURES,
+      vat: { year: 2026, quarters: [{ ...quarter(1), net: gbp(-100), vat: gbp(-24), gross: gbp(-124), days: [{ date: "2026-03-01", currency: "GBP", total: -124 }] }, quarter(2), quarter(3), quarter(4)] },
+    };
+    renderPage();
+    await userEvent.setup().click(await screen.findByRole("tab", { name: "Tax summary" }));
+    expect((await screen.findByText("VAT collected")).closest(".kleaf-metric-tile")).toHaveTextContent("-£24.00");
+    expect(screen.getByText("VAT collected").closest(".kleaf-metric-tile")).not.toHaveTextContent(/of|%/);
+    expect(screen.queryByText("No sales recorded in this quarter.")).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
   it("keeps the rows it has on screen while it reads them again", async () => {
     renderPage();
     expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();

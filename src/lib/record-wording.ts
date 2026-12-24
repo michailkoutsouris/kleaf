@@ -32,6 +32,7 @@ export const RECORD_WORDING = {
   recurring_expense: { add: "Add recurring expense", edit: "Edit recurring expense", delete: "Delete recurring expense" },
   customer_sale: { search: "Search sales", add: "Record a sale", edit: "Edit sale", delete: "Delete sale" },
   payment: { add: "Record payment", edit: "Edit payment", delete: "Delete payment" },
+  sale_return: { add: "Record return", delete: "Delete return" },
   quote: { search: "Search quotes", add: "Add quote", edit: "Edit quote", delete: "Delete quote" },
   invoice: { search: "Search invoices", delete: "Remove invoice" },
   fiscal_document: { add: "Record fiscal document", edit: "Edit fiscal document", delete: "Delete fiscal document" },

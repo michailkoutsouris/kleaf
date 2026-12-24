@@ -128,11 +128,21 @@ const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<
       stored && !seesPrices && asked.items !== undefined && "The sale's lines changed, so its total may have too: ask the person to check what was paid.",
       asked.paymentStatus === "partial" && asked.paidAmount == null && "paymentStatus is partial and no paidAmount was sent: send how much was paid.",
       seesPrices && stored?.paymentStatus === "paid" && saved.paymentStatus === "partial" && asked.paymentStatus === undefined && asked.paidAmount == null &&
-        `The sale was paid in full, and its total went up: ${roundMoney(saved.amount - saved.paidAmount, saved.currency)} is owed now. If the customer has paid that too, record it with customerSales.recordPayment.`,
+        `The sale was paid in full, and its total went up: ${roundMoney(saved.amount - saved.returnedAmount - saved.paidAmount, saved.currency)} is owed now. If the customer has paid that too, record it with customerSales.recordPayment.`,
       seesPrices && saved.paymentStatus !== "paid" && !saved.customerId && "No customer is on this sale, so kleaf cannot say who owes it.",
       saved.date > now.slice(0, 10) && `The sale is dated in the future (${saved.date}).`,
       unpriced(saved.items, { seesPrices, reads }),
     ),
+  "customerSales.recordReturn": async ({ saved, asked, read, check }) => {
+    const back = saved.returns.find((one) => one.id === saved.returnId);
+    const { document } = check ? { document: null } : await read("customerSales.getReturnOptions", { id: saved.id });
+    return said(
+      back && back.refundAmount > 0
+        ? `${back.refundAmount} is recorded as paid back by ${back.refundMethod}${asked.refundMethod ? "" : ", as the sale was paid (no refundMethod was sent)"}: the person hands it over.`
+        : "Nothing is paid back: it lowers what the customer still owes.",
+      document && `The sale has ${document.kind} ${document.number}: only the person issues the credit note, in kleaf under Returns on the sale.`,
+    );
+  },
   "quotes.upsertQuote": ({ saved, now, seesPrices, reads }) =>
     said(
       !saved.customerId && "No customer is on this quote.",

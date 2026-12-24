@@ -249,12 +249,56 @@ export const WAYS_OUT: Record<string, { reason: string; next: string; retry?: Ag
     reason: "Money that was paid does not go away when a total is lowered.",
     next:
       "Ask the person what was really paid. If it was only the new total and you may set prices, send the change again with paymentStatus paid, which lowers or removes the latest payments to match. " +
-      "If you may not, or if the customer is to get money back, tell the person: kleaf does not record a refund yet.",
+      "If goods came back, record that with customerSales.recordReturn instead: it pays back what is due. If you may not, tell the person.",
   },
   "The payment is more than the {{open}} still owed": {
     code: "VALIDATION_ERROR",
     reason: "A payment covers what is owed on its own sale, order or expense, and no more.",
     next: "Ask the person how much was paid for this one. What was paid for another sale or bill is recorded on that one.",
+  },
+  "{{refunded}} of this sale was paid back, so its payments cannot come to less. Delete the return first": {
+    reason: "The money paid back for a return came out of the sale's payments.",
+    next: "Tell the person: only they can delete a return, in kleaf under Returns on the sale.",
+    retry: "after_person",
+  },
+  "Goods of this sale came back, so its items cannot change. Delete the return first": {
+    reason: "What came back was worked out from the sale's items as they are.",
+    next: "Send the change without items to keep them. For other items, record a new sale; only the person can delete the return, in kleaf under Returns on the sale.",
+  },
+  'Of "{{item}}", at most {{quantity}} can still come back': {
+    code: "VALIDATION_ERROR",
+    reason: "No more can come back than was sold, less what is back already.",
+    next: "Read the sale: its items say how many were sold, and its returns how many are back already. Ask the person how many came back.",
+  },
+  'Name the {{count}} serial numbers of "{{item}}" that came back, out of {{units}}': {
+    code: "VALIDATION_ERROR",
+    reason: "Each unit has its own serial number, and only some of them came back.",
+    next: "Ask the person which ones came back, and send them in the line's serials.",
+  },
+  'Say how much of the {{quantity}} of "{{item}}" came back from each lot, out of {{units}}': {
+    code: "VALIDATION_ERROR",
+    reason: "The line was taken from more than one lot, and only some of it came back.",
+    next: "Ask the person for the lot numbers on the goods, and send them in the line's lots with their quantities.",
+  },
+  "Serial {{serial}} did not leave with this line": {
+    code: "VALIDATION_ERROR",
+    reason: "A return takes back the units its own sale line sold.",
+    next: "Read the sale for the serials of each line, and ask the person which sale the unit was sold on.",
+  },
+  "Lot {{lot}} did not leave with this line": {
+    code: "VALIDATION_ERROR",
+    reason: "A return takes back the lots its own sale line sold.",
+    next: "Read the sale for the lots of each line, and ask the person for the lot number on the goods.",
+  },
+  "Goods of this sale came back on {{date}}, so it cannot be dated later": {
+    code: "VALIDATION_ERROR",
+    reason: "Goods cannot come back before they were sold.",
+    next: "Ask the person which day the sale was made. If the return's date is wrong, only they can delete it, in kleaf under Returns on the sale.",
+  },
+  "A vehicle's sale cannot be returned here": {
+    reason: "A sold vehicle belongs to its buyer, with its papers.",
+    next: "Tell the person: they take it back by changing the vehicle's ownership, and issue the credit note under Documents.",
+    retry: "after_person",
   },
   "Nothing is owed on this record any more": { reason: "Everything on it is recorded as paid.", next: "Read the record for its payments, and tell the person. To correct one, send its paymentId.", retry: "after_person" },
   "This order is cancelled, so nothing more is paid for it": { reason: "A cancelled order is owed nothing.", next: "Ask the person which order or expense was paid.", retry: "after_person" },
