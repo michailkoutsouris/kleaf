@@ -1,0 +1,106 @@
+// Editing an order: the form fills from what the service holds now, keeps the
+// version it was filled at, and leaves status and payment to their own menus.
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import PurchaseOrderDialog from "./PurchaseOrderDialog";
+import type { PurchaseOrder } from "./purchase-orders-storage";
+import { queryClient, refreshAfterChange, rpcQueryKey } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { serveRpc, type RpcFixture } from "@/test/service";
+
+type FullOrder = NonNullable<RpcFixture<"purchaseOrders.getPurchaseOrder">>;
+
+const orderAt = (version: number, quantityOrdered: number): FullOrder => ({
+  id: "POR-1",
+  version,
+  kind: "order",
+  supplierId: "SUP-1",
+  status: "ordered",
+  paymentStatus: "partial",
+  paidAmount: 20,
+  orderDate: "2026-12-01",
+  currency: "EUR",
+  shippingCost: 25,
+  discountAmount: 5,
+  total: 90,
+  notes: "By the back door",
+  items: [{ id: "POI-1", itemId: "ITM-1", itemName: "Kettle", sku: "K-1", quantityOrdered, quantityReceived: 0, unitPrice: 10, discountPercent: 0, taxGroupId: null }],
+});
+
+let held: FullOrder;
+let service: ReturnType<typeof serveRpc>;
+beforeEach(() => {
+  held = orderAt(2, 7);
+  service = serveRpc({
+    "suppliers.listSuppliers": [{ id: "SUP-1", name: "Acme", status: "active" }],
+    "inventory.listInventoryItems": [{ id: "ITM-1", name: "Kettle", sku: "K-1", status: "active", costPrice: 10 }],
+    "purchaseOrders.getPurchaseOrder": () => held,
+    "purchaseOrders.upsertPurchaseOrder": (args) => {
+      held = { ...held, version: held.version! + 1, ...(args.paymentStatus ? { paymentStatus: args.paymentStatus, paidAmount: args.paidAmount! } : {}) };
+      return held as never;
+    },
+  });
+});
+
+const orderKey = rpcQueryKey("purchaseOrders.getPurchaseOrder", { id: "POR-1" });
+
+const openOrder = async () => {
+  // What an earlier view of the order left behind, since outdated by a change elsewhere.
+  queryClient.setQueryData(orderKey, orderAt(1, 1));
+  refreshAfterChange("records");
+  renderInApp(
+    <MemoryRouter>
+      <PurchaseOrderDialog open onClose={vi.fn()} order={orderAt(1, 1) as PurchaseOrder} />
+    </MemoryRouter>,
+    { business: { currency: "EUR" } },
+  );
+  return screen.findByLabelText(/^Quantity/, { selector: "input" });
+};
+const saved = async (count = 1) => {
+  await waitFor(() => expect(service.sent("purchaseOrders.upsertPurchaseOrder")).toHaveLength(count));
+  return service.sent("purchaseOrders.upsertPurchaseOrder").at(-1)!;
+};
+
+describe("editing a purchase order", () => {
+  it("fills from the order as it is now, not from the outdated copy it was last shown with", async () => {
+    const user = userEvent.setup();
+    expect(await openOrder()).toHaveValue(7);
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    const sent = await saved();
+    expect(sent).toMatchObject({ id: "POR-1", expectedVersion: 2, shippingCost: 25, discountAmount: 5, items: [{ quantityOrdered: 7 }] });
+    expect(sent).not.toHaveProperty("status");
+    expect(sent).not.toHaveProperty("paymentStatus");
+  });
+
+  it("keeps what was typed when the order changes elsewhere, and saves at the version it was filled at", async () => {
+    const user = userEvent.setup();
+    const quantity = await openOrder();
+    await user.clear(quantity);
+    await user.type(quantity, "9");
+
+    held = orderAt(3, 4);
+    refreshAfterChange("records");
+    await waitFor(() => expect(queryClient.getQueryData<FullOrder>(orderKey)?.version).toBe(3));
+
+    expect(quantity).toHaveValue(9);
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await saved()).toMatchObject({ expectedVersion: 2, items: [{ quantityOrdered: 9 }] });
+  });
+
+  it("saves at the version its own payment change left", async () => {
+    const user = userEvent.setup();
+    await openOrder();
+    await user.click(screen.getByRole("button", { name: "Manage payment" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Mark as paid" }));
+    expect(await saved()).toMatchObject({ expectedVersion: 2, paymentStatus: "paid", paidAmount: 90 });
+
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Save changes" })).toBeEnabled());
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    expect(await saved(2)).toMatchObject({ expectedVersion: 3, items: [{ quantityOrdered: 7 }] });
+  });
+});

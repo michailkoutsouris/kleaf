@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import CustomerSaleDialog from "./CustomerSaleDialog";
@@ -118,6 +119,17 @@ describe("CustomerSaleDialog", () => {
         }),
       );
     });
+  });
+});
+
+describe("CustomerSaleDialog quick add", () => {
+  it("opens the customer form beside the sale, with no conflict card of its own", async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} /></MemoryRouter>);
+    await user.click(await screen.findByRole("button", { name: "Add customer" }));
+
+    expect(await screen.findByLabelText(/^Full name/)).toBeInTheDocument();
+    expect(screen.queryByText("Record changed")).not.toBeInTheDocument();
   });
 });
 

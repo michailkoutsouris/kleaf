@@ -33,7 +33,7 @@ export default function ProductBundleManager({ product }: ProductBundleManagerPr
     saved: bundleQuery.data,
     save: (row) =>
       saveBundleComponent(product.id, {
-        id: "id" in row ? row.id : undefined,
+        ...("id" in row ? { id: row.id, expectedVersion: row.version } : {}),
         childProductId: row.childProductId,
         quantityRequired: row.quantityRequired,
         notes: "notes" in row ? (row.notes ?? undefined) : undefined,

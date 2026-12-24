@@ -54,6 +54,7 @@ const baseBill = {
   paidAmount: 0,
   date: "2026-05-15",
   createdAt: Date.parse("2026-05-15T00:00:00.000Z"),
+  version: 1,
 } as Bill;
 
 describe("BillDialog amount-input state transfer", () => {

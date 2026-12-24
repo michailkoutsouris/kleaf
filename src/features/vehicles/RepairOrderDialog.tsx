@@ -611,13 +611,9 @@ const RepairOrderDialog = ({
                         {...QUANTITY_INPUT}
                         value={line.quantity}
                         onChange={(event) => updateLine(index, { quantity: event.target.value })}
-                        onBlur={(event) => {
-                          if (line.lineType === "labor" && line.productServiceId) {
-                            pricing.customerPrice(line.productServiceId, Number(event.target.value), (unitPrice) =>
-                              updateLine(index, { unitPrice }),
-                            );
-                          }
-                        }}
+                        {...(line.lineType === "labor"
+                          ? pricing.quantityPricing(line.productServiceId, (unitPrice) => updateLine(index, { unitPrice }))
+                          : {})}
                       />
                     </Field>
                     <Field>

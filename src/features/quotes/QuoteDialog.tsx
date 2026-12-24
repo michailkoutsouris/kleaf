@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, useId } from "react";
+import { useMemo, useState, useId } from "react";
 import * as z from "zod";
 import { useLineRows } from "@/hooks/use-line-rows";
+import { useOpenedRecord } from "@/hooks/use-opened-record";
 
 import { EmptyLine, ErrorState } from "@/components/ui/state";
 import { LinesSkeleton } from "@/components/ui/skeleton";
@@ -13,7 +14,7 @@ import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, NotesSection } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { DocumentTotals, LineItemActions, LineItemFields, LineItemList, LineItemRow, LineItemsFooter, LineItemTotal } from "@/components/ui/line-items";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
@@ -112,9 +113,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
     { id: quote?.id },
     { enabled: open && Boolean(quote?.id) },
   );
-  const fullQuote = quote ? quoteQuery.data : undefined;
-  const loadFailed = Boolean(quote) && (quoteQuery.isError || quoteQuery.data === null);
-  const isFetchingQuote = Boolean(quote) && !fullQuote && !loadFailed;
+  const { record: fullQuote, failed: loadFailed, loading: isFetchingQuote } = useOpenedRecord(open, quote?.id, quoteQuery);
 
   const { data: catalogData } = useRpcQuery(
     api.catalog.listCatalogItems,
@@ -135,46 +134,23 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
   }, [catalog]);
   const hasCatalog = hasPickableCatalogItems(catalog);
 
-  // Fill lines once per opened quote ID so opening another quote never shows stale lines and refetches never wipe edits.
-  const filledFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (!open) {
-      filledFor.current = null;
-      return;
-    }
-    if (!quote) {
-      if (filledFor.current === "__new__") return;
-      filledFor.current = "__new__";
-      form.reset();
-      setCustomerId("");
-      setValidUntil("");
-      setLanguage(businessLanguage);
-      setNotes("");
-      lines.reset([]);
-      return;
-    }
-    if (filledFor.current !== quote.id) {
-      form.reset();
-      setCustomerId(quote.customerId ?? "");
-      setValidUntil(quote.validUntil ?? "");
-      setLanguage(quote.language);
-      setNotes(quote.notes ?? "");
-      lines.reset([]);
-      if (fullQuote && fullQuote.id === quote.id) {
-        filledFor.current = quote.id;
-        lines.reset(
-          (fullQuote.items ?? []).map((i) => ({
-            catalogItemId: i.catalogItemId ?? "",
-            quantity: String(i.quantity),
-            unitPrice: String(i.unitPrice),
-            discountAmount: String(i.discountAmount ?? 0),
-            taxGroupId: i.taxGroupId ?? "",
-            showMore: Boolean(i.taxGroupId),
-          })),
-        );
-      }
-    }
-  }, [open, quote, fullQuote, businessLanguage, form, lines]);
+  useFormFill(open, [quote?.id, fullQuote], () => {
+    form.reset();
+    setCustomerId(fullQuote?.customerId ?? "");
+    setValidUntil(fullQuote?.validUntil ?? "");
+    setLanguage(fullQuote?.language ?? businessLanguage);
+    setNotes(fullQuote?.notes ?? "");
+    lines.reset(
+      (fullQuote?.items ?? []).map((i) => ({
+        catalogItemId: i.catalogItemId ?? "",
+        quantity: String(i.quantity),
+        unitPrice: String(i.unitPrice),
+        discountAmount: String(i.discountAmount ?? 0),
+        taxGroupId: i.taxGroupId ?? "",
+        showMore: Boolean(i.taxGroupId),
+      })),
+    );
+  });
 
   const onPickCatalog = (index: number, value: string) => {
     const cat = catalogById.get(value);
@@ -208,8 +184,8 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
     await save(
       async (atVersion) => {
         const saved = await saveQuote({
-          id: quote?.id,
-          version: atVersion ?? fullQuote?.version ?? quote?.version,
+          id: fullQuote?.id,
+          version: atVersion ?? fullQuote?.version,
           customerId: customerId || undefined,
           validUntil: validUntil || undefined,
           language,
@@ -337,7 +313,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
                             updateRow(index, { quantity: e.target.value });
                             clear("quantity");
                           }}
-                          onBlur={(e) => pricing.customerPrice(row.catalogItemId, Number(e.target.value), (unitPrice) => updateRow(index, { unitPrice }))}
+                          {...pricing.quantityPricing(row.catalogItemId, (unitPrice) => updateRow(index, { unitPrice }))}
                           aria-required="true"
                           {...invalid("quantity")}
                         />

@@ -39,6 +39,8 @@ export function BusinessProfileSettingsCard() {
   // True from the first change until it is saved or discarded: the saved profile is not reloaded over it.
   const [editMode, setEditMode] = useState(false);
   const [profile, setProfile] = useState<BusinessProfile>(EMPTY_PROFILE);
+  // The version the shown values were read at: a change made elsewhere while editing is a conflict, not overwritten.
+  const [version, setVersion] = useState(0);
   const { saving, save, conflictDialog } = useSave();
   // No field shows a refusal here: what the schema refuses is said in a toast.
   const form = useFormErrors();
@@ -46,13 +48,15 @@ export function BusinessProfileSettingsCard() {
 
   // Show the saved profile whenever the owner is not editing it.
   useEffect(() => {
-    if (savedProfile && !editMode) setProfile({ ...EMPTY_PROFILE, ...savedProfile });
+    if (!savedProfile || editMode) return;
+    setProfile({ ...EMPTY_PROFILE, ...savedProfile });
+    setVersion(savedProfile.version ?? 0);
   }, [savedProfile, editMode]);
 
   const onSave = async () => {
     const data = form.check(businessProfileSchema, profile);
     if (!data) return;
-    await save((atVersion) => saveBusinessProfile(data, atVersion ?? savedProfile?.version ?? 0), {
+    await save((atVersion) => saveBusinessProfile(data, atVersion ?? version), {
       title: t("Business profile saved"),
       onSaved: () => setEditMode(false),
       onReload: () => setEditMode(false),

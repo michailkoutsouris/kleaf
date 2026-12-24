@@ -172,6 +172,7 @@ describe("bundles", () => {
       childIsMadeInHouse: false,
       quantityRequired: 2,
       notes: undefined,
+      version: 1,
     });
     expect(await upsertLink(service, args)).toEqual(link);
     expect(await call(service, "productBundles.listBundleComponents", { productId: parent.id })).toEqual([link]);
@@ -189,6 +190,17 @@ describe("bundles", () => {
     expect(await call(service, "productBundles.deleteBundleComponent", remove)).toEqual({ success: true });
     expect(await call(service, "productBundles.listBundleComponents", { productId: parent.id })).toEqual([]);
     expect(db.all("SELECT deleted_at IS NOT NULL AS deleted FROM product_service_bundle_components")).toEqual([{ deleted: 1 }]);
+  });
+
+  it("take an edit at the version listed, and leave the bundle's own version alone", async () => {
+    const { service, parent, child } = await bundleFile();
+    await upsertLink(service, { productId: parent.id, childProductId: child.id, quantityRequired: 2 });
+    const [link] = await call(service, "productBundles.listBundleComponents", { productId: parent.id });
+    const edit = { id: link.id, productId: parent.id, childProductId: child.id, quantityRequired: 5, expectedVersion: link.version };
+    expect(await upsertLink(service, edit)).toMatchObject({ id: link.id, quantityRequired: 5, version: link.version + 1 });
+    await expect(upsertLink(service, edit)).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
+    // The bundle's dialog is open while its items are saved: its own save still fits.
+    expect((await call(service, "catalog.getCatalogItem", { id: parent.id })).version).toBe(parent.version);
   });
 
   it("refuse an item that is not a bundle, the bundle itself, a nested bundle and a quantity of zero", async () => {
@@ -249,7 +261,23 @@ describe("inventory components", () => {
     expect(await upsert(2)).toMatchObject({ inventoryItemId: "ITM-BOLT0001", itemName: "Bolt", totalCost: 11 });
     await upsert(3); // the same inventory item again: an update
 
-    const [component] = (await call(service, "productComponents.listProductComponents", { productId: product.id })).components;
+    const list = async () => (await call(service, "productComponents.listProductComponents", { productId: product.id })).components;
+    // An edit names the row and the version it was listed at; the item's own version stays, so its open dialog can still save.
+    const [listed] = await list();
+    await call(service, "productComponents.upsertProductComponent", {
+      id: listed.id,
+      expectedVersion: listed.version,
+      productId: product.id,
+      inventoryItemId: "ITM-BOLT0001",
+      quantityRequired: 4,
+      unitCost: 5,
+      wastePercent: 0,
+      clientMutationId: crypto.randomUUID(),
+    });
+    expect((await call(service, "catalog.getCatalogItem", { id: product.id })).version).toBe(product.version);
+
+    const [component] = await list();
+    expect(component).toMatchObject({ id: listed.id, quantityRequired: 4, version: listed.version + 1, totalCost: 20 });
     expect(
       await call(service, "productComponents.deleteProductComponent", {
         productId: product.id,

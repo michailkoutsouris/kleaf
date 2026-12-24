@@ -122,11 +122,14 @@ const SupplierDialog = ({
 
   const contactRows = useLineRows(emptyContact, { keepOne: false });
   const contacts = contactRows.rows;
+  // The version the form was filled at: a change made elsewhere meanwhile is a conflict, not overwritten.
+  const [version, setVersion] = useState<number>();
 
   useFormFill(open, [supplier?.id], () => {
     form.reset();
     // The people are read separately below; the previous supplier's must not stay.
     contactRows.reset([]);
+    setVersion(supplier?.version);
     setName(supplier?.name ?? "");
     setLegalName(supplier?.legalName || "");
     setTaxId(supplier?.taxId || "");
@@ -234,7 +237,7 @@ const SupplierDialog = ({
 
       const supplierData: Parameters<typeof saveInventorySupplier>[0] = {
         id: supplier?.id,
-        version: supplier?.version,
+        version,
         name: data.name,
         legalName: data.legalName,
         taxId: data.taxId,

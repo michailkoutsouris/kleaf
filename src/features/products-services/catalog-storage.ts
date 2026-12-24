@@ -64,6 +64,7 @@ export const addProductComponent = async (
     api.productComponents.upsertProductComponent,
     {
       id: component.id || undefined,
+      expectedVersion: component.version,
       productId,
       inventoryItemId: component.inventoryItemId ?? "",
       quantityRequired: component.quantityRequired ?? 1,

@@ -28,8 +28,6 @@ interface BillDetailDialogProps {
   /** The list-row summary — paints instantly while the full record loads. */
   bill: Bill | null;
   supplierName: string;
-  /** Called after a successful payment change from the sidecar. */
-  onSaved?: () => void;
 }
 
 // Read-only overview of a bill (an expense, or an order of item lines).
@@ -38,14 +36,13 @@ export function BillDetailDialog({
   onClose,
   bill,
   supplierName,
-  onSaved,
 }: BillDetailDialogProps) {
   const { currencyCode: businessCurrency } = useBusinessCurrency();
   const { view, full, changes } = useOrderDetail(bill, open, PAYMENT_FIELDS);
 
   // Payment is a menu on the sidecar button beside the read-only view.
-  const payment = usePaymentActions(bill, onSaved);
-  const sidecarActions: SidecarAction[] = bill ? [paymentSidecarAction(bill, payment)] : [];
+  const payment = usePaymentActions(view);
+  const sidecarActions: SidecarAction[] = paymentSidecarAction(payment);
   const items = full?.items ?? [];
   const currency = full?.currency ?? bill?.currency ?? businessCurrency;
   const money = (value: number) => formatMoney(value, currency);

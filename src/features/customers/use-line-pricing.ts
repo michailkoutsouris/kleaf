@@ -1,3 +1,4 @@
+import { useRef, type FocusEvent } from "react";
 import { keepPreviousData } from "@tanstack/react-query";
 
 import { useBusinessCurrency } from "@/context/BusinessContext";
@@ -64,6 +65,25 @@ export function useLinePricing({
       resolvedCurrency,
     ),
   );
+
+  /**
+   * Asks the price oracle for the customer's price of an item (a tier or a
+   * list's adjustment) and hands it to `apply`; the catalog price stays
+   * when the customer has none.
+   */
+  const customerPrice = (catalogItemId: string, quantity: number, apply: (unitPrice: string) => void) => {
+    if (!customerId || !catalogItemId) return;
+    getResolvedPrices(customerId, [{ catalogItemId, quantity: quantity > 0 ? quantity : 1 }]).then(
+      (result) => {
+        const price = result.prices[0];
+        if (price?.unitPrice != null && price.source !== "default") apply(String(price.unitPrice));
+      },
+      (error: unknown) =>
+        errorToast(t("Couldn't look up the customer's price"), error),
+    );
+  };
+  const focusedQuantity = useRef(0);
+
   return {
     taxes,
     net: roundMoney(taxes.reduce((sum, line) => sum + line.net, 0), resolvedCurrency),
@@ -73,21 +93,19 @@ export function useLinePricing({
     linePricesIncludeTax: (index: number) => pricing?.prices?.[index]?.pricesIncludeTax ?? pricesIncludeTax,
     /** The group a line gets when it names none. */
     automaticTaxGroup: (catalogItemId: string) => lineTaxGroupId(settings, customerTaxGroupId, itemTaxGroupId(catalogItemId)),
+    customerPrice,
     /**
-     * Asks the price oracle for the customer's price of an item (a tier or a
-     * list's adjustment) and hands it to `apply`; the catalog price stays
-     * when the customer has none.
+     * The quantity input's handlers: left with another quantity it asks for the
+     * customer's price at it (a tier); left as it was, a price typed by hand stays.
      */
-    customerPrice: (catalogItemId: string, quantity: number, apply: (unitPrice: string) => void) => {
-      if (!customerId || !catalogItemId) return;
-      getResolvedPrices(customerId, [{ catalogItemId, quantity: quantity > 0 ? quantity : 1 }]).then(
-        (result) => {
-          const price = result.prices[0];
-          if (price?.unitPrice != null && price.source !== "default") apply(String(price.unitPrice));
-        },
-        (error: unknown) =>
-          errorToast(t("Couldn't look up the customer's price"), error),
-      );
-    },
+    quantityPricing: (catalogItemId: string, apply: (unitPrice: string) => void) => ({
+      onFocus: (event: FocusEvent<HTMLInputElement>) => {
+        focusedQuantity.current = Number(event.target.value);
+      },
+      onBlur: (event: FocusEvent<HTMLInputElement>) => {
+        const quantity = Number(event.target.value);
+        if (quantity !== focusedQuantity.current) customerPrice(catalogItemId, quantity, apply);
+      },
+    }),
   };
 }

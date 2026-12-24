@@ -416,9 +416,7 @@ const CustomerSaleDialog = ({
                             updateItemRow(index, { quantity: e.target.value });
                             form.clear(`${row.key}.quantity`);
                           }}
-                          onBlur={(e) =>
-                            pricing.customerPrice(row.catalogItemId, Number(e.target.value), (unitPrice) => updateItemRow(index, { unitPrice }))
-                          }
+                          {...pricing.quantityPricing(row.catalogItemId, (unitPrice) => updateItemRow(index, { unitPrice }))}
                           aria-required="true"
                           {...invalid(`${row.key}.quantity`)}
                         />

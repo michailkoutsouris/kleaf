@@ -22,6 +22,7 @@ const supplierFixture = {
 
 const itemFixture = {
   id: "ITM-AAAA1111",
+  version: 1,
   sku: "SKU-1",
   name: "Olive Oil",
   categoryId: "CTG-AAAA1111",
@@ -114,6 +115,20 @@ describe("InventoryItemDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
 
     await waitFor(() => expect(saved()).toEqual([expect.objectContaining({ trackingMode: "serial", warrantyMonths: 24, taxGroupId: "vat-13" })]));
+  });
+
+  it("shows a preferred supplier that has no link of its own as one, and saves a reorder quantity of 0 as 0", async () => {
+    // As an agent saves it: the item names its supplier, with no link row.
+    const named: InventoryItemDetail = { ...itemFixture, reorderQuantity: 0, suppliers: [] };
+    const saved = serve(named);
+
+    render(<InventoryItemDialog open onClose={vi.fn()} item={named} onSaved={vi.fn()} />, { wrapper });
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Supplier" })).toHaveTextContent("Acme Supplies"));
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+
+    await waitFor(() => expect(saved()).toEqual([
+      expect.objectContaining({ reorderQuantity: 0, primarySupplierId: "SUP-AAAA1111", suppliers: [expect.objectContaining({ supplierId: "SUP-AAAA1111", isPrimary: true })] }),
+    ]));
   });
 
   it("opens an item with the saved values of every section on one page", async () => {

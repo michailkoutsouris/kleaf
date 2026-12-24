@@ -90,6 +90,23 @@ describe("SupplierDialog", () => {
     expect(saved).not.toHaveProperty("currency");
   });
 
+  it("saves at the version it was filled at when its supplier changes elsewhere meanwhile", async () => {
+    const user = userEvent.setup();
+    const service = serveRpc({ "suppliers.getSupplier": { id: "SUP-1", name: "Old Name", contacts: [], version: 2 }, "suppliers.upsertSupplier": { id: "SUP-1", name: "Old Name" } });
+    // A page passes the live record, so it moves on under the open dialog.
+    const dialog = (version: number, name: string) => (
+      <MemoryRouter>
+        <SupplierDialog open onClose={vi.fn()} supplier={{ id: "SUP-1", name, version } as InventorySupplier} />
+      </MemoryRouter>
+    );
+    const { rerender } = renderInApp(dialog(2, "Old Name"), { business: { country: "GR", currency: "EUR" } });
+    rerender(dialog(3, "Renamed elsewhere"));
+
+    expect(await screen.findByLabelText(/supplier name/i)).toHaveValue("Old Name");
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+    await expect(service.firstSent("suppliers.upsertSupplier")).resolves.toMatchObject({ expectedVersion: 2 });
+  });
+
   it("recovers from VERSION_CONFLICT by keeping the draft and reapplying at currentVersion", async () => {
     const user = userEvent.setup();
     let calls = 0;

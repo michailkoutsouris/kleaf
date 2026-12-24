@@ -45,6 +45,7 @@ describe("LocationDialog", () => {
     const location = {
       id: "row-1",
       publicId: "LOC-STORE001",
+      version: 1,
       name: "Downtown Store",
       code: "STR-01",
       type: "store" as const,

@@ -70,7 +70,7 @@ export function PurchaseOrderDetailDialog({
           },
         ]
       : []),
-    paymentSidecarAction(billFromOrder(view), payment),
+    ...paymentSidecarAction(payment),
   ];
 
   return (

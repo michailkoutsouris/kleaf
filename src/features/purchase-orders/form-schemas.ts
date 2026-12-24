@@ -8,7 +8,7 @@ import { orderLineItem, receiveItem } from "@/shared/rpc-schemas/purchaseOrders"
 const purchaseOrderArgs = argsOf("purchaseOrders.upsertPurchaseOrder");
 const orderLineForm = formObject(orderLineItem);
 export const purchaseOrderSchema = purchaseOrderArgs
-  .pick({ status: true, paymentMethod: true, shippingAddress: true, notes: true, internalNotes: true })
+  .pick({ notes: true, internalNotes: true })
   .extend({
     supplierId: required(purchaseOrderArgs.shape.supplierId, "Please select a supplier"),
     orderDate: requiredDate(purchaseOrderArgs.shape.orderDate.unwrap(), "Invalid date format"),
@@ -16,7 +16,6 @@ export const purchaseOrderSchema = purchaseOrderArgs
     shippingCost: purchaseOrderArgs.shape.shippingCost.unwrap(),
     discountAmount: purchaseOrderArgs.shape.discountAmount.unwrap(),
     currency: currencyCodeSchema,
-    paymentStatus: purchaseOrderArgs.shape.paymentStatus.unwrap(),
     items: z
       .array(
         orderLineForm
