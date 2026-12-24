@@ -27,7 +27,7 @@ import { resolveCustomerPrices } from "./priceLists";
 import { applyTrackedDecrease, itemTrackingMode } from "../local/stock";
 import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx, withId, recordNotFound, asEntered } from "../local/entity-store";
+import { assertOwnLines, assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx, withId, recordNotFound, asEntered } from "../local/entity-store";
 import { DEFAULT_UNIT, type UnitCode } from "../../../src/shared/units";
 
 export type RepairOrder = typeof repairOrders.$inferSelect;
@@ -71,6 +71,7 @@ async function replaceLineItems(db: Db, args: {
 }) {
   const { tax: taxSettings } = await readSettings(db);
   const { currency } = args;
+  await assertOwnLines(db, repairOrderItems, repairOrderItems.repairOrderId, args.roPublicId, args.items.map((item) => item.id));
   const { prices } = await resolveCustomerPrices(
     db,
     args.customer?.publicId,
@@ -143,10 +144,8 @@ async function replaceLineItems(db: Db, args: {
         version: NEXT_VERSION, updatedAt: args.now,
       }).where(eq(repairOrderItems.id, found.id));
     } else {
-      const claimed = await findByPublicId(db, repairOrderItems, publicId);
-      if (claimed && claimed.repairOrderId !== args.roPublicId) throw new HttpError(409, "Repair order item ID collision");
       await db.insert(repairOrderItems).values({
-publicId, repairOrderId: args.roPublicId, ...createStamp(args.now), ...payload,
+        publicId, repairOrderId: args.roPublicId, ...createStamp(args.now), ...payload,
       });
     }
   }

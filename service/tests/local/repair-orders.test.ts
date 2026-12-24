@@ -57,6 +57,17 @@ const lines = (laborId: string, partId: string, parts = 2) => [
 ];
 
 describe("repair orders on the business file", () => {
+  it("refuses a line of another order, and a line sent twice", async () => {
+    const { service, vehicleId, laborId, partId } = await workshop();
+    const save = (args: Record<string, unknown>) => mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, orderDate: "2026-07-01", ...args });
+    const [first, second] = [await save({ items: lines(laborId, partId) }), await save({ items: lines(laborId, partId) })];
+    const edit = (ids: string[]) => save({ id: second.id, expectedVersion: second.version, items: lines(laborId, partId).map((line, index) => ({ ...line, id: ids[index] })) });
+    const [own] = second.items;
+    await expect(edit([own.id, first.items[1].id])).rejects.toMatchObject({ status: 409, message: `Line ${first.items[1].id} belongs to another record` });
+    await expect(edit([own.id, own.id])).rejects.toMatchObject({ status: 400, message: `Line ${own.id} appears more than once` });
+    expect((await call(service, "repairOrders.getRepairOrder", { id: second.id })).items).toEqual(second.items);
+  });
+
   it("refuses to complete a cancelled order, taking no parts", async () => {
     const { service, stock, customerId, vehicleId, partId, laborId } = await workshop();
     const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "cancelled", items: lines(laborId, partId) });

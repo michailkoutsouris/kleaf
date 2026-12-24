@@ -164,7 +164,7 @@ describe("a line sent twice in one sale", () => {
     await mutate(service, "customerSales.upsertCustomerSale", sale);
     await expect(mutate(service, "customerSales.upsertCustomerSale", { ...sale, expectedVersion: 1, items: [...sale.items, ...sale.items] })).rejects.toMatchObject({
       status: 400,
-      message: "Sale line SLI-AAAA1111 appears more than once",
+      message: "Line SLI-AAAA1111 appears more than once",
     });
     expect(await stock()).toBe(94);
     expect(await purchases()).toBe(30);

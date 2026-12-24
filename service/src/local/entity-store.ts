@@ -16,11 +16,11 @@
 // - Deleting a deleted record changes nothing and succeeds, so a repeated
 //   delete answers like the first.
 import { ENTITY_TYPES, isEntityType, type EntityType } from "../../../src/shared/entity-types";
-import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 
 import { descriptorFor, ownedBy } from "./activity";
-import { RpcError } from "../lib/rpc-error";
+import { HttpError, RpcError } from "../lib/rpc-error";
 import { safeNormalizePublicId } from "../lib/publicIds";
 import type { LocalSession } from "../routes/types";
 import { logEntityActivity } from "./activity";
@@ -47,6 +47,27 @@ export async function findByPublicId<T extends EntityTable>(db: LocalDb, table: 
   if (!publicId) return null;
   const [row] = await db.select().from(table as SQLiteTable).where(eq(table.publicId, publicId)).limit(1);
   return (row as Row<T> | undefined) ?? null;
+}
+
+/** The line ids a call sends, without the lines that have none; a line sent twice is refused. */
+export function lineIdsOnce(ids: ReadonlyArray<string | null | undefined>): string[] {
+  const once = new Set<string>();
+  for (const id of ids) {
+    if (!id) continue;
+    const line = safeNormalizePublicId(id) ?? id;
+    if (once.has(line)) throw new HttpError(400, "Line {{line}} appears more than once", { line });
+    once.add(line);
+  }
+  return [...once];
+}
+
+/** Refuses lines saved on the record `ownerId` when one is sent twice or is another record's: `owner` is the line table's column that names its record. */
+export async function assertOwnLines<T extends EntityTable>(db: LocalDb, table: T, owner: SQLiteColumn, ownerId: string, ids: ReadonlyArray<string | null | undefined>) {
+  const sent = lineIdsOnce(ids);
+  if (!sent.length) return;
+  const stored = await db.select({ line: table.publicId, owner }).from(table as SQLiteTable).where(inArray(table.publicId, sent));
+  const foreign = stored.find((row) => row.owner !== ownerId);
+  if (foreign) throw new HttpError(409, "Line {{line}} belongs to another record", { line: String(foreign.line) });
 }
 
 /** The live (not deleted) record with this public id, or null. */

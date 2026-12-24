@@ -34,7 +34,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, t
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { paidAmountFor, paymentStatusFor } from "../../../src/shared/balances";
 import { PAYMENT_STATUSES, type PaymentMethod, type PaymentStatus, type SaleSourceType } from "../../../src/shared/vocabularies";
-import { assertVersion, findByPublicId, findForUpsert, findLive, softDelete, updateVersioned, recordNotFound, asEntered, type HistoryCtx } from "../local/entity-store";
+import { assertOwnLines, assertVersion, findByPublicId, findForUpsert, findLive, lineIdsOnce, softDelete, updateVersioned, recordNotFound, asEntered, type HistoryCtx } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 
 type Product = typeof productsServices.$inferSelect;
@@ -204,11 +204,8 @@ async function prepareSaleItems(
   const ownLine = ({ id }: { id?: string | null }) => (id ? own.find((line) => line.publicId === normalizePublicId(id)) : undefined);
   const { prices } = await resolveCustomerPrices(db, customer?.publicId, rawItems.map((raw) => ({ ...raw, quantity: raw.quantity ?? ownLine(raw)?.quantity })));
   const items: PreparedItem[] = [];
-  const sent = new Set<string>();
+  const sent = lineIdsOnce(rawItems.map((raw) => raw.id));
   for (const [index, raw] of rawItems.entries()) {
-    const id = raw.id ? normalizePublicId(raw.id) : undefined;
-    if (id && sent.has(id)) throw new HttpError(400, "Sale line {{line}} appears more than once", { line: id });
-    if (id) sent.add(id);
     const line = ownLine(raw);
     const stored = line && (line.productServiceId ?? null) === (raw.catalogItemId ? normalizePublicId(raw.catalogItemId) : null) ? line : undefined;
     if (stored && keepsFigures({ ...stored, catalogItemId: stored.productServiceId }, raw)) {
@@ -261,7 +258,7 @@ async function prepareSaleItems(
   }
   const total = money(items.reduce((sum, item) => sum + item.lineTotal, 0), saleCurrency);
   // What another record sold for nothing (a free rental) may stay at zero, or go back to it.
-  const kept = own.filter((line) => sent.has(line.publicId));
+  const kept = own.filter((line) => sent.includes(line.publicId));
   if (total <= 0 && !(kept.length > 0 && kept.every((line) => !line.lineTotal))) throw new HttpError(400, "Sale total must be greater than zero");
   return { items, total, currency: saleCurrency };
 }
@@ -270,6 +267,7 @@ async function prepareSaleItems(
 async function createSaleItems(db: Db, salePublicId: string, items: PreparedItem[]) {
   const now = Date.now();
   const created: Array<SaleItem & { prepared: PreparedItem }> = [];
+  await assertOwnLines(db, customerSaleItems, customerSaleItems.customerSaleId, salePublicId, items.map((item) => item.requestedItemId));
   for (const item of items) {
     const publicId = item.requestedItemId
       ? normalizePublicId(item.requestedItemId)
@@ -293,9 +291,6 @@ async function createSaleItems(db: Db, salePublicId: string, items: PreparedItem
       categoryLabel: item.sells.categoryLabel,
     };
     const prior = await findByPublicId(db, customerSaleItems, publicId);
-    if (prior && prior.customerSaleId !== salePublicId) {
-      throw new HttpError(409, "Sale line {{line}} belongs to another sale", { line: publicId });
-    }
     const [row] = prior
       ? await db
           .update(customerSaleItems)

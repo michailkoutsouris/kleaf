@@ -209,7 +209,7 @@ describe("the sale of a closed rental or a sold vehicle", () => {
     const automatic = await mutate(service, "customerSales.upsertCustomerSale", { ...edit({ expectedVersion: reduced.version }), items: [{ ...line, taxGroupId: null }] });
     expect(automatic).toMatchObject({ amount: 150, taxAmount: 29.03, items: [{ taxGroupId: "vat-24" }] });
     // The same line twice is refused, not summed twice and kept once.
-    await expect(mutate(service, "customerSales.upsertCustomerSale", { ...edit({ expectedVersion: automatic.version }), items: [line, line] })).rejects.toMatchObject({ status: 400, message: `Sale line ${id} appears more than once` });
+    await expect(mutate(service, "customerSales.upsertCustomerSale", { ...edit({ expectedVersion: automatic.version }), items: [line, line] })).rejects.toMatchObject({ status: 400, message: `Line ${id} appears more than once` });
     // A line of no catalog item is only ever the sale's own.
     await expect(mutate(service, "customerSales.upsertCustomerSale", { ...edit({ expectedVersion: automatic.version }), items: [{ quantity: 1, unitPrice: 5 }] })).rejects.toMatchObject({ status: 400 });
   });

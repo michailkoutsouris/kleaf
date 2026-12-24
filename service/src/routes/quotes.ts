@@ -263,6 +263,8 @@ const updateQuoteStatus = defineHandler("quotes.updateQuoteStatus", async ({ poo
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const quote = await requireRecord(tx, quotes, args.id, "quote", expectedVersion);
+      assertVersion(quote, expectedVersion);
+      if (quote.status === status) return { result: await mapQuote(tx, quote, true) };
       assertStatusChange(QUOTE_MACHINE, quote.status, status, "quote");
       const saved = await updateVersioned(tx, quotes, quote, expectedVersion, { status, issuerSnapshot: await issuerFor(tx, quote, status) });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "quote", before: quote, after: saved });

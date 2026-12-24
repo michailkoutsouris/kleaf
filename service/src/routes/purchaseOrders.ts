@@ -46,9 +46,12 @@ import { readSettings, taxLine } from "../local/business-settings";
 import { applyTrackedIncrease, itemTrackingMode, requestedDetail } from "../local/stock";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import {
+  assertOwnLines,
+  assertVersion,
   findByPublicId,
   findForUpsert,
   findLive,
+  lineIdsOnce,
   requireRecord,
   softDelete,
   updateVersioned,
@@ -266,6 +269,7 @@ async function replaceOrderItems(
   items: Array<Record<string, any>>,
 ) {
   const now = Date.now();
+  await assertOwnLines(db, purchaseOrderItems, purchaseOrderItems.purchaseOrderId, order.publicId, items.map((item) => item.id));
   // Deleted lines too: a line sent again is restored, not duplicated.
   const existing = await db.select().from(purchaseOrderItems)
     .where(eq(purchaseOrderItems.purchaseOrderId, order.publicId));
@@ -497,7 +501,8 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
       // The kind is fixed on create: an order is its lines, an expense its amount (the subtotal).
       const kind: PurchaseOrderKind = existing?.kind ?? args.kind ?? "order";
       if (kind === "expense" && hasLineItems) throw new HttpError(400, "An expense has no lines");
-      if (!existing && kind === "order" && !hasLineItems) throw new HttpError(400, "At least one item is required");
+      // An edit that sends no list keeps the lines; an order never has none.
+      if (kind === "order" && !hasLineItems && (!existing || Array.isArray(args.items))) throw new HttpError(400, "At least one item is required");
       if (!existing && kind === "expense" && !(subtotal! > 0)) throw new HttpError(400, "An expense needs an amount");
 
       if (!existing) {
@@ -703,6 +708,8 @@ const updatePurchaseOrderStatus = defineHandler("purchaseOrders.updatePurchaseOr
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const order = await requireRecord(tx, purchaseOrders, args.id, "purchase_order", expectedVersion);
+      assertVersion(order, expectedVersion);
+      if (order.status === args.status) return { result: await mapPurchaseOrder(tx, order) };
       await assertOrderStatusChange(tx, order, args.status, order.totalAmount ?? 0);
       const after = await updateVersioned(tx, purchaseOrders, order, expectedVersion, { status: args.status });
       const result = await mapPurchaseOrder(tx, after);
@@ -737,16 +744,7 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
         throw new HttpError(409, APPROVAL_REQUIRED);
       }
 
-      const receivedOrderItemIds = new Set<string>();
-      for (const input of inputItems) {
-        const orderItemId = safeNormalizePublicId(input.orderItemId) ??
-          String(input.orderItemId);
-        if (receivedOrderItemIds.has(orderItemId)) {
-          throw new HttpError(400, "Order line {{line}} appears more than once", { line: String(input.orderItemId) });
-        }
-        receivedOrderItemIds.add(orderItemId);
-      }
-
+      lineIdsOnce(inputItems.map((input: { orderItemId: string }) => input.orderItemId));
       const orderItems = await liveOrderItems(tx, order.publicId);
       const byPublic = new Map(orderItems.map((item) => [item.publicId, item]));
       const now = Date.now();

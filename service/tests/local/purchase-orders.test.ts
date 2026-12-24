@@ -269,6 +269,30 @@ describe("editing a partly received order", () => {
 
 // No role-denial cases (an editor setting the threshold or approving): a
 // business file has no roles.
+describe("an order's lines and status", () => {
+  it("are its own, each once and never none, and a status it has already changes nothing", async () => {
+    const { service, supplier, item, path } = await procurementFile();
+    const line = { itemId: item.id, quantityOrdered: 5, unitPrice: 10 };
+    const save = (args: Record<string, unknown>) => mutate(service, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, ...args });
+    const [first, second] = [await save({ items: [line] }), await save({ items: [line] })];
+    const own = { ...line, id: second.items[0].id };
+    const edit = (items: unknown[]) => save({ id: second.id, expectedVersion: second.version, items });
+    const foreign = first.items[0].id;
+    await expect(edit([own, { ...line, id: foreign }])).rejects.toMatchObject({ status: 409, message: `Line ${foreign} belongs to another record` });
+    await expect(edit([own, own])).rejects.toMatchObject({ status: 400, message: `Line ${own.id} appears more than once` });
+    await expect(edit([])).rejects.toMatchObject({ status: 400, message: "At least one item is required" });
+    // No list at all is an edit of the rest.
+    expect((await save({ id: second.id, expectedVersion: second.version, notes: "Call first" })).items).toHaveLength(1);
+
+    const db = await inspect(path);
+    const entries = () => db.all("SELECT count(*) AS n FROM activity_log")[0].n;
+    const before = entries();
+    expect(await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: first.id, expectedVersion: first.version, status: first.status })).toMatchObject({ status: first.status, version: first.version });
+    expect(entries()).toBe(before);
+    await expect(mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: first.id, expectedVersion: first.version + 1, status: first.status })).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
+  });
+});
+
 describe("approval", () => {
   it("holds an order at or over the threshold until it is approved, with no role check", async () => {
     const { service, path, location, supplier, item } = await procurementFile();
