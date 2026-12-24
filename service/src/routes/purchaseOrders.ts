@@ -589,8 +589,12 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
         set.subtotal = totals.subtotal;
         set.taxAmount = totals.taxAmount;
         set.totalAmount = money(totals.total + shippingCost - discountAmount, currency, 0);
-        // Lowered to what came in, a partly received order waits for nothing more: it is received.
-        if (existing.status === "partial" && (set.status ?? "partial") === "partial" && (await allReceived(tx, existing.publicId))) {
+        // Lowered to what came in, a partly received order waits for nothing more: it is received, once it is approved.
+        if (
+          (set.status ?? existing.status) === "partial" && existing.status === "partial" &&
+          (await allReceived(tx, existing.publicId)) &&
+          !orderNeedsApproval({ ...existing, totalAmount: set.totalAmount ?? null }, (await readSettings(tx)).procurement.poApprovalThreshold)
+        ) {
           set.status = "received";
           set.receivedDate = session.today;
         }
@@ -670,9 +674,12 @@ const approvePurchaseOrder = defineHandler("purchaseOrders.approvePurchaseOrder"
     async ({ tx, expectedVersion }) => {
       const order = await requireRecord(tx, purchaseOrders, args.id, "purchase_order", expectedVersion);
       if (order.approvedAt == null) {
+        // One that waits for no more goods, only for this approval, is received with it.
+        const complete = order.status === "partial" && (await allReceived(tx, order.publicId));
         await updateVersioned(tx, purchaseOrders, order, expectedVersion, {
           approvedAt: Date.now(),
           ...(order.status === "draft" || order.status === "pending" ? { status: "approved" } : {}),
+          ...(complete ? { status: "received", receivedDate: session.today } : {}),
         });
         const after = (await findLive(tx, purchaseOrders, order.publicId))!;
         const result = await mapPurchaseOrder(tx, after);

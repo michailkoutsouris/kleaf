@@ -257,6 +257,14 @@ describe("editing a partly received order", () => {
     const edited = entries.find((entry: any) => entry.entityId === order.id);
     expect(await call(service, "activity.reverseAnalyze", { id: edited.id })).toMatchObject({ canReverse: false, blockers: [{ label: "Received stock" }] });
   });
+
+  it("leaves it waiting for the approval its new total needs, and ends it with that", async () => {
+    const { service, order, edit, bolts } = await partlyReceived();
+    await changeSettings(service, "settings.updateProcurementSettings", { poApprovalThreshold: 500 });
+    expect(await edit([{ ...bolts, quantityOrdered: 4, unitPrice: 200 }])).toMatchObject({ status: "partial", needsApproval: true });
+    const approved = await mutate(service, "purchaseOrders.approvePurchaseOrder", { id: order.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", order.id) });
+    expect(approved).toMatchObject({ status: "received", needsApproval: false, receivedDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+  });
 });
 
 // No role-denial cases (an editor setting the threshold or approving): a
