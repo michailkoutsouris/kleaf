@@ -10,6 +10,8 @@ export type Opener = {
   /** Its table row's id and its accessible name: a row's buttons are often rendered again in the update that opens the dialog, and these find the same button again. */
   rowId?: string;
   label?: string;
+  /** A selector of the control that takes the focus back once this one has left the page (`data-return-focus`). */
+  standIn?: string;
   /** The point pressed, or the centre of the control Enter was pressed on. */
   x: number;
   y: number;
@@ -25,6 +27,7 @@ export const describeOpener = (node: HTMLElement) => ({
   node,
   rowId: node.closest<HTMLElement>("tr[data-row-id]")?.dataset.rowId,
   label: node.getAttribute("aria-label") ?? undefined,
+  standIn: node.dataset.returnFocus,
 });
 
 const control = (node: Element | null) =>

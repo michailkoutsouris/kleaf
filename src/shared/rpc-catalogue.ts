@@ -15,7 +15,7 @@ export type ChangeKind = "records" | "notifications" | "agents";
 export interface RpcEntry {
   /** A write needs a clientMutationId, gets the write connection and announces a change. */
   kind: "read" | "write";
-  /** false: no agent may call it, whatever its grant (deleting, bulk imports, issuing documents, settings). */
+  /** false: no agent may call it, whatever its grant (deleting, imports, bulk changes, issuing documents, settings). */
   agent?: false;
   /** The grant area it needs, when not its module's. */
   area?: AgentArea;
@@ -62,7 +62,9 @@ export const RPC_CATALOGUE = {
   activity: {
     area: "business",
     rpcs: {
+      findBulkChanges: { kind: "read", agent: false },
       list: READ,
+      listBulkItems: { kind: "read", agent: false },
       reverse: { kind: "write", agent: false },
       reverseAnalyze: { kind: "read", agent: false },
     },
@@ -112,6 +114,7 @@ export const RPC_CATALOGUE = {
       importCatalogItems: { kind: "write", agent: false },
       listCatalogItems: READ,
       listTemplates: READ,
+      updateCatalogItems: { kind: "write", agent: false },
       upsertCatalogItem: { kind: "write", getter: "getCatalogItem", windowOnly: ["suppliers"] },
     },
   },
@@ -206,6 +209,7 @@ export const RPC_CATALOGUE = {
       listStockMovements: READ,
       reconcileStockCount: WRITE,
       transferStock: WRITE,
+      updateInventoryItems: { kind: "write", agent: false },
       upsertInventoryCategory: { kind: "write", getter: "listInventoryCategories" },
       upsertInventoryItem: { kind: "write", getter: "getInventoryItem", windowOnly: ["suppliers"] },
     },

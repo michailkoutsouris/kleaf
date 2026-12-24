@@ -60,9 +60,9 @@ export function deliveredCost(db: LocalDb, order: Order, line: OrderItem, item: 
 
 /**
  * Keeps the price a supplier delivered an item at, after its discount, on their link, for the next
- * order to them. A link made for it is the preferred one only where the item already names them.
+ * order to them.
  */
-export function rememberSupplierPrice(db: LocalDb, order: Order, line: OrderItem, item: Pick<Item, "publicId" | "primarySupplierId">) {
+export function rememberSupplierPrice(db: LocalDb, order: Order, line: OrderItem, item: Pick<Item, "publicId">) {
   const { currency } = readGeneralSettings(settingsRow(db));
   const costPrice = roundMoney((line.unitPrice ?? 0) * (1 - (line.discountPercent ?? 0) / 100), currency);
   if (costPrice <= 0 || (order.currency ?? currency) !== currency) return;
@@ -73,7 +73,7 @@ export function rememberSupplierPrice(db: LocalDb, order: Order, line: OrderItem
   } else if (db.select().from(inventorySuppliers).where(and(eq(inventorySuppliers.publicId, order.supplierId), isNull(inventorySuppliers.deletedAt))).get()) {
     db.insert(inventoryItemSuppliers).values({
       publicId: allocatePublicId(db, "inventoryItemSuppliers"), inventoryItemId: item.publicId, supplierId: order.supplierId, costPrice,
-      isPrimary: item.primarySupplierId === order.supplierId, ...createStamp(now),
+      ...createStamp(now),
     }).run();
   }
 }

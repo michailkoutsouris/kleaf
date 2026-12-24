@@ -222,6 +222,51 @@ describe("quantities and costs", () => {
   });
 });
 
+describe("an item's preferred supplier", () => {
+  /** The item's preferred supplier and its links in the form's order: whose, their code, preferred or not. */
+  async function boltFrom(codes: (acme: string, bolts: string) => Array<Record<string, unknown>>) {
+    const { service, supplier: acme } = await inventoryFile();
+    const bolts = await mutate(service, "suppliers.upsertSupplier", { name: "Bolts Ltd" });
+    const fields = { sku: "SKU1", name: "Bolt", costPrice: 1, primarySupplierId: acme.id };
+    const { id } = await mutate(service, "inventory.upsertInventoryItem", { ...fields, suppliers: codes(acme.id, bolts.id) } as never);
+    const item = async () => (await call(service, "inventory.getInventoryItem", { id }))!;
+    return {
+      service, acme, bolts, id,
+      links: async () => (await item()).suppliers!.map((link: any) => [link.supplierName, link.supplierSku, link.isPrimary]),
+      /** A save without the links, as an agent's, which cannot send them. */
+      save: async (change: object) => mutate(service, "inventory.upsertInventoryItem", { ...fields, id, expectedVersion: (await item()).version, ...change } as never),
+      undoLast: async () => mutate(service, "activity.reverse", { id: (await call(service, "activity.list", {})).entries.find((entry: any) => entry.action !== "reverse" && !entry.reversedAt)!.id }),
+    };
+  }
+  const both = (acme: string, bolts: string) => [{ supplierId: acme, supplierSku: "A", isPrimary: true }, { supplierId: bolts, supplierSku: "B", isPrimary: false }];
+
+  it("is the one the item names, whoever changed it: its link follows, and so does the undo", async () => {
+    const { bolts, links, save, undoLast } = await boltFrom(both);
+    await save({ primarySupplierId: bolts.id });
+    expect(await links()).toEqual([["Bolts Ltd", "B", true], ["Acme", "A", false]]);
+    await undoLast();
+    expect(await links()).toEqual([["Acme", "A", true], ["Bolts Ltd", "B", false]]);
+  });
+
+  it("stays the one named since when an older one comes back from its deletion", async () => {
+    const { service, acme, bolts, links, save } = await boltFrom(both);
+    await mutate(service, "suppliers.deleteSupplier", { id: acme.id, cascade: true });
+    const deletion = (await call(service, "activity.list", {})).entries[0]!;
+    await save({ primarySupplierId: bolts.id });
+    await mutate(service, "activity.reverse", { id: deletion.id });
+    expect(await links()).toEqual([["Bolts Ltd", "B", true], ["Acme", "A", false]]);
+  });
+
+  it("linked under two codes, is preferred under the one chosen, also after an undo of something else", async () => {
+    const { save, links, undoLast } = await boltFrom((acme) => [{ supplierId: acme, supplierSku: "BOX-100" }, { supplierId: acme, supplierSku: "SINGLE", isPrimary: true }]);
+    const chosen = [["Acme", "SINGLE", true], ["Acme", "BOX-100", false]];
+    expect(await links()).toEqual(chosen);
+    await save({ name: "Bolt M8" });
+    await undoLast();
+    expect(await links()).toEqual(chosen);
+  });
+});
+
 describe("deleting an inventory item", () => {
   it("removes it with its item suppliers and movements and records it in History", async () => {
     const { service, path, supplier } = await inventoryFile();

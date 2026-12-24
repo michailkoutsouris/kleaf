@@ -53,6 +53,9 @@ export const updateCatalogItem = (existing: StoreCatalogItem, patch: Partial<Omi
     expectedVersion: existing.version,
   });
 
+/** Changes many catalog items at once: all of them or none, one undo in History. */
+export const updateCatalogItems = (change: RpcArgs<"catalog.updateCatalogItems">) => rpcMutation(api.catalog.updateCatalogItems, change);
+
 export const deleteCatalogItem = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
   await rpcMutation(api.catalog.deleteCatalogItem, { id, ...options });
 };

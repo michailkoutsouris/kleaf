@@ -91,7 +91,7 @@ describe("a supplier's price", () => {
     const { destinationItemId } = await mutate(service, "inventory.transferStock", { itemId: filter.id, toLocationId: warehouse.id, quantity: 2, expectedVersion: item.version });
     expect((await links(destinationItemId)).sort()).toEqual([[aegean.id, 5, true], [ionian.id, 6, false]].sort());
 
-    const box = await mutate(service, "inventory.upsertInventoryItem", { sku: "B-1", name: "Bulb", unit: "pcs", costPrice: 4, currentStock: 0, suppliers: [{ supplierId: aegean.id, costPrice: 4, isPrimary: true }, { supplierId: aegean.id, supplierSku: "BOX", costPrice: 40 }] } as never);
+    const box = await mutate(service, "inventory.upsertInventoryItem", { sku: "B-1", name: "Bulb", unit: "pcs", costPrice: 4, currentStock: 0, primarySupplierId: aegean.id, suppliers: [{ supplierId: aegean.id, costPrice: 4, isPrimary: true }, { supplierId: aegean.id, supplierSku: "BOX", costPrice: 40 }] } as never);
     await deliver(aegean.id, 1, { itemId: box.id, unitPrice: 4.5 });
     expect(await links(box.id)).toEqual([[aegean.id, 4.5, true], [aegean.id, 40, false]]);
     expect(await prices(aegean.id)).toContainEqual({ itemId: box.id, costPrice: 4.5 });

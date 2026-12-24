@@ -114,7 +114,8 @@ alignment from one content column per page. Every value is a token.
 - *User control*: Cancel is always there; when a dialog closes, focus goes
   back to the button that opened it (`ui/return-focus.ts`, built into
   `DialogContent` and the sidecar host, so every `FormDialogShell` and
-  `ConfirmDialog` has it); a dialog with a
+  `ConfirmDialog` has it), or to the control that button names in
+  `data-return-focus` when saving took it off the page; a dialog with a
   half-filled form does not close on a stray click; the sidebar, its groups,
   the theme and the corners are the person's choice and are remembered on
   this computer.
@@ -701,7 +702,9 @@ Checklist:
    record, no match is the table's own line.
 7. A delete marks its row pending (`pendingRowIds`) until the list is read
    again; a refusal clears it.
-8. Bulk selection only if the module already has it.
+8. Row checkboxes only on a list with a bulk change (`selectColumn`,
+   `BulkChangeButton`): its dialog says how many records change, and shows the
+   first new prices, before it saves.
 
 ### Metric tiles
 

@@ -10,7 +10,7 @@ import { describeOpener, recentOpener, type Opener } from "@/lib/opener";
  * then, unless it was rendered away) and `restore` from `onCloseAutoFocus`.
  */
 export function useReturnFocus() {
-  const opener = React.useRef<Pick<Opener, "node" | "rowId" | "label"> | null>(null);
+  const opener = React.useRef<Pick<Opener, "node" | "rowId" | "label" | "standIn"> | null>(null);
   const remember = React.useCallback(() => {
     const active = document.activeElement;
     // Focus is still on the opener, unless it was rendered away: then the last press names it.
@@ -28,7 +28,9 @@ export function useReturnFocus() {
         ? document.querySelector<HTMLElement>(
             `tr[data-row-id="${CSS.escape(saved.rowId)}"] [aria-label="${CSS.escape(saved.label)}"]`,
           )
-        : null;
+        : saved.standIn
+          ? document.querySelector<HTMLElement>(saved.standIn)
+          : null;
     // Gone (a menu item, a row that was deleted): leave it to Radix.
     if (!target) return;
     event.preventDefault();

@@ -11,6 +11,7 @@ import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
+import { runBulkChange } from "../local/bulk";
 import { checkImportRows as checkRows, FieldError, importAmount, runImport, type ImportRequest } from "../local/imports";
 import { runMutation } from "../local/mutations";
 import { inventoryItems, productInventoryComponents, productsServices, productServiceBundleComponents, productServiceSuppliers, productServiceTemplates, createStamp } from "../local/schema";
@@ -408,6 +409,17 @@ const deleteCatalogItem = defineHandler("catalog.deleteCatalogItem", async ({ se
     return { result: { success: true } };
   }));
 
+/** catalog.updateCatalogItems: a price, tax group or status on many catalog items at once. A price list's own tiers stay as they are. */
+const updateCatalogItems = defineHandler("catalog.updateCatalogItems", async ({ pool, session, args }) =>
+  runBulkChange({ pool, session, args }, {
+    table: productsServices,
+    entityType: "product_service_bulk",
+    fields: async (tx) => {
+      const { taxGroupId, isActive } = args.set ?? {};
+      return { taxGroupId: taxGroupId ? await requireTaxGroup(tx, taxGroupId) : undefined, isActive };
+    },
+  }));
+
 const IMPORT_FIELDS = ["name", "itemType", "categoryCode", "defaultPrice", "unit", "location", "notes"] as const;
 
 /**
@@ -474,6 +486,7 @@ export const catalogHandlers = {
   "catalog.listCatalogItems": listCatalogItems,
   "catalog.getCatalogItem": getCatalogItem,
   "catalog.upsertCatalogItem": upsertCatalogItem,
+  "catalog.updateCatalogItems": updateCatalogItems,
   "catalog.deleteCatalogItem": deleteCatalogItem,
   "catalog.getImportPreview": getImportPreview,
   "catalog.importCatalogItems": importCatalogItems,

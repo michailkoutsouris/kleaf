@@ -10,6 +10,7 @@ import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 
 import { logEntityActivity } from "../local/activity";
+import { runBulkChange } from "../local/bulk";
 import type { LocalDb as Db } from "../local/database";
 import { checkImportRows as checkRows, FieldError, importAmount, runImport, type ImportRequest } from "../local/imports";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
@@ -192,19 +193,24 @@ function itemBase(
   };
 }
 
-/** An item's supplier links, the primary one first. */
-async function itemSuppliers(db: Db, itemPublicId: string) {
+/**
+ * An item's supplier links, the preferred one first. The item names its preferred supplier; a link's own
+ * flag only says which one is meant where that supplier has two (a piece and a box).
+ */
+async function itemSuppliers(db: Db, item: Item) {
   const [links, supRows] = await Promise.all([
     db
       .select()
       .from(inventoryItemSuppliers)
-      .where(and(eq(inventoryItemSuppliers.inventoryItemId, itemPublicId), isNull(inventoryItemSuppliers.deletedAt))),
+      .where(and(eq(inventoryItemSuppliers.inventoryItemId, item.publicId), isNull(inventoryItemSuppliers.deletedAt))),
     db.select().from(inventorySuppliers).where(isNull(inventorySuppliers.deletedAt)),
   ]);
   const byId = new Map(supRows.map((s) => [s.publicId, s]));
-  return links
-    .filter((l) => byId.has(l.supplierId))
-    .sort((l, r) => Number(r.isPrimary ?? false) - Number(l.isPrimary ?? false))
+  const live = links.filter((l) => byId.has(l.supplierId));
+  const ofPreferred = live.filter((l) => l.supplierId === item.primarySupplierId);
+  const preferred = ofPreferred.find((l) => l.isPrimary) ?? ofPreferred[0];
+  return live
+    .sort((l, r) => Number(r === preferred) - Number(l === preferred))
     .map((l) => ({
       id: l.publicId,
       supplierId: l.supplierId,
@@ -213,7 +219,7 @@ async function itemSuppliers(db: Db, itemPublicId: string) {
       costPrice: l.costPrice ?? undefined,
       leadTimeDays: l.leadTimeDays ?? undefined,
       minimumOrderQty: l.minimumOrderQty ?? undefined,
-      isPrimary: Boolean(l.isPrimary),
+      isPrimary: l === preferred,
     }));
 }
 
@@ -242,7 +248,7 @@ async function mapInventoryItem(db: Db, item: Item, opts?: { includeSuppliers?: 
   });
 
   const [suppliers, recentMovements] = await Promise.all([
-    opts?.includeSuppliers ? itemSuppliers(db, item.publicId) : undefined,
+    opts?.includeSuppliers ? itemSuppliers(db, item) : undefined,
     opts?.includeMovements ? recentMovementsOf(db, item.publicId) : undefined,
   ]);
   return { ...base, suppliers, recentMovements };
@@ -452,6 +458,26 @@ const deleteInventoryItem = defineHandler("inventory.deleteInventoryItem", async
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     await softDelete({ db: tx, session, args }, inventoryItems, { id: args.id, expectedVersion, entityType: "inventory_item" });
     return { result: { success: true } };
+  }));
+
+/** inventory.updateInventoryItems: a category, main supplier, tax group, status or price on many items at once. A price is the item's alone, never that of the product sold from it. */
+const updateInventoryItems = defineHandler("inventory.updateInventoryItems", async ({ pool, session, args }) =>
+  runBulkChange({ pool, session, args }, {
+    table: inventoryItems,
+    entityType: "inventory_item_bulk",
+    fields: async (tx) => {
+      const { categoryId, primarySupplierId, taxGroupId, status } = args.set ?? {};
+      const category = categoryId ? await findLive(tx, inventoryCategories, categoryId) : undefined;
+      if (category === null) throw recordNotFound("inventory_category");
+      const supplier = primarySupplierId ? await findLive(tx, inventorySuppliers, primarySupplierId) : undefined;
+      if (supplier === null) throw recordNotFound("inventory_supplier");
+      return {
+        categoryId: category?.publicId,
+        primarySupplierId: supplier?.publicId,
+        taxGroupId: taxGroupId ? await requireTaxGroup(tx, taxGroupId) : undefined,
+        isActive: status ? isActiveStatus(status) : undefined,
+      };
+    },
   }));
 
 const listStockMovements = defineHandler("inventory.listStockMovements", async ({ db, args }) => {
@@ -967,6 +993,7 @@ export const inventoryHandlers = {
   "inventory.listInventoryItems": listInventoryItems,
   "inventory.getInventoryItem": getInventoryItem,
   "inventory.upsertInventoryItem": upsertInventoryItem,
+  "inventory.updateInventoryItems": updateInventoryItems,
   "inventory.deleteInventoryItem": deleteInventoryItem,
   "inventory.listStockMovements": listStockMovements,
   "inventory.createStockMovement": createStockMovement,

@@ -76,6 +76,11 @@
       var(--dt-surface, hsl(var(--card)))
     );
   }
+  /* A ticked row (selectColumn) keeps the opaque accent wash, hovered or not. */
+  tr[data-state="selected"] > td[data-dt-pinned] {
+    --dt-row: hsl(var(--accent-soft));
+    background-image: none;
+  }
   /* Scrolled to that side's end (or no overflow at all) there is nothing
      left under the pinned column, so the glass has nothing to reveal: drop
      the blur and go fully opaque. Collapsing --dt-glass onto --dt-row keeps
