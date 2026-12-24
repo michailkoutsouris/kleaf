@@ -230,7 +230,8 @@ const CustomerSaleDialog = ({
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       discountAmount: item.discountAmount,
-      taxGroupId: item.taxGroupId,
+      // Automatic is said (null): left out, a line of another record's sale would keep the group it was saved with.
+      taxGroupId: item.taxGroupId ?? null,
       notes: item.notes || undefined,
       ...chosenUnits(itemRows[index], catalogMap.get(item.catalogItemId ?? "")?.trackingMode),
     }));
@@ -278,7 +279,10 @@ const CustomerSaleDialog = ({
 
   const handleCatalogChange = (index: number, value: string) => {
     if (!value) {
-      updateItemRow(index, { catalogItemId: "" });
+      // Back to its own name, and to what that was sold at: the item picked meanwhile wrote its own price over it.
+      const { id, catalogItemId } = itemRows[index];
+      const saved = catalogItemId ? sale?.items.find((item) => item.id === id) : undefined;
+      if (saved) updateItemRow(index, { catalogItemId: "", unitPrice: String(saved.unitPrice ?? 0), discountAmount: String(saved.discountAmount ?? 0) });
       return;
     }
     const defaults = catalogMap.get(value);

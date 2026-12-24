@@ -7,6 +7,7 @@ import { and, eq, isNull } from "drizzle-orm";
 
 import { lineAmount, spreadDiscount } from "../../../src/shared/tax-engine";
 import { roundMoney } from "../../../src/shared/rounding";
+import { orderLineDiscounts } from "../../../src/shared/sale-lines";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 
@@ -219,18 +220,22 @@ async function consumePartStock(db: Db, args: { ro: RepairOrder; now: number }) 
 /** A repair line's unit: labour in hours, anything else the default unit. The sale and the document both use it. */
 export const repairLineUnit = (item: Pick<RepairOrderItem, "lineType">): UnitCode => (item.lineType === "labor" ? "hour" : DEFAULT_UNIT);
 
-/** The customer sale an invoiced repair order records: one line per order line with its taxes, the order's total as the amount. */
+/**
+ * The customer sale an invoiced repair order records: one line per order line with its taxes and its share of the
+ * order's discount, the order's total as the amount.
+ */
 async function insertRepairOrderSale(ctx: HistoryCtx, a: {
   ro: RepairOrder; customerId: string; saleDate: string; paymentMethod: PaymentMethod; items: RepairOrderItem[];
 }) {
+  const discounts = orderLineDiscounts(a.items, a.ro.discountAmount, a.ro.currency);
   return recordSale(ctx, {
     customerId: a.customerId, saleDate: a.saleDate, amount: a.ro.totalAmount ?? 0, currency: a.ro.currency,
     paymentMethod: a.paymentMethod, source: { type: "repair_order", id: a.ro.publicId },
-    lines: a.items.map((item) => ({
+    lines: a.items.map((item, index) => ({
       productServiceId: item.productServiceId,
       quantity: item.quantity ?? 0,
       unitPrice: item.unitPrice ?? 0,
-      discountAmount: item.discountAmount ?? 0,
+      discountAmount: discounts[index]!,
       lineTotal: item.lineTotal,
       taxGroupId: item.taxGroupId,
       netAmount: item.netAmount,

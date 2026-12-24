@@ -141,6 +141,65 @@ describe("repair orders on the business file", () => {
     expect(stock()).toBe(15);
   });
 
+  // Regression: the order's discount was only in the sale lines' totals, so any correction of a line lost it.
+  it.each([["a new sale", false], ["a sale kleaf 1.0 recorded", true]])("keeps the order's own discount on %s when a line of it is corrected", async (_, by10) => {
+    const { service, path, customerId, vehicleId, partId, laborId } = await workshop();
+    const vat13 = { id: "vat-13", label: { en: "VAT 13%" }, codes: ["vat-13"] };
+    await changeSettings(service, "settings.updateCountrySettings", {
+      ...VAT_24_ON_TOP,
+      taxCodes: [...VAT_24_ON_TOP.taxCodes, { id: "vat-13", label: { en: "VAT 13%" }, rate: 13, kind: "standard", note: {}, applyOnTop: false }],
+      taxGroups: [...VAT_24_ON_TOP.taxGroups, vat13],
+    });
+    const [labor, pads] = lines(laborId, partId);
+    // 50 + (20 - 2) less 6.80 for the whole order: 5 of it on the labour, 1.80 on the pads.
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", {
+      vehicleId, customerId, status: "in_progress", discountAmount: 6.8, items: [{ ...labor, taxGroupId: "vat-13" }, { ...pads, discountAmount: 2 }],
+    });
+    const document = await invoiceSource(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
+    expect(document.totals).toMatchObject({ discountAmount: 8.8, netAmount: 61.2, grossAmount: order.totalAmount });
+    // kleaf 1.0 kept the line's own discount only.
+    if (by10) (await inspect(path, { writable: true })).run("UPDATE customer_sale_items SET discount_amount = CASE unit_price WHEN 50 THEN 0 ELSE 2 END");
+
+    let [sale] = await call(service, "customerSales.listCustomerSales");
+    expect(sale).toMatchObject({ amount: order.totalAmount, netAmount: 61.2, items: [{ discountAmount: 5, netAmount: 45 }, { discountAmount: 3.8, netAmount: 16.2 }] });
+    const save = async (items: unknown[]) =>
+      (sale = await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: sale.version, customerId, date: sale.date, paymentMethod: "cash", items }));
+    const own = sale.items.map(({ id, catalogItemId, quantity, unitPrice }: any) => ({ id, ...(catalogItemId ? { catalogItemId } : {}), quantity, unitPrice }));
+
+    // A lower price takes off its difference and no more, whether or not the discount is sent again.
+    await save([{ ...own[0], unitPrice: 40 }, own[1]]);
+    expect(sale).toMatchObject({ netAmount: 51.2, items: [{ discountAmount: 5, netAmount: 35, taxAmount: 4.55 }, { discountAmount: 3.8, netAmount: 16.2 }] });
+    // Automatic (null) works the tax out by the customer's or the item's group again, on the discounted price.
+    await save([{ ...own[0], unitPrice: 40, discountAmount: 5, taxGroupId: null }, own[1]]);
+    expect(sale).toMatchObject({ amount: 63.49, netAmount: 51.2, items: [{ discountAmount: 5, netAmount: 35, taxAmount: 8.4, taxGroupId: "vat-24" }, { netAmount: 16.2 }] });
+    expect((await call(service, "customers.getCustomer", { id: customerId })).totalPurchases).toBe(63.49);
+    // The order and its document stay as they were issued.
+    expect((await call(service, "invoices.getInvoice", { id: document.id })).totals).toEqual(document.totals);
+    expect(await call(service, "repairOrders.getRepairOrder", { id: order.id })).toMatchObject({ discountAmount: 6.8, totalAmount: order.totalAmount });
+  });
+
+  it("records the discount an order was completed with last, once it is reopened, changed and completed again", async () => {
+    const { service, customerId, vehicleId, partId, laborId } = await workshop();
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", discountAmount: 7, items: lines(laborId, partId) });
+    const version = () => versionOf(service, "repairOrders.getRepairOrder", order.id);
+    const { items } = await mutate(service, "repairOrders.completeRepairOrder", { id: order.id, expectedVersion: await version() });
+    await mutate(service, "repairOrders.upsertRepairOrder", { id: order.id, expectedVersion: await version(), vehicleId, customerId, status: "in_progress", discountAmount: 14, items: items.map((item: any) => ({ ...item, id: item.publicId })) });
+    await mutate(service, "repairOrders.completeRepairOrder", { id: order.id, expectedVersion: await version() });
+    await invoiceSource(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
+    expect(await call(service, "customerSales.listCustomerSales")).toMatchObject([{ netAmount: 56, amount: 69.44, items: [{ discountAmount: 10 }, { discountAmount: 4 }] }]);
+  });
+
+  it("lets the sale of a repair given away be corrected, though it totals nothing", async () => {
+    const { service, customerId, vehicleId, partId, laborId } = await workshop();
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", discountAmount: 70, items: lines(laborId, partId) });
+    await invoiceSource(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash", draft: true });
+    const [sale] = await call(service, "customerSales.listCustomerSales");
+    const items = sale.items.map(({ id, catalogItemId, quantity, unitPrice, discountAmount }: any) => ({ id, ...(catalogItemId ? { catalogItemId } : {}), quantity, unitPrice, discountAmount }));
+    expect(await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: sale.version, customerId, date: sale.date, paymentMethod: "cash", notes: "Goodwill", items })).toMatchObject({
+      amount: 0, notes: "Goodwill", items: [{ discountAmount: 50, lineTotal: 0 }, { discountAmount: 20, lineTotal: 0 }],
+    });
+  });
+
   it("refuses an edit of a cancelled order until a status change reopens it", async () => {
     const { service, customerId, vehicleId, partId, laborId } = await workshop();
     const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "draft", items: lines(laborId, partId) });

@@ -9,8 +9,8 @@
 import { isEmailAddress } from "../mailto";
 import * as z from "zod";
 
-import { MONEY_MAX } from "../currency";
-import { PERCENT, QUANTITY } from "../rounding";
+import { MAX_CURRENCY_DECIMALS, MONEY_MAX } from "../currency";
+import { PERCENT, QUANTITY, roundTo } from "../rounding";
 import { ADDRESS_MAX, CONTACT_MAX, LINE_MAX, NOTES_MAX, SUPPLIER_LINK_MAX, TAX_IDENTITY_MAX } from "../field-limits";
 import { DATE_RE } from "../business-dates";
 import { TIME_RE, WEEKDAY_KEYS } from "../schedule";
@@ -152,15 +152,16 @@ export const inOrder = (
 ];
 
 /**
- * A refinement refusing a line's discount above its quantity × unit price
- * (half a cent of rounding allowed), shown under the discount; a line with
- * either figure left out passes. A form and its RPC both apply it.
+ * A refinement refusing a line's discount above its quantity × unit price,
+ * rounded as money is (to cents, or to mils), shown under the discount; a
+ * line with either figure left out passes. A form and its RPC both apply it.
  */
 export const discountWithinLine: [
   (line: { quantity?: number | null; unitPrice?: number | null; discountAmount?: number | null }) => boolean,
   { message: string; path: string[] },
 ] = [
-  (line) => line.quantity == null || line.unitPrice == null || (line.discountAmount ?? 0) <= line.quantity * line.unitPrice + 0.005,
+  ({ quantity, unitPrice, discountAmount }) =>
+    quantity == null || unitPrice == null || [2, MAX_CURRENCY_DECIMALS].some((decimals) => (discountAmount ?? 0) <= roundTo(quantity * unitPrice, decimals)),
   { message: "Discount cannot exceed line total", path: ["discountAmount"] },
 ];
 

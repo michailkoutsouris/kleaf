@@ -203,8 +203,28 @@ describe("the sale of a closed rental or a sold vehicle", () => {
     // A changed price is worked out with the line's own tax group.
     const cheaper = await mutate(service, "customerSales.upsertCustomerSale", { ...edit({ expectedVersion: owed.version }), items: [{ ...line, unitPrice: unitPrice / 2 }] });
     expect(cheaper).toMatchObject({ amount: 75, items: [{ id, name: sale.items[0].name, taxGroupId }] });
+    // Automatic: the customer's or the item's group, else the business's, in place of the line's own.
+    const reduced = await mutate(service, "customerSales.upsertCustomerSale", { ...edit({ expectedVersion: cheaper.version }), items: [{ ...line, taxGroupId: "vat-13" }] });
+    expect(reduced).toMatchObject({ amount: 150, taxAmount: 17.26, items: [{ taxGroupId: "vat-13" }] });
+    const automatic = await mutate(service, "customerSales.upsertCustomerSale", { ...edit({ expectedVersion: reduced.version }), items: [{ ...line, taxGroupId: null }] });
+    expect(automatic).toMatchObject({ amount: 150, taxAmount: 29.03, items: [{ taxGroupId: "vat-24" }] });
+    // The same line twice is refused, not summed twice and kept once.
+    await expect(mutate(service, "customerSales.upsertCustomerSale", { ...edit({ expectedVersion: automatic.version }), items: [line, line] })).rejects.toMatchObject({ status: 400, message: `Sale line ${id} appears more than once` });
     // A line of no catalog item is only ever the sale's own.
-    await expect(mutate(service, "customerSales.upsertCustomerSale", { ...edit({ expectedVersion: cheaper.version }), items: [{ quantity: 1, unitPrice: 5 }] })).rejects.toMatchObject({ status: 400 });
+    await expect(mutate(service, "customerSales.upsertCustomerSale", { ...edit({ expectedVersion: automatic.version }), items: [{ quantity: 1, unitPrice: 5 }] })).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("stays at zero when a free rental's is corrected, while a sale of its own never is", async () => {
+    const { service, customerId, fleetId } = await dealership(SELLS);
+    const rental = await mutate(service, "rentalAgreements.upsertRentalAgreement", { vehicleId: fleetId, customerId, pickupAt: "2026-06-01", expectedReturnAt: "2026-06-04", dailyRate: 50 });
+    await invoiceSource(service, "invoices.createVehicleRentalInvoice", { id: rental.id, actualReturnAt: "2026-06-04", finalAmount: 0, paymentMethod: "card", draft: true });
+    const [sale] = await sales(service);
+    const line = { id: sale.items[0].id, quantity: 1, unitPrice: 0 };
+    const noted = await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: sale.version, customerId, date: sale.date, paymentMethod: "card", notes: "Courtesy car", items: [line] });
+    expect(noted).toMatchObject({ amount: 0, notes: "Courtesy car" });
+    const paid = await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: noted.version, customerId, date: sale.date, paymentMethod: "card", items: [{ ...line, unitPrice: 20 }] });
+    // Once it was sold for something, nothing is a mistake again.
+    await expect(mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: paid.version, customerId, date: sale.date, paymentMethod: "card", items: [line] })).rejects.toMatchObject({ status: 400, message: "Sale total must be greater than zero" });
   });
 });
 

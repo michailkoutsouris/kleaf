@@ -157,6 +157,20 @@ describe("what was paid of a sale", () => {
   });
 });
 
+describe("a line sent twice in one sale", () => {
+  it("is refused, leaving the total and the stock as they were", async () => {
+    const { service, customer, widget, stock, purchases } = await salesFile();
+    const sale = widgetSale(widget, customer.publicId, 3);
+    await mutate(service, "customerSales.upsertCustomerSale", sale);
+    await expect(mutate(service, "customerSales.upsertCustomerSale", { ...sale, expectedVersion: 1, items: [...sale.items, ...sale.items] })).rejects.toMatchObject({
+      status: 400,
+      message: "Sale line SLI-AAAA1111 appears more than once",
+    });
+    expect(await stock()).toBe(94);
+    expect(await purchases()).toBe(30);
+  });
+});
+
 describe("a line's price", () => {
   it("may be zero (a free item) but never negative, on a sale as on every document line", async () => {
     const { service, customer, consulting } = await salesFile();

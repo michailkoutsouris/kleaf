@@ -2594,6 +2594,7 @@ export const el: Record<string, string> = {
   "Line {{line}} needs a discount of zero or more": "Η γραμμή {{line}} χρειάζεται έκπτωση μηδέν ή περισσότερο",
   "Sale total must be greater than zero": "Το σύνολο της πώλησης πρέπει να είναι πάνω από μηδέν",
   "Sale line {{line}} belongs to another sale": "Η γραμμή πώλησης {{line}} ανήκει σε άλλη πώληση",
+  "Sale line {{line}} appears more than once": "Η γραμμή πώλησης {{line}} εμφανίζεται πάνω από μία φορά",
   "Sale ID already exists with different details": "Το αναγνωριστικό πώλησης υπάρχει ήδη με άλλα στοιχεία",
   "Customer country is required": "Απαιτείται η χώρα του πελάτη",
   "Customer country is invalid": "Η χώρα του πελάτη δεν είναι έγκυρη",

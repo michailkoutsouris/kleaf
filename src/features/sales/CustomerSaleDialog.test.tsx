@@ -204,6 +204,51 @@ describe("CustomerSaleDialog on the sale of a returned rental", () => {
   });
 });
 
+describe("CustomerSaleDialog on the sale of a repair", () => {
+  /** A repair's labour of 100 at GST + PST, 10 of its order's discount on it. */
+  const labour = saleFixture({
+    id: "SAL-REPAIR01", date: "2026-03-03", amount: 90, currency: "EUR", netAmount: 80.36, taxAmount: 9.64, sourceType: "repair_order", sourceId: "ROR-AAAA1111",
+    items: [{ id: "SLI-REPAIR01", catalogItemId: "", name: "Labour", quantity: 1, unitPrice: 100, discountAmount: 10, lineTotal: 90, netAmount: 80.36, taxAmount: 9.64, taxGroupId: "gst-pst" }],
+  });
+
+  it("works the tax out again when its group is set to Automatic, and says so to the service", async () => {
+    const user = userEvent.setup();
+    setCustomers([]);
+    render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} sale={labour} />);
+    await user.click(await openTaxGroup(user));
+    await user.click(screen.getByRole("option", { name: "Automatic: GST" }));
+    // The same 90, now with the business's GST 5% in it.
+    expect(amountBeside("Line total")).toHaveTextContent("€90.00");
+    expect(amountBeside("Tax")).toHaveTextContent("€4.29");
+
+    await user.click(screen.getByRole("button", { name: /save|update/i }));
+    await waitFor(() => expect(saleWrites()).toHaveLength(1));
+    // Null, not left out: a field left out stays as it is stored.
+    expect(saleWrites()[0].items[0]).toMatchObject({ id: "SLI-REPAIR01", unitPrice: 100, discountAmount: 10, taxGroupId: null });
+  });
+
+  it("goes back to the price and discount it was saved with when its own name is picked again", async () => {
+    const user = userEvent.setup();
+    setCustomers([]);
+    catalog = ([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
+    render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} sale={labour} />);
+    await waitFor(() => expect(screen.getByRole("combobox", { name: /Catalog item/ })).toHaveTextContent("Labour"));
+    await pickItem(user, "Olive Oil");
+    expect(amountBeside("Line total")).toHaveTextContent("€16.00");
+    await pickItem(user, "Labour");
+    expect(amountBeside("Line total")).toHaveTextContent("€90.00");
+
+    // Picked while it already is the line's name, it leaves a price typed since alone.
+    const price = screen.getByLabelText(/^Unit price/);
+    await user.clear(price);
+    await user.type(price, "80");
+    await pickItem(user, "Labour");
+    await user.click(screen.getByRole("button", { name: /save|update/i }));
+    await waitFor(() => expect(saleWrites()).toHaveLength(1));
+    expect(saleWrites()[0].items).toMatchObject([{ id: "SLI-REPAIR01", quantity: 1, unitPrice: 80, discountAmount: 10, taxGroupId: "gst-pst" }]);
+  });
+});
+
 describe("CustomerSaleDialog validation", () => {
   it("says what is wrong under the line's field, focuses it and saves nothing", async () => {
     const user = userEvent.setup();

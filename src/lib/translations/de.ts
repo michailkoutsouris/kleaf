@@ -2595,6 +2595,7 @@ export const de: Record<string, string> = {
   "Line {{line}} needs a discount of zero or more": "Zeile {{line}} braucht einen Rabatt von null oder mehr",
   "Sale total must be greater than zero": "Die Verkaufssumme muss über null liegen",
   "Sale line {{line}} belongs to another sale": "Verkaufszeile {{line}} gehört zu einem anderen Verkauf",
+  "Sale line {{line}} appears more than once": "Verkaufszeile {{line}} kommt mehr als einmal vor",
   "Sale ID already exists with different details": "Die Verkaufs-ID existiert bereits mit anderen Angaben",
   "Customer country is required": "Das Land des Kunden ist erforderlich",
   "Customer country is invalid": "Das Land des Kunden ist ungültig",

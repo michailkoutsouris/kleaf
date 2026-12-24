@@ -6,9 +6,9 @@
 // undo can restore both (../local/reverse.ts).
 import { roundMoney, roundQuantity } from "../../../src/shared/rounding";
 import { customerDisplayName, customerOtherName } from "../../../src/shared/customer-name";
-import { and, eq } from "drizzle-orm";
+import { and, eq, gt, isNull } from "drizzle-orm";
 
-import { isRecordSale, keepsFigures } from "../../../src/shared/sale-lines";
+import { isRecordSale, keepsFigures, orderLineDiscounts, sentOr } from "../../../src/shared/sale-lines";
 import { deriveCustomerSegment } from "../../../src/shared/customer-segments";
 import { lineAmount, type LineTax } from "../../../src/shared/tax-engine";
 import { toOptionalString } from "../lib/normalize";
@@ -25,7 +25,7 @@ import {
 import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 
-import { customers, customerSaleItems, customerSaleItemStockImpacts, customerSales, productsServices, type Customer, type CustomerSale as Sale, type CustomerSaleItem as SaleItem, type CustomerSaleItemStockImpact, createStamp } from "../local/schema";
+import { customers, customerSaleItems, customerSaleItemStockImpacts, customerSales, productsServices, repairOrderItems, repairOrders, type Customer, type CustomerSale as Sale, type CustomerSaleItem as SaleItem, type CustomerSaleItemStockImpact, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { resolveCustomerPrices } from "./priceLists";
 import { readSettings, taxLine } from "../local/business-settings";
@@ -187,6 +187,7 @@ interface PreparedItem {
  * list (or, for a catalog price, the business default), at the time of saving.
  * `own` are the lines another record gave its sale (loadRecordLines): they keep
  * their figures until the edit changes what those come from, and take no stock.
+ * A field left out stays as it is stored on them.
  */
 async function prepareSaleItems(
   db: Db,
@@ -202,8 +203,12 @@ async function prepareSaleItems(
   const saleCurrency = currency ?? settings.currency;
   const { prices } = await resolveCustomerPrices(db, customer?.publicId, rawItems);
   const items: PreparedItem[] = [];
+  const sent = new Set<string>();
   for (const [index, raw] of rawItems.entries()) {
-    const line = raw.id ? own.find((one) => one.publicId === normalizePublicId(raw.id)) : undefined;
+    const id = raw.id ? normalizePublicId(raw.id) : undefined;
+    if (id && sent.has(id)) throw new HttpError(400, "Sale line {{line}} appears more than once", { line: id });
+    if (id) sent.add(id);
+    const line = own.find((one) => one.publicId === id);
     const stored = line && (line.productServiceId ?? null) === (raw.catalogItemId ? normalizePublicId(raw.catalogItemId) : null) ? line : undefined;
     if (stored && keepsFigures({ ...stored, catalogItemId: stored.productServiceId }, raw)) {
       const { quantity, unitPrice, discountAmount, lineTotal, taxGroupId, netAmount, taxAmount, taxes } = stored;
@@ -214,19 +219,19 @@ async function prepareSaleItems(
       continue;
     }
     if (!stored && !raw.catalogItemId) throw new HttpError(400, "Select a catalog item");
-    const catalog = stored ? null : await findLive(db, productsServices, String(raw.catalogItemId));
+    const catalog = raw.catalogItemId ? await findLive(db, productsServices, String(raw.catalogItemId)) : null;
     if (!stored && !catalog) throw new HttpError(404, "Catalog item {{item}} is not available", { item: String(raw.catalogItemId) });
-    if (catalog?.isActive === false) throw new HttpError(409, 'Catalog item "{{item}}" is inactive', { item: catalog.customName });
-    const quantity = saleQty(raw.quantity);
+    if (!stored && catalog?.isActive === false) throw new HttpError(409, 'Catalog item "{{item}}" is inactive', { item: catalog.customName });
+    const quantity = saleQty(raw.quantity ?? stored?.quantity);
     const unitPrice = money(raw.unitPrice ?? stored?.unitPrice ?? prices[index].unitPrice, saleCurrency, 0);
-    const discountAmount = money(raw.discountAmount ?? 0, saleCurrency);
+    const discountAmount = money(sentOr(raw.discountAmount, stored?.discountAmount) ?? 0, saleCurrency);
     if (discountAmount < 0) throw new HttpError(400, "Line {{line}} needs a discount of zero or more", { line: index + 1 });
     const amount = lineAmount(quantity, unitPrice, discountAmount, saleCurrency);
     const taxed = taxLine(settings.tax, {
       amount,
       pricesIncludeTax: prices[index].pricesIncludeTax,
       currency: saleCurrency,
-      groups: [raw.taxGroupId, stored?.taxGroupId, customer?.taxGroupId, catalog?.taxGroupId],
+      groups: [sentOr(raw.taxGroupId, stored?.taxGroupId), customer?.taxGroupId, catalog?.taxGroupId],
     });
     items.push({
       requestedItemId: raw.id,
@@ -238,7 +243,7 @@ async function prepareSaleItems(
         categoryCode: catalog!.categoryCode,
         categoryLabel: catalog!.categoryLabel,
       },
-      takes: catalog,
+      takes: stored ? null : catalog,
       quantity,
       unitPrice,
       discountAmount,
@@ -252,7 +257,8 @@ async function prepareSaleItems(
     });
   }
   const total = money(items.reduce((sum, item) => sum + item.lineTotal, 0), saleCurrency);
-  if (total <= 0) throw new HttpError(400, "Sale total must be greater than zero");
+  // What another record sold for nothing (a free rental) may stay at zero.
+  if (total <= 0 && !(own.length > 0 && own.every((line) => !line.lineTotal))) throw new HttpError(400, "Sale total must be greater than zero");
   return { items, total, currency: saleCurrency };
 }
 
@@ -301,13 +307,36 @@ async function createSaleItems(db: Db, salePublicId: string, items: PreparedItem
   return created;
 }
 
-async function loadActiveSaleItems(db: Db, salePublicId: string) {
-  return (
-    await db
-      .select()
-      .from(customerSaleItems)
-      .where(and(eq(customerSaleItems.customerSaleId, salePublicId)))
-  ).filter((i) => i.deletedAt == null);
+/** What a sale line took over unchanged from its repair order's line. */
+const ORDER_LINE_FIGURES = ["productServiceId", "quantity", "unitPrice", "discountAmount", "lineTotal", "netAmount", "taxGroupId"] as const;
+
+/**
+ * The lines with the discount each was sold at. kleaf 1.0 kept a repair order's own discount only in the totals of
+ * its sale's lines: a line that still has the order line's figures gets its share of it here, from the order, which
+ * no longer changes once invoiced. `salePublicId` when the lines are of one sale.
+ */
+async function withOrderDiscounts(db: Db, lines: SaleItem[], salePublicId?: string): Promise<SaleItem[]> {
+  const orders = await db.select().from(repairOrders)
+    .where(and(gt(repairOrders.discountAmount, 0), salePublicId ? eq(repairOrders.customerSaleId, salePublicId) : undefined));
+  const orderLines = new Map<string, Array<{ item: typeof repairOrderItems.$inferSelect; discountAmount: number }>>();
+  for (const order of orders) {
+    if (!order.customerSaleId) continue;
+    const items = await db.select().from(repairOrderItems)
+      .where(and(eq(repairOrderItems.repairOrderId, order.publicId), isNull(repairOrderItems.deletedAt))).orderBy(asEntered);
+    const discounts = orderLineDiscounts(items, order.discountAmount, order.currency);
+    orderLines.set(order.customerSaleId, items.map((item, index) => ({ item, discountAmount: discounts[index]! })));
+  }
+  return lines.map((line) => {
+    const from = orderLines.get(line.customerSaleId)?.find(({ item }) => ORDER_LINE_FIGURES.every((field) => item[field] === line[field]));
+    return from ? { ...line, discountAmount: from.discountAmount } : line;
+  });
+}
+
+/** A sale's live lines, in the order they were entered. */
+export async function loadSaleLines(db: Db, salePublicId: string) {
+  const lines = await db.select().from(customerSaleItems)
+    .where(and(eq(customerSaleItems.customerSaleId, salePublicId), isNull(customerSaleItems.deletedAt))).orderBy(asEntered);
+  return withOrderDiscounts(db, lines, salePublicId);
 }
 
 type SaleFields = {
@@ -397,7 +426,7 @@ const snapshotImpact = (i: CustomerSaleItemStockImpact) => ({
 });
 const snapshot = async (db: Db, sale: Sale) => ({
   ...sale,
-  items: (await loadActiveSaleItems(db, sale.publicId)).map(snapshotItem),
+  items: (await loadSaleLines(db, sale.publicId)).map(snapshotItem),
   stockImpacts: (await loadCustomerSaleStockImpacts(db, sale.publicId)).map(snapshotImpact),
 });
 
@@ -435,7 +464,7 @@ async function retireSaleItems(db: Db, items: SaleItem[]) {
 /** The lines another record gave its sale: they took no stock with it, as one the person added since may have. */
 async function loadRecordLines(tx: Db, salePublicId: string) {
   const took = new Set((await loadCustomerSaleStockImpacts(tx, salePublicId)).map((impact) => impact.customerSaleItemId));
-  return (await loadActiveSaleItems(tx, salePublicId)).filter((line) => !took.has(line.publicId));
+  return (await loadSaleLines(tx, salePublicId)).filter((line) => !took.has(line.publicId));
 }
 
 async function readSaleFields(tx: Db, args: Record<string, any>, currency?: string | null, current?: Sale) {
@@ -484,7 +513,7 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
   // The same sale id sent again with a fresh client mutation id: the same sale is fine, a different one is refused.
   const existing = await findByPublicId(tx, customerSales, publicId);
   if (existing) {
-    if (!isEquivalent(existing, await loadActiveSaleItems(tx, publicId), fields) || !(await samePicks(tx, publicId, fields.items))) {
+    if (!isEquivalent(existing, await loadSaleLines(tx, publicId), fields) || !(await samePicks(tx, publicId, fields.items))) {
       throw new HttpError(409, "Sale ID already exists with different details");
     }
     return publicId;
@@ -505,7 +534,7 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
 async function updateSale(tx: Db, session: LocalSession, args: Record<string, any>, current: Sale, expectedVersion?: number) {
   assertVersion(current, expectedVersion);
   const { customer, fields } = await readSaleFields(tx, args, current.currency, current);
-  const currentItems = await loadActiveSaleItems(tx, current.publicId);
+  const currentItems = await loadSaleLines(tx, current.publicId);
   if (isEquivalent(current, currentItems, fields) && (await samePicks(tx, current.publicId, fields.items))) {
     return current.publicId;
   }
@@ -559,7 +588,7 @@ async function saleViews(db: Db, { customerId, id }: { customerId?: string | nul
     picksByLine.set(impact.customerSaleItemId, [...(picksByLine.get(impact.customerSaleItemId) ?? []), impact.trackingDetail]);
   }
   const itemsBySale = new Map<string, SaleItem[]>();
-  for (const item of allItems) {
+  for (const item of await withOrderDiscounts(db, allItems, id)) {
     if (item.deletedAt != null) continue;
     itemsBySale.set(item.customerSaleId, [...(itemsBySale.get(item.customerSaleId) ?? []), item]);
   }
@@ -644,7 +673,7 @@ const deleteCustomerSale = defineHandler("customerSales.deleteCustomerSale", asy
       const saleCurrency = sale.currency ?? (await readSettings(tx)).currency;
       applyCustomerDelta(tx, customer, -(sale.amount ?? 0), -1, undefined, saleCurrency);
       await returnStock(tx, sale.publicId);
-      await retireSaleItems(tx, await loadActiveSaleItems(tx, sale.publicId));
+      await retireSaleItems(tx, await loadSaleLines(tx, sale.publicId));
       await softDelete({ db: tx, session, args }, customerSales, { id: sale.publicId, expectedVersion, entityType: "customer_sale", before });
       return { result: { success: true } };
     },

@@ -889,7 +889,15 @@ with wastage, or a bundle's children) is a stock impact
 (`src/routes/customerSaleStock.ts`) with one `sale` movement per inventory
 item. Saving, editing (the old lines' stock comes back, the new lines' goes
 out) and deleting a sale move stock and the customer's totals in one write
-transaction; a sale short of stock is refused (409). Prices come from the sale
+transaction; a sale short of stock is refused (409), as is one that sends the
+same line twice (400). A line another record gave its sale (a repair order, a
+rental, a sold vehicle) keeps its figures until what they come from is
+corrected (`keepsFigures`, `src/shared/sale-lines.ts`, the window's dialog
+too), takes no stock, and keeps every field an edit leaves out; a
+`taxGroupId` of null is said, not left out: Automatic. A repair's sale line
+has its share of the order's own discount in its `discountAmount`
+(`orderLineDiscounts`); kleaf 1.0 left it out, so read a sale's lines through
+`loadSaleLines`, which works it out from the order for those. Prices come from the sale
 dialog, which asks `priceLists.getResolvedPrices`. Each line runs through the
 tax engine (see "Tax engine" below) on the basis the price oracle gives it
 (the customer's list for a price the list sets, else the business default):
