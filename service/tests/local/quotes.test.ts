@@ -97,6 +97,17 @@ describe("what a quote holds", () => {
 });
 
 describe("a quote from draft to sale", () => {
+  it.each([[true, 124], [false, 153.76]])("becomes a sale of the total quoted, though prices are typed the other way since (tax in the price: %s)", async (pricesIncludeTax, total) => {
+    const { service, customer, consulting } = await quotesFile();
+    const prices = (included: boolean) => changeSettings(service, "settings.updateCountrySettings", { pricesIncludeTax: included });
+    await prices(pricesIncludeTax);
+    const quote = await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, issueDate: "2026-01-15", items: [{ catalogItemId: consulting.id, quantity: 2, unitPrice: 67, discountAmount: 10 }] });
+    expect(quote.total).toBe(total);
+    await prices(!pricesIncludeTax);
+    const { sale } = await mutate(service, "quotes.convertToSale", { id: quote.id, expectedVersion: quote.version });
+    expect(sale).toMatchObject({ amount: total, netAmount: pricesIncludeTax ? 100 : 124 });
+  });
+
   it("drafts, edits, sends and converts a quote into one customer sale, then locks it", async () => {
     const { service, customer, consulting } = await quotesFile();
 

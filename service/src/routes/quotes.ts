@@ -286,6 +286,13 @@ const deleteQuote = defineHandler("quotes.deleteQuote", async ({ pool, session, 
  * accepted, linked to the sale. Idempotent: an already-accepted quote returns
  * its sale, whatever the client mutation id.
  */
+/**
+ * Whether a quoted price had its tax in it, as its line was taxed then: the customer accepted that total, whatever
+ * their price list or the business says of prices since. A line without tax does not tell.
+ */
+const quotedWithTax = ({ unitPrice, quantity, discountAmount, netAmount, taxAmount }: QuoteItem, currency: string | null) =>
+  taxAmount ? netAmount !== roundMoney(unitPrice * quantity - (discountAmount ?? 0), currency) : undefined;
+
 const convertToSale = defineHandler("quotes.convertToSale", async ({ pool, session, args }) => {
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
@@ -321,6 +328,7 @@ const convertToSale = defineHandler("quotes.convertToSale", async ({ pool, sessi
           catalogItemId: item.catalogItemId,
           quantity: item.quantity ?? 1,
           unitPrice: item.unitPrice ?? 0,
+          pricesIncludeTax: quotedWithTax(item, quote.currency),
           discountAmount: item.discountAmount ?? 0,
           taxGroupId: item.taxGroupId ?? undefined,
           notes: item.notes ?? undefined,
