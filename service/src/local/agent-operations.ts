@@ -171,6 +171,12 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
       "A row with no customerName is sales made to nobody in particular: customerSales.listCustomerSales shows them.",
     also: "debt owed unpaid overdue balance",
   },
+  "receivables.getStatement": {
+    summary: "One customer's account between two days: sales, returns, payments and money paid back, with the balance after each.",
+    note: "One account per currency. An amount above zero adds to what they owe, one below zero takes off it. closing is what they owed as the last day ended. Leave out to for everything up to today, and any entry dated ahead.",
+    also: "account ledger history balance",
+    example: { customerId: "CUS-00000001", from: "2026-01-01", to: "2026-12-24" },
+  },
   "receivables.getReminder": { summary: "What one customer owes and their email, for a payment reminder.", note: "kleaf sends nothing: write the message for the person." },
   "registerClosures.listRegisterClosures": { summary: "Daily cash register closures, with what was expected and what was counted." },
   "registerClosures.upsertRegisterClosure": {

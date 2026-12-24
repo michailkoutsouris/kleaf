@@ -1,7 +1,7 @@
 // A document the owner hands a customer (an invoice, a quote, a payment
-// reminder, an appointment confirmation) as one view model: what it prints and
+// reminder or statement, an appointment confirmation) as one view model: what it prints and
 // how it leaves the app. Each kind builds one (invoice-document.ts,
-// quote-document.ts, reminder-document.ts, appointment-confirmation.ts), and the
+// quote-document.ts, reminder-document.ts, statement-document.ts, appointment-confirmation.ts), and the
 // one renderer pair draws it: DocumentSheet on screen and on paper, DocumentPdf
 // as the PDF (src/components/documents/). So the preview, the printout and the
 // PDF can't drift apart.
@@ -18,12 +18,16 @@ export type DocumentParty = {
 };
 
 type DocumentLine = {
+  /** A statement's: the entry's day. */
+  date?: string;
   name: string;
   notes: string[];
-  quantity: string;
+  quantity?: string;
   /** Empty on a document with no prices (a delivery note). */
   unitPrice?: string;
   total?: string;
+  /** A statement's figures, one per `columns.amounts`. */
+  amounts?: string[];
 };
 
 /** The PDF's file name and the email draft that goes with it. */
@@ -47,7 +51,7 @@ export type SheetDocument = DocumentBase & {
   badge?: string;
   parties: DocumentParty[];
   /** The line table's headings; no price headings on a document with no prices. */
-  columns: { item: string; quantity: string; unitPrice?: string; total?: string };
+  columns: { date?: string; item: string; quantity?: string; unitPrice?: string; total?: string; amounts?: string[] };
   lines: DocumentLine[];
   /** Footer facts: the source, payment, transport, bank details. */
   details: DocumentRow[];

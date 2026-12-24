@@ -53,10 +53,12 @@ export const PAPER_STYLES = {
   partyDetailLabel: { textTransform: "uppercase" },
   partyDetailValue: { color: PAPER.soft },
 
-  items: { borderBottom: rule, flexGrow: 1, minHeight: 430 },
+  // It grows to push the totals to the foot of the page; any taller at rest, and they no longer fit on the first one.
+  items: { borderBottom: rule, flexGrow: 1, minHeight: 200 },
   row: { borderBottom: `1 solid ${PAPER.faint}`, flexDirection: "row", paddingHorizontal: gutter, paddingVertical: 11 },
   headRow: { borderBottom: rule, paddingVertical: 12 },
   headText: { fontSize: 11 },
+  dateCell: { width: 76 },
   itemCell: { flex: 1 },
   quantityCell: { textAlign: "right", width: 50 },
   amountCell: { textAlign: "right", width: 76 },

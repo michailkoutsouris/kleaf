@@ -336,6 +336,7 @@ export const RPC_CATALOGUE = {
     rpcs: {
       getAging: { kind: "read", money: true },
       getReminder: { kind: "read", money: true },
+      getStatement: { kind: "read", money: true },
     },
   },
   recurringExpenses: {

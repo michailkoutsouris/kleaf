@@ -2767,6 +2767,8 @@ export const el: Record<string, string> = {
   "Goods of this sale came back on {{date}}, so it cannot be dated later": "Είδη αυτής της πώλησης επιστράφηκαν στις {{date}}, οπότε δεν μπορεί να έχει μεταγενέστερη ημερομηνία",
   "The return this credit note is for was deleted": "Η επιστροφή στην οποία αφορά αυτό το πιστωτικό έχει διαγραφεί",
   "With returns": "Με επιστροφές",
+  "Statement": "Κίνηση λογαριασμού",
+  "Nothing was sold, paid or owed in this period.": "Δεν υπάρχουν πωλήσεις, πληρωμές ή οφειλές σε αυτή την περίοδο.",
   "Returned goods": "Επιστροφές ειδών",
   "Lowers what is owed": "Μειώνει την οφειλή",
   "To pay back": "Προς επιστροφή στον πελάτη",

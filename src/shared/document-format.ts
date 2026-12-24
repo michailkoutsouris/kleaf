@@ -21,15 +21,20 @@ export function sumByCurrency(
   return [...totals].map(([currency, amount]) => ({ currency, amount }));
 }
 
+/** An amount without its currency, for a column whose currency the document names once: the currency's own decimals, two without one. */
+export const formatDocumentAmount = (amount: number, currencyCode: string | null | undefined, locale: string): string =>
+  formatAmount(amount, currencyCode, locale, {});
+
 /** An amount: the currency's own decimals, two without a currency. */
 export function formatDocumentMoney(amount: number, currencyCode: string | null | undefined, locale: string): string {
   const currency = getCurrencyData(currencyCode);
+  return formatAmount(amount, currencyCode, locale, currency ? { style: "currency", currency: currency.code } : {});
+}
+
+function formatAmount(amount: number, currencyCode: string | null | undefined, locale: string, style: Intl.NumberFormatOptions): string {
   const digits = currencyDecimals(currencyCode);
-  return new Intl.NumberFormat(locale, {
-    ...(currency ? { style: "currency", currency: currency.code } : {}),
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(amount);
+  // Adding 0 turns -0 into 0, which would print with a minus.
+  return new Intl.NumberFormat(locale, { ...style, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(amount + 0);
 }
 
 /** Document amounts totalled per currency and joined ("£120.00 · US$50.25"); never added across currencies. */

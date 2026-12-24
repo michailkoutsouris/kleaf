@@ -81,13 +81,20 @@ function Sheet({ document: doc, ui }: Ui & { document: SheetDocument }) {
 
       <View style={S.items}>
         <View style={[S.row, S.headRow]}>
+          {columns.date ? <Text style={[S.headText, S.dateCell]}>{columns.date}</Text> : null}
           <Text style={[S.headText, S.itemCell]}>{columns.item}</Text>
-          <Text style={[S.headText, S.quantityCell]}>{columns.quantity}</Text>
+          {columns.quantity ? <Text style={[S.headText, S.quantityCell]}>{columns.quantity}</Text> : null}
           {columns.unitPrice ? <Text style={[S.headText, S.amountCell]}>{columns.unitPrice}</Text> : null}
           {columns.total ? <Text style={[S.headText, S.amountCell]}>{columns.total}</Text> : null}
+          {columns.amounts?.map((label) => (
+            <Text key={label} style={[S.headText, S.amountCell]}>
+              {label}
+            </Text>
+          ))}
         </View>
         {doc.lines.map((line, index) => (
           <View key={index} style={S.row} wrap={false}>
+            {columns.date ? <Text style={[S.figure, S.dateCell]}>{line.date}</Text> : null}
             <View style={S.itemCell}>
               <Text style={S.lineName}>{line.name}</Text>
               {line.notes.map((note) => (
@@ -96,9 +103,14 @@ function Sheet({ document: doc, ui }: Ui & { document: SheetDocument }) {
                 </Text>
               ))}
             </View>
-            <Text style={[S.figure, S.quantityCell]}>{line.quantity}</Text>
+            {columns.quantity ? <Text style={[S.figure, S.quantityCell]}>{line.quantity}</Text> : null}
             {columns.unitPrice ? <Text style={[S.figure, S.amountCell]}>{line.unitPrice}</Text> : null}
             {columns.total ? <Text style={[S.figure, S.amountCell]}>{line.total}</Text> : null}
+            {line.amounts?.map((amount, at) => (
+              <Text key={at} style={[S.figure, S.amountCell]}>
+                {amount}
+              </Text>
+            ))}
           </View>
         ))}
       </View>

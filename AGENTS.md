@@ -956,6 +956,11 @@ and no new writer of `payments` belongs outside that file.
   settles the record's sums again (`undoRecordPayments`, `settleAfterPaymentUndo`).
 - Files of 1.0.4 kept only the sums: migration `0001_payments` makes one payment
   of each, dated on the sale or bill.
+- Window: `src/features/payments/` (`PaymentsDialog`, its sidecar button and row
+  button, `PaymentList`), for sales, orders and expenses alike.
+- Not payments yet: a rental's deposit, a booking's price, a refund.
+Tests: `service/tests/local/payments.test.ts`, the 1.0.4 case in
+`upgrades.test.ts`, `PaymentsDialog.test.tsx` and `desktop/e2e/payments.spec.ts`.
 
 **Returns** (`src/local/sale-returns.ts`, `routes/saleReturns.ts`; RET-, lines
 RTI-) are goods a customer brought back from a sale, on their own day. The sale
@@ -990,11 +995,17 @@ what was paid back.
   note, or the return itself for a sale whose document was issued outside kleaf).
 - Tests: `service/tests/local/sale-returns.test.ts`, `ReturnsDialog.test.tsx`,
   `desktop/e2e/returns.spec.ts`.
-- Window: `src/features/payments/` (`PaymentsDialog`, its sidecar button and row
-  button, `PaymentList`), for sales, orders and expenses alike.
-- Not payments yet: a rental's deposit, a booking's price, a refund.
-Tests: `service/tests/local/payments.test.ts`, the 1.0.4 case in
-`upgrades.test.ts`, `PaymentsDialog.test.tsx` and `desktop/e2e/payments.spec.ts`.
+
+**A customer's statement** (`receivables.getStatement`, a read) is their account
+between two days: every sale, return, payment and refund on its own day with the
+balance after it, one account per currency (`customerStatement`,
+`src/shared/customer-statement.ts`). With no last day it closes at what they
+owe; up to a given day, what is dated later is left out. A deleted customer's can
+still be read. The window prints it (`statement-document.ts`,
+`StatementDialog.tsx`, from the customer's page and Receivables) in the sheet
+layout. Only one up to today says "Amount due" and gives the bank account: an
+earlier balance may be paid by now. It is no tax document: no number, no
+validity notice.
 
 **What stock costs.** `inventory_stock_movements` is the ledger: signed
 quantity, reference, units, and `unit_cost`. A delivery's is its order line's

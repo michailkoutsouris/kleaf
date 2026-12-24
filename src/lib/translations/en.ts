@@ -2768,6 +2768,8 @@ export const en: Record<string, string> = {
   "Goods of this sale came back on {{date}}, so it cannot be dated later": "Goods of this sale came back on {{date}}, so it cannot be dated later",
   "The return this credit note is for was deleted": "The return this credit note is for was deleted",
   "With returns": "With returns",
+  "Statement": "Statement",
+  "Nothing was sold, paid or owed in this period.": "Nothing was sold, paid or owed in this period.",
   "Returned goods": "Returned goods",
   "Lowers what is owed": "Lowers what is owed",
   "To pay back": "To pay back",

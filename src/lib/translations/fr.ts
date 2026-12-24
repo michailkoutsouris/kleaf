@@ -2768,6 +2768,8 @@ export const fr: Record<string, string> = {
   "Goods of this sale came back on {{date}}, so it cannot be dated later": "Des articles de cette vente ont été retournés le {{date}} : elle ne peut pas être datée après",
   "The return this credit note is for was deleted": "Le retour auquel cet avoir correspond a été supprimé",
   "With returns": "Avec retours",
+  "Statement": "Relevé de compte",
+  "Nothing was sold, paid or owed in this period.": "Rien n’a été vendu, payé ou dû sur cette période.",
   "Returned goods": "Marchandises retournées",
   "Lowers what is owed": "Réduit le montant dû",
   "To pay back": "À rembourser",

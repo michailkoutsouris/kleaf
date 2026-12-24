@@ -2768,6 +2768,8 @@ export const it: Record<string, string> = {
   "Goods of this sale came back on {{date}}, so it cannot be dated later": "Alcuni articoli di questa vendita sono stati resi il {{date}}, quindi non può avere una data successiva",
   "The return this credit note is for was deleted": "Il reso di questa nota di credito è stato eliminato",
   "With returns": "Con resi",
+  "Statement": "Estratto conto",
+  "Nothing was sold, paid or owed in this period.": "In questo periodo non è stato venduto, pagato o dovuto nulla.",
   "Returned goods": "Merce resa",
   "Lowers what is owed": "Riduce quanto dovuto",
   "To pay back": "Da rimborsare",
