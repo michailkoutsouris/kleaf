@@ -10,7 +10,7 @@ update check connects to GitHub Releases. [How updates work](docs/updates.md)
 
 ## Downloads
 
-kleaf 1.0 is a beta.
+kleaf is a beta.
 
 - **Windows:** [get it from the Microsoft Store](https://apps.microsoft.com/detail/9PHGLJLS0G7V).
   The Store signs it and keeps it up to date

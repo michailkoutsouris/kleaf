@@ -42,7 +42,7 @@ kleaf is maintained by volunteers, so there is no bug bounty.
 
 ## Supported versions
 
-kleaf 1.0 is a beta. Until the first stable release, fixes
+kleaf is a beta. Until the first stable release, fixes
 go to the development branch.
 
 Starting with the first stable release, security fixes go to the latest stable release only. kleaf checks the project's GitHub Releases at launch and once a day, downloads
