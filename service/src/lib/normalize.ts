@@ -1,8 +1,11 @@
 import { isPhonePrefixOnly, normalizePhoneToE164, type PhoneContext } from "../../../src/shared/phone";
 
-export function toOptionalString(value: unknown): string | undefined {
-  const next = typeof value === "string" ? value.trim() : "";
-  return next ? next : undefined;
+/**
+ * An optional text as it is stored: trimmed, and null for none. Never undefined, which an update
+ * reads as "leave the column alone": a field the person emptied would keep what it held.
+ */
+export function toOptionalString(value: unknown): string | null {
+  return (typeof value === "string" && value.trim()) || null;
 }
 
 /**
@@ -13,8 +16,8 @@ export function toOptionalString(value: unknown): string | undefined {
  * with neither (Other) it is kept as typed rather than read in a guessed one.
  * A phone is optional, so it never refuses its record.
  */
-export function toOptionalPhone(value: unknown, context: PhoneContext): string | undefined {
+export function toOptionalPhone(value: unknown, context: PhoneContext): string | null {
   const next = toOptionalString(value);
-  if (!next || isPhonePrefixOnly(next, context)) return undefined;
+  if (!next || isPhonePrefixOnly(next, context)) return null;
   return normalizePhoneToE164(next, context) ?? next;
 }

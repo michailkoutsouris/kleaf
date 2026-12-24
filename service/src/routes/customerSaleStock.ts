@@ -31,7 +31,7 @@ export interface SaleStockInput {
   customerSaleItemId: string; // SLI- publicId
   quantity: number;
   product: Product;
-  notes?: string;
+  notes?: string | null;
   /** The serials or lots the line chose, for the one tracked item it takes. */
   detail?: TrackingDetail;
   stockImpactId?: string;
@@ -48,7 +48,7 @@ export interface ResolvedStockImpact {
   stockImpactId?: string;
   stockMovementId?: string;
   stockReversalMovementId?: string;
-  notes?: string;
+  notes?: string | null;
   trackingDetail?: TrackingDetail | null;
 }
 
@@ -64,7 +64,7 @@ function deriveEffectId(baseId: string | undefined, index: number, total: number
 
 async function resolveProductImpacts(
   db: Db,
-  args: { product: Product; quantity: number; notes?: string; trail?: string[] },
+  args: { product: Product; quantity: number; notes?: string | null; trail?: string[] },
 ): Promise<Array<Omit<ResolvedStockImpact, "customerSaleItemId">>> {
   const { product } = args;
   const quantity = qty(args.quantity);
@@ -206,7 +206,7 @@ export async function applyCustomerSaleStockImpacts(
     salePublicId: string;
     impacts: Array<ResolvedStockImpact | CustomerSaleItemStockImpact>;
     reverse?: boolean;
-    notes?: string;
+    notes?: string | null;
     /** The business date a sold serial's warranty runs from. */
     today?: string;
   },

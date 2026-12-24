@@ -180,6 +180,12 @@ export async function updateVersioned<T extends EntityTable>(
   throw versionConflict(await findByPublicId(tx, table, row.publicId), version);
 }
 
+/**
+ * Orders a document's lines as the person entered them: rows are read in the order they were
+ * written. Public ids are random, and lines saved together share their createdAt.
+ */
+export const asEntered = sql`rowid`;
+
 /** A table with one row per business file (settings, the business profile): no public id, never deleted. */
 export type SingletonTable = SQLiteTable & { id: SQLiteColumn; version: SQLiteColumn; updatedAt: SQLiteColumn };
 

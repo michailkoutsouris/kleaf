@@ -4,7 +4,7 @@
 // quote into a customer sale (./customerSales.ts) in the same write
 // transaction and links the two.
 import { roundMoney, roundQuantity } from "../../../src/shared/rounding";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
 import { buildIssuerSnapshot, SOURCE_PAYMENT_METHOD } from "../../../src/shared/business-documents";
 import { customerDisplayName } from "../../../src/shared/customer-name";
@@ -28,7 +28,7 @@ import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { resolveCustomerPrices } from "./priceLists";
 import { readSettings, taxLine } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, recordNotFound } from "../local/entity-store";
+import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, recordNotFound, asEntered } from "../local/entity-store";
 
 const money = (v: unknown, currency: string | null | undefined, f = 0) => {
   const n = Number(v);
@@ -54,11 +54,8 @@ async function issuerFor(db: Db, quote: Quote, status: string) {
 }
 
 async function itemsForQuote(db: Db, quoteId: string): Promise<QuoteItem[]> {
-  return (await db.select().from(quoteItems).where(and(eq(quoteItems.quoteId, quoteId))))
-    .filter((i) => i.deletedAt == null)
-    .sort((a, b) => a.publicId.localeCompare(b.publicId));
+  return db.select().from(quoteItems).where(and(eq(quoteItems.quoteId, quoteId), isNull(quoteItems.deletedAt))).orderBy(asEntered);
 }
-
 
 async function mapQuote(
   db: Db,
@@ -186,9 +183,9 @@ const listQuotes = defineHandler("quotes.listQuotes", async ({ db }) => {
     .filter((r) => r.deletedAt == null)
     .sort((a, b) => (b.issueDate ?? "").localeCompare(a.issueDate ?? "") || b.createdAt - a.createdAt);
   // Every quote's line names in one query, so the list's Products column needs no query per row.
-  const allItems = await db.select().from(quoteItems);
+  const allItems = await db.select().from(quoteItems).where(isNull(quoteItems.deletedAt)).orderBy(asEntered);
   const namesByQuote = new Map<string, string[]>();
-  for (const it of allItems.filter((i) => i.deletedAt == null).sort((a, b) => a.publicId.localeCompare(b.publicId))) {
+  for (const it of allItems) {
     namesByQuote.set(it.quoteId, [...(namesByQuote.get(it.quoteId) ?? []), it.name]);
   }
   return Promise.all(active.map((q) => mapQuote(db, q, false, namesByQuote.get(q.publicId) ?? [])));

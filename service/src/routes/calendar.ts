@@ -51,7 +51,7 @@ function normalizeDateInput(value: string, which: "start" | "end") {
 }
 function normalizeColor(value: unknown) {
   const next = toOptionalString(value);
-  if (!next) return undefined;
+  if (!next) return null;
   if (!/^#[0-9A-Fa-f]{6}$/.test(next)) throw new HttpError(400, "Color is invalid");
   return next;
 }
@@ -263,7 +263,7 @@ const listCalendarPageData = defineHandler("calendar.listCalendarPageData", asyn
 const upsertCalendarEvent = defineHandler("calendar.upsertCalendarEvent", async ({ pool, session, args }) => {
   const title: string = args.title;
   const startAt = normalizeDateInput(args.startAt ?? "", "start");
-  const endAt = args.endAt ? normalizeDateInput(args.endAt, "end") : undefined;
+  const endAt = args.endAt ? normalizeDateInput(args.endAt, "end") : null;
   if (endAt && new Date(endAt).getTime() < new Date(startAt).getTime()) throw new HttpError(400, "End date must be after start date");
   const recurrence = eventRecurrence(args.recurrence, startAt, Boolean(args.allDay), session.timeZone);
 
@@ -288,7 +288,7 @@ publicId, title: newCalendarTitle,
     }
     const payload = {
       calendarId, title, description: toOptionalString(args.description), location: toOptionalString(args.location),
-      startAt, endAt, allDay: Boolean(args.allDay), color: normalizeColor(args.color), notes: toOptionalString(args.notes),
+      startAt, endAt, allDay: Boolean(args.allDay), color: normalizeColor(args.color),
       recurrence: recurrence ?? null,
     };
     let saved: CalendarEvent;

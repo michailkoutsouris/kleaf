@@ -53,6 +53,7 @@ import {
   updateVersioned,
   type HistoryCtx,
   recordNotFound,
+  asEntered,
 } from "../local/entity-store";
 import { searchKey } from "../../../src/shared/search";
 
@@ -136,17 +137,12 @@ async function mapPurchaseOrder(
   const settings = opts?.settings ?? (await readSettings(db));
   const read = orderReadModel(order, settings);
   const supplier = order.supplierId ? await findLive(db, inventorySuppliers, order.supplierId) : null;
-  const allItems = (
-    await db.select().from(purchaseOrderItems)
-      .where(eq(purchaseOrderItems.purchaseOrderId, order.publicId))
-  ).filter((i) => i.deletedAt == null);
+  const allItems = await db.select().from(purchaseOrderItems)
+    .where(and(eq(purchaseOrderItems.purchaseOrderId, order.publicId), isNull(purchaseOrderItems.deletedAt)))
+    .orderBy(asEntered);
 
   const items = opts?.includeItems
-    ? await Promise.all(
-        allItems
-          .sort((l, r) => l.publicId.localeCompare(r.publicId))
-          .map((i) => mapOrderItem(db, i)),
-      )
+    ? await Promise.all(allItems.map((i) => mapOrderItem(db, i)))
     : undefined;
 
   const receipts = opts?.includeReceipts
@@ -478,7 +474,7 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
         const normalized = normalizeCurrencyCode(args.currency);
         if (normalized) set.currency = normalized;
       }
-      if (args.paymentStatus !== undefined) set.paymentStatus = args.paymentStatus;
+      if (args.paymentStatus != null) set.paymentStatus = args.paymentStatus;
       if (args.paymentMethod !== undefined) {
         set.paymentMethod = args.paymentMethod ?? null;
       }

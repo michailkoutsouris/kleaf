@@ -12,7 +12,7 @@ import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { inventoryItems, inventorySuppliers, productInventoryComponents, productsServices, productServiceBundleComponents, productServiceSuppliers, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned, type EntityTable, type HistoryCtx, recordNotFound } from "../local/entity-store";
+import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned, type EntityTable, type HistoryCtx, recordNotFound, asEntered } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 import { componentCost } from "../../../src/shared/margin";
 import { roundMoney } from "../../../src/shared/rounding";
@@ -175,10 +175,9 @@ const listProductComponents = defineHandler("productComponents.listProductCompon
   const product = await findLive(db, productsServices, args.productId);
   if (!product) throw recordNotFound("product_service");
   assertComponentsEditable(product);
-  const comps = (await db.select().from(productInventoryComponents)
-    .where(and(eq(productInventoryComponents.productServiceId, product.publicId))))
-    .filter((c) => c.deletedAt == null)
-    .sort((l, r) => l.publicId.localeCompare(r.publicId));
+  const comps = await db.select().from(productInventoryComponents)
+    .where(and(eq(productInventoryComponents.productServiceId, product.publicId), isNull(productInventoryComponents.deletedAt)))
+    .orderBy(asEntered);
   const mapped = [];
   for (const c of comps) {
     const inv = await findLive(db, inventoryItems, c.inventoryItemId);
@@ -238,9 +237,9 @@ async function mapBundleLink(db: Db, link: BundleLink) {
 const listBundleComponents = defineHandler("productBundles.listBundleComponents", async ({ db, args }) => {
   const product = await findLive(db, productsServices, args.productId);
   if (!product) throw recordNotFound("product_service");
-  const links = (await db.select().from(productServiceBundleComponents)
-    .where(and(eq(productServiceBundleComponents.parentProductServiceId, product.publicId))))
-    .filter((l) => l.deletedAt == null);
+  const links = await db.select().from(productServiceBundleComponents)
+    .where(and(eq(productServiceBundleComponents.parentProductServiceId, product.publicId), isNull(productServiceBundleComponents.deletedAt)))
+    .orderBy(asEntered);
   return Promise.all(links.map((l) => mapBundleLink(db, l)));
 });
 

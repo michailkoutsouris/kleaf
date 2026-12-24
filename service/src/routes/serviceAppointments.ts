@@ -226,7 +226,7 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
           : allocatePublicId(db, "serviceAppointments");
       const status = args.status ?? existing?.status ?? DEFAULT_APPOINTMENT_STATUS;
       assertStatusChange(APPOINTMENT_MACHINE, existing?.status ?? null, status, "appointment");
-      const source = toOptionalString(args.source) ?? "internal";
+      const source = toOptionalString(args.source) ?? existing?.source ?? "internal";
       await assertStaffNotClosed(db, await readSchedule(db), {
         person: assignedPerson,
         status,

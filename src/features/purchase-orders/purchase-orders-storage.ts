@@ -34,7 +34,7 @@ export const saveBill = async (bill: BillHeader): Promise<void> => {
     status: bill.orderStatus ?? DEFAULT_PURCHASE_ORDER_STATUS,
     shippingCost: 0,
     discountAmount: 0,
-    ...(isExpense ? { subtotal: Number(bill.amount) || 0, notes: bill.name?.trim() || undefined } : {}),
+    ...(isExpense ? { subtotal: Number(bill.amount) || 0, notes: bill.name?.trim() || null } : {}),
   });
 };
 
@@ -89,7 +89,8 @@ export const savePurchaseOrder = async (
       supplierId: order.supplierId,
       status: order.status,
       orderDate: order.orderDate,
-      expectedDate: order.expectedDate,
+      // Null empties a field the form shows; one it does not show is left out, and keeps what it holds.
+      expectedDate: order.expectedDate ?? null,
       shippingCost: order.shippingCost,
       discountAmount: order.discountAmount,
       currency: order.currency,
@@ -99,8 +100,8 @@ export const savePurchaseOrder = async (
       paymentMethod: order.paymentMethod,
       paymentReference: order.paymentReference,
       shippingAddress: order.shippingAddress,
-      notes: order.notes,
-      internalNotes: order.internalNotes,
+      notes: order.notes ?? null,
+      internalNotes: order.internalNotes ?? null,
       locationId: order.locationId ?? undefined,
       // The form's lines replace the order's.
       items: order.items.map((item) => ({

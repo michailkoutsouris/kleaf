@@ -307,8 +307,8 @@ function itemFields(args: Record<string, any>, existing: Item | null, currency: 
     unit: toOptionalString(args.unit) ?? DEFAULT_UNIT,
     // Money fields round to the business currency; quantity columns round on save.
     costPrice: roundMoney(args.costPrice ?? 0, currency),
-    sellingPrice: args.sellingPrice === undefined ? null : roundMoney(args.sellingPrice ?? 0, currency),
-    wholesalePrice: args.wholesalePrice === undefined ? null : roundMoney(args.wholesalePrice ?? 0, currency),
+    sellingPrice: args.sellingPrice == null ? null : roundMoney(args.sellingPrice, currency),
+    wholesalePrice: args.wholesalePrice == null ? null : roundMoney(args.wholesalePrice, currency),
     currentStock: args.currentStock ?? 0,
     minimumStock: args.minimumStock ?? 0,
     reorderQuantity: args.reorderQuantity ?? 1,
@@ -316,8 +316,8 @@ function itemFields(args: Record<string, any>, existing: Item | null, currency: 
     trackStock: args.trackStock !== false,
     allowNegativeStock: Boolean(args.allowNegativeStock),
     notes: toOptionalString(args.notes),
-    isActive: isActiveStatus(args.status),
-    // An edit without a tracking mode keeps the item's.
+    // An edit without a status or a tracking mode keeps the item's.
+    isActive: args.status == null && existing ? existing.isActive : isActiveStatus(args.status),
     trackingMode: itemTrackingMode(args.trackingMode === undefined ? (existing ?? {}) : args),
     warrantyMonths:
       args.warrantyMonths === undefined ? (existing?.warrantyMonths ?? null) : args.warrantyMonths,
