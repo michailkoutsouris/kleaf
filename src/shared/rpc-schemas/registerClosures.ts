@@ -1,6 +1,6 @@
 // Types and bounds only; the handler keeps its own duplicate-date guard and
 // money rounding (missing amounts default 0).
-import { amount, calendarDate, deleteArgs, mutationBase, noArgs, notesText, optionalIdArg, z } from "./common";
+import { amount, calendarDate, deleteArgs, money, mutationBase, noArgs, notesText, optionalIdArg, z } from "./common";
 import type { RpcTable } from "../rpc-catalogue";
 import { MAX_CURRENCY_DECIMALS } from "../currency";
 import { roundTo } from "../rounding";
@@ -27,9 +27,10 @@ const upsertRegisterClosure = z
     // Handler's own `!date` check runs after String(args.date), which would
     // let undefined slip through as the literal "undefined" — require here.
     date: calendarDate,
-    cashSales: amount.optional().nullable(),
-    cardSales: amount.optional().nullable(),
-    totalSales: amount.optional().nullable(),
+    // Below zero on a day that paid back more than it took in.
+    cashSales: money.optional().nullable(),
+    cardSales: money.optional().nullable(),
+    totalSales: money.optional().nullable(),
     closingCash: amount.optional().nullable(),
     openingCash: amount.optional().nullable(),
     notes: notesText.optional().nullable(),

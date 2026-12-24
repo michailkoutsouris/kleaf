@@ -15,7 +15,7 @@ import { ENTITY_TYPES, isEntityType, SNAPSHOT_META_FIELDS, type EntityType, type
 import { descriptorFor, ENTITY_REGISTRY, ownedBy, refersTo, type EntityDescriptor, type EntityRef } from "./activity";
 import { guardWhereSql, relink } from "./deleteGuard";
 import { allocatePublicId } from "../lib/publicIds";
-import { applyCustomerDelta } from "../routes/customerSales";
+import { applyCustomerDelta } from "./customer-totals";
 import { invertTrackedDetail, itemTrackingMode, mergeTrackingDetails, type TrackingDetail } from "./stock";
 import type { ChangeSource } from "../routes/types";
 import { HttpError } from "../lib/rpc-error";
@@ -24,7 +24,8 @@ import { NEXT_VERSION } from "./mutations";
 import { changedSections, restoredSections } from "./business-settings";
 import { deleteOwnedChildren } from "./entity-store";
 import { settleAfterPaymentUndo, undoRecordPayments } from "./payments";
-import { customers } from "./schema";
+import { assertSoldBeforeReturns, followReturn, liveReturns, returnLines } from "./sale-returns";
+import { customers, saleReturns } from "./schema";
 import { assertStockAvailable } from "./stock";
 
 type Row = Record<string, any>;
@@ -230,6 +231,9 @@ function blockersFor(db: LocalDb, desc: EntityDescriptor, entry: ActivityEntryRo
   if (entry.action === "update" && current?.deleted_at != null) blockers.push({ label: "Deletion of this record", count: 1 });
   const later = entry.action === "update" && changedAmounts(entry) ? laterAmountChanges(db, entry) : 0;
   if (later > 0) blockers.push({ label: "Later change to its amounts", count: later });
+  // What came back was worked out from the lines as they are.
+  const back = entry.entity_type === "customer_sale" && entry.action === "update" && changedAmounts(entry) ? liveReturns(db, entry.entity_id!).length : 0;
+  if (back > 0) blockers.push({ label: "Return", count: back });
   return blockers;
 }
 
@@ -584,7 +588,8 @@ const impactContent = (snapshot: Row | null) =>
 /** Undoes a sale's create, edit or delete: the sale row, its lines, the stock and the customer's totals together. */
 function reverseSale(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescriptor, sale: Row | null, now: number) {
   const salePublicId = entry.entity_id!;
-  const amount = (row: Row | null | undefined) => Number(row?.amount ?? 0);
+  // What the customer kept of it: what came back is off their totals already.
+  const amount = (row: Row | null | undefined) => Number(row?.amount ?? 0) - Number(row?.returned_amount ?? 0);
   const saleCurrency = (sale?.currency ?? entry.before?.currency ?? entry.after?.currency ?? null) as string | null;
   const addToCustomer = (customerId: unknown, amountDelta: number, visits: number, saleDate?: unknown) =>
     applyCustomerDelta(
@@ -613,12 +618,27 @@ function reverseSale(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescripto
     restoreFields(tx, desc.table, sale, entry.before, entry.after, now);
     // The sale as it is now, later edits included, moves the totals: the edit may also have changed whose it is.
     const restored = loadEntity(tx, desc, salePublicId)!;
+    assertSoldBeforeReturns(tx, { publicId: salePublicId, saleDate: restored.sale_date });
     if (restored.customer_id === sale.customer_id) {
       addToCustomer(restored.customer_id, amount(restored) - amount(sale), 0, restored.sale_date);
     } else {
       addToCustomer(sale.customer_id, -amount(sale), -1);
       addToCustomer(restored.customer_id, amount(restored), 1, restored.sale_date);
     }
+  }
+}
+
+/** Undoes a return's recording or its removal: its goods leave with the sale again, or come back again. */
+function reverseReturn(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescriptor, row: Row | null, now: number) {
+  if (!row || (entry.action === "create") !== (row.deleted_at == null)) return;
+  const stored = tx.select().from(saleReturns).where(eq(saleReturns.publicId, entry.entity_id!)).get()!;
+  if (entry.action === "create") {
+    const lines = returnLines(tx, [stored]);
+    softDelete(tx, desc, row, now);
+    followReturn(tx, stored, lines, true);
+  } else {
+    undelete(tx, desc, row, now);
+    followReturn(tx, stored, returnLines(tx, [stored]), false);
   }
 }
 
@@ -680,6 +700,8 @@ export function applyReverse(
 function applyInverse(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescriptor, entityBefore: Row | null, now: number, ofImport: boolean) {
   if (desc.undo === "sale") {
     reverseSale(tx, entry, desc, entityBefore, now);
+  } else if (desc.undo === "saleReturn") {
+    reverseReturn(tx, entry, desc, entityBefore, now);
   } else if (cancelsNumbered(entry, entityBefore)) {
     // A numbered document is never deleted from its series: undoing its creation or its issue cancels it.
     if (entityBefore && entityBefore.cancelled_at == null) {

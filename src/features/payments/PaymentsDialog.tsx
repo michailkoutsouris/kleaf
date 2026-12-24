@@ -119,6 +119,7 @@ export function PaymentsDialog({ open, onClose, record: opened, onPaid }: Paymen
           <FieldSection title={t("Recorded")} stacked>
             <PaymentList
               payments={record.payments}
+              refunds={record.refunds}
               currency={currency}
               selectedId={editing?.id}
               actions={(payment) => (

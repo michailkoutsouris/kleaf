@@ -7,10 +7,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatDate, formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { PAYMENT_METHOD } from "@/lib/payment-vocabularies";
-import type { Payment } from "./payments-storage";
+import type { Payment, Refund } from "./payments-storage";
 
 interface PaymentListProps {
   payments: readonly Payment[];
+  /** What was paid back with returns, listed after them as negative amounts. */
+  refunds?: readonly Refund[];
   currency?: string | null;
   /** Each payment's buttons; none where the list is only read. */
   actions?: (payment: Payment) => ReactNode;
@@ -18,8 +20,8 @@ interface PaymentListProps {
 }
 
 /** The payments of one record, by date: when, how, how much. */
-export function PaymentList({ payments, currency, actions, selectedId }: PaymentListProps) {
-  if (payments.length === 0) return <EmptyLine>{t("No payments recorded yet.")}</EmptyLine>;
+export function PaymentList({ payments, refunds = [], currency, actions, selectedId }: PaymentListProps) {
+  if (payments.length + refunds.length === 0) return <EmptyLine>{t("No payments recorded yet.")}</EmptyLine>;
   return (
     <div className="kleaf-inset-list overflow-hidden">
       <Table>
@@ -52,6 +54,21 @@ export function PaymentList({ payments, currency, actions, selectedId }: Payment
                   <DataTableRowActions>{actions(payment)}</DataTableRowActions>
                 </TableCell>
               ) : null}
+            </TableRow>
+          ))}
+          {refunds.map((refund) => (
+            <TableRow key={refund.id}>
+              <TableCell>
+                <DataTableDateText>{formatDate(refund.date)}</DataTableDateText>
+              </TableCell>
+              <TableCell>{refund.paymentMethod ? PAYMENT_METHOD.label(refund.paymentMethod) : <DataTablePlaceholder />}</TableCell>
+              <TableCell>
+                <DataTableSecondaryText>{t("Paid back for a return")}</DataTableSecondaryText>
+              </TableCell>
+              <TableCell align="right">
+                <DataTableAmountText>{formatMoney(-refund.amount, currency)}</DataTableAmountText>
+              </TableCell>
+              {actions ? <TableCell /> : null}
             </TableRow>
           ))}
         </TableBody>

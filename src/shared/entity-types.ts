@@ -33,6 +33,7 @@ export const ENTITY_TYPES = {
   product_supplier: { label: "Supplier link", link: "catalog" },
   customer_sale: { label: "Sale", link: "sales" },
   payment: { label: "Payment" },
+  sale_return: { label: "Return", link: "sales" },
   invoice: { label: "Invoice", link: "invoice" },
   fiscal_document: { label: "Recorded fiscal document" },
   purchase_order: { label: "Purchase order", link: "orders", kinds: { expense: "Expense" } },

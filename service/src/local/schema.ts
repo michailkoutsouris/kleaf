@@ -226,7 +226,12 @@ export const customerSales = sqliteTable(
     amount: money(),
     paymentMethod: text().$type<PaymentMethod>().notNull(),
     paymentStatus: text().$type<PaymentStatus>().notNull().default(DEFAULT_SALE_PAYMENT_STATUS),
+    // Its payments less what was paid back for returns (./payments.ts).
     paidAmount: money(),
+    // What came back of it and what was paid back for that: the sums of its live returns (./sale-returns.ts).
+    // `amount` stays what was sold.
+    returnedAmount: money().notNull().default(0),
+    refundedAmount: money().notNull().default(0),
     notes: text(),
     // The record that made the sale by itself (quote, repair_order, rental_agreement,
     // vehicle_sales_listing) and its publicId; null for a sale entered by hand.
@@ -876,6 +881,8 @@ export const customerSaleItems = sqliteTable(
     publicId: text().notNull(), // SLI-XXXXXXXX
     ...rowState(),
     customerSaleId: text().notNull(), // SAL- publicId
+    // The repair order's line (ROI-) it was invoiced from; none on any other sale's, nor on one of 1.0.4.
+    sourceLineId: text(),
     productServiceId: text(),
     templateId: text(),
     quantity: quantity(),
@@ -1091,7 +1098,7 @@ export const invoices = sqliteTable(
     index("invoices_source").on(t.sourceType, t.sourceId),
     uniqueIndex("invoices_source_live")
       .on(t.sourceType, t.sourceId)
-      .where(sql`deleted_at is null`),
+      .where(sql`deleted_at is null and cancelled_at is null`),
     index("invoices_issue_date").on(t.issueDate),
     uniqueIndex("invoices_series_number")
       .on(t.series, t.sequenceNumber)
@@ -1366,6 +1373,77 @@ export const payments = sqliteTable(
 );
 
 export type Payment = typeof payments.$inferSelect;
+
+/**
+ * Goods a customer brought back from a sale (RET-), in the sale's currency, and what was paid back
+ * for them on the same day. The sale itself stays as it was sold. Only ./sale-returns.ts writes
+ * these rows, their lines and the sums the sale keeps of them.
+ */
+export const saleReturns = sqliteTable(
+  "sale_returns",
+  {
+    id: pk(),
+    ...timestamps(),
+    publicId: text().notNull(), // RET-XXXXXXXX
+    ...rowState(),
+    customerSaleId: text().notNull(), // SAL- publicId
+    returnDate: text().notNull(), // YYYY-MM-DD
+    amount: money().notNull(), // the gross: what the returned goods were sold for
+    netAmount: money().notNull(),
+    taxAmount: money().notNull(),
+    // What of it was paid back; the rest lowered what the customer owed.
+    refundAmount: money().notNull(),
+    refundMethod: text().$type<PaymentMethod>(), // none when nothing was paid back
+    notes: text(),
+  },
+  (t) => [
+    uniqueIndex("sale_returns_public").on(t.publicId),
+    index("sale_returns_sale").on(t.customerSaleId),
+    index("sale_returns_day").on(t.returnDate),
+  ],
+);
+
+export type SaleReturn = typeof saleReturns.$inferSelect;
+
+/** What came back of one sale line (RTI-), with its share of the line's figures. */
+export const saleReturnItems = sqliteTable(
+  "sale_return_items",
+  {
+    id: pk(),
+    ...timestamps(),
+    publicId: text().notNull(), // RTI-XXXXXXXX
+    ...rowState(),
+    saleReturnId: text().notNull(), // RET- publicId
+    customerSaleItemId: text().notNull(), // SLI- publicId
+    quantity: quantity().notNull(),
+    lineTotal: money().notNull(),
+    netAmount: money().notNull(),
+    taxAmount: money().notNull(),
+    taxes: text({ mode: "json" }).$type<LineTax[]>().notNull(),
+    // Came back, but not fit to sell again: it is not put in stock.
+    damaged: bool().notNull().default(false),
+    // The stock items that came back with it, and which of their serials or lots.
+    stock: text({ mode: "json" }).$type<ReturnedStock[]>().notNull(),
+  },
+  (t) => [
+    uniqueIndex("sale_return_items_public").on(t.publicId),
+    index("sale_return_items_return").on(t.saleReturnId),
+    index("sale_return_items_line").on(t.customerSaleItemId),
+  ],
+);
+
+export type SaleReturnItem = typeof saleReturnItems.$inferSelect;
+
+/** A stock item (ITM-) that came back with a returned line. */
+export interface ReturnedStock {
+  inventoryItemId: string;
+  quantity: number;
+  trackingDetail?: { serials?: string[]; lots?: Array<{ lotNumber: string; quantity: number; expiryDate?: string | null }> } | null;
+  /** The repair order (ROR-) that took it, where the sale is one's; else the sale's own line did. */
+  repairOrderId?: string;
+  /** The movement (MOV-) that brought it back and, for damaged goods, the one that took it out at once. */
+  movementIds?: string[];
+}
 
 /** Orders to suppliers. Only receiving one (a receipt) changes stock. */
 export const purchaseOrders = sqliteTable(

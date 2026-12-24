@@ -1,6 +1,6 @@
 import { rpcMutation } from "@/lib/rpc-client";
 import type { PaymentMethod } from "@/shared/vocabularies";
-import { api, type RpcResult } from "@/lib/rpc-api";
+import { api, type RpcArgs, type RpcResult } from "@/lib/rpc-api";
 import { type PaymentStatus } from "@/shared/vocabularies";
 import { saleSums, type PaidRecord } from "@/features/payments/payments-storage";
 
@@ -66,6 +66,17 @@ const upsertCustomerSale = async (id: string | undefined, payload: CustomerSaleM
     })),
   });
 };
+
+/** What can still come back of a sale (customerSales.getReturnOptions), and one return as its sale lists it. */
+export type ReturnOptions = RpcResult<"customerSales.getReturnOptions">;
+export type SaleReturn = CustomerSaleRecord["returns"][number];
+
+/** Records what came back of a sale, and answers the sale with the new return's id. */
+export const recordReturn = (sale: { id: string; version: number }, back: Omit<RpcArgs<"customerSales.recordReturn">, "id" | "expectedVersion" | "clientMutationId">) =>
+  rpcMutation(api.customerSales.recordReturn, { id: sale.id, expectedVersion: sale.version, ...back });
+
+export const deleteReturn = (sale: Pick<CustomerSaleRecord, "id" | "version">, returnId: string) =>
+  rpcMutation(api.customerSales.deleteReturn, { id: sale.id, expectedVersion: sale.version, returnId });
 
 export const saveCustomerSale = (payload: CustomerSaleMutationPayload) => upsertCustomerSale(undefined, payload);
 

@@ -62,6 +62,21 @@ describe("a sale", () => {
     expect(noted(settled)).not.toMatch(/Saved otherwise|own form|Not kept/);
   });
 
+  it("takes back goods, and says who hands over the money and what was kept of the return", async () => {
+    const { change, wash } = await shop();
+    const { result: sale } = await change("customerSales.upsertCustomerSale", { date: "2026-12-20", paymentMethod: "cash", items: [{ catalogItemId: wash.id, quantity: 5 }] });
+    const back = await change("customerSales.recordReturn", { id: sale.id, expectedVersion: sale.version, date: "2026-12-24", notes: "Wrong size", lines: [{ id: sale.items[0].id, quantity: 1 }] });
+    expect(back).toMatchObject({ saved: true, result: { returnedAmount: 20, returns: [{ date: "2026-12-24", notes: "Wrong size", refundAmount: 20 }] } });
+    expect(noted(back)).toContain("20 is recorded as paid back by cash, as the sale was paid (no refundMethod was sent): the person hands it over.");
+    // It is compared with the return it made, not with the sale it is on.
+    expect(noted(back)).not.toMatch(/own form|Not kept/);
+    // Nothing is paid back of an unpaid sale: the way it would have been is not called lost.
+    const { result: open } = await change("customerSales.upsertCustomerSale", { date: "2026-12-20", paymentMethod: "cash", paymentStatus: "unpaid", items: [{ catalogItemId: wash.id, quantity: 5 }] });
+    const owed = await change("customerSales.recordReturn", { id: open.id, expectedVersion: open.version, date: "2026-12-24", refundMethod: "cash", lines: [{ id: open.items[0].id, quantity: 1 }] });
+    expect(noted(owed)).toContain("Nothing is paid back");
+    expect(noted(owed)).not.toMatch(/Not kept/);
+  });
+
   it("lowered under what is paid is refused without its amounts for an agent that sees no prices", async () => {
     const { change, failure, tokens, wash } = await shop();
     const { result: sale } = await change("customerSales.upsertCustomerSale", { date: "2026-12-24", paymentMethod: "cash", items: [{ catalogItemId: wash.id, quantity: 5 }] });

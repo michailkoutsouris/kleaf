@@ -1,5 +1,5 @@
 import { ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
-import { ClipboardTextIcon, TrashIcon, TruckIcon, WalletIcon } from "@/components/ui/phosphor-icons";
+import { ArrowCounterClockwiseIcon, ClipboardTextIcon, TrashIcon, TruckIcon, WalletIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { RECORD_WORDING } from "@/lib/record-wording";
 import type { CustomerSaleRecord } from "./sales-storage";
@@ -7,6 +7,7 @@ import type { CustomerSaleRecord } from "./sales-storage";
 interface SaleActionsMenuProps {
   sale: CustomerSaleRecord;
   onPayments: (sale: CustomerSaleRecord) => void;
+  onReturns: (sale: CustomerSaleRecord) => void;
   onDeliveryNote: (sale: CustomerSaleRecord) => void;
   onFiscalDocuments: (sale: CustomerSaleRecord) => void;
   onDelete: (sale: CustomerSaleRecord) => void;
@@ -16,7 +17,7 @@ interface SaleActionsMenuProps {
  * What is done to a sale now and then: its row keeps the two frequent actions
  * (send for invoicing, edit) and lists the rest in this menu.
  */
-export function SaleActionsMenu({ sale, onPayments, onDeliveryNote, onFiscalDocuments, onDelete }: SaleActionsMenuProps) {
+export function SaleActionsMenu({ sale, onPayments, onReturns, onDeliveryNote, onFiscalDocuments, onDelete }: SaleActionsMenuProps) {
   const payment: Array<ActionsMenuOption & { run: (sale: CustomerSaleRecord) => void }> = [
     {
       key: "payments",
@@ -25,6 +26,16 @@ export function SaleActionsMenu({ sale, onPayments, onDeliveryNote, onFiscalDocu
       title: t("Payments"),
       description: t("What the customer paid and when, and what is still owed."),
       run: onPayments,
+    },
+    {
+      key: "returns",
+      icon: ArrowCounterClockwiseIcon,
+      tone: "neutral",
+      title: t("Returns"),
+      description: t("What the customer brought back, back in stock and paid back."),
+      enabled: sale.sourceType !== "vehicle_sales_listing",
+      reason: t("A vehicle's sale cannot be returned here"),
+      run: onReturns,
     },
   ];
   const documents: typeof payment = [
@@ -59,7 +70,7 @@ export function SaleActionsMenu({ sale, onPayments, onDeliveryNote, onFiscalDocu
   return (
     <ActionsMenu
       sections={[
-        { key: "payment", title: t("Payment"), options: payment },
+        { key: "payment", title: t("Payments and returns"), options: payment },
         { key: "documents", title: t("Documents"), options: documents },
         { key: "record", title: t("Sale"), options: record },
       ]}

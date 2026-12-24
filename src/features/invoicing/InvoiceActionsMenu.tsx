@@ -13,8 +13,8 @@ export type InvoiceAction = "print" | "email" | "delivery" | "fiscal" | "credit"
 
 interface InvoiceActionsMenuProps {
   invoice: InvoiceRecord;
-  /** Whether the document already has a credit note (one per document). */
-  credited: boolean;
+  /** What a credit note already credits of it: all of it, or items that were returned. */
+  credited: "all" | "returns" | undefined;
   /** Whether this document's PDF is being rendered (a save or an email draft is under way). */
   busy?: boolean;
   onAction: (action: InvoiceAction, invoice: InvoiceRecord) => void;
@@ -33,8 +33,10 @@ export function InvoiceActionsMenu({ invoice, credited, busy = false, onAction }
   const creditReason = notIssued
     ?? (cancelled
       ? t("This document was cancelled.")
-      : credited
+      : credited === "all"
         ? t("This document already has a credit note.")
+        : credited === "returns"
+          ? t("Returned items of it were credited. Credit more by recording what else came back.")
         : !traits.creditable
           ? t("Only an invoice or a receipt can be credited.")
           : undefined);

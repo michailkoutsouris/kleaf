@@ -231,6 +231,7 @@ async function insertRepairOrderSale(ctx: HistoryCtx, a: {
     customerId: a.customerId, saleDate: a.saleDate, amount: a.ro.totalAmount ?? 0, currency: a.ro.currency,
     paymentMethod: a.paymentMethod, source: { type: "repair_order", id: a.ro.publicId },
     lines: a.items.map((item, index) => ({
+      sourceLineId: item.publicId,
       productServiceId: item.productServiceId,
       quantity: item.quantity ?? 0,
       unitPrice: item.unitPrice ?? 0,

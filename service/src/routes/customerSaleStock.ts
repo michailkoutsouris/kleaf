@@ -185,7 +185,7 @@ export async function applyCustomerSaleStockImpacts(
     impacts: Array<ResolvedStockImpact | CustomerSaleItemStockImpact>;
     reverse?: boolean;
     notes?: string | null;
-    /** The business date a sold serial's warranty runs from. */
+    /** The day a sold serial's warranty runs from: the sale's. */
     today?: string;
   },
 ) {

@@ -24,6 +24,7 @@ const WORDING: Readonly<Record<RecordSourceType, ((id: string) => string) | null
   // A stock movement's source (its reference type, see stockMovementSource).
   customer_sale: () => t("Customer sale"),
   customer_sale_reversal: () => t("Customer sale reversal"),
+  customer_return: () => t("Return from a customer"),
   purchase_order: () => t("Purchase order receipt"),
   import: () => t("Opening stock"),
   initial_stock: () => t("Initial stock"),
@@ -42,8 +43,9 @@ export const recordNote = (record: SourcedRecord): string | undefined =>
   record.notes?.trim() || describeRecordSource(record);
 
 /**
- * A stock movement's source: its reference, except that a sale's movement
- * coming back in is the sale's reversal, and an initial movement entered with
+ * A stock movement's source: its reference, except that goods of a sale coming
+ * back are a customer's return, any other movement of a sale coming in is the
+ * sale's reversal, and an initial movement entered with
  * an item (not imported) is its initial stock.
  */
 export const stockMovementSource = (movement: {
@@ -53,6 +55,7 @@ export const stockMovementSource = (movement: {
   direction: "in" | "out";
 }): SourcedRecord => {
   const { referenceType: sourceType, referenceId: sourceId } = movement;
+  if ((movement.movementType === "return" || movement.movementType === "damaged") && (sourceType === "customer_sale" || sourceType === "repair_order")) return { sourceType: "customer_return", sourceId };
   if (sourceType === "customer_sale" && movement.direction === "in") return { sourceType: "customer_sale_reversal", sourceId };
   if (movement.movementType === "initial" && sourceType !== "import") return { sourceType: "initial_stock", sourceId };
   return { sourceType, sourceId };

@@ -1,13 +1,13 @@
 // Daily register closures (RCL-) on the business file: one live closure per
 // location per day, reconciled against the money customers paid that day.
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, gt, isNull } from "drizzle-orm";
 
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { closureDateTaken, logEntityActivity } from "../local/activity";
 import type { LocalDb } from "../local/database";
 import { runMutation } from "../local/mutations";
-import { customerSales, locations, payments, registerClosures, type Payment, type RegisterClosure as Closure, createStamp } from "../local/schema";
+import { customerSales, locations, payments, registerClosures, saleReturns, type Payment, type RegisterClosure as Closure, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings } from "../local/business-settings";
@@ -31,7 +31,8 @@ type TakingLike = Pick<Payment, "paidOn" | "amount" | "paymentMethod"> & { curre
  * The reconciled closure views and suggestions from raw rows, for the list
  * handler and pageData.getRegisterClosurePageData alike. What a day should
  * hold is what customers paid on it, in cash and by card, whichever day the
- * sale was made. Payments carry no location, so expected values are
+ * sale was made, less what was paid back to them on it for returned goods (a
+ * day of refunds alone is below zero). Payments carry no location, so expected values are
  * business-wide per day; the warnings are
  * computeClosureWarnings (src/shared/register-closure.ts), the same rules the
  * closure dialog predicts with. A closure counts the day's payments in its own
@@ -114,15 +115,21 @@ function buildRegisterClosureViews(
 }
 
 async function closureViews(db: LocalDb) {
-  const [closures, takings, liveLocations] = await Promise.all([
+  const [closures, received, refunds, liveLocations] = await Promise.all([
     db.select().from(registerClosures),
     db
       .select({ paidOn: payments.paidOn, amount: payments.amount, paymentMethod: payments.paymentMethod, currency: customerSales.currency })
       .from(payments)
       .innerJoin(customerSales, eq(customerSales.publicId, payments.customerSaleId))
       .where(and(isNull(payments.deletedAt), isNull(customerSales.deletedAt))),
+    db
+      .select({ paidOn: saleReturns.returnDate, amount: saleReturns.refundAmount, paymentMethod: saleReturns.refundMethod, currency: customerSales.currency })
+      .from(saleReturns)
+      .innerJoin(customerSales, eq(customerSales.publicId, saleReturns.customerSaleId))
+      .where(and(isNull(saleReturns.deletedAt), gt(saleReturns.refundAmount, 0))),
     db.select({ id: locations.publicId }).from(locations).where(isNull(locations.deletedAt)),
   ]);
+  const takings = [...received, ...refunds.map((refund) => ({ ...refund, amount: -refund.amount }))];
   return buildRegisterClosureViews(closures, takings, liveLocations.length, (await readSettings(db)).currency);
 }
 

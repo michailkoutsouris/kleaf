@@ -4,6 +4,7 @@
 // reminders, credit check and dashboard, and the window's tables, use these.
 import { daysBetween, isCalendarDate } from "./business-dates";
 import { roundMoney, type MoneyPrecision } from "./rounding";
+import { saleTotal } from "./sale-returns";
 import { agingBucketOf, OVERDUE_AGING_BUCKETS, type PaymentStatus } from "./vocabularies";
 
 /** The payment status of a document of `total` that only says what was `paid` of it. */
@@ -19,11 +20,11 @@ export function owed(total: number | null, paidAmount: number | null, paymentSta
   return roundMoney(Math.max(0, (total ?? 0) - paid), currency);
 }
 
-type SaleBalance = { amount: number | null; paidAmount: number | null; paymentStatus: PaymentStatus; deletedAt: number | null; currency?: string | null };
+type SaleBalance = { amount: number | null; returnedAmount: number | null; paidAmount: number | null; paymentStatus: PaymentStatus; deletedAt: number | null; currency?: string | null };
 
-/** What a live customer sale still has open. */
+/** What a live customer sale still has open: what came back of it is no longer owed. */
 export const saleBalance = (sale: SaleBalance, currency?: MoneyPrecision) =>
-  sale.deletedAt != null ? 0 : owed(sale.amount, sale.paidAmount, sale.paymentStatus, sale.currency ?? currency);
+  sale.deletedAt != null ? 0 : owed(saleTotal(sale, sale.currency ?? currency), sale.paidAmount, sale.paymentStatus, sale.currency ?? currency);
 
 type BillBalance = { totalAmount: number | null; paidAmount: number | null; paymentStatus: PaymentStatus; status?: string | null; deletedAt: number | null; currency?: string | null };
 
@@ -82,6 +83,7 @@ export function totalsByCurrency(rows: Array<{ currency?: string | null; amount:
   }
   return [...totals]
     .map(([currency, amount]) => ({ currency, amount: roundMoney(amount, currency) }))
-    .filter(({ amount }) => amount > 0)
+    // Below zero on a day or in a currency where more came back than was sold.
+    .filter(({ amount }) => amount !== 0)
     .sort((a, b) => String(a.currency).localeCompare(String(b.currency)));
 }

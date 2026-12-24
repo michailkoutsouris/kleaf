@@ -57,6 +57,7 @@ const SOURCE_LABELS: Record<InvoiceSourceType, string> = {
   vehicle_sale_listing: "Vehicle sale",
   vehicle_rental: "Vehicle rental",
   invoice_credit: "Credit note",
+  sale_return: "Return",
   customer_sale_delivery: "Delivery note",
 };
 
@@ -89,14 +90,13 @@ const InvoicingPage = () => {
   const { data: orgSettings } = useSettings();
   const paymentSettings = orgSettings?.payment ?? null;
 
-  // Documents that already have an active credit note (one πιστωτικό per doc).
-  const creditedPublicIds = useMemo(
+  // Documents with a credit note that stands: of all of it, or of items that were returned.
+  const creditedBy = useMemo(
     () =>
-      new Set(
+      new Map(
         (invoicesData ?? [])
-          .filter((row) => row.documentKind === "credit_note")
-          .map((row) => row.relatedInvoiceId)
-          .filter(Boolean),
+          .filter((row) => row.documentKind === "credit_note" && row.cancelledAt == null)
+          .map((row) => [row.relatedInvoiceId, row.sourceType === "sale_return" ? ("returns" as const) : ("all" as const)]),
       ),
     [invoicesData],
   );
@@ -372,7 +372,7 @@ const InvoicingPage = () => {
               )}
               <InvoiceActionsMenu
                 invoice={invoice}
-                credited={creditedPublicIds.has(invoice.publicId)}
+                credited={creditedBy.get(invoice.publicId)}
                 busy={preparing(invoice)}
                 onAction={handleAction}
               />
@@ -383,7 +383,7 @@ const InvoicingPage = () => {
       ),
     ],
     // Everything the cells' handlers read, so they act on the current state.
-    [creditedPublicIds, documents, handleAction, handleIssue, handlePreview, preparing, printed],
+    [creditedBy, documents, handleAction, handleIssue, handlePreview, preparing, printed],
   );
 
   const invoiceTable = useDataTable({

@@ -317,8 +317,11 @@ async function save(
   const { result: after, notes: leftOut } = shownAnswer(grant, result, check);
   const compared = grant.canRead && isRow(after) && (!idle || stored);
   const changed = compared && stored ? changesBetween(shownTo(grant, stored) as Row, after) : undefined;
-  // An answer that is the sale or order a payment was recorded on is compared by that payment.
-  const saved = isRow(result) && typeof result.paymentId === "string" ? (result.payments as Row[]).find((payment) => payment.id === result.paymentId) : result;
+  // An answer that is the sale or order a payment or a return was recorded on is compared by that one.
+  const recorded = (id: unknown, list: unknown) => (typeof id === "string" && Array.isArray(list) ? (list as Row[]).find((one) => one.id === id) : undefined);
+  const back = isRow(result) ? recorded(result.returnId, result.returns) : undefined;
+  // Where nothing was paid back, there is no way it was: its note says so.
+  const saved = back ? { ...back, ...(back.refundMethod == null ? { refundMethod: asked.refundMethod } : {}) } : isRow(result) ? (recorded(result.paymentId, result.payments) ?? result) : result;
   const otherwise = isRow(saved) && (stored || !idle) ? savedOtherwise(grant, operation, asked, args, saved) : [];
   const record = check ? null : await recordNow(service, grant, operation, subjectOf(args), result);
 

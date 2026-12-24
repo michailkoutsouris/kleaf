@@ -96,8 +96,8 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
     example: { title: "Uniforms for Orion Hotel", contactName: "Nikos", phone: "+306900000000", source: "phone", nextFollowUpAt: "2026-12-30" },
   },
   "customerSales.listCustomerSales": {
-    summary: "Sales with their lines, payments and payment status; one customer's with customerId.",
-    note: 'What a customer still owes is amount minus paidAmount. The ones still open: where {"paymentStatus": ["unpaid", "partial"]}.',
+    summary: "Sales with their lines, payments, returns and payment status; one customer's with customerId.",
+    note: 'amount is what was sold. What a customer still owes is amount minus returnedAmount minus paidAmount. The ones still open: where {"paymentStatus": ["unpaid", "partial"]}.',
     also: "receipt payment",
   },
   "customerSales.recordPayment": {
@@ -107,6 +107,15 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
       "It cannot be more than what is still owed. The answer is the sale with all its payments.",
     also: "paid receive money settle deposit instalment",
     example: { id: "SAL-00000001", date: "2026-12-24", amount: 40, paymentMethod: "cash", expectedVersion: 1 },
+  },
+  "customerSales.recordReturn": {
+    summary: "Record what a customer brought back of a sale, all of it or a part.",
+    note:
+      "id is the sale and expectedVersion its version. Each of lines names one of the sale's items by its id, and how many came back. kleaf works out what they were sold for. " +
+      "It puts them back in stock (damaged true leaves them out), takes them off what is owed, and records only the rest as paid back, by refundMethod. " +
+      "Where only some of a line's serial or lot numbers came back, name them in its serials or lots. The sale's items stay as they were sold and cannot be edited after it. No credit note is issued.",
+    also: "refund return give back bring exchange money",
+    example: { id: "SAL-00000001", date: "2026-12-24", lines: [{ id: "SLI-00000001", quantity: 1 }], refundMethod: "cash", expectedVersion: 1 },
   },
   "customerSales.upsertCustomerSale": {
     summary: "Record a sale: its lines take their items from stock.",

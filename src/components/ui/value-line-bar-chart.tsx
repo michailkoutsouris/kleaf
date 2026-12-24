@@ -71,7 +71,7 @@ export function ValueLineBarChart({
   const chartConfig = {
     value: { label: valueLabel ?? t("Value"), color: CHART_COLOR.accent },
   } satisfies ChartConfig;
-  const hasData = data.some((d) => d.value > 0);
+  const hasData = data.some((d) => d.value !== 0);
   const average = data.length ? data.reduce((sum, d) => sum + d.value, 0) / data.length : 0;
   const max = Math.max(0, ...data.map((d) => d.value));
   const showChart = hasData || empty === undefined;

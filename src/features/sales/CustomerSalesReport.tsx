@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, type ReactNode } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { DocumentLines } from "@/components/documents/DocumentLines";
 import { documentWording, lineName } from "@/shared/document-wording";
-import { formatDate, formatMoney, formatNumber, useDisplayMemo } from "@/lib/formats";
+import { csvAmount, formatDate, formatMoney, formatNumber, useDisplayMemo } from "@/lib/formats";
 import type { Customer } from "@/features/customers/customers-storage";
 import type { CustomerSaleRecord } from "./sales-storage";
 import { recordNote } from "@/lib/record-source";
@@ -37,6 +37,8 @@ import { InvoiceIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { PAYMENT_METHOD, PAYMENT_STATUS } from "@/lib/payment-vocabularies";
 import { CUSTOMER_TYPE } from "@/features/customers/customer-ui";
 import { owed } from "@/shared/balances";
+import { roundQuantity } from "@/shared/rounding";
+import { saleTotal } from "@/shared/sale-returns";
 import { customerDisplayName } from "@/shared/customer-name";
 import { customerOrWalkIn, walkInLabel } from "@/lib/walk-in";
 import { RECORD_WORDING } from "@/lib/record-wording";
@@ -65,6 +67,12 @@ interface CustomerSalesReportProps {
 /** A sale's amount in the currency it was made in. */
 const money = (sale: CustomerSaleRecord, amount: number | null | undefined, fallbackCurrency?: string | null) =>
   formatMoney(amount, sale.currency ?? fallbackCurrency);
+
+/** How much of a sale's line came back, in words; empty when none did. */
+const returnedOf = (sale: CustomerSaleRecord, lineId: string) => {
+  const quantity = roundQuantity(sale.returns.flatMap((one) => one.items).reduce((sum, item) => (item.saleItemId === lineId ? sum + item.quantity : sum), 0));
+  return quantity > 0 ? labelValue(t("Returned"), formatNumber(quantity)) : "";
+};
 
 const customerTypeOf = (customer: Customer | undefined) =>
   customer ? (customer.customerType === "business" ? "business" : "individual") : "";
@@ -239,7 +247,8 @@ const CustomerSalesReport = ({
         accessorFn: (sale) => sale.amount || 0,
         cell: ({ row }) => {
           const sale = row.original;
-          const open = sale.paymentStatus === "unpaid" || sale.paymentStatus === "partial";
+          const left = saleTotal(sale, sale.currency);
+          const open = left > 0 && (sale.paymentStatus === "unpaid" || sale.paymentStatus === "partial");
           return (
             // Only a sale that is still owed carries a badge: paid is the rule.
             <div className="flex items-center justify-end gap-2">
@@ -249,7 +258,7 @@ const CustomerSalesReport = ({
                     ? t("Unpaid")
                     : labelValue(
                         t("Outstanding"),
-                        money(sale, owed(sale.amount, sale.paidAmount ?? null, sale.paymentStatus, sale.currency ?? businessCurrency), businessCurrency),
+                        money(sale, owed(left, sale.paidAmount ?? null, sale.paymentStatus, sale.currency ?? businessCurrency), businessCurrency),
                       )}
                 </Badge>
               ) : null}
@@ -260,6 +269,23 @@ const CustomerSalesReport = ({
         sortingFn: (a, b) =>
           (a.original.amount || 0) - (b.original.amount || 0),
         meta: { label: t("Amount"), align: "right", money: true },
+      },
+      {
+        // What came back of it: shown once something did (the effect below).
+        id: "returned",
+        accessorFn: (sale) => (sale.returns.length > 0 ? "returned" : ""),
+        cell: ({ row }) =>
+          row.original.returns.length > 0 ? <DataTableAmountText>{money(row.original, -row.original.returnedAmount, businessCurrency)}</DataTableAmountText> : <DataTablePlaceholder />,
+        enableSorting: false,
+        filterFn: arrIncludesExact,
+        meta: {
+          label: t("Returned"),
+          align: "right",
+          money: true,
+          variant: "multiSelect",
+          options: [{ value: "returned", label: t("With returns") }],
+          exportValue: (sale) => (sale.returns.length > 0 ? csvAmount(-sale.returnedAmount, sale.currency ?? businessCurrency) : ""),
+        },
       },
       {
         id: "payment",
@@ -353,6 +379,8 @@ const CustomerSalesReport = ({
     },
     getRowCanExpand: (row) => Boolean(row.original.items?.length),
   });
+  const anyReturned = sales.some((sale) => sale.returns.length > 0);
+  useEffect(() => table.setColumnVisibility((shown) => ({ ...shown, returned: anyReturned })), [table, anyReturned]);
 
   return (
     <DataTable
@@ -375,7 +403,7 @@ const CustomerSalesReport = ({
             lines={(sale.items ?? []).map((item, index) => ({
               key: item.id ?? `${item.catalogItemId}-${index}`,
               name: lineName([item.name, item.notes], documentWording(language), sale.sourceType),
-              detail: item.catalogItemId,
+              detail: returnedOf(sale, item.id) || item.catalogItemId,
               quantity: item.quantity,
               unit: item.unitLabel,
               unitPrice: item.unitPrice,

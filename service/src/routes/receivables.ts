@@ -23,6 +23,7 @@ type SaleRow = {
   currency: string | null;
   saleDate: string | null;
   amount: number | null;
+  returnedAmount: number | null;
   paymentStatus: PaymentStatus;
   paidAmount: number | null;
   deletedAt: number | null;

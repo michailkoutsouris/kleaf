@@ -698,7 +698,7 @@ export type StockReferenceType = EnumValue<typeof STOCK_REFERENCE_TYPES>;
  * three above, and the two a movement's source is read as (a sale's stock
  * coming back, an item's initial stock).
  */
-export type RecordSourceType = SaleSourceType | OrderSourceType | StockReferenceType | "customer_sale_reversal" | "initial_stock";
+export type RecordSourceType = SaleSourceType | OrderSourceType | StockReferenceType | "customer_sale_reversal" | "customer_return" | "initial_stock";
 
 /** What an invoice record was issued from. */
 export const INVOICE_SOURCE_TYPES = defineEnum({
@@ -707,6 +707,7 @@ export const INVOICE_SOURCE_TYPES = defineEnum({
   vehicle_sale_listing: { label: "Vehicle sale" },
   vehicle_rental: { label: "Rental" },
   invoice_credit: { label: "Credit note" },
+  sale_return: { label: "Return" },
   customer_sale_delivery: { label: "Delivery note" },
 });
 export type InvoiceSourceType = EnumValue<typeof INVOICE_SOURCE_TYPES>;

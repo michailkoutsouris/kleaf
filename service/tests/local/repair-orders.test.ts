@@ -288,6 +288,84 @@ describe("repair orders on the business file", () => {
     expect(count("customer_sales")).toBe(1);
   });
 
+  it("takes back a part of an invoiced order through its sale, and only the money for its labour", async () => {
+    const { service, stock, customerId, vehicleId, laborId, partId } = await workshop();
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: lines(laborId, partId, 3) });
+    await invoiceSource(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "card" });
+    expect(stock()).toBe(17);
+    const [sale] = (await call(service, "customerSales.listCustomerSales")) as any[];
+    const [labour, part] = sale.items;
+    const back = (await mutate(service, "customerSales.recordReturn", { id: sale.id, expectedVersion: sale.version, date: "2026-12-31", lines: [{ id: labour.id, quantity: 1 }, { id: part.id, quantity: 2 }] })) as any;
+    expect(back).toMatchObject({ returnedAmount: 86.8, refundedAmount: 86.8, returns: [{ refundMethod: "card", items: [{ lineTotal: 62 }, { lineTotal: 24.8 }] }] });
+    expect(stock()).toBe(19);
+    expect(((await call(service, "inventory.listStockMovements", { itemId: partId })) as any[])[0]).toMatchObject({ movementType: "return", quantity: 2, referenceType: "repair_order", referenceId: order.id });
+    await mutate(service, "customerSales.deleteReturn", { id: sale.id, expectedVersion: back.version, returnId: back.returnId });
+    expect(stock()).toBe(17);
+  });
+
+  it("puts parts back by the order's own lines, whatever the sale was corrected to, and never more than left stock", async () => {
+    const { service, stock, customerId, vehicleId, partId } = await workshop();
+    const version = (id: string) => versionOf(service, "repairOrders.getRepairOrder", id);
+    /** An order for `quantity` pads invoiced, or completed first, reopened and raised to `raisedTo`. */
+    const invoiced = async (quantity: number, raisedTo?: number) => {
+      const part = (n: number, id?: string) => [{ ...(id ? { id } : {}), lineType: "part", inventoryItemId: partId, quantity: n, unitPrice: 10 }];
+      const order = (await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: part(quantity) })) as any;
+      if (raisedTo) {
+        await mutate(service, "repairOrders.completeRepairOrder", { id: order.id, expectedVersion: await version(order.id) });
+        await mutate(service, "repairOrders.updateRepairOrderStatus", { id: order.id, expectedVersion: await version(order.id), status: "in_progress" });
+        await mutate(service, "repairOrders.upsertRepairOrder", { id: order.id, expectedVersion: await version(order.id), vehicleId, customerId, items: part(raisedTo, order.items[0].id) });
+      }
+      await invoiceSource(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "card" });
+      return ((await call(service, "customerSales.listCustomerSales")) as any[]).find((sale) => sale.sourceId === order.id);
+    };
+    let sale = await invoiced(4);
+    expect(stock()).toBe(16);
+    sale = await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: sale.version, customerId, date: sale.date, paymentMethod: "card", paymentStatus: "paid", items: [{ id: sale.items[0].id, quantity: 4, unitPrice: 9 }] } as never);
+    const back = (await mutate(service, "customerSales.recordReturn", { id: sale.id, expectedVersion: sale.version, date: "2026-12-31", lines: [{ id: sale.items[0].id, quantity: 4 }] })) as any;
+    expect(back).toMatchObject({ returnedAmount: 44.64 });
+    expect(stock()).toBe(20);
+    // Raised after its parts were taken: two left stock, so two come back.
+    const raised = await invoiced(2, 5);
+    expect([raised.items[0].quantity, stock()]).toEqual([5, 18]);
+    const giveBack = (sale: any) => mutate(service, "customerSales.recordReturn", { id: sale.id, expectedVersion: sale.version, date: "2026-12-31", lines: [{ id: sale.items[0].id, quantity: 5 }] }) as Promise<any>;
+    const wrong = await giveBack(raised);
+    expect(stock()).toBe(20);
+    // Deleted and recorded again, it is still those two.
+    await giveBack(await mutate(service, "customerSales.deleteReturn", { id: raised.id, expectedVersion: wrong.version, returnId: wrong.returnId }));
+    expect(stock()).toBe(20);
+    // The part is on a return: its item stays while deleting that return would need it.
+    const item = (await call(service, "inventory.getInventoryItem", { id: partId }))!;
+    expect(await refused(mutate(service, "inventory.deleteInventoryItem", { id: partId, expectedVersion: item.version }))).toMatchObject({ status: 409, details: { manual: [{ key: "returned_parts", count: 2 }] } });
+  });
+
+  it("leaves a part alone once its line on the sale sells something else", async () => {
+    const { service, stock, customerId, vehicleId, partId } = await workshop();
+    const filter = await mutate(service, "inventory.upsertInventoryItem", { sku: "FLT", name: "Filter", currentStock: 20 });
+    const product = await mutate(service, "catalog.upsertCatalogItem", { customName: "Oil filter", defaultPrice: 10, itemType: "product", inventoryItemId: filter.id, manualTemplate: { templateName: "Oil filter" } } as never);
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: [{ lineType: "part", inventoryItemId: partId, quantity: 4, unitPrice: 10 }] });
+    await invoiceSource(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "card" });
+    const [sale] = (await call(service, "customerSales.listCustomerSales")) as any[];
+    const swapped = (await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: sale.version, customerId, date: sale.date, paymentMethod: "card", paymentStatus: "paid", items: [{ id: sale.items[0].id, catalogItemId: product.id, quantity: 4, unitPrice: 10 }] } as never)) as any;
+    await mutate(service, "customerSales.recordReturn", { id: sale.id, expectedVersion: swapped.version, date: "2026-12-31", lines: [{ id: sale.items[0].id, quantity: 3 }] });
+    expect([stock(), (await call(service, "inventory.getInventoryItem", { id: filter.id }))!.currentStock]).toEqual([16, 19]);
+  });
+
+  it("takes back one of two lines of the same serial part by the serials both share", async () => {
+    const { service, customerId, vehicleId } = await workshop();
+    const injector = await mutate(service, "inventory.upsertInventoryItem", { sku: "INJ", name: "Injector", currentStock: 0, trackingMode: "serial" });
+    await mutate(service, "inventory.createStockMovement", { itemId: injector.id, movementType: "in", quantity: 2, serials: ["S1", "S2"] });
+    const part = (description: string) => ({ lineType: "part", inventoryItemId: injector.id, description, quantity: 1, unitPrice: 80 });
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: [part("Injector left"), part("Injector right")] });
+    await invoiceSource(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "card" });
+    const [sale] = (await call(service, "customerSales.listCustomerSales")) as any[];
+    expect(await call(service, "customerSales.getReturnOptions", { id: sale.id })).toMatchObject({ lines: [{ stock: [{ quantity: 1, serials: ["S1", "S2"], part: true, known: true }] }, { stock: [{ quantity: 1, serials: ["S1", "S2"] }] }] });
+    const back = (lines: unknown[]) => mutate(service, "customerSales.recordReturn", { id: sale.id, expectedVersion: sale.version, date: "2026-12-31", lines } as never);
+    expect(await refused(back([{ id: sale.items[1].id, quantity: 1 }]))).toMatchObject({ status: 400, message: 'Name the 1 serial numbers of "Injector" that came back, out of S1, S2' });
+    // Both come back, and once one is named the other is the one left.
+    await back([{ id: sale.items[0].id, quantity: 1, serials: ["S2"] }, { id: sale.items[1].id, quantity: 1 }]);
+    expect(((await call(service, "tracking.listSerials", { itemId: injector.id })) as any[]).map((one) => one.status)).toEqual(["in_stock", "in_stock"]);
+  });
+
   it("its invoice records a paid sale in the order's currency, listed in History like any sale", async () => {
     const { service, db, customerId, vehicleId } = await workshop();
     const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: [{ lineType: "labor", description: "Work", quantity: 1, unitPrice: 50 }] });

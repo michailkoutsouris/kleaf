@@ -17,7 +17,7 @@ describe("InvoiceActionsMenu", () => {
   it("offers Email draft for an issued document and runs it once the menu closes", async () => {
     const user = userEvent.setup();
     const onAction = vi.fn();
-    render(<InvoiceActionsMenu invoice={issued} credited={false} onAction={onAction} />);
+    render(<InvoiceActionsMenu invoice={issued} credited={undefined} onAction={onAction} />);
 
     await user.click(screen.getByRole("button", { name: "More actions" }));
     const email = screen.getByRole("menuitem", { name: /email draft/i });
@@ -30,7 +30,7 @@ describe("InvoiceActionsMenu", () => {
   it("holds Email draft back while the document's PDF is being rendered, and says why", async () => {
     const user = userEvent.setup();
     const onAction = vi.fn();
-    render(<InvoiceActionsMenu invoice={issued} credited={false} busy onAction={onAction} />);
+    render(<InvoiceActionsMenu invoice={issued} credited={undefined} busy onAction={onAction} />);
 
     await user.click(screen.getByRole("button", { name: "More actions" }));
     const email = screen.getByRole("menuitem", { name: /email draft/i });

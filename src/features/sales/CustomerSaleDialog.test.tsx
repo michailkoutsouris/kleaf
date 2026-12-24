@@ -211,6 +211,24 @@ describe("CustomerSaleDialog on a sale that is paid", () => {
     expect(saleWrites()[0]).not.toHaveProperty("paidAmount");
   });
 
+  it("keeps the items of a sale with goods back, offers no new one, and saves the rest", async () => {
+    const user = userEvent.setup();
+    setCustomers([]);
+    catalog = [{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }];
+    render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} sale={saleFixture({
+      ...paidSale, returnedAmount: 16, refundedAmount: 16, paidAmount: 16,
+      returns: [{ id: "RET-1", date: "2026-03-05", amount: 16, netAmount: 16, taxAmount: 0, refundAmount: 16, refundMethod: "cash", notes: null, creditNote: null, items: [{ saleItemId: "SLI-PAID1111", quantity: 1, lineTotal: 16, netAmount: 16, taxAmount: 0, damaged: false }] }],
+    })} />);
+    expect(await screen.findByText(/its items cannot change/)).toBeInTheDocument();
+    expect(screen.getByRole("spinbutton", { name: /Quantity/ })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /catalog item/i })).not.toBeInTheDocument();
+    expect(amountBeside("Remaining")).toHaveTextContent("€0.00");
+    await user.type(screen.getByRole("textbox", { name: "Notes" }), "Called");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(saleWrites()).toEqual([expect.objectContaining({ notes: "Called", items: [expect.objectContaining({ id: "SLI-PAID1111", quantity: 2, unitPrice: 16 })] })]));
+    expect(saleWrites()[0]).not.toHaveProperty("paymentStatus");
+  });
+
   // Regression: the method it opened with went out with the save, and turned a card payment made beside it into cash.
   it("saves with the method of a payment recorded beside it", async () => {
     const user = userEvent.setup();

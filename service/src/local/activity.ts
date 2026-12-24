@@ -44,6 +44,7 @@ import type { LocalSession } from "../routes/types";
 import type { LocalDb } from "./database";
 import { activityLog } from "./schema";
 import { HttpError } from "../lib/rpc-error";
+import { assertStillCredits } from "./credit-notes";
 import { assertStaffSlotFree } from "./staffSlots";
 import { holdsVehicle, settleCheckIn } from "./checkIns";
 
@@ -135,9 +136,10 @@ export interface EntityDescriptor {
    * `sale` takes its lines, stock and the customer's totals along; `numbered`
    * cancels a numbered document instead of removing it (its creation or issue);
    * `compensateStock` puts an edit's stock back by a movement, never an overwrite;
+   * `saleReturn` moves a return's goods and its sale's sums along (./sale-returns.ts);
    * `sections` (settings) puts back only the sections an edit changed.
    */
-  undo?: "sale" | "numbered" | "compensateStock" | "sections";
+  undo?: "sale" | "saleReturn" | "numbered" | "compensateStock" | "sections";
   /** Its handler's own check or follow-up, run on the record an undo leaves live (throwing rolls the undo back). */
   recheck?: (db: LocalDb, row: Record<string, any>) => void;
   /** A unique index an undo can break (its "table.column"), refused as its handler refuses a second one. */
@@ -703,6 +705,14 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
           table: "customer_sale_item_stock_impacts",
           where: "inventory_item_id = $1 AND deleted_at IS NULL",
         },
+        {
+          // A repair part that came back: deleting the return takes it out again. A sale's own stock has its impacts.
+          key: "returned_parts",
+          label: "Return",
+          kind: "manual",
+          table: "sale_return_items",
+          where: "deleted_at IS NULL AND EXISTS (SELECT 1 FROM json_each(stock) WHERE json_extract(value, '$.inventoryItemId') = $1 AND json_extract(value, '$.repairOrderId') IS NOT NULL)",
+        },
     ],
   },
   customer_sale: {
@@ -719,8 +729,13 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
       { table: "invoices", column: "source_sale_id", label: "Invoice" },
       { table: "invoices", column: "source_id", label: "Invoice" },
       { table: "fiscal_documents", column: "customer_sale_id", label: "Recorded fiscal document" },
+      { table: "sale_returns", column: "customer_sale_id", label: "Return" },
     ],
     cascadeRefs: [{ table: "payments", column: "customer_sale_id" }],
+    // The goods, the refund and the credit note of a return would be left without their sale.
+    deleteBlockers: [
+      { key: "returns", label: "Return", kind: "manual", table: "sale_returns", where: "customer_sale_id = $1 AND deleted_at IS NULL" },
+    ],
     // Put back with the sale (its stock impacts too, by ./reverse.ts's sale undo).
     snapshotLines: {
       table: "customer_sale_items",
@@ -754,6 +769,20 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     blockRefs: [],
     cascadeRefs: [],
   },
+  // What came back of a sale: its undo moves the stock, the customer's totals and the sale's sums
+  // too (./sale-returns.ts). A credit note issued for it is cancelled first.
+  sale_return: {
+    type: "sale_return",
+    table: "sale_returns",
+    reversible: true,
+    undo: "saleReturn",
+    label: (r) => firstOf(r.customerSaleId, r.publicId),
+    blockRefs: [{ table: "invoices", column: "source_id", label: "Credit note", where: "cancelled_at IS NULL" }],
+    cascadeRefs: [{ table: "sale_return_items", column: "sale_return_id" }],
+    deleteBlockers: [
+      { key: "credit_note", label: "Credit note", kind: "manual", table: "invoices", where: "source_id = $1 AND deleted_at IS NULL AND cancelled_at IS NULL" },
+    ],
+  },
   invoice: {
     type: "invoice",
     table: "invoices",
@@ -765,6 +794,10 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     label: (r) => firstOf(r.documentNumber, r.publicId),
     blockRefs: [],
     cascadeRefs: [],
+    // One document stands for a source: an undo that brings one back must not make a second.
+    // A credit note brought back must still fit what was invoiced, and its return must still be there.
+    recheck: (db, row) => assertStillCredits(db, String(row.public_id)),
+    unique: { index: "invoices.source_type", refusal: () => new HttpError(409, "It has another document now. Remove that one first") },
   },
   purchase_order: {
     type: "purchase_order",

@@ -14,7 +14,7 @@ import { EntityPicker } from "@/components/ui/entity-picker";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input, NumberInput } from "@/components/ui/input";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldWarning, useFormFill, NotesSection } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldWarning, useFormFill, NotesSection } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { DocumentTotals, LineItemActions, LineItemFields, LineItemList, LineItemRow, LineItemsFooter, LineItemTotal, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
@@ -53,6 +53,7 @@ import { Figure } from "@/components/ui/figure";
 import { useSave } from "@/hooks/use-save";
 import { DEFAULT_SALE_PAYMENT_STATUS } from "@/shared/vocabularies";
 import { owed } from "@/shared/balances";
+import { saleTotal as totalAfterReturns } from "@/shared/sale-returns";
 import { QUANTITY_INPUT, roundMoney } from "@/shared/rounding";
 import { isRecordSale, keepsFigures } from "@/shared/sale-lines";
 import { recordSavedToast } from "@/lib/record-toasts";
@@ -243,7 +244,7 @@ const CustomerSaleDialog = ({
       paymentMethod: paid.record?.paymentMethod ?? paymentMethod,
       // A saved sale's payments are recorded on their own (the sidecar): an edit leaves them as they are.
       ...(sale
-        ? paidAtTotal(paid.record, saleTotal)
+        ? paidAtTotal(paid.record, due)
         : { paymentStatus, paidAmount: paymentStatus === "partial" ? Math.max(0, Number(paidAmountInput) || 0) : undefined }),
       notes: notes.trim() || undefined,
       items: preparedItems,
@@ -304,9 +305,11 @@ const CustomerSaleDialog = ({
 
   const saleCurrency = sale?.currency ?? businessCurrency;
   const selectedCustomer = customer.records.find((c) => c.id === customerId);
-  /** The figures a line of another record's sale was saved with, while nothing they come from is changed. */
+  // Goods of it are back: the service keeps its items, and the figures the return was worked out from.
+  const cameBack = sale != null && sale.returns.length > 0;
+  /** The figures a line of another record's sale, or of one with goods back, was saved with, while nothing they come from is changed. */
   const savedFigures = (row: DraftSaleItem) => {
-    const saved = sale && isRecordSale(sale) ? sale.items.find((item) => item.id === row.id) : undefined;
+    const saved = sale && (isRecordSale(sale) || cameBack) ? sale.items.find((item) => item.id === row.id) : undefined;
     const now = { ...row, quantity: Number(row.quantity), unitPrice: Number(row.unitPrice), discountAmount: Number(row.discountAmount) };
     return saved && keepsFigures(saved, now) ? { net: saved.netAmount, tax: saved.taxAmount, gross: saved.lineTotal } : undefined;
   };
@@ -323,9 +326,11 @@ const CustomerSaleDialog = ({
   const automaticTaxGroup = (row: DraftSaleItem) => pricing.automaticTaxGroup(row.catalogItemId);
 
   const paid = usePaidRecord(sale ? paidSale(sale) : null);
+  // What it comes to without what came back.
+  const due = totalAfterReturns({ amount: saleTotal, returnedAmount: sale?.returnedAmount ?? 0 }, saleCurrency);
   const draftBalance = paid.record
-    ? roundMoney(Math.max(0, saleTotal - paid.record.paidAmount), saleCurrency)
-    : owed(saleTotal, Number(paidAmountInput) || 0, paymentStatus, saleCurrency);
+    ? roundMoney(Math.max(0, due - paid.record.paidAmount), saleCurrency)
+    : owed(due, Number(paidAmountInput) || 0, paymentStatus, saleCurrency);
   // Soft credit check (warn-only): the service excludes the edited sale and decides per currency.
   const { data: creditData } = useRpcQuery(
     api.customers.getCreditStatus,
@@ -345,7 +350,8 @@ const CustomerSaleDialog = ({
   const sidecarActions: SidecarAction[] = [
     ...paymentsSidecarAction(paid),
     customer.quickAdd,
-    catalogQuickAdd(handleCatalogItemCreated),
+    // Its items stay as they were sold.
+    ...(cameBack ? [] : [catalogQuickAdd(handleCatalogItemCreated)]),
   ];
 
   /** A line field's error wiring: the red edge and the reason's id. */
@@ -396,13 +402,15 @@ const CustomerSaleDialog = ({
                 setDate(next);
                 form.clear("date");
               }}
-              // No sale is dated after the business day.
-              disabledDates={afterBusinessToday(timeZone)}
+              // No sale is dated after the business day, nor after goods of it came back.
+              disabledDates={(day) => afterBusinessToday(timeZone)(day) || (cameBack && day > new Date(`${sale.returns[0]!.date}T00:00:00`))}
             />
           </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Line items")} stacked>
+          {cameBack ? <FieldHint>{t("Goods of this sale came back, so its items cannot change. Delete the return first")}</FieldHint> : null}
+          <fieldset disabled={cameBack} className="contents">
           {!hasCatalogItems && !catalogLoading ? (
             <EmptyLine>
               {t("No catalog entries yet. Create them under Products & Services before recording sales.")}
@@ -573,16 +581,18 @@ const CustomerSaleDialog = ({
               <DocumentTotals net={pricing.net} tax={pricing.tax} total={saleTotal} currency={saleCurrency} />
             ) : null}
           </LineItemsFooter>
+          </fieldset>
         </FieldSection>
 
         {paid.record ? (
           <FieldSection title={t("Payments")} stacked>
-            <PaymentList payments={paid.record.payments} currency={saleCurrency} />
+            <PaymentList payments={paid.record.payments} refunds={paid.record.refunds} currency={saleCurrency} />
             <LineItemTotals>
+              {cameBack ? <LineItemTotalRow label={t("Returned goods")} value={formatMoney(-sale.returnedAmount, saleCurrency)} /> : null}
               <LineItemTotalRow label={t("Paid")} value={formatMoney(paid.record.paidAmount, saleCurrency)} />
               <LineItemTotalRow total label={t("Remaining")} value={formatMoney(draftBalance, saleCurrency)} />
             </LineItemTotals>
-            <LoweredPaymentsWarning record={paid.record} total={saleTotal} currency={saleCurrency} />
+            <LoweredPaymentsWarning record={paid.record} total={due} currency={saleCurrency} />
             {creditWarning}
           </FieldSection>
         ) : (
