@@ -25,8 +25,8 @@ export const SEARCH_FIELDS = {
     [row.name, row.legalName, row.email, row.phone, row.taxId, row.id],
   inventoryItem: (row: { id: string; name?: Text; sku?: Text; barcode?: Text; description?: Text }): Text[] =>
     [row.name, row.sku, row.barcode, row.description, row.id],
-  catalogItem: (row: { id: string; customName?: Text; templateName?: Text; categoryLabel?: Text; categoryCode?: Text }): Text[] =>
-    [row.customName, row.templateName, row.categoryLabel, row.categoryCode, row.id],
+  catalogItem: (row: { id: string; customName?: Text; templateName?: Text; categoryLabel?: Text; categoryCode?: Text; barcode?: Text }): Text[] =>
+    [row.customName, row.templateName, row.categoryLabel, row.categoryCode, row.barcode, row.id],
   vehicle: (row: { id: string; make?: Text; model?: Text; year?: number | null; licensePlate?: Text; vin?: Text; color?: Text }): Text[] =>
     [vehicleHeadline(row), row.licensePlate, row.vin, row.color, row.id],
 };

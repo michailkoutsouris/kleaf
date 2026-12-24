@@ -105,6 +105,8 @@ type ProductLinks = {
   componentCount: number;
   /** The tracking modes of the serial- or lot-tracked stock items a sale of it takes. */
   trackedModes: TrackingMode[];
+  /** The barcode of the stock item it is sold from: a catalog item has none of its own. */
+  barcode: string | null;
 };
 
 /** A catalog item as every catalog read and save returns it. */
@@ -133,6 +135,7 @@ function productResponse(item: Product, links: ProductLinks) {
     isMadeInHouse: Boolean(item.isMadeInHouse),
     supplierCount: links.supplierCount,
     inventoryItemId: item.inventoryItemId ?? null,
+    barcode: links.barcode,
     compositionType: compositionOf(itemType, item),
     componentCount: links.componentCount,
     // Whether a sale line of it names serials or lots: the one tracked item it takes, if exactly one.
@@ -168,6 +171,7 @@ async function mapProduct(db: Db, item: Product) {
       ? bundleComponents.filter((c) => c.deletedAt == null).length
       : liveComponents.length,
     trackedModes: taken.flatMap((id) => itemTrackingMode(byId.get(id) ?? {}) ?? []),
+    barcode: byId.get(item.inventoryItemId ?? "")?.barcode ?? null,
   });
 }
 
@@ -292,6 +296,7 @@ export const listCatalogItems = defineHandler("catalog.listCatalogItems", async 
       costPrice: costOf(linksOf.get(item.publicId) ?? []),
       componentCount: itemTypeOf(item.itemType) === "bundle" ? bundleCount.get(item.publicId) ?? 0 : componentsOf.get(item.publicId)?.length ?? 0,
       trackedModes: stockItemsOf(item, componentsOf.get(item.publicId) ?? []).flatMap((id) => itemTrackingMode(invByPublic.get(id) ?? {}) ?? []),
+      barcode: invByPublic.get(item.inventoryItemId ?? "")?.barcode ?? null,
     }),
   );
 });

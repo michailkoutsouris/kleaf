@@ -15,8 +15,18 @@ export const PAPER = {
   faint: "#f5f5f5",
   track: "#f0f0f0",
   stamp: "#dc2626",
+  /** Labels are pure black: a label printer has no greys, and would break any other colour up into dots. */
+  label: "#000000",
   accent: "hsl(144.9122807, 78.8018433%, 57.4509804%)",
 } as const;
+
+const MM = 72 / 25.4;
+
+/**
+ * A label printer's page: 50 x 30 mm. Its bars stand on a grid 0.25 mm fine:
+ * two dots of a common 203 dpi label printer, so every edge falls on a dot.
+ */
+export const LABEL = { width: 50 * MM, height: 30 * MM, bars: { width: 200, height: 45 } } as const;
 
 /** The family both renderers set; pdf-fonts.ts registers it for the PDF, documents.css for the sheet. */
 export const DOCUMENT_FONT = "Noto Sans";
@@ -95,6 +105,14 @@ export const PAPER_STYLES = {
     paddingVertical: 10,
     transform: "rotate(-24deg)",
   },
+
+  // A little short of its page, so that rounding never starts another one.
+  labelPage: { color: PAPER.label, height: LABEL.height - MM / 2, paddingTop: 4, textAlign: "center", width: LABEL.width },
+  // Two lines at most.
+  labelName: { fontSize: 8, height: 19.5, lineHeight: 1.2, overflow: "hidden", paddingHorizontal: 6 },
+  labelPrice: { fontSize: 11, fontWeight: 700, height: 15, lineHeight: 1.2 },
+  labelBars: { height: LABEL.bars.height * (MM / 4), width: LABEL.width },
+  labelCode: { fontSize: 8, lineHeight: 1.2, marginTop: 1 },
 
   letterHeading: { fontSize: 12, fontWeight: 700, marginBottom: 24 },
   letterTitle: { fontSize: 18, fontWeight: 700, marginBottom: 16 },

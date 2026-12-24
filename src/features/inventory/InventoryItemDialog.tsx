@@ -1,7 +1,10 @@
-import { useState, useId } from "react";
+import { useState, useId, useRef } from "react";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import BarcodeScanButton from "./BarcodeScanButton";
+import { makeBarcode } from "./barcode";
+import { Button } from "@/components/ui/button";
+import { MagicWandIcon } from "@/components/ui/phosphor-icons";
 import { useCategoryPicker } from "./category-picker";
 import {
   type SidecarAction,
@@ -107,6 +110,7 @@ const InventoryItemDialog = ({
 
   const [sku, setSku] = useState("");
   const [barcode, setBarcode] = useState("");
+  const barcodeInput = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState<string>("");
@@ -327,13 +331,35 @@ const InventoryItemDialog = ({
               <FieldLabel htmlFor={`${uid}-barcode`}>{t("Barcode")}</FieldLabel>
               <div className="flex gap-2">
                 <Input
+                  ref={barcodeInput}
                   id={`${uid}-barcode`}
                   value={barcode}
                   onChange={(e) => setBarcode(e.target.value)}
+                  onKeyDown={(e) => {
+                    // A scanner ends the code with Enter, which would save the item half filled in.
+                    if (e.key === "Enter") e.preventDefault();
+                  }}
                   placeholder={t("Enter barcode")}
                   maxLength={MAX.barcode}
                   className="flex-1"
                 />
+                {/* For goods that came without one; it never replaces a barcode. */}
+                {barcode ? null : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="shrink-0"
+                    aria-label={t("Make a barcode")}
+                    onClick={() => {
+                      setBarcode(makeBarcode());
+                      // The button goes away: the cursor stays with what it made.
+                      barcodeInput.current?.focus();
+                    }}
+                  >
+                    <MagicWandIcon />
+                  </Button>
+                )}
                 <BarcodeScanButton onScan={setBarcode} />
               </div>
             </Field>

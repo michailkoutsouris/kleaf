@@ -1,14 +1,17 @@
 import { ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
-import { ArrowsLeftRightIcon, BarcodeIcon, ClipboardTextIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { ArrowsLeftRightIcon, BarcodeIcon, ClipboardTextIcon, PrinterIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { RECORD_WORDING } from "@/lib/record-wording";
 import type { InventoryItem } from "./inventory-storage";
+import { trackedNotCounted } from "./inventory-ui";
+import { labelProblem } from "./label-document";
 
 interface InventoryItemActionsMenuProps {
   item: InventoryItem;
   onCountStock: (item: InventoryItem) => void;
   onTransferStock: (item: InventoryItem) => void;
   onViewTracking: (item: InventoryItem) => void;
+  onPrintLabels: (item: InventoryItem) => void;
   onDelete: (item: InventoryItem) => void;
 }
 
@@ -23,6 +26,7 @@ export function InventoryItemActionsMenu({
   onCountStock,
   onTransferStock,
   onViewTracking,
+  onPrintLabels,
   onDelete,
 }: InventoryItemActionsMenuProps) {
   const stock: ItemAction[] = [
@@ -32,6 +36,8 @@ export function InventoryItemActionsMenu({
       tone: "neutral",
       title: t("Count stock"),
       description: t("Enter what is on the shelf; the recorded stock is set to the count."),
+      enabled: !item.trackingMode,
+      reason: trackedNotCounted(item),
       run: onCountStock,
     },
     {
@@ -58,7 +64,18 @@ export function InventoryItemActionsMenu({
         ]
       : []),
   ];
+  const noLabel = labelProblem(item.barcode);
   const record: ItemAction[] = [
+    {
+      key: "labels",
+      icon: PrinterIcon,
+      tone: "neutral",
+      title: t("Print labels"),
+      description: t("Labels with its name, price and barcode, for a label printer."),
+      enabled: noLabel === null,
+      reason: noLabel ? t(noLabel) : undefined,
+      run: onPrintLabels,
+    },
     {
       key: "delete",
       icon: TrashIcon,

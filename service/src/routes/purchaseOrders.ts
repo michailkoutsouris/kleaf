@@ -102,6 +102,8 @@ async function mapOrderItem(db: Db, item: OrderItem) {
     id: item.publicId,
     itemId: inv?.publicId ?? "",
     sku: inv?.sku ?? undefined,
+    // What a receipt's scan looks the line up by.
+    barcode: inv?.barcode ?? undefined,
     itemName: inv?.name ?? undefined,
     // Receiving a serial- or lot-tracked item takes its serials or lots.
     trackingMode: inv ? itemTrackingMode(inv) : null,

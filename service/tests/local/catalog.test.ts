@@ -289,6 +289,21 @@ describe("inventory components", () => {
   });
 });
 
+describe("the barcode of a product", () => {
+  it("is its stock item's, in every catalog read, and finds it; one sold from no stock item has none", async () => {
+    const { service } = await catalogFile();
+    const bolt = await clientOf(service).mutate("inventory.upsertInventoryItem", { sku: "SK1", name: "Bolt", barcode: "5201234567890" });
+    const sold = await saveItem(service, { customName: "Bolt, loose", itemType: "product", inventoryItemId: bolt.id, manualTemplate: { templateName: "Bolt, loose" } });
+    const plain = await saveItem(service, { customName: "Wash", itemType: "service", manualTemplate: { templateName: "Wash" } });
+    expect([sold.barcode, plain.barcode]).toEqual(["5201234567890", null]);
+
+    expect(await call(service, "catalog.getCatalogItem", { id: sold.id })).toMatchObject({ barcode: "5201234567890" });
+    const list: Array<{ id: string; barcode: string | null }> = await call(service, "catalog.listCatalogItems");
+    expect(new Map(list.map((item) => [item.id, item.barcode]))).toEqual(new Map([[sold.id, "5201234567890"], [plain.id, null]]));
+    expect((await call(service, "pageData.searchRecords", { query: "5201234567890" })).catalogItems.map((item: { id: string }) => item.id)).toEqual([sold.id]);
+  });
+});
+
 describe("product suppliers", () => {
   it("keep one primary supplier, whose cost the catalog shows, and are listed by supplier", async () => {
     const { service } = await catalogFile();

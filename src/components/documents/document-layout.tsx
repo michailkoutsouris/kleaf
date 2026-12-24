@@ -3,16 +3,19 @@
 // same thing from the same view model and style sheet.
 import type { ReactNode } from "react";
 
-import type { DocumentParty, DocumentRow, LetterDocument, PrintedDocument, SheetDocument } from "@/lib/printed-document";
+import type { DocumentParty, DocumentRow, LabelsDocument, LetterDocument, PrintedDocument, SheetDocument } from "@/lib/printed-document";
 import { PAPER_STYLES as S, type PaperStyle } from "@/components/documents/paper";
 
 export type StyleProp = PaperStyle | Array<PaperStyle | false | null | undefined>;
 
 export type DocumentPrimitives = {
-  Page: (props: { style: StyleProp; children: ReactNode }) => ReactNode;
+  /** An A4 page, which goes on to the next, or one label. */
+  Page: (props: { label?: boolean; style: StyleProp; children: ReactNode }) => ReactNode;
   View: (props: { style?: StyleProp; fixed?: boolean; wrap?: boolean; children?: ReactNode }) => ReactNode;
   /** Text inside Text runs inline. */
   Text: (props: { style?: StyleProp; fixed?: boolean; children?: ReactNode }) => ReactNode;
+  /** A barcode's bars, a path on the LABEL.bars grid: boxes would be rounded to whole pixels, and thin bars lost. */
+  Bars: (props: { path: string; style: StyleProp }) => ReactNode;
 };
 
 type Ui = { ui: DocumentPrimitives };
@@ -179,6 +182,20 @@ function Letter({ document: doc, ui: { Page, View, Text } }: Ui & { document: Le
   );
 }
 
+function Labels({ document: doc, ui: { Page, View, Text, Bars } }: Ui & { document: LabelsDocument }) {
+  return Array.from({ length: doc.copies }, (_, copy) => (
+    <Page key={copy} label style={[S.page, S.labelPage]}>
+      <View style={S.labelName}>
+        <Text>{doc.name}</Text>
+      </View>
+      {doc.price ? <Text style={S.labelPrice}>{doc.price}</Text> : null}
+      <Bars path={doc.bars} style={S.labelBars} />
+      <Text style={S.labelCode}>{doc.code}</Text>
+    </Page>
+  ));
+}
+
 export function DocumentLayout({ document, ui }: Ui & { document: PrintedDocument }) {
+  if (document.layout === "labels") return <Labels document={document} ui={ui} />;
   return document.layout === "letter" ? <Letter document={document} ui={ui} /> : <Sheet document={document} ui={ui} />;
 }

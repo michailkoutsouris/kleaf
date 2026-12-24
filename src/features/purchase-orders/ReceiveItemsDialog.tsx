@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input, NumberInput } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldLabel, FieldToggle, useFormFill } from "@/components/ui/field";
+import { ScanField } from "@/features/inventory/ScanField";
 import {
   Table,
   TableBody,
@@ -23,6 +24,8 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { parseSerials } from "@/features/inventory/tracking-entry";
 import { LotRows, SerialsField, lotsFromRows, type LotDraft } from "@/features/inventory/LotRows";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { toast } from "@/lib/toast";
+import { roundQuantity } from "@/shared/rounding";
 import { receivePurchaseOrder, type PurchaseOrder } from "./purchase-orders-storage";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { maxLengths } from "@/lib/validation";
@@ -48,6 +51,7 @@ interface ReceiveLineItem {
   itemId: string;
   itemName: string;
   sku?: string;
+  barcode?: string;
   quantityOrdered: number;
   quantityReceived: number;
   quantityToReceive: number;
@@ -84,17 +88,21 @@ const ReceiveItemsDialog = ({
   const [notesOpen, setNotesOpen] = useState(false);
   const [receiptNotes, setReceiptNotes] = useState("");
   const [items, setItems] = useState<ReceiveLineItem[]>([]);
+  // Counting what arrived from nothing, instead of starting at everything outstanding.
+  const [counting, setCounting] = useState(false);
 
   // The lines take the order's saved quantities once they arrive.
   useFormFill(open, [order, orderData], () => {
     setNotesOpen(false);
     setReceiptNotes("");
+    setCounting(false);
     setItems(
       (orderData?.items ?? []).map((item) => ({
         orderItemId: item.id!,
         itemId: item.itemId,
         itemName: item.itemName || "",
         sku: item.sku,
+        barcode: item.barcode,
         quantityOrdered: item.quantityOrdered,
         quantityReceived: item.quantityReceived || 0,
         quantityToReceive: item.quantityOrdered - (item.quantityReceived || 0),
@@ -108,10 +116,11 @@ const ReceiveItemsDialog = ({
     );
   });
 
-  const handleQuantityChange = (itemId: string, value: number) => {
+  // By line, not by item: an order can have an item on two of them.
+  const handleQuantityChange = (orderItemId: string, value: number) => {
     setItems(
       items.map((item) => {
-        if (item.itemId !== itemId) return item;
+        if (item.orderItemId !== orderItemId) return item;
 
         const maxAllowed = item.remaining;
         const safeValue = Math.min(Math.max(0, value), maxAllowed);
@@ -124,13 +133,27 @@ const ReceiveItemsDialog = ({
     );
   };
 
-  const handleNotesChange = (itemId: string, notes: string) => {
+  const handleNotesChange = (orderItemId: string, notes: string) => {
     setItems(
-      items.map((item) => (item.itemId === itemId ? { ...item, notes } : item))
+      items.map((item) => (item.orderItemId === orderItemId ? { ...item, notes } : item))
     );
   };
 
+  /** One more of a scanned item has arrived, on its first line with some still to come; the first scan starts the count at none of any. */
+  const handleScan = (itemId: string) => {
+    const lines = counting ? items : items.map((item) => ({ ...item, quantityToReceive: 0 }));
+    const line = lines.find((item) => item.itemId === itemId && item.quantityToReceive < item.remaining);
+    if (!line) {
+      const name = lines.find((item) => item.itemId === itemId)?.itemName ?? "";
+      toast({ title: t("Nothing more to receive"), description: t("Everything still to come of {{item}} is counted already.", { item: name }), variant: "destructive" });
+      return;
+    }
+    setCounting(true);
+    setItems(lines.map((item) => (item === line ? { ...item, quantityToReceive: Math.min(item.remaining, roundQuantity(item.quantityToReceive + 1)) } : item)));
+  };
+
   const handleReceiveAll = () => {
+    setCounting(false);
     setItems(
       items.map((item) => ({
         ...item,
@@ -140,6 +163,7 @@ const ReceiveItemsDialog = ({
   };
 
   const handleClearAll = () => {
+    setCounting(true);
     setItems(
       items.map((item) => ({
         ...item,
@@ -265,6 +289,14 @@ const ReceiveItemsDialog = ({
             </div>
           </div>
 
+          <ScanField
+            className="max-w-sm"
+            items={[...new Map(items.map((item) => [item.itemId, { id: item.itemId, name: item.itemName, barcode: item.barcode, detail: item.sku }])).values()]}
+            onScan={handleScan}
+            notFound={(code) => t("No item on this order has the barcode {{code}}.", { code })}
+            hint={t("The first scan sets every line to 0. Each scan then adds one.")}
+          />
+
           <Table>
             <TableHeader>
               <TableRow>
@@ -279,7 +311,7 @@ const ReceiveItemsDialog = ({
               {items.map((item) => {
                 const detailOpen = Boolean(item.trackingMode) || notesOpen;
                 return (
-                  <Fragment key={item.itemId}>
+                  <Fragment key={item.orderItemId}>
                     <TableRow className={detailOpen ? "[&>td]:border-b-0" : undefined}>
                       <TableCell>
                         <span className="flex min-w-0 items-baseline gap-2">
@@ -297,7 +329,7 @@ const ReceiveItemsDialog = ({
                           min="0"
                           max={item.remaining}
                           value={item.quantityToReceive}
-                          onChange={(e) => handleQuantityChange(item.itemId, Number(e.target.value))}
+                          onChange={(e) => handleQuantityChange(item.orderItemId, Number(e.target.value))}
                           aria-label={labelValue(t("To receive"), item.itemName)}
                           disabled={item.remaining === 0}
                         />
@@ -313,7 +345,7 @@ const ReceiveItemsDialog = ({
                                 <LotRows
                                   id={`${uid}-lots-${item.orderItemId}`}
                                   rows={item.lots}
-                                  onChange={(lots) => setItems((cur) => cur.map((line) => (line.itemId === item.itemId ? { ...line, lots } : line)))}
+                                  onChange={(lots) => setItems((cur) => cur.map((line) => (line.orderItemId === item.orderItemId ? { ...line, lots } : line)))}
                                   newQuantity={String(item.quantityToReceive || "")}
                                   expiry
                                 />
@@ -325,7 +357,7 @@ const ReceiveItemsDialog = ({
                                   id={`${uid}-serials-${item.orderItemId}`}
                                   value={item.trackingText}
                                   onChange={(trackingText) =>
-                                    setItems((cur) => cur.map((line) => (line.itemId === item.itemId ? { ...line, trackingText } : line)))
+                                    setItems((cur) => cur.map((line) => (line.orderItemId === item.orderItemId ? { ...line, trackingText } : line)))
                                   }
                                 />
                               </div>
@@ -335,7 +367,7 @@ const ReceiveItemsDialog = ({
                                 aria-label={labelValue(t("Notes"), item.itemName)}
                                 placeholder={t("Notes")}
                                 value={item.notes}
-                                onChange={(e) => handleNotesChange(item.itemId, e.target.value)}
+                                onChange={(e) => handleNotesChange(item.orderItemId, e.target.value)}
                                 maxLength={LINE_MAX.notes}
                                 disabled={item.remaining === 0}
                               />

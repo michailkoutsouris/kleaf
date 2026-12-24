@@ -31,6 +31,7 @@ import type { PaymentStatus, PaymentMethod } from "@/shared/vocabularies";
 import { labelValue, t } from "@/lib/i18n";
 import { parseSerials } from "@/features/inventory/tracking-entry";
 import { LotRows, SerialsField, lotsFromRows, type LotDraft } from "@/features/inventory/LotRows";
+import { ScanField } from "@/features/inventory/ScanField";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { afterBusinessToday, businessToday, formatMoney } from "@/lib/formats";
 import { TrashIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
@@ -54,7 +55,7 @@ import { useSave } from "@/hooks/use-save";
 import { DEFAULT_SALE_PAYMENT_STATUS } from "@/shared/vocabularies";
 import { owed } from "@/shared/balances";
 import { saleTotal as totalAfterReturns } from "@/shared/sale-returns";
-import { QUANTITY_INPUT, roundMoney } from "@/shared/rounding";
+import { QUANTITY_INPUT, roundMoney, roundQuantity } from "@/shared/rounding";
 import { isRecordSale, keepsFigures } from "@/shared/sale-lines";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { walkInLabel } from "@/lib/walk-in";
@@ -83,6 +84,18 @@ type DraftSaleItem = {
 
 /** A line's fields the schema can refuse, each shown as `${row.key}.${field}`, so a refusal stays with its line when another is removed. */
 const LINE_FIELDS = ["catalogItemId", "quantity", "unitPrice", "discountAmount"] as const;
+
+/** A line with nothing on it yet; one that sells a vehicle or a repair's part has its own name and no catalog item. */
+const isBlankLine = (row: DraftSaleItem) => !row.catalogItemId && !row.ownName;
+
+/** What picking an item puts on a line; its quantity, tax group and note stay as typed. */
+const pickedItem = (catalogItemId: string, catalog: StoreCatalogItem | undefined) => ({
+  catalogItemId,
+  unitPrice: catalog ? catalog.defaultPrice.toString() : "",
+  discountAmount: "0",
+  serials: "",
+  lots: [],
+});
 
 /** The units a line chose of its tracked item, as the sale saves them (none: the oldest go first). */
 const chosenUnits = (row: DraftSaleItem, trackingMode: StoreCatalogItem["trackingMode"] | undefined) => {
@@ -147,6 +160,14 @@ const CustomerSaleDialog = ({
     catalogItems.forEach((item) => map.set(item.id, item));
     return map;
   }, [catalogItems]);
+  // What a scan can add: like a pick, never an inactive item.
+  const scanItems = useMemo(
+    () =>
+      productItems
+        .filter((item) => !item.inactive)
+        .map((item) => ({ ...item, detail: item.details.filter(Boolean).join(" · "), locationId: catalogMap.get(item.id)?.locationId })),
+    [productItems, catalogMap],
+  );
 
   const getCatalogHelperText = (catalog?: StoreCatalogItem) => {
     if (!catalog) {
@@ -286,14 +307,7 @@ const CustomerSaleDialog = ({
       if (saved) updateItemRow(index, { catalogItemId: "", unitPrice: String(saved.unitPrice ?? 0), discountAmount: String(saved.discountAmount ?? 0) });
       return;
     }
-    const defaults = catalogMap.get(value);
-    updateItemRow(index, {
-      catalogItemId: value,
-      unitPrice: defaults ? defaults.defaultPrice.toString() : "",
-      discountAmount: "0",
-      serials: "",
-      lots: [],
-    });
+    updateItemRow(index, pickedItem(value, catalogMap.get(value)));
     pricing.customerPrice(value, Number(itemRows[index]?.quantity) || 1, (unitPrice) => updateItemRow(index, { unitPrice }));
   };
 
@@ -343,8 +357,27 @@ const CustomerSaleDialog = ({
   const handleCatalogItemCreated = (created: StoreCatalogItem) => {
     setAddedItems((prev) => [...prev, created]);
     // It fills the first unpicked line, so the new sale's empty line is not left behind.
-    lines.fill(createDraftItem(created), (row) => !row.catalogItemId);
+    lines.fill((row = createDraftItem()) => ({ ...row, ...pickedItem(created.id, created) }), isBlankLine);
     form.clear("items");
+  };
+
+  /** One more of a scanned product: on the line that sells it, else on the empty line, else on a new one. */
+  const handleScan = (id: string) => {
+    const line = itemRows.find((row) => row.catalogItemId === id);
+    const filled = line ?? itemRows.find(isBlankLine);
+    // A quantity typed on the empty line is how many there are of what is scanned into it.
+    const quantity = line ? roundQuantity((Number(line.quantity) || 0) + 1) : Number(filled?.quantity) || 1;
+    if (line) updateItemRow(itemRows.indexOf(line), { quantity: String(quantity) });
+    else lines.fill((row = createDraftItem()) => ({ ...row, ...pickedItem(id, catalogMap.get(id)), quantity: String(quantity) }), isBlankLine);
+    if (filled) LINE_FIELDS.forEach((field) => form.clear(`${filled.key}.${field}`));
+    form.clear("items");
+    // The customer's price comes back later, perhaps after more scans: only the line still at this quantity takes it.
+    pricing.customerPrice(id, quantity, (unitPrice) =>
+      lines.transform((rows) => {
+        const at = rows.findIndex((row) => row.catalogItemId === id);
+        return rows.map((row, index) => (index === at && Number(row.quantity) === quantity ? { ...row, unitPrice } : row));
+      }),
+    );
   };
 
   const sidecarActions: SidecarAction[] = [
@@ -576,7 +609,20 @@ const CustomerSaleDialog = ({
           ) : null}
           {reason("items")}
 
-          <LineItemsFooter onAdd={handleAddItem} addDisabled={!hasCatalogItems || catalogLoading}>
+          <LineItemsFooter
+            onAdd={handleAddItem}
+            addDisabled={!hasCatalogItems || catalogLoading}
+            extra={
+              hasCatalogItems ? (
+                <ScanField
+                  className="w-64"
+                  items={scanItems}
+                  onScan={handleScan}
+                  notFound={(code) => t("No product is sold from a stock item with the barcode {{code}}.", { code })}
+                />
+              ) : null
+            }
+          >
             {itemRows.length > 0 ? (
               <DocumentTotals net={pricing.net} tax={pricing.tax} total={saleTotal} currency={saleCurrency} />
             ) : null}
@@ -658,11 +704,11 @@ const CustomerSaleDialog = ({
 
 export default CustomerSaleDialog;
 
-function createDraftItem(catalog?: StoreCatalogItem): DraftSaleItem {
+function createDraftItem(): DraftSaleItem {
   return {
-    catalogItemId: catalog?.id ?? "",
+    catalogItemId: "",
     quantity: "1",
-    unitPrice: catalog ? catalog.defaultPrice.toString() : "",
+    unitPrice: "",
     discountAmount: "0",
     taxGroupId: "",
     notes: "",

@@ -45,6 +45,7 @@ interface InventoryItemsTableProps {
   onCountStock: (item: InventoryItem) => void;
   onTransferStock: (item: InventoryItem) => void;
   onViewTracking: (item: InventoryItem) => void;
+  onPrintLabels: (item: InventoryItem) => void;
   /** Filters a metric tile asked for (DataTable `filterRequest`). */
   filterRequest?: ColumnFiltersState;
 }
@@ -57,6 +58,7 @@ const InventoryItemsTable = ({
   onCountStock,
   onTransferStock,
   onViewTracking,
+  onPrintLabels,
   filterRequest,
 }: InventoryItemsTableProps) => {
   const { formatAmount: formatCurrency } = useBusinessCurrency();
@@ -225,6 +227,7 @@ const InventoryItemsTable = ({
               onCountStock={onCountStock}
               onTransferStock={onTransferStock}
               onViewTracking={onViewTracking}
+              onPrintLabels={onPrintLabels}
               onDelete={askDelete}
             />
           </>
@@ -241,6 +244,7 @@ const InventoryItemsTable = ({
     onCountStock,
     onTransferStock,
     onViewTracking,
+    onPrintLabels,
     askDelete,
     formatCurrency,
   ]);

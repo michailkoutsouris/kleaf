@@ -55,6 +55,10 @@ export function LotRows({
             id={`${id}-number-${row.key}`}
             value={row.lotNumber}
             onChange={(e) => set(index, { lotNumber: e.target.value })}
+            onKeyDown={(e) => {
+              // A scanner ends the lot's code with Enter, which would save the whole movement half filled in.
+              if (e.key === "Enter") e.preventDefault();
+            }}
             placeholder={t("Lot number")}
             aria-label={t("Lot number")}
             maxLength={TRACKING_CODE_MAX}
