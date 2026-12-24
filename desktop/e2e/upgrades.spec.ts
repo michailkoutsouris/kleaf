@@ -51,7 +51,14 @@ async function fingerprint(folder: string) {
 /** Kills every process of the app at once, as a power cut or a crash would, and waits until they are gone. */
 async function forceKill(running: ElectronApplication) {
   const pids = (await appProcesses(running)).map((p) => p.pid);
-  for (const pid of pids) process.kill(pid, "SIGKILL");
+  for (const pid of pids) {
+    try {
+      process.kill(pid, "SIGKILL");
+    } catch (error) {
+      // Gone already: the app's other processes end with the first one killed.
+      if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+    }
+  }
   const alive = (pid: number) => {
     try {
       process.kill(pid, 0);
