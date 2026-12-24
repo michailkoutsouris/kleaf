@@ -26,7 +26,8 @@ import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { ZeroState } from "@/components/ui/state";
 import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { BulkChangeButton } from "@/components/BulkChangeDialog";
+import { rowActionsColumn, selectColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import {
   DataTableAmountText,
@@ -36,6 +37,7 @@ import {
   DataTablePrimaryText,
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
+import { CatalogBulkDialog } from "./CatalogBulkDialog";
 import CatalogItemDialog from "./CatalogItemDialog";
 import { ImportDialog } from "@/components/import/ImportDialog";
 import { CATALOG_IMPORT } from "./catalog-import";
@@ -299,6 +301,7 @@ const ProductsServicesPage = () => {
 
   const catalogColumns = useDisplayMemo<ColumnDef<StoreCatalogItem>[]>(() => {
     const defs: ColumnDef<StoreCatalogItem>[] = [
+      selectColumn<StoreCatalogItem>((item) => item.customName),
       {
         id: "name",
         accessorKey: "customName",
@@ -522,7 +525,9 @@ const ProductsServicesPage = () => {
                 onRowClick={openEditDialog}
                 pendingRowIds={remove.pendingRowIds}
               >
-                <DataTableToolbar table={catalogTableInstance} exportName="catalog" />
+                <DataTableToolbar table={catalogTableInstance} exportName="catalog">
+                  <BulkChangeButton table={catalogTableInstance} dialog={CatalogBulkDialog} />
+                </DataTableToolbar>
               </DataTable>
             )}
           </TabsContent>

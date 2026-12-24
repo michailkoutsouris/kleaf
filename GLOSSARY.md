@@ -178,6 +178,10 @@ _Avoid_: API, server, port
 Where a recorded change came from: the desktop app, the browser view, or a named agent. History shows it in place of a person.  
 _Avoid_: user, author, actor
 
+**Bulk change**  
+The same change made at once to the rows ticked in a list: a price set or moved by a percent, a category, a supplier, a tax group or a status. History shows it as one line, which undoes all of it.  
+_Avoid_: batch, mass edit
+
 **Notification**\
 A message the app showed or raised for one business (a confirmation, an error, an update ready, a new item needing attention), kept in the business file's notification history with the actions that resolve it. It is not a record and is not in History.\
 _Avoid_: alert, activity

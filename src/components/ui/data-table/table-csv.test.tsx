@@ -6,7 +6,7 @@ import { DataTable } from "@/components/ui/data-table/data-table";
 import { tableCsv } from "@/components/ui/data-table/table-csv";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
-import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn, selectColumn } from "@/components/ui/data-table-actions";
 
 type Row = { id: string; name: string; status: string; price: number; notes: string; currency?: string | null };
 
@@ -19,6 +19,7 @@ const ROWS: Row[] = Array.from({ length: 25 }, (_, index) => ({
 }));
 
 const COLUMNS: ColumnDef<Row>[] = [
+  selectColumn<Row>((row) => row.name),
   { id: "expand", cell: () => null },
   { id: "name", accessorKey: "name", meta: { label: "Name" } },
   {
@@ -64,7 +65,7 @@ describe("tableCsv", () => {
     // The page shows 5 rows; the export holds all of them.
     expect(table!.getRowModel().rows).toHaveLength(5);
     const { headers, rows } = tableCsv(table!);
-    // No expand button, no hidden column, no actions; the short header, not the filter's name.
+    // No ticks, no expand button, no hidden column, no actions; the short header, not the filter's name.
     expect(headers).toEqual(["Name", "Status", "Price", "Shout"]);
     // 13 active rows across three pages of 5, newest name first.
     expect(rows).toHaveLength(13);

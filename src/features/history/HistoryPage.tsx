@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
+import { keepPreviousData } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 
 import { ServicePageShell } from "@/components/ServicePageShell";
@@ -17,7 +18,7 @@ import { ArrowCounterClockwiseIcon, PencilIcon, PlusCircleIcon, TrashIcon, Monit
 import { PageSkeleton, LinesSkeleton } from "@/components/ui/skeleton";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { TONE_TINT, type Tone } from "@/components/ui/tone";
-import { EmptyState, ZeroState } from "@/components/ui/state";
+import { EmptyState, ErrorState, ZeroState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
 import { errorToast } from "@/lib/errors";
 import { rpcQuery } from "@/lib/rpc-client";
@@ -32,6 +33,7 @@ import { api, type RpcResult } from "@/lib/rpc-api";
 import { cn } from "@/lib/utils";
 import { resolveLink } from "@/lib/toast-actions";
 import { entityLink, isEntityType, SNAPSHOT_HIDDEN_FIELDS } from "@/shared/entity-types";
+import { matchesFields } from "@/shared/search";
 import { InsetList } from "@/components/ui/list";
 import { changeSourceAgent } from "@/shared/agent-access";
 import { DependentsList } from "@/components/DependentsList";
@@ -56,6 +58,15 @@ const ACTION_META: Record<
   update: { label: ACTION_LABELS.update, Icon: PencilIcon, tone: "neutral" },
   delete: { label: ACTION_LABELS.delete, Icon: TrashIcon, tone: "danger" },
   reverse: { label: ACTION_LABELS.reverse, Icon: ArrowCounterClockwiseIcon, tone: "neutral" },
+};
+
+/** How many records a bulk change's entry stands for; undefined for any other entry. */
+const bulkCount = ({ after }: ActivityEntry) => (typeof after?.changed === "number" ? after.changed : undefined);
+
+/** Which record a row is about, by its name; for a bulk change, how many it changed. */
+const recordLabel = (entry: ActivityEntry) => {
+  const count = bulkCount(entry);
+  return entry.entityLabel || (count === undefined ? "" : t("{{count}} items", { count }));
 };
 
 const UUID_RE =
@@ -169,21 +180,20 @@ const HistoryPage = () => {
     return sections;
   }, [entries]);
 
+  // A bulk change's entry names none of its records, so the service finds it by them.
+  const q = searchQuery.trim();
+  const { data: bulkFound } = useRpcQuery(api.activity.findBulkChanges, { q }, { enabled: q !== "", placeholderData: keepPreviousData });
+
   const filteredEntries = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
     const actionFilter = filters.action ?? [];
     const typeFilter = filters.entityType ?? [];
     return entries.filter((e) => {
       if (actionFilter.length && !actionFilter.includes(e.action)) return false;
       if (typeFilter.length && !typeFilter.includes(e.entityType)) return false;
-      if (q) {
-        const hay =
-          `${e.entityLabel ?? ""} ${e.entityId ?? ""} ${changeSourceLabel(e.changeSource)}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
+      // Its undo is found as it is.
+      return matchesFields([e.entityLabel, e.entityId, changeSourceLabel(e.changeSource)], q) || Boolean(bulkFound?.includes(e.reversalOfId ?? e.id));
     });
-  }, [entries, searchQuery, filters]);
+  }, [entries, q, bulkFound, filters]);
 
   // The log reads newest first, one group per business day.
   const { timeZone } = useBusiness();
@@ -315,7 +325,7 @@ const HistoryPage = () => {
 
             <span className="flex min-w-0 flex-1 items-baseline gap-2">
               <span className="shrink-0 font-medium text-foreground">{what}</span>
-              {entry.entityLabel ? <span className="min-w-0 truncate text-foreground">{entry.entityLabel}</span> : null}
+              {recordLabel(entry) ? <span className="min-w-0 truncate text-foreground">{recordLabel(entry)}</span> : null}
               {entry.entityId ? (
                 <Figure className="hidden shrink-0 text-xs text-muted-foreground xl:inline">{entry.entityId}</Figure>
               ) : null}
@@ -362,19 +372,10 @@ const HistoryPage = () => {
 
         {diffs.length > 0 ? (
           <CollapsibleRegion open={open}>
-            <dl className="space-y-1 border-t border-border bg-fill-sunken py-2 pl-[3.25rem] pr-3 text-xs">
-              {diffs.map((d) => (
-                <div key={d.key} className="flex flex-wrap items-baseline gap-x-1.5">
-                  {/* The value sits in its own <dd>, so only the worded label half goes here. */}
-                  <dt className="font-medium text-foreground">{labelValue(d.label, "").trimEnd()}</dt>
-                  <dd className="flex flex-wrap items-baseline gap-x-1.5">
-                    <span className="text-muted-foreground line-through">{d.before}</span>
-                    <span className="text-muted-foreground" aria-hidden="true">→</span>
-                    <span className="text-foreground">{d.after}</span>
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <div className="space-y-3 border-t border-border bg-fill-sunken py-2 pl-[3.25rem] pr-3 text-xs">
+              <FieldDiffs diffs={diffs} />
+              {bulkCount(entry) !== undefined ? <BulkItems id={entry.id} count={bulkCount(entry)!} q={q} open={open} /> : null}
+            </div>
           </CollapsibleRegion>
         ) : null}
       </li>
@@ -438,7 +439,7 @@ const HistoryPage = () => {
         title={t("Reverse action?")}
         description={
           target
-            ? `${t(ACTION_META[target.action]?.label ?? "Updated")} · ${entityTypeLabel(target.entityType)}${target.entityLabel ? ` — ${target.entityLabel}` : ""}`
+            ? `${t(ACTION_META[target.action]?.label ?? "Updated")} · ${entityTypeLabel(target.entityType)}${recordLabel(target) ? ` — ${recordLabel(target)}` : ""}`
             : undefined
         }
         size="md"
@@ -472,6 +473,42 @@ const HistoryPage = () => {
     </ServicePageShell>
   );
 };
+
+/** Each changed field with its old and its new value. */
+function FieldDiffs({ diffs }: { diffs: FieldDiff[] }) {
+  return (
+    <dl className="space-y-1">
+      {diffs.map((d) => (
+        <div key={d.key} className="flex flex-wrap items-baseline gap-x-1.5">
+          {/* The value sits in its own <dd>, so only the worded label half goes here. */}
+          <dt className="font-medium text-foreground">{labelValue(d.label, "").trimEnd()}</dt>
+          <dd className="flex flex-wrap items-baseline gap-x-1.5">
+            <span className="text-muted-foreground line-through">{d.before}</span>
+            <span className="text-muted-foreground" aria-hidden="true">→</span>
+            <span className="text-foreground">{d.after}</span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** The records a bulk change changed, read once its line is unfolded: the first ones, those the search finds ahead of the rest, and how many more. */
+function BulkItems({ id, count, q, open }: { id: string; count: number; q: string; open: boolean }) {
+  const { data: items, error, refetch } = useRpcQuery(api.activity.listBulkItems, { id, q }, { enabled: open, placeholderData: keepPreviousData });
+  if (!items) return error ? <ErrorState onRetry={() => void refetch()} /> : <LinesSkeleton count={2} />;
+  return (
+    <ul className="space-y-2">
+      {items.map((item) => (
+        <li key={item.id}>
+          <span className="text-foreground">{item.name}</span> <Figure className="text-muted-foreground">{item.id}</Figure>
+          <FieldDiffs diffs={diffFields(item.before, item.after)} />
+        </li>
+      ))}
+      {count > items.length ? <li className="text-muted-foreground">{t("and {{count}} more", { count: count - items.length })}</li> : null}
+    </ul>
+  );
+}
 
 /** A History row's text: a button when the row does something (unfold, reverse, open), so the keyboard reaches it. */
 function RowMain({ onClick, children }: { onClick?: () => void; children: ReactNode }) {

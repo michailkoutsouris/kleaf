@@ -1,6 +1,6 @@
 // Names and SKUs are required here; the handlers keep their own errors for the
 // counted quantity and the imports.
-import { supplierLinkFields, amount, calendarDate, deleteArgs, taxGroupId, idArg, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, quantity, shortText, z, referenceText } from "./common";
+import { supplierLinkFields, amount, bulkChangeArgs, calendarDate, deleteArgs, taxGroupId, idArg, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, quantity, shortText, z, referenceText } from "./common";
 import { ACTIVE_STATUSES, STOCK_ADJUSTMENT_REASONS, STOCK_MOVEMENT_DIRECTION, STOCK_REFERENCE_TYPES, TRACKING_MODES } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
 import { BATCH_NUMBER_MAX, INVENTORY_CATEGORY_MAX, INVENTORY_ITEM_MAX, TRACKING_CODE_MAX, WARRANTY_MONTHS_MAX, LIST_MAX, RECORD_LIST_MAX } from "../field-limits";
@@ -138,6 +138,11 @@ export const inventorySchemas = {
   "inventory.listInventoryItems": listItems,
   "inventory.getInventoryItem": z.object({ id: idArg }),
   "inventory.upsertInventoryItem": upsertInventoryItem,
+  // A field left out stays as it is on every item.
+  "inventory.updateInventoryItems": bulkChangeArgs(
+    { categoryId: idArg.optional(), primarySupplierId: idArg.optional(), taxGroupId: idArg.optional(), status: z.enum(ACTIVE_STATUSES.values).optional() },
+    ["costPrice", "sellingPrice", "wholesalePrice"],
+  ),
   "inventory.getOpeningStockImportPreview": openingStockImport.preview,
   "inventory.importOpeningStock": openingStockImport.import,
   "inventory.deleteInventoryItem": deleteArgs,

@@ -327,6 +327,36 @@ describe("/operations/products-services", () => {
     expect(getFirstDataRowText(catalogTable)).toContain("Cleaning Service");
   });
 
+  it("changes the ticked catalog items at once, from their own price and status", async () => {
+    const user = userEvent.setup();
+    const service = serveRpc({
+      "catalog.listCatalogItems": CATALOG_FIXTURES.map((item) => ({ ...item, version: 3 })),
+      "catalog.updateCatalogItems": (args) => ({ changed: args.items.length }),
+    });
+    renderPage();
+    await user.click(await screen.findByRole("checkbox", { name: "Select Apple Juice" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select Cleaning Service" }));
+    await user.click(screen.getByRole("button", { name: "Change 2 selected" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Change selected items" }));
+    // A catalog item has one price, and no category of its own.
+    expect(dialog.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument();
+    await user.click(dialog.getByRole("combobox", { name: "Price" }));
+    await user.click(await screen.findByRole("option", { name: "Selling price" }));
+    await user.type(dialog.getByRole("spinbutton", { name: "Percent" }), "-10");
+    await user.click(dialog.getByRole("combobox", { name: "Status" }));
+    await user.click(await screen.findByRole("option", { name: "Inactive" }));
+    expect(within(dialog.getByRole("list", { name: "New prices" })).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      "Apple Juice€10.00→€9.00",
+      "Cleaning Service€30.00→€27.00",
+    ]);
+    await user.click(dialog.getByRole("button", { name: "Save changes" }));
+    expect(await service.firstSent("catalog.updateCatalogItems")).toMatchObject({
+      items: [{ id: "PSV-AAAABBBB", expectedVersion: 3 }, { id: "PSV-AAAABBBC", expectedVersion: 3 }],
+      set: { isActive: false },
+      price: { field: "defaultPrice", percent: -10 },
+    });
+  });
+
   it("applies template type and sector filters and shows a zero-record state for unmatched search", async () => {
     const user = userEvent.setup();
 

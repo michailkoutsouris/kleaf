@@ -1,6 +1,6 @@
 import { rpcMutation } from "@/lib/rpc-client";
 import type { STOCK_ADJUSTMENT_REASONS, StockReferenceType } from "@/shared/vocabularies";
-import { api, type RpcResult } from "@/lib/rpc-api";
+import { api, type RpcArgs, type RpcResult } from "@/lib/rpc-api";
 
 export type InventoryCategory = RpcResult<"inventory.listInventoryCategories">[number];
 
@@ -84,6 +84,9 @@ export const saveInventoryItem = async (
   );
   return saved;
 };
+
+/** Changes many items at once: all of them or none, one undo in History. */
+export const updateInventoryItems = (change: RpcArgs<"inventory.updateInventoryItems">) => rpcMutation(api.inventory.updateInventoryItems, change);
 
 export const deleteInventoryItem = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
   await rpcMutation(api.inventory.deleteInventoryItem, { id, ...options });

@@ -1,7 +1,7 @@
 // Types and bounds only; the handler keeps its own template lookup/inactive
 // errors, duplicate-template guard, and manual-template dedup. The item type is
 // the owner's choice; the classification code is optional.
-import { deleteArgs, idArg, importSchemas, supplierLinkFields, mutationBase, noArgs, notesText, optionalIdArg, pageSize, shortText, taxGroupId, z } from "./common";
+import { bulkChangeArgs, deleteArgs, idArg, importSchemas, supplierLinkFields, mutationBase, noArgs, notesText, optionalIdArg, pageSize, shortText, taxGroupId, z } from "./common";
 import { MONEY_MAX } from "../currency";
 import { APPOINTMENT_MINUTES } from "../schedule";
 import { CATALOG_ITEM_TYPES } from "../vocabularies";
@@ -84,6 +84,8 @@ export const catalogSchemas = {
   "catalog.listCatalogItems": noArgs,
   "catalog.getCatalogItem": z.object({ id: idArg }),
   "catalog.upsertCatalogItem": upsertCatalogItem,
+  // A field left out stays as it is on every item.
+  "catalog.updateCatalogItems": bulkChangeArgs({ taxGroupId: idArg.optional(), isActive: z.boolean().optional() }, ["defaultPrice"]),
   "catalog.getImportPreview": catalogImport.preview,
   "catalog.importCatalogItems": catalogImport.import,
   "catalog.deleteCatalogItem": deleteArgs,

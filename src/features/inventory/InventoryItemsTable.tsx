@@ -16,7 +16,9 @@ import { t } from "@/lib/i18n";
 import { formatQuantity } from "@/lib/unit-options";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { InventoryItemActionsMenu } from "./InventoryItemActionsMenu";
-import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { BulkChangeButton } from "@/components/BulkChangeDialog";
+import { InventoryBulkDialog } from "./InventoryBulkDialog";
+import { rowActionsColumn, selectColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import {
   DataTableAmountText,
@@ -71,6 +73,7 @@ const InventoryItemsTable = ({
 
   const columns = useDisplayMemo<ColumnDef<InventoryItem>[]>(() => {
     const defs: ColumnDef<InventoryItem>[] = [
+      selectColumn<InventoryItem>((item) => item.name),
       {
         id: "sku",
         accessorKey: "sku",
@@ -265,7 +268,9 @@ const InventoryItemsTable = ({
   return (
     <>
       <DataTable table={table} onRowClick={onEdit} filterRequest={filterRequest} pendingRowIds={remove.pendingRowIds}>
-        <DataTableToolbar table={table} exportName="inventory" />
+        <DataTableToolbar table={table} exportName="inventory">
+          <BulkChangeButton table={table} dialog={InventoryBulkDialog} />
+        </DataTableToolbar>
       </DataTable>
 
       <DeleteConfirmDialog {...remove.dialogProps} title={t(RECORD_WORDING.inventory_item.delete)} />

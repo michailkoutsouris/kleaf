@@ -11,7 +11,7 @@ import * as z from "zod";
 
 import { MAX_CURRENCY_DECIMALS, MONEY_MAX } from "../currency";
 import { PERCENT, QUANTITY, roundTo } from "../rounding";
-import { ADDRESS_MAX, CONTACT_MAX, LINE_MAX, NOTES_MAX, SUPPLIER_LINK_MAX, TAX_IDENTITY_MAX } from "../field-limits";
+import { ADDRESS_MAX, CONTACT_MAX, LINE_MAX, NOTES_MAX, PRICE_LIST_MAX, SUPPLIER_LINK_MAX, TAX_IDENTITY_MAX } from "../field-limits";
 import { DATE_RE } from "../business-dates";
 import { TIME_RE, WEEKDAY_KEYS } from "../schedule";
 import { IMPORT_LIMITS } from "../import-limits";
@@ -207,6 +207,22 @@ export function importSchemas(fields: readonly ImportField[], extra: z.ZodRawSha
     import: z.object({ ...mutationBase, ...request }),
   };
 }
+
+/**
+ * A bulk change (src/shared/bulk-change.ts): the records, each at the version
+ * it was read at, the fields all of them get, and one of `prices` set to an
+ * amount or moved by a percent. As many at once as an import takes.
+ */
+export const bulkChangeArgs = <Fields extends z.ZodRawShape, Price extends string>(set: Fields, prices: [Price, ...Price[]]) => {
+  const field = z.enum(prices);
+  const { min, max } = PRICE_LIST_MAX.adjustment;
+  return z.object({
+    clientMutationId,
+    items: z.array(z.object({ id: idArg, expectedVersion: z.number().int().positive() })).min(1).max(IMPORT_LIMITS.rows),
+    set: z.object(set).optional(),
+    price: z.union([z.object({ field, amount }), z.object({ field, percent: z.number().min(min).max(max) })]).optional(),
+  });
+};
 
 export { z };
 

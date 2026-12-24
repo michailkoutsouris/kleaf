@@ -1,6 +1,7 @@
 import * as React from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -42,4 +43,37 @@ function rowActionsColumn<TData>(
   };
 }
 
-export { DataTableRowActions, rowActionsColumn };
+/**
+ * The column of ticks a list with a bulk change starts with. The head's box
+ * takes every row the filters leave, on every page. Rows ticked and then hidden
+ * by a filter stay ticked but count for nothing: read `getFilteredSelectedRowModel`.
+ */
+function selectColumn<TData>(name: (row: TData) => string): ColumnDef<TData> {
+  return {
+    id: "select",
+    header: ({ table }) => {
+      const picked = table.getFilteredSelectedRowModel().rows.length;
+      const all = table.getFilteredRowModel().rows.length;
+      return (
+        <Checkbox
+          aria-label={t("Select all")}
+          data-select-all=""
+          checked={picked === 0 ? false : picked === all || "indeterminate"}
+          onCheckedChange={(on) => table.toggleAllRowsSelected(on === true)}
+        />
+      );
+    },
+    cell: ({ row }) => (
+      <Checkbox
+        aria-label={t("Select {{name}}", { name: name(row.original) })}
+        checked={row.getIsSelected()}
+        onCheckedChange={(on) => row.toggleSelected(on === true)}
+      />
+    ),
+    enableSorting: false,
+    enableHiding: false,
+    size: 40,
+  };
+}
+
+export { DataTableRowActions, rowActionsColumn, selectColumn };
