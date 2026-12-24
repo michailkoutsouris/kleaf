@@ -117,7 +117,7 @@ function italian(value: number): string {
   if (value < 1000) return italianBelowThousand(value);
   const thousands = Math.floor(value / 1000);
   const rest = value % 1000;
-  const head = thousands === 1 ? "mille" : `${italianBelowThousand(thousands)}mila`;
+  const head = thousands === 1 ? "mille" : `${italianBelowThousand(thousands).replace(/é$/, "e")}mila`;
   return rest ? `${head}${rest === 3 ? "tré" : italianBelowThousand(rest)}` : head;
 }
 

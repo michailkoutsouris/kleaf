@@ -8,6 +8,7 @@ import { DATE_PERIODS } from "@/lib/date-periods";
 import { businessDate, businessToday, weekStartsOn } from "@/lib/formats";
 import { addDays, calendarWeek, daysBetween } from "@/shared/business-dates";
 import { dueThisWeek } from "@/shared/schedule";
+import type { AppointmentStatus } from "@/shared/vocabularies";
 
 /** The periods a tile's switch cycles through, in order. "all" is for a figure that has always been all-time. */
 export type MetricPeriod = "all" | "today" | "7d" | "30d";
@@ -162,7 +163,7 @@ export function dayTotals<T>(
  * service counts for the tile (dueThisWeek), and today's index.
  */
 export function thisWeekBars(
-  appointments: readonly { scheduledStart?: string | null; status?: string | null }[],
+  appointments: readonly { scheduledStart?: string | null; status: AppointmentStatus }[],
   timeZone: string,
 ): { values: number[]; current: number } {
   const today = businessToday(timeZone);

@@ -203,7 +203,7 @@ async function prepareSaleItems(
     if (!catalog) throw new HttpError(404, "Catalog item {{item}} is not available", { item: String(raw.catalogItemId) });
     if (catalog.isActive === false) throw new HttpError(409, 'Catalog item "{{item}}" is inactive', { item: catalog.customName });
     const quantity = saleQty(raw.quantity);
-    const unitPrice = money(raw.unitPrice, saleCurrency, catalog.defaultPrice ?? 0);
+    const unitPrice = money(raw.unitPrice, saleCurrency, prices[index].unitPrice ?? 0);
     const discountAmount = money(raw.discountAmount ?? 0, saleCurrency);
     if (discountAmount < 0) throw new HttpError(400, "Line {{line}} needs a discount of zero or more", { line: index + 1 });
     const amount = lineAmount(quantity, unitPrice, discountAmount, saleCurrency);

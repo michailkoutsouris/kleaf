@@ -78,15 +78,16 @@ export function recurrenceOccursOn(rule: RecurrenceRule, first: string, date: st
 /**
  * The occurrence dates ("YYYY-MM-DD") of `rule` starting from `first`,
  * honouring `weekdays`, `until`, `count` and an optional inclusive `through`
- * cap. Produces the exact dates `recurrenceOccursOn` accepts.
+ * cap; the first 500 of a rule that has none of them. Produces the exact dates `recurrenceOccursOn` accepts.
  */
 export function expandRecurrence(
   rule: RecurrenceRule,
   first: string,
-  { through, max = RECURRENCE_LIMITS.count.max }: { through?: string; max?: number } = {},
+  { through, max }: { through?: string; max?: number } = {},
 ): string[] {
-  const limit = rule.count == null ? max : Math.min(rule.count, max);
   const stopAt = rule.until && through ? (rule.until < through ? rule.until : through) : (rule.until ?? through);
+  // An endless rule runs up to `stopAt`; only one with nothing to stop it takes the general limit.
+  const limit = Math.min(rule.count ?? Infinity, max ?? (stopAt ? Infinity : RECURRENCE_LIMITS.count.max));
   const dates: string[] = [];
   if (rule.frequency === "weekly" && rule.weekdays?.length) {
     const weekdays = [...new Set(rule.weekdays)].sort((a, b) => a - b);

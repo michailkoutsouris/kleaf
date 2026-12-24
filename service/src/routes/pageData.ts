@@ -234,7 +234,7 @@ const getAppointmentsPageData = defineHandler("pageData.getAppointmentsPageData"
     customers,
     metrics: {
       totalAppointments: appointments.length,
-      openAppointments: appointments.filter((appointment) => UPCOMING_APPOINTMENT_STATUSES.includes(appointment.status ?? "scheduled")).length,
+      openAppointments: appointments.filter((appointment) => UPCOMING_APPOINTMENT_STATUSES.includes(appointment.status)).length,
       upcomingThisWeek: dueThisWeek(appointments, ctx.session.today, ctx.args.weekStartsOn).length,
     },
   };

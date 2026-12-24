@@ -177,4 +177,40 @@ describe("recurring expenses", () => {
       expect.objectContaining({ nextDueDate: "2026-12-01", version: 1 }),
     ]);
   });
+
+  it("post again once an ended one is given a later end, from where they stopped", async () => {
+    const { service } = await freshBusinessFile();
+    await addLocation(service);
+    const post = async (id: string) =>
+      mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id, expectedVersion: await versionOf(service, "recurringExpenses.listRecurringExpenses", id) });
+    const edit = async (id: string, fields: Record<string, unknown>) =>
+      mutate(service, "recurringExpenses.upsertRecurringExpense", { ...rent, id, expectedVersion: await versionOf(service, "recurringExpenses.listRecurringExpenses", id), ...fields });
+
+    const once = await mutate(service, "recurringExpenses.upsertRecurringExpense", { ...rent, recurrence: { ...rent.recurrence, count: 1 } });
+    await post(once.id);
+    const [ended] = await call(service, "recurringExpenses.listRecurringExpenses");
+    expect(ended).toMatchObject({ isActive: false, postedCount: 1, nextDueDate: "2027-01-01" });
+
+    // A name alone leaves it ended; no end at all brings it back.
+    expect(await edit(once.id, { name: "Rent", nextDueDate: "2027-01-01", recurrence: ended.recurrence })).toMatchObject({ isActive: false });
+    expect(await edit(once.id, { nextDueDate: "2027-01-01" })).toMatchObject({ isActive: true, firstDueDate: "2026-12-01", postedCount: 1 });
+    // An end already behind it ends it at once.
+    expect(await edit(once.id, { nextDueDate: "2027-01-01", recurrence: { ...rent.recurrence, until: "2026-12-31" } })).toMatchObject({ isActive: false });
+  });
+
+  it("keep a month-end day when only their end changes", async () => {
+    const { service } = await freshBusinessFile();
+    await addLocation(service);
+    const monthEnd = { ...rent, nextDueDate: "2026-01-31" };
+    const { id } = await mutate(service, "recurringExpenses.upsertRecurringExpense", monthEnd);
+    const version = () => versionOf(service, "recurringExpenses.listRecurringExpenses", id);
+    await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id, expectedVersion: await version() });
+
+    await mutate(service, "recurringExpenses.upsertRecurringExpense", {
+      ...rent, id, expectedVersion: await version(), nextDueDate: "2026-02-28", recurrence: { ...rent.recurrence, until: "2026-12-31" },
+    });
+    await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id, expectedVersion: await version() });
+    const [expense] = await call(service, "recurringExpenses.listRecurringExpenses");
+    expect(expense).toMatchObject({ firstDueDate: "2026-01-31", postedCount: 2, nextDueDate: "2026-03-31" });
+  });
 });

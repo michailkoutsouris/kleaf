@@ -21,6 +21,7 @@ describe("a number in words", () => {
     ["it", 28, "ventotto"],
     ["it", 1103, "millecentotré"],
     ["it", 21_000, "ventunomila"],
+    ["it", 23_000, "ventitremila"],
   ] as const)("%s %i is %s", (language, value, words) => {
     expect(numberWords(value, language)).toBe(words);
   });

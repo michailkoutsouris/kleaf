@@ -140,7 +140,7 @@ async function replaceItems(db: Db, quoteId: string, rawItems: any[], customer: 
     // As a sale's line: a quote sells catalog items, so one that is gone is refused.
     if (!cat) throw new HttpError(404, "Catalog item {{item}} is not available", { item: String(raw.catalogItemId) });
     const quantity = qty(raw.quantity, 1);
-    const unitPrice = money(raw.unitPrice, currency, cat.defaultPrice ?? 0);
+    const unitPrice = money(raw.unitPrice, currency, prices[index].unitPrice ?? 0);
     const discountAmount = money(raw.discountAmount ?? 0, currency, 0);
     const amount = lineAmount(quantity, unitPrice, discountAmount, currency);
     const { gross, ...taxed } = taxLine(taxSettings, {

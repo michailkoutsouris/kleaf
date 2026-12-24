@@ -5,7 +5,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { clickMenu, createBusinessFile, goTo, launch, mutate, rpc, unlock, watchApiFailures, workspace } from "./app";
+import { clickMenu, closeWithEscape, createBusinessFile, goTo, launch, mutate, rpc, unlock, watchApiFailures, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -99,8 +99,9 @@ test("the dashboard loads from the business file, and Needs attention lists the 
 
   await card.getByRole("button", { name: /Engine oil/ }).click();
   await expect(page).toHaveURL(/\/operations\/inventory/);
-  await expect(page.getByRole("dialog", { name: "Lot register" })).toContainText("L-SOON");
-  await page.keyboard.press("Escape");
+  const lots = page.getByRole("dialog", { name: "Lot register" });
+  await expect(lots).toContainText("L-SOON");
+  await closeWithEscape(page, lots);
 
   await goTo(page, "/dashboard");
   await card.getByRole("button", { name: /Fleet contract/ }).click();

@@ -36,6 +36,16 @@ describe("an invoice's serial number", () => {
   });
 });
 
+describe("an invoice's parties", () => {
+  it("print the whole address, its region too", () => {
+    const abroad = {
+      ...invoice({ documentNumber: "INV-00004", sequenceNumber: 4 }),
+      customerSnapshot: { name: "Example Customer Ltd", address: "Via Roma 1", postalCode: "20121", city: "Milano", region: "Lombardia", country: "ITA" },
+    } as unknown as InvoiceRecord;
+    expect(JSON.stringify(invoiceDocument(abroad, null, "en-US"))).toContain("Lombardia");
+  });
+});
+
 describe("an invoice's source details", () => {
   it("are worded in the document's language from their keys", () => {
     const greek = { ...invoice({ documentNumber: "INV-00001", sequenceNumber: 1 }), language: "el", sourceMetadata: [{ key: "saleId", value: "SAL-AAAABBBB" }] } as InvoiceRecord;

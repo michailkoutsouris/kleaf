@@ -7,7 +7,7 @@ import { join } from "node:path";
 
 import { pdfText } from "../../src/test/pdf-text";
 
-import { addCustomer, answerBackupFolderStep, answerOpenDialog, answerSaveDialog, appProcesses, callDesktop, clickMenu, createBusinessFile, goTo, holdToConfirm, internetSockets, ISSUER_PROFILE, launch, mutate, PASSPHRASE, rowAction, rpc, storePreference, unlock, watchApiFailures, workspace } from "./app";
+import { addCustomer, answerBackupFolderStep, answerOpenDialog, answerSaveDialog, appProcesses, callDesktop, clickMenu, closeWithEscape, createBusinessFile, goTo, holdToConfirm, internetSockets, ISSUER_PROFILE, launch, mutate, PASSPHRASE, rowAction, rpc, storePreference, unlock, watchApiFailures, workspace } from "./app";
 import { APP_ORIGIN } from "../layout.mjs";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
@@ -702,8 +702,9 @@ test("a receipt, a delivery note and a credit note are each saved as a PDF, prin
     const invoicing = page.getByRole("dialog", { name: "Send for invoicing" });
     await expect(invoicing.getByRole("combobox", { name: "Document" })).toHaveText("Receipt");
     await holdToConfirm(invoicing.getByRole("button", { name: "Hold to issue" }));
-    await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
-    await page.keyboard.press("Escape");
+    const created = page.getByRole("dialog", { name: "Invoice created" });
+    await expect(created).toBeVisible();
+    await closeWithEscape(page, created);
     await rowAction(page, sale, "Issue delivery note");
     await page.getByRole("dialog", { name: "Issue delivery note" }).getByRole("button", { name: "Issue delivery note" }).click();
     await expect(page.getByText("Delivery note issued")).toBeVisible();

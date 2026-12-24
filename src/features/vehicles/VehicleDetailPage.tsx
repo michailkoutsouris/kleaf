@@ -64,7 +64,7 @@ const VehicleDetailPage = () => {
   const linkedAppointments = data?.appointments ?? [];
   const upcomingAppointments = linkedAppointments.filter(
     (appointment) =>
-      UPCOMING_APPOINTMENT_STATUSES.includes(appointment.status ?? "scheduled") &&
+      UPCOMING_APPOINTMENT_STATUSES.includes(appointment.status) &&
       Date.parse(appointment.scheduledStart) >= Date.now(),
   ).length;
   const linkedListings = data?.listings ?? [];

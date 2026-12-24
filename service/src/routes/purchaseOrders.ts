@@ -673,7 +673,7 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
         return {
           result: {
             receiptId: existingReceipt.publicId,
-            orderStatus: order.status ?? "partial",
+            orderStatus: order.status,
           },
         };
       }

@@ -183,7 +183,9 @@ export default function RecurringExpensesPanel() {
       {
         id: "nextDue",
         accessorKey: "nextDueDate",
-        cell: ({ row }) => (
+        cell: ({ row }) => !row.original.isActive ? (
+          <Badge tone="neutral">{t("Ended")}</Badge>
+        ) : (
           <span className="flex items-center gap-2">
             <DataTableDateText>{formatDate(row.original.nextDueDate)}</DataTableDateText>
             {isRecurringExpenseDue(row.original, today) ? (

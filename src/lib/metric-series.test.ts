@@ -121,7 +121,7 @@ describe("thisWeekBars", () => {
       { scheduledStart: "2030-07-24T10:00", status: "confirmed" },
       { scheduledStart: "2030-07-24T11:00", status: "cancelled" },
       { scheduledStart: "2030-07-28T23:30", status: "scheduled" }, // late Sunday: still Sunday on a computer in another zone
-    ];
+    ] as const;
     setFormatOverride("el-GR"); // weeks from Monday
     expect(thisWeekBars(appointments, timeZone)).toEqual({ values: [1, 0, 1, 0, 0, 0, 1], current: 2 });
     setFormatOverride("en-US"); // weeks from Sunday

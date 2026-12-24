@@ -157,7 +157,7 @@ export const DEFAULT_WEEK_STARTS_ON = 1;
  * upcoming status, on a day of the calendar week holding `today` (business
  * dates: `scheduledStart` is a wall-clock time in the business time zone).
  */
-export function dueThisWeek<T extends { scheduledStart?: string | null; status?: string | null }>(
+export function dueThisWeek<T extends { scheduledStart?: string | null; status: AppointmentStatus }>(
   appointments: readonly T[],
   today: string,
   weekStartsOn: number,
@@ -165,7 +165,7 @@ export function dueThisWeek<T extends { scheduledStart?: string | null; status?:
   const { start, end } = calendarWeek(today, weekStartsOn);
   return appointments.filter((appointment) => {
     const day = appointment.scheduledStart?.slice(0, 10) ?? "";
-    return day >= start && day < end && UPCOMING_APPOINTMENT_STATUSES.includes((appointment.status ?? "scheduled") as AppointmentStatus);
+    return day >= start && day < end && UPCOMING_APPOINTMENT_STATUSES.includes(appointment.status);
   });
 }
 
