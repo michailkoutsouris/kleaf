@@ -3,10 +3,10 @@
 // drafts and approval. Only receiving changes stock. Approval has no role
 // gate: a business file has none, and its owner approves.
 import { roundMoney, roundQuantity, roundTo } from "../../../src/shared/rounding";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, notInArray } from "drizzle-orm";
 
 import { percentLineAmount, type LineTax } from "../../../src/shared/tax-engine";
-import { paidAmountFor } from "../../../src/shared/balances";
+import { paidAmountFor, paymentStatusFor } from "../../../src/shared/balances";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import {
   APPROVAL_GATED_PURCHASE_ORDER_STATUSES,
@@ -135,6 +135,20 @@ const liveOrderItems = (db: Db, orderId: string) =>
   db.select().from(purchaseOrderItems)
     .where(and(eq(purchaseOrderItems.purchaseOrderId, orderId), isNull(purchaseOrderItems.deletedAt)))
     .orderBy(asEntered);
+
+/** How much of each inventory item the open purchase orders, drafts included, still bring in. */
+async function quantitiesOnOrder(db: Db): Promise<Map<string, number>> {
+  const lines = await db
+    .select({ itemId: purchaseOrderItems.inventoryItemId, ordered: purchaseOrderItems.quantityOrdered, received: purchaseOrderItems.quantityReceived })
+    .from(purchaseOrderItems)
+    .innerJoin(purchaseOrders, eq(purchaseOrders.publicId, purchaseOrderItems.purchaseOrderId))
+    .where(and(isNull(purchaseOrderItems.deletedAt), isNull(purchaseOrders.deletedAt), notInArray(purchaseOrders.status, [...CLOSED_PURCHASE_ORDER_STATUSES])));
+  const totals = new Map<string, number>();
+  for (const { itemId, ordered, received } of lines) {
+    if (itemId) totals.set(itemId, qty((totals.get(itemId) ?? 0) + Math.max(0, (ordered ?? 0) - (received ?? 0))));
+  }
+  return totals;
+}
 
 async function mapPurchaseOrder(
   db: Db,
@@ -399,6 +413,7 @@ export async function createPurchaseOrder(ctx: HistoryCtx, input: NewPurchaseOrd
   }
   const publicId = input.publicId ? normalizePublicId(input.publicId) : allocatePublicId(tx, "purchaseOrders");
   if (input.publicId && (await findByPublicId(tx, purchaseOrders, publicId))) throw new HttpError(409, "Purchase order ID already exists");
+  // With no payment status sent, what was paid says it, once the total is known.
   const paymentStatus = input.paymentStatus ?? DEFAULT_BILL_PAYMENT_STATUS;
   const status = input.status ?? DEFAULT_PURCHASE_ORDER_STATUS;
   const currency = normalizeCurrencyCode(input.currency) ?? (await readSettings(tx)).currency;
@@ -436,11 +451,13 @@ export async function createPurchaseOrder(ctx: HistoryCtx, input: NewPurchaseOrd
     : await replaceOrderItems(tx, order, input.items ?? []);
   const total = money(totals.total + shippingCost - discountAmount, currency, 0);
   await assertOrderStatusChange(tx, null, status, total);
+  const settled = input.paymentStatus == null && input.paidAmount != null ? paymentStatusFor(input.paidAmount, total) : paymentStatus;
   const created = await updateVersioned(tx, purchaseOrders, order, undefined, {
     subtotal: totals.subtotal,
     taxAmount: totals.taxAmount,
     totalAmount: total,
-    paidAmount: paidAmountFor(paymentStatus, total, input.paidAmount, 0, currency),
+    paymentStatus: settled,
+    paidAmount: paidAmountFor(settled, total, input.paidAmount, 0, currency),
   });
   await logEntityActivity(ctx, { action: "create", entityType: "purchase_order", before: null, after: created });
   return created;
@@ -514,7 +531,6 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
         const normalized = normalizeCurrencyCode(args.currency);
         if (normalized) set.currency = normalized;
       }
-      if (args.paymentStatus != null) set.paymentStatus = args.paymentStatus;
       if (args.paymentMethod !== undefined) {
         set.paymentMethod = args.paymentMethod ?? null;
       }
@@ -535,7 +551,6 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
         if (!supplier) throw recordNotFound("inventory_supplier");
         set.supplierId = supplier.publicId;
       }
-      const nextPaymentStatus = args.paymentStatus ?? existing.paymentStatus;
       const shippingCost = args.shippingCost !== undefined
         ? money(args.shippingCost, currency, 0)
         : money(existing.shippingCost, currency, 0);
@@ -563,8 +578,9 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
       }
       const nextTotal = money(Number(set.totalAmount ?? existing.totalAmount ?? 0), currency, 0);
       if (args.status != null) await assertOrderStatusChange(tx, existing, args.status, nextTotal);
+      set.paymentStatus = args.paymentStatus ?? (args.paidAmount != null ? paymentStatusFor(args.paidAmount, nextTotal) : existing.paymentStatus);
       set.paidAmount = paidAmountFor(
-        nextPaymentStatus,
+        set.paymentStatus,
         nextTotal,
         args.paidAmount,
         existing.paidAmount ?? 0,
@@ -677,7 +693,7 @@ const updatePurchaseOrderStatus = defineHandler("purchaseOrders.updatePurchaseOr
 });
 
 const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder", async ({ pool, session, args }) => {
-  const inputItems: any[] = Array.isArray(args.items) ? args.items : [];
+  const inputItems = args.items;
   const received = await runMutation<{ receiptId: string; orderStatus: PurchaseOrderStatus }>({ pool, args },
     async ({ tx, expectedVersion }) => {
       const order = await requireRecord(tx, purchaseOrders, args.id, "purchase_order", expectedVersion);
@@ -704,9 +720,6 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
         };
       }
 
-      if (inputItems.length === 0) {
-        throw new HttpError(400, "At least one receipt item is required");
-      }
       const receivedOrderItemIds = new Set<string>();
       for (const input of inputItems) {
         const orderItemId = safeNormalizePublicId(input.orderItemId) ??
@@ -715,9 +728,6 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
           throw new HttpError(400, "Order line {{line}} appears more than once", { line: String(input.orderItemId) });
         }
         receivedOrderItemIds.add(orderItemId);
-        if (qty(input.quantityReceived, 0) <= 0) {
-          throw new HttpError(400, "Received quantity must be greater than zero");
-        }
       }
 
       const orderItems = await liveOrderItems(tx, order.publicId);
@@ -839,10 +849,12 @@ const deletePurchaseOrder = defineHandler("purchaseOrders.deletePurchaseOrder", 
 
 /**
  * Replenishment: create DRAFT purchase orders from low-stock items,
- * grouped by preferred (primary) supplier. Each line orders `reorderQuantity`
- * (or the shortfall to minimum, min 1) at the item's cost price. Items with no
- * primary supplier are skipped and reported back. Nothing is received/costed
- * here — the drafts are editable before sending.
+ * grouped by preferred (primary) supplier. Each line orders `reorderQuantity`,
+ * and never less than what brings the item up to its minimum, at its cost
+ * price. What open orders still bring in counts as there: an item they bring up
+ * to its minimum is left out, so a second run orders nothing twice. Those items
+ * and the ones with no primary supplier are reported back. Nothing is
+ * received/costed here — the drafts are editable before sending.
  */
 const createReplenishmentDraft = defineHandler("purchaseOrders.createReplenishmentDraft", async ({ pool, session, args }) => {
   return await runMutation({ pool, args },
@@ -858,9 +870,19 @@ const createReplenishmentDraft = defineHandler("purchaseOrders.createReplenishme
         ? candidates.filter((item) => scoped.has(item.publicId))
         : candidates;
 
+      const incoming = await quantitiesOnOrder(tx);
+      /** What the item is short of its minimum once its open orders arrive. */
+      const shortOf = (item: (typeof lowStock)[number]) =>
+        qty((item.minimumStock ?? 0) - (item.currentStock ?? 0) - (incoming.get(item.publicId) ?? 0));
       const bySupplier = new Map<string, typeof lowStock>();
       const skipped: Array<{ itemId: string; itemName: string }> = [];
+      const alreadyOrdered: Array<{ itemId: string; itemName: string; quantityOnOrder: number }> = [];
       for (const item of lowStock) {
+        const quantityOnOrder = incoming.get(item.publicId) ?? 0;
+        if (quantityOnOrder > 0 && shortOf(item) <= 0) {
+          alreadyOrdered.push({ itemId: item.publicId, itemName: item.name, quantityOnOrder });
+          continue;
+        }
         if (!item.primarySupplierId) {
           skipped.push({ itemId: item.publicId, itemName: item.name });
           continue;
@@ -872,7 +894,12 @@ const createReplenishmentDraft = defineHandler("purchaseOrders.createReplenishme
       const createdOrders: Array<{
         purchaseOrderId: string;
         supplierId: string;
+        supplierName: string;
         lineCount: number;
+        items: Array<{ itemId: string; itemName: string; quantityOrdered: number }>;
+        total: number;
+        currency: string | null;
+        version: number;
       }> = [];
 
       for (const [supplierPublicId, group] of bySupplier) {
@@ -883,20 +910,14 @@ const createReplenishmentDraft = defineHandler("purchaseOrders.createReplenishme
           }
           continue;
         }
-        const lines = group.map((item) => {
-          const shortfall = (item.minimumStock ?? 0) -
-            (item.currentStock ?? 0);
-          return {
-            itemId: item.publicId,
-            quantityOrdered: Math.max(
-              1,
-              (item.reorderQuantity ?? 0) || shortfall,
-            ),
-            unitPrice: item.costPrice ?? 0,
-            description: item.name,
-          };
-        });
-        const { publicId } = await createPurchaseOrder({ db: tx, session, args }, {
+        const lines = group.map((item) => ({
+          itemId: item.publicId,
+          // An item at its minimum with no reorder quantity is short of nothing: one is ordered.
+          quantityOrdered: Math.max(item.reorderQuantity ?? 0, shortOf(item)) || 1,
+          unitPrice: item.costPrice ?? 0,
+          description: item.name,
+        }));
+        const order = await createPurchaseOrder({ db: tx, session, args }, {
           kind: "order",
           supplierId: supplier.publicId,
           locationId: args.locationId,
@@ -907,15 +928,21 @@ const createReplenishmentDraft = defineHandler("purchaseOrders.createReplenishme
           items: lines,
         });
         createdOrders.push({
-          purchaseOrderId: publicId,
+          purchaseOrderId: order.publicId,
           supplierId: supplier.publicId,
+          supplierName: supplier.name,
           lineCount: lines.length,
+          items: lines.map((line) => ({ itemId: line.itemId, itemName: line.description, quantityOrdered: line.quantityOrdered })),
+          total: order.totalAmount ?? 0,
+          currency: order.currency,
+          version: order.version,
         });
       }
       const result = {
         createdOrders,
         ordersCreated: createdOrders.length,
         skipped,
+        alreadyOrdered,
       };
       return {
         result,

@@ -259,6 +259,29 @@ describe("deleting an inventory item", () => {
   });
 });
 
+describe("an item's stock", () => {
+  it("is never changed by editing the item, and an edit that leaves it out keeps it", async () => {
+    const { service, item } = await boltFile();
+    const edit = async (extra: Record<string, unknown>) =>
+      mutate(service, "inventory.upsertInventoryItem", { id: item.id, sku: "SKU1", name: "Bolt", expectedVersion: await versionOf(service, "inventory.getInventoryItem", item.id), ...extra });
+
+    await expect(edit({ currentStock: 12 })).rejects.toMatchObject({ status: 409, message: expect.stringContaining("with a stock movement or a count") });
+    expect(await edit({ name: "Bolt M8" })).toMatchObject({ name: "Bolt M8", currentStock: 10 });
+  });
+
+  it("moves only by a quantity: above zero where the type says which way, any but zero for a correction", async () => {
+    const { service, item } = await boltFile();
+    const move = (movementType: string, quantity?: number) => mutate(service, "inventory.createStockMovement", { itemId: item.id, movementType, quantity });
+
+    for (const [type, quantity] of [["in", undefined], ["in", 0], ["in", -3], ["damaged", -1], ["adjustment", 0]] as const) {
+      await expect(move(type, quantity)).rejects.toMatchObject({ code: "VALIDATION_ERROR", details: { fields: [expect.objectContaining({ field: "quantity" })] } });
+    }
+    expect(await stockOf(service, item.id)).toBe(10);
+    await move("adjustment", -4);
+    expect(await stockOf(service, item.id)).toBe(6);
+  });
+});
+
 describe("inventory changes in History", () => {
   type Entry = { id: string; action: string; entityType: string; changeSource: string; reversible: boolean };
   const history = async (service: LocalService) =>
@@ -300,19 +323,17 @@ describe("inventory changes in History", () => {
     ]);
   });
 
-  it("undo an edit's other fields as they were, and its stock change with a movement", async () => {
+  it("undo an edit, and leave the stock as its movements left it", async () => {
     const { service, path, item } = await boltFile();
     await mutate(service, "inventory.createStockMovement", { itemId: item.id, movementType: "in", quantity: 5 }); // 15
-    await mutate(service, "inventory.upsertInventoryItem", { id: item.id, expectedVersion: await versionOf(service, "inventory.getInventoryItem", item.id), sku: "SKU1", name: "Bolt M8", currentStock: 12, minimumStock: 2 });
+    await mutate(service, "inventory.upsertInventoryItem", { id: item.id, expectedVersion: await versionOf(service, "inventory.getInventoryItem", item.id), sku: "SKU1", name: "Bolt M8", minimumStock: 2 });
     const edit = (await history(service)).at(-1)!;
 
     expect(await undo(service, edit.id)).toEqual({ reversed: true });
 
     expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toMatchObject({ name: "Bolt", currentStock: 15 });
     const db = await inspect(path);
-    expect(db.all("SELECT quantity, stock_after FROM inventory_stock_movements WHERE reference_type = 'reversal'")).toEqual([
-      { quantity: 3, stock_after: 15 },
-    ]);
+    expect(db.all("SELECT quantity, stock_after FROM inventory_stock_movements WHERE reference_type = 'reversal'")).toEqual([]);
   });
 
   it("undo a creation and a deletion", async () => {

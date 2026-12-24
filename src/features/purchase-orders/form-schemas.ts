@@ -33,7 +33,7 @@ const receiveItemForm = formObject(receiveItem);
 export const purchaseOrderReceiptSchema = z.object({
   receiptNotes: argsOf("purchaseOrders.receivePurchaseOrder").shape.notes,
   items: z
-    .array(receiveItemForm.pick({ orderItemId: true, notes: true }).extend({ quantityReceived: receiveItemForm.shape.quantityReceived.unwrap() }))
+    .array(receiveItemForm.pick({ orderItemId: true, quantityReceived: true, notes: true }))
     .min(1, "Please enter quantities to receive"),
 });
 

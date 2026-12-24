@@ -131,6 +131,32 @@ const movements = async (service: LocalService, itemId: string) =>
     .reverse()
     .map((m) => [m.quantity, m.stockAfter]);
 
+describe("what was paid of a sale", () => {
+  it("says the payment status when none is sent: a new sale is paid, and an edit keeps the sale's", async () => {
+    const { service, customer, widget } = await salesFile();
+    const save = (extra: Record<string, unknown>) => mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 3, extra)); // 30
+    const paid = await save({});
+    expect(paid).toMatchObject({ paymentStatus: "paid", paidAmount: 30 });
+
+    const part = await save({ paidAmount: 10, expectedVersion: paid.version });
+    expect(part).toMatchObject({ paymentStatus: "partial", paidAmount: 10 });
+    const noted = await save({ notes: "Pays the rest on Friday", expectedVersion: part.version });
+    expect(noted).toMatchObject({ paymentStatus: "partial", paidAmount: 10 });
+    const none = await save({ paidAmount: 0, expectedVersion: noted.version });
+    expect(none).toMatchObject({ paymentStatus: "unpaid", paidAmount: 0 });
+    expect(await save({ paidAmount: 30, expectedVersion: none.version })).toMatchObject({ paymentStatus: "paid", paidAmount: 30 });
+  });
+
+  it("is refused for a customer there is not, naming the id", async () => {
+    const { service, widget } = await salesFile();
+    await expect(mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, "CUS-NOTTHERE", 1))).rejects.toMatchObject({
+      code: "RECORD_NOT_FOUND",
+      message: "Customer not found",
+      details: { id: "CUS-NOTTHERE" },
+    });
+  });
+});
+
 describe("a line's price", () => {
   it("may be zero (a free item) but never negative, on a sale as on every document line", async () => {
     const { service, customer, consulting } = await salesFile();

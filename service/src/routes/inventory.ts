@@ -309,7 +309,7 @@ function itemFields(args: Record<string, any>, existing: Item | null, currency: 
     costPrice: roundMoney(args.costPrice ?? 0, currency),
     sellingPrice: args.sellingPrice == null ? null : roundMoney(args.sellingPrice, currency),
     wholesalePrice: args.wholesalePrice == null ? null : roundMoney(args.wholesalePrice, currency),
-    currentStock: args.currentStock ?? 0,
+    currentStock: args.currentStock ?? existing?.currentStock ?? 0,
     minimumStock: args.minimumStock ?? 0,
     reorderQuantity: args.reorderQuantity ?? 1,
     weightKg: args.weightKg ?? null,
@@ -378,6 +378,10 @@ const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async
         }
         if (itemTrackingMode(existing) && payload.currentStock !== stock) {
           throw new HttpError(409, '"{{item}}" is serial/lot-tracked: change its stock with a movement carrying serial/lot detail', { item: existing.name });
+        }
+        // Stock changes only through movements, so that every change of it shows in the item's stock history.
+        if (payload.currentStock !== stock) {
+          throw new HttpError(409, 'Change the stock of "{{item}}" with a stock movement or a count, not by editing the item', { item: existing.name });
         }
       }
       const publicId =
@@ -481,7 +485,7 @@ const createStockMovement = defineHandler("inventory.createStockMovement", async
       if (!item) throw recordNotFound("inventory_item");
       const movementType = args.movementType;
       const stockBefore = item.currentStock ?? 0;
-      const stockChange = movementDelta(movementType, args.quantity ?? 0);
+      const stockChange = movementDelta(movementType, args.quantity);
       const stockAfter = roundQuantity(stockBefore + stockChange);
       assertStockAvailable(item, stockAfter);
       const referenceType = args.referenceType ?? "manual";

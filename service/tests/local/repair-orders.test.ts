@@ -285,6 +285,20 @@ describe("repair orders on the business file", () => {
     expect(stock()).toBe(18);
   });
 
+  it("sells a part sent without a price at the item's selling price, and one sent at zero for nothing", async () => {
+    const { service, customerId, vehicleId } = await workshop();
+    const filter = await mutate(service, "inventory.upsertInventoryItem", { sku: "FLT", name: "Filter", currentStock: 5, costPrice: 4, sellingPrice: 14 });
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", {
+      vehicleId,
+      customerId,
+      items: [
+        { lineType: "part", inventoryItemId: filter.id, quantity: 1 },
+        { lineType: "part", inventoryItemId: filter.id, quantity: 1, unitPrice: 0 },
+      ],
+    });
+    expect(order.items.map((line: any) => line.unitPrice)).toEqual([14, 0]);
+  });
+
   it("starts a new repair order in estimate when no status is given", async () => {
     const { service, customerId, vehicleId } = await workshop();
     const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, items: [] });

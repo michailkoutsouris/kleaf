@@ -407,14 +407,48 @@ describe("replenishment drafts", () => {
     expect(replay).toEqual(result);
     expect(await call(service, "purchaseOrders.listPurchaseOrders")).toHaveLength(2);
 
-    // A run scoped to one item drafts one order.
+    // What the open drafts bring in is not ordered again.
+    const again = await mutate(service, "purchaseOrders.createReplenishmentDraft", {});
+    expect(again).toMatchObject({ ordersCreated: 0, skipped: [{ itemName: "N-1" }] });
+    expect(again.alreadyOrdered.map((i: any) => [i.itemName, i.quantityOnOrder]).sort()).toEqual([["A-1", 8], ["A-2", 3], ["B-1", 10]]);
+
+    // A run scoped to one item drafts one order, once the first is cancelled.
     const a1 = poA.items.find((l: any) => l.itemName === "A-1").itemId;
-    expect((await mutate(service, "purchaseOrders.createReplenishmentDraft", { itemIds: [a1] })).ordersCreated).toBe(1);
+    await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: poA.id, status: "cancelled", expectedVersion: poA.version });
+    const scoped = await mutate(service, "purchaseOrders.createReplenishmentDraft", { itemIds: [a1] });
+    expect(scoped).toMatchObject({ ordersCreated: 1, createdOrders: [{ supplierName: "Supplier A", items: [{ itemName: "A-1", quantityOrdered: 8 }], total: poA.items.find((l: any) => l.itemName === "A-1").lineTotal }] });
 
     const db = await inspect(path);
     expect(db.all("SELECT public_id, current_stock FROM inventory_items ORDER BY rowid")).toEqual(stockBefore);
     expect(db.all("SELECT count(*) AS n FROM inventory_stock_movements WHERE movement_type <> 'initial'")).toEqual([{ n: 0 }]);
     expect(db.all("SELECT count(*) AS n FROM purchase_order_receipts")).toEqual([{ n: 0 }]);
+  });
+});
+
+describe("a replenishment line", () => {
+  it("orders at least what brings the item up to its minimum, counting what is on its way", async () => {
+    const { service, supplier } = await procurementFile();
+    const item = await mutate(service, "inventory.upsertInventoryItem", {
+      sku: "LOW", name: "Low", currentStock: 1, minimumStock: 20, reorderQuantity: 5, costPrice: 2, primarySupplierId: supplier.id,
+    });
+    await mutate(service, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, items: [{ itemId: item.id, quantityOrdered: 4, unitPrice: 2 }] });
+
+    const drafted = await mutate(service, "purchaseOrders.createReplenishmentDraft", { itemIds: [item.id] });
+
+    expect(drafted.createdOrders[0].items).toEqual([{ itemId: item.id, itemName: "Low", quantityOrdered: 15 }]); // 20 - 1 - 4
+  });
+});
+
+describe("the payment of a purchase", () => {
+  it("is told by what was paid when no status is sent", async () => {
+    const { service, supplier } = await procurementFile();
+    const expense = await mutate(service, "purchaseOrders.upsertPurchaseOrder", { kind: "expense", supplierId: supplier.id, subtotal: 100, paidAmount: 40 });
+    expect(expense).toMatchObject({ paymentStatus: "partial", paidAmount: 40 });
+
+    const settled = await mutate(service, "purchaseOrders.upsertPurchaseOrder", { id: expense.id, expectedVersion: expense.version, paidAmount: 100 });
+    expect(settled).toMatchObject({ paymentStatus: "paid", paidAmount: 100 });
+    const kept = await mutate(service, "purchaseOrders.upsertPurchaseOrder", { id: expense.id, expectedVersion: settled.version, notes: "Paid in cash" });
+    expect(kept).toMatchObject({ paymentStatus: "paid", paidAmount: 100 });
   });
 });
 

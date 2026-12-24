@@ -91,10 +91,13 @@ async function replaceLineItems(db: Db, args: {
       .set({ deletedAt: args.now, version: NEXT_VERSION, updatedAt: args.now })
       .where(eq(repairOrderItems.id, row.id));
   }
-  const unitPrices = args.items.map((item, index) => {
-    const resolved = item.unitPrice ?? prices[index]?.unitPrice ?? 0;
-    return roundMoney(Number(resolved), currency);
-  });
+  const parts = await Promise.all(
+    args.items.map((item) => (item.lineType === "part" && item.inventoryItemId ? findLive(db, inventoryItems, String(item.inventoryItemId)) : null)),
+  );
+  // A line sent without a price takes the customer's for a catalog item, the selling price for a part.
+  const unitPrices = args.items.map((item, index) =>
+    roundMoney(Number(item.unitPrice ?? (item.lineType === "part" ? parts[index]?.sellingPrice : prices[index]?.unitPrice) ?? 0), currency),
+  );
   const amounts = args.items.map((item, index) =>
     lineAmount(Number(item.quantity ?? 0), unitPrices[index]!, Number(item.discountAmount ?? 0), currency),
   );
@@ -104,9 +107,7 @@ async function replaceLineItems(db: Db, args: {
       ? await findLive(db, productsServices, String(item.productServiceId))
       : null;
     if (item.lineType === "labor" && item.productServiceId && !product) throw recordNotFound("product_service");
-    const inv = item.lineType === "part" && item.inventoryItemId
-      ? await findLive(db, inventoryItems, String(item.inventoryItemId))
-      : null;
+    const inv = parts[index] ?? null;
     if (item.lineType === "part" && item.inventoryItemId && !inv) throw recordNotFound("inventory_item");
 
     // A line with no words of its own stays blank: the window and documents word it.

@@ -56,12 +56,6 @@ export const savePayment = (
     paidAmount,
   });
 
-export interface ReplenishmentResult {
-  ordersCreated: number;
-  createdOrders: Array<{ purchaseOrderId: string; supplierId: string; lineCount: number }>;
-  skipped: Array<{ itemId: string; itemName: string }>;
-}
-
 /** Approves an over-threshold purchase order. */
 export const approvePurchaseOrder = async (id: string, version: number | undefined): Promise<PurchaseOrder> => {
   const saved = await rpcMutation(
@@ -112,15 +106,8 @@ export const updatePurchaseOrderStatus = (order: Pick<PurchaseOrder, "id" | "ver
   rpcMutation(api.purchaseOrders.updatePurchaseOrderStatus, { id: order.id, status, expectedVersion: order.version });
 
 /** Create draft POs from low-stock items, grouped by preferred supplier. */
-export const createReplenishmentDraft = async (
-  options: { itemIds?: string[] } = {},
-): Promise<ReplenishmentResult> => {
-  const result = await rpcMutation(
-    api.purchaseOrders.createReplenishmentDraft,
-    { itemIds: options.itemIds },
-  );
-  return result;
-};
+export const createReplenishmentDraft = (options: { itemIds?: string[] } = {}): Promise<RpcResult<"purchaseOrders.createReplenishmentDraft">> =>
+  rpcMutation(api.purchaseOrders.createReplenishmentDraft, { itemIds: options.itemIds });
 
 export const receivePurchaseOrder = async (
   orderId: string,

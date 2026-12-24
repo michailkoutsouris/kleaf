@@ -22,7 +22,7 @@ import { HttpError } from "../lib/rpc-error";
 import { assertEditable, assertStatusChange } from "../lib/status-change";
 import { hasStatus, statusMove } from "../../../src/shared/vocabulary";
 import { QUOTE_MACHINE, LOCKED_QUOTE_STATUSES } from "../../../src/shared/vocabularies";
-import { createSale } from "./customerSales";
+import { createSale, saleView } from "./customerSales";
 import { requireIssuer } from "./invoices";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { resolveCustomerPrices } from "./priceLists";
@@ -120,7 +120,7 @@ async function mapQuote(
  * is the line's, else the customer's, else the catalog item's, else the
  * business default, and its price includes tax or not as the price oracle says.
  */
-async function replaceItems(db: Db, quoteId: string, rawItems: any[], customer: Customer | null, currency: string) {
+async function replaceItems(db: Db, quoteId: string, lines: any[], customer: Customer | null, currency: string) {
   const now = Date.now();
   for (const it of await itemsForQuote(db, quoteId)) {
     await db
@@ -128,7 +128,6 @@ async function replaceItems(db: Db, quoteId: string, rawItems: any[], customer: 
       .set({ deletedAt: now, version: NEXT_VERSION, updatedAt: now })
       .where(eq(quoteItems.id, it.id));
   }
-  const lines = Array.isArray(rawItems) ? rawItems : [];
   const taxSettings = (await readSettings(db)).tax;
   const { prices } = await resolveCustomerPrices(db, customer?.publicId, lines);
   let subtotal = 0;
@@ -236,6 +235,7 @@ const upsertQuote = defineHandler("quotes.upsertQuote", async ({ pool, session, 
           taxGroupId: item.taxGroupId,
           notes: item.notes,
         }));
+      if (header.validUntil && header.validUntil < header.issueDate) throw new HttpError(400, "A quote cannot expire before its issue date");
       // History keeps the lines with the quote, so undoing an edit puts them back (local/reverse.ts).
       const before = existing ? { ...existing, items: await itemSnapshot() } : null;
       let base: Quote;
@@ -248,7 +248,7 @@ const upsertQuote = defineHandler("quotes.upsertQuote", async ({ pool, session, 
         await tx.insert(quotes).values({ publicId, subtotal: 0, vatAmount: 0, discountAmount: 0, total: 0, ...createStamp(now), ...header, ...numbering, notice });
         base = (await findByPublicId(tx, quotes, publicId))!;
       }
-      const totals = await replaceItems(tx, publicId, args.items as unknown[], customer, header.currency);
+      const totals = await replaceItems(tx, publicId, args.items, customer, header.currency);
       const saved = await updateVersioned(tx, quotes, base, undefined, totals);
       const after = { ...saved, items: await itemSnapshot() };
       await logEntityActivity({ db: tx, session, args }, before ? { action: "update", entityType: "quote", before, after } : { action: "create", entityType: "quote", before: null, after });
@@ -266,8 +266,7 @@ const updateQuoteStatus = defineHandler("quotes.updateQuoteStatus", async ({ poo
       assertStatusChange(QUOTE_MACHINE, quote.status, status, "quote");
       const saved = await updateVersioned(tx, quotes, quote, expectedVersion, { status, issuerSnapshot: await issuerFor(tx, quote, status) });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "quote", before: quote, after: saved });
-      const result = await mapQuote(tx, saved);
-      return { result};
+      return { result: await mapQuote(tx, saved, true) };
     },
   );
 });
@@ -292,7 +291,7 @@ const convertToSale = defineHandler("quotes.convertToSale", async ({ pool, sessi
       assertVersion(quote, expectedVersion);
       if (quote.status === "accepted" && quote.acceptedSaleId) {
         return {
-          result: { quoteId: quote.publicId, saleId: quote.acceptedSaleId, status: "accepted" },
+          result: { quoteId: quote.publicId, saleId: quote.acceptedSaleId, status: "accepted", sale: await saleView(tx, quote.acceptedSaleId) },
         };
       }
       if (statusMove(QUOTE_MACHINE, quote.status, "accepted") !== "action") {
@@ -331,7 +330,7 @@ const convertToSale = defineHandler("quotes.convertToSale", async ({ pool, sessi
       });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "quote", before: quote, after: saved });
       return {
-        result: { quoteId: quote.publicId, saleId: salePublicId, status: "accepted" },
+        result: { quoteId: quote.publicId, saleId: salePublicId, status: "accepted", sale: await saleView(tx, salePublicId) },
       };
     },
   );

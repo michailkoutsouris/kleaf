@@ -16,7 +16,8 @@ async function filledFile() {
   const stock = await mutate(service, "vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Audi", model: "A3" });
   const rental = await mutate(service, "vehicles.upsertVehicle", { ownership: "rental_fleet", make: "Kia", model: "Rio" });
   const item = await mutate(service, "inventory.upsertInventoryItem", { sku: "P-1", name: "Part", costPrice: 1 });
-  return { service, customer: customer.publicId, supplier: supplier.id, owned: owned.publicId, stock: stock.publicId, rental: rental.publicId, item: item.id };
+  const wash = await mutate(service, "catalog.upsertCatalogItem", { customName: "Wash", itemType: "service", manualTemplate: { templateName: "Wash" } });
+  return { service, wash: wash.id, customer: customer.publicId, supplier: supplier.id, owned: owned.publicId, stock: stock.publicId, rental: rental.publicId, item: item.id };
 }
 type File = Awaited<ReturnType<typeof filledFile>>;
 
@@ -61,7 +62,7 @@ const FORMS: Array<[save: RpcName, read: RpcName, needs: (file: File) => Fields,
   ["customers.upsertCustomer", "customers.getCustomer", () => ({ fullName: "Bo", country: "GRC" }), {
     email: "b@example.com", phone: "+302101234567", taxId: "123", address: "Street 1", city: "Athens", postalCode: "10431", companyName: "Bo Ltd", notes: "Note", creditLimit: 5,
   }],
-  ["quotes.upsertQuote", "quotes.getQuote", () => ({ issueDate: "2026-12-01", items: [] }), { validUntil: "2026-12-31", notes: "Note" }],
+  ["quotes.upsertQuote", "quotes.getQuote", (file) => ({ issueDate: "2026-12-01", items: [{ catalogItemId: file.wash, quantity: 1 }] }), { validUntil: "2026-12-31", notes: "Note" }],
 ];
 
 /** The window always sends these, null for none; left out, they stay. */

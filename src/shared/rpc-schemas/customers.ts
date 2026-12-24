@@ -7,6 +7,8 @@ import { COUNTRY_MAX, CURRENCY_MAX, CUSTOMER_MAX, NAME_MIN } from "../field-limi
 import type { RpcTable } from "../rpc-catalogue";
 import { CUSTOMER_IMPORT_FIELDS } from "../import-fields";
 
+const COUNTRY_REQUIRED = "Customer country is required";
+
 const upsertCustomer = z
   .object({
     ...mutationBase,
@@ -19,7 +21,7 @@ const upsertCustomer = z
     phone: phoneArg,
     countryCode: keyText.optional().nullable(),
     ...addressArgs,
-    country: z.string().trim().max(COUNTRY_MAX).optional().nullable(),
+    country: z.string({ required_error: COUNTRY_REQUIRED, invalid_type_error: COUNTRY_REQUIRED }).trim().min(1, COUNTRY_REQUIRED).max(COUNTRY_MAX),
     preferredContactMethod: z.enum(CONTACT_METHODS.values).optional(),
     marketingConsent: z.boolean().optional(),
     notes: notesText.optional().nullable(),

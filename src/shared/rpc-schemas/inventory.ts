@@ -1,7 +1,7 @@
 // Names and SKUs are required here; the handlers keep their own errors for the
 // counted quantity and the imports.
 import { supplierLinkFields, amount, calendarDate, deleteArgs, taxGroupId, idArg, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, quantity, shortText, z, referenceText } from "./common";
-import { ACTIVE_STATUSES, STOCK_MOVEMENT_TYPES, STOCK_REFERENCE_TYPES, TRACKING_MODES } from "../vocabularies";
+import { ACTIVE_STATUSES, STOCK_MOVEMENT_DIRECTION, STOCK_MOVEMENT_TYPES, STOCK_REFERENCE_TYPES, TRACKING_MODES } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
 import { BATCH_NUMBER_MAX, INVENTORY_CATEGORY_MAX, INVENTORY_ITEM_MAX, TRACKING_CODE_MAX, WARRANTY_MONTHS_MAX, LIST_MAX, RECORD_LIST_MAX } from "../field-limits";
 import { OPENING_STOCK_IMPORT_FIELDS } from "../import-fields";
@@ -60,7 +60,8 @@ const createStockMovement = z
     id: optionalIdArg,
     itemId: idArg,
     movementType: z.enum(STOCK_MOVEMENT_TYPES.values),
-    quantity: quantity.optional().nullable(),
+    // Above zero where the type says which way the stock goes; the others carry its sign.
+    quantity,
     unitCost: money.optional().nullable(),
     referenceType: z.enum(STOCK_REFERENCE_TYPES.values).optional().nullable(),
     referenceId: z.union([referenceText, z.number()]).optional().nullable(),
@@ -79,6 +80,14 @@ const createStockMovement = z
       .optional()
       .nullable(),
     notes: notesText.optional().nullable(),
+  })
+  .refine((movement) => STOCK_MOVEMENT_DIRECTION[movement.movementType] === "signed" || movement.quantity > 0, {
+    message: "Quantity must be greater than zero",
+    path: ["quantity"],
+  })
+  .refine((movement) => movement.quantity !== 0 || STOCK_MOVEMENT_DIRECTION[movement.movementType] !== "signed", {
+    message: "Quantity cannot be zero",
+    path: ["quantity"],
   });
 
 const stockCountItem = z

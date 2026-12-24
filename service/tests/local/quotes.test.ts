@@ -82,6 +82,20 @@ describe("a quoted catalog item", () => {
   });
 });
 
+describe("what a quote holds", () => {
+  it("is at least one line of a quantity above zero, and expires on or after its issue date", async () => {
+    const { service, customer, consulting } = await quotesFile();
+    const quote = (extra: Record<string, unknown>) =>
+      mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, issueDate: "2026-12-10", items: [{ catalogItemId: consulting.id, quantity: 1 }], ...extra });
+
+    await expect(quote({ items: [] })).rejects.toMatchObject({ code: "VALIDATION_ERROR", details: { fields: [{ field: "items" }] } });
+    await expect(quote({ items: [{ catalogItemId: consulting.id, quantity: -2 }] })).rejects.toMatchObject({ code: "VALIDATION_ERROR", details: { fields: [{ field: "items[0].quantity" }] } });
+    await expect(quote({ validUntil: "2026-12-09" })).rejects.toMatchObject({ status: 400, message: "A quote cannot expire before its issue date" });
+    expect(await quote({ validUntil: "2026-12-10" })).toMatchObject({ status: "draft", validUntil: "2026-12-10" });
+    expect(await call(service, "quotes.listQuotes")).toHaveLength(1);
+  });
+});
+
 describe("a quote from draft to sale", () => {
   it("drafts, edits, sends and converts a quote into one customer sale, then locks it", async () => {
     const { service, customer, consulting } = await quotesFile();
@@ -89,6 +103,7 @@ describe("a quote from draft to sale", () => {
     // 2h at 100 plus 24% VAT is 248.
     const quote = await mutate(service, "quotes.upsertQuote", {
       customerId: customer.publicId,
+      issueDate: "2026-12-01",
       validUntil: "2026-12-31",
       items: [{ catalogItemId: consulting.id, quantity: 2, unitPrice: 100 }],
       notes: "Q1 proposal",
@@ -120,7 +135,7 @@ describe("a quote from draft to sale", () => {
     });
 
     const conversion = await mutate(service, "quotes.convertToSale", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id) });
-    expect(conversion).toEqual({ quoteId: quote.id, saleId: expect.stringMatching(/^SAL-/), status: "accepted" });
+    expect(conversion).toEqual({ quoteId: quote.id, saleId: expect.stringMatching(/^SAL-/), status: "accepted", sale: expect.objectContaining({ id: conversion.saleId, amount: 297.6 }) });
     const sales = await call(service, "customerSales.listCustomerSales");
     expect(sales).toEqual([
       // The sale has the quote's total (#45).

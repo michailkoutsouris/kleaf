@@ -31,7 +31,7 @@ import { readSettings, taxLine } from "../local/business-settings";
 import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } from "../local/stock";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { isEnumValue } from "../../../src/shared/vocabulary";
-import { paidAmountFor } from "../../../src/shared/balances";
+import { paidAmountFor, paymentStatusFor } from "../../../src/shared/balances";
 import { PAYMENT_STATUSES, type PaymentMethod, type PaymentStatus, type SaleSourceType } from "../../../src/shared/vocabularies";
 import { assertVersion, findByPublicId, findForUpsert, findLive, softDelete, updateVersioned, recordNotFound, asEntered, type HistoryCtx } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
@@ -411,19 +411,24 @@ async function retireSaleItems(db: Db, items: SaleItem[]) {
   }
 }
 
-async function readSaleFields(tx: Db, args: Record<string, any>, currency?: string | null, currentCustomerId?: string | null) {
+async function readSaleFields(tx: Db, args: Record<string, any>, currency?: string | null, current?: Sale) {
   const customerPid = args.customerId ? String(args.customerId) : null;
   // Keeping the same customer on an edit still works if they were later deleted; assigning a new customer requires a live one.
   const customer = customerPid
-    ? (currentCustomerId && normalizePublicId(customerPid) === currentCustomerId
+    ? (current?.customerId && normalizePublicId(customerPid) === current.customerId
         ? await findByPublicId(tx, customers, customerPid)
         : await findLive(tx, customers, customerPid))
     : null;
-  if (customerPid && !customer) throw new HttpError(400, "Invalid customerId");
+  if (customerPid && !customer) throw recordNotFound("customer", customerPid);
   const prepared = await prepareSaleItems(tx, Array.isArray(args.items) ? args.items : [], customer, currency);
-  // Receivables: fully paid by default; a partial payment is clamped to [0, total].
-  const paymentStatus: PaymentStatus = isEnumValue(PAYMENT_STATUSES, args.paymentStatus) ? args.paymentStatus : "paid";
-  const paidAmount = paidAmountFor(paymentStatus, prepared.total, args.paidAmount, 0, prepared.currency);
+  // Receivables: with no status sent, what was paid says it, else an edit keeps the sale's and a new sale is paid.
+  // A partial payment is clamped to [0, total].
+  const paymentStatus: PaymentStatus = isEnumValue(PAYMENT_STATUSES, args.paymentStatus)
+    ? args.paymentStatus
+    : args.paidAmount != null
+      ? paymentStatusFor(args.paidAmount, prepared.total)
+      : (current?.paymentStatus ?? "paid");
+  const paidAmount = paidAmountFor(paymentStatus, prepared.total, args.paidAmount, current?.paidAmount ?? 0, prepared.currency);
   const fields: SaleFields = {
     customerId: customer?.publicId,
     saleDate: String(args.date),
@@ -471,7 +476,7 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
 
 async function updateSale(tx: Db, session: LocalSession, args: Record<string, any>, current: Sale, expectedVersion?: number) {
   assertVersion(current, expectedVersion);
-  const { customer, fields } = await readSaleFields(tx, args, current.currency, current.customerId);
+  const { customer, fields } = await readSaleFields(tx, args, current.currency, current);
   const currentItems = await loadActiveSaleItems(tx, current.publicId);
   if (isEquivalent(current, currentItems, fields) && (await samePicks(tx, current.publicId, fields.items))) {
     return current.publicId;
@@ -582,6 +587,9 @@ async function saleViews(db: Db, { customerId, id }: { customerId?: string | nul
       };
     });
 }
+
+/** One sale as every read gives it; null once deleted. */
+export const saleView = async (db: Db, id: string) => (await saleViews(db, { id }))[0] ?? null;
 
 export const listCustomerSales = defineHandler("customerSales.listCustomerSales", async ({ db, args }) =>
   saleViews(db, { customerId: args.customerId ? normalizePublicId(args.customerId) : null }));

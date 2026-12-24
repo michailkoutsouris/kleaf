@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { LocalService } from "../../src/local/service";
 import { addDays, startOfDayInTimeZone } from "../../../src/shared/business-dates";
 import { en } from "../../../src/lib/translations/en";
-import { call, freshBusinessFile, inspect, changeSettings } from "./helpers";
+import { addLocation, call, mutate, freshBusinessFile, inspect, changeSettings } from "./helpers";
 
 const report = (service: LocalService, args: Record<string, unknown>) => call(service, "reports.getReportData", args);
 
@@ -236,7 +236,7 @@ describe("every source in the catalog", () => {
 });
 
 describe("the whitelist", () => {
-  const refused = { status: 400, code: "HTTP_ERROR" };
+  const refused = { status: 400, code: "VALIDATION_ERROR" };
 
   it("refuses an unknown source, metric, aggregation, dimension or filter field before any SQL runs", async () => {
     const { service, path } = await purchaseOrdersFile();
@@ -246,7 +246,11 @@ describe("the whitelist", () => {
     await expect(report(service, { ...SUM_TOTAL, metric: { field: "secret_column", agg: "sum" }, groupBy: "supplier" })).rejects.toMatchObject({ ...refused, message: "Unknown metric" });
     await expect(report(service, { ...SUM_TOTAL, metric: { field: "total_amount", agg: "median" }, groupBy: "supplier" })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
     // unit_cost offers average, minimum and maximum only.
-    await expect(report(service, { source: "stock_movements", metric: { field: "unit_cost", agg: "sum" }, groupBy: "movement_type" })).rejects.toMatchObject({ ...refused, message: "Unsupported aggregation for this metric" });
+    await expect(report(service, { source: "stock_movements", metric: { field: "unit_cost", agg: "sum" }, groupBy: "movement_type" })).rejects.toMatchObject({
+      ...refused,
+      message: "Unsupported aggregation for this metric",
+      details: { fields: [{ field: "metric.agg", allowed: ["avg", "min", "max"] }] },
+    });
     await expect(report(service, { ...SUM_TOTAL, groupBy: "'; DROP TABLE purchase_orders; --" })).rejects.toMatchObject({ ...refused, message: "Unknown group-by dimension" });
     await expect(report(service, { ...SUM_TOTAL, groupBy: "toString" })).rejects.toMatchObject({ ...refused, message: "Unknown group-by dimension" });
     await expect(report(service, { ...SUM_TOTAL, groupBy: "status", filters: [{ field: "1=1 OR status", value: "x" }] })).rejects.toMatchObject({ ...refused, message: "Unknown filter field" });
@@ -388,6 +392,30 @@ describe("what a source counts", () => {
   });
 });
 
+describe("items sold", () => {
+  it("adds up what each catalog item sold, a sale's date, customer and currency on its lines, and no line of a deleted sale", async () => {
+    const { service } = await freshBusinessFile();
+    await addLocation(service);
+    const customer = await mutate(service, "customers.upsertCustomer", { fullName: "Alice", country: "GRC" });
+    const [wash, wax] = await Promise.all(
+      ["Wash", "Wax"].map((customName) => mutate(service, "catalog.upsertCatalogItem", { customName, itemType: "service", unitLabel: "pcs", defaultPrice: 10, manualTemplate: { templateName: customName } })),
+    );
+    const sell = (date: string, items: unknown[], customerId?: string) => mutate(service, "customerSales.upsertCustomerSale", { date, paymentMethod: "cash", ...(customerId ? { customerId } : {}), items });
+    await sell("2026-03-02", [{ catalogItemId: wash.id, quantity: 3 }, { catalogItemId: wax.id, quantity: 1, unitPrice: 50 }], customer.publicId);
+    await sell("2026-03-20", [{ catalogItemId: wash.id, quantity: 2 }]);
+    await sell("2026-04-01", [{ catalogItemId: wash.id, quantity: 7 }]);
+    const gone = await sell("2026-03-05", [{ catalogItemId: wax.id, quantity: 9 }]);
+    await mutate(service, "customerSales.deleteCustomerSale", { id: gone.id, expectedVersion: gone.version });
+    const march = { source: "sold_items", dateRange: { from: "2026-03-01", to: "2026-03-31" } };
+
+    const units = await report(service, { ...march, metric: { field: "quantity", agg: "sum" }, groupBy: "item" });
+    expect(units.rows.map((row: any) => [row.label, row.value])).toEqual([["Wash", 5], ["Wax", 1]]);
+    const money = await report(service, { ...march, metric: { field: "line_total", agg: "sum" }, groupBy: "customer" });
+    expect(values(money)).toEqual({ [customer.publicId]: 80, "": 20 });
+    expect(values(await report(service, { source: "sold_items", metric: { field: "quantity", agg: "sum" }, groupBy: "month", filters: [{ field: "item", value: wash.id }] }))).toEqual({ "2026-03": 5, "2026-04": 7 });
+  });
+});
+
 describe("the catalog and filter options", () => {
   it("return only labels, kinds and values, never SQL", async () => {
     const { service } = await purchaseOrdersFile();
@@ -396,6 +424,7 @@ describe("the catalog and filter options", () => {
     expect(schema.sources.map((s: any) => s.key)).toEqual([
       "expenses",
       "customer_sales",
+      "sold_items",
       "invoices",
       "repair_orders",
       "rental_agreements",
