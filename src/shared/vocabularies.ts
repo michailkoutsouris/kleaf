@@ -47,6 +47,14 @@ export const REPAIR_ORDER_MACHINE: StatusMachine<RepairOrderStatus> = {
   actions: { completed: "complete", invoiced: "invoice" },
   closed: ["invoiced", "cancelled"],
 };
+/** A repair order the customer has not said yes to: a draft or an estimate. */
+export const UNACCEPTED_REPAIR_ORDER_STATUSES: readonly RepairOrderStatus[] = ["draft", "estimate"];
+/** What a change of status does to what the customer accepted: approving records it, going back to an estimate forgets it, any other status keeps it. */
+export const acceptanceAfter = (from: RepairOrderStatus | null, to: RepairOrderStatus): "recorded" | "forgotten" | "kept" => {
+  if (from === to) return "kept";
+  if (to === "approved") return "recorded";
+  return UNACCEPTED_REPAIR_ORDER_STATUSES.includes(to) ? "forgotten" : "kept";
+};
 /** A repair order no longer edited or deleted: invoiced (final) or cancelled (reopened by a status change). */
 export const CLOSED_REPAIR_ORDER_STATUSES: readonly RepairOrderStatus[] = REPAIR_ORDER_MACHINE.closed!;
 /** A repair order the service refuses to delete: invoiced. */

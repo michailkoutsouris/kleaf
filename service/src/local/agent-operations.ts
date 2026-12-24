@@ -18,6 +18,7 @@ export interface OperationWords {
 }
 
 const replaces = "Replaces the whole record when `id` is given: use update_record to change some fields.";
+const approves = "approved records that the customer accepted the order's total: set it only when the person says so.";
 
 export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   // Business
@@ -423,12 +424,12 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   "repairOrders.listRepairOrders": { summary: "Repair orders with their lines, status and totals." },
   "repairOrders.updateRepairOrderStatus": {
     summary: "Move a repair order to another status.",
-    note: "completed is reached with repairOrders.completeRepairOrder; invoicing is the person's.",
+    note: `${approves} Sent again on an order that is approved already, it records their yes to the total it comes to now. completed is reached with repairOrders.completeRepairOrder; invoicing is the person's.`,
     example: { id: "ROR-00000001", status: "in_progress", expectedVersion: 1 },
   },
   "repairOrders.upsertRepairOrder": {
     summary: "Add or replace a repair order.",
-    note: `A labor line names a productServiceId, a part line an inventoryItemId, a misc line only a description. kleaf does not refuse a vehicle that is out on rental or has an open order already: read the answer's notes. ${replaces}`,
+    note: `A labor line names a productServiceId, a part line an inventoryItemId, a misc line only a description. ${approves} On an order that is approved already it records nothing new: repairOrders.updateRepairOrderStatus does. kleaf does not refuse a vehicle that is out on rental or has an open order already: read the answer's notes. ${replaces}`,
     example: {
       vehicleId: "VEH-00000001",
       customerId: "CUS-00000001",

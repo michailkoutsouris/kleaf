@@ -2885,4 +2885,7 @@ export const en: Record<string, string> = {
   "Number of labels": "Number of labels",
   "Enter a whole number from 1 to {{max}}.": "Enter a whole number from 1 to {{max}}.",
   "Made for a label printer with 50 × 30 mm labels: choose that paper size when you print.": "Made for a label printer with 50 × 30 mm labels: choose that paper size when you print.",
+  "Print repair order": "Print repair order",
+  "Accepted on {{date}} for {{total}}.": "Accepted on {{date}} for {{total}}.",
+  "The order now comes to {{total}}, more than the customer accepted. Once they accept it, save the order as Estimate, then as Approved again.": "The order now comes to {{total}}, more than the customer accepted. Once they accept it, save the order as Estimate, then as Approved again.",
 };

@@ -241,6 +241,38 @@ describe("repair orders on the business file", () => {
     await edit();
   });
 
+  it("keeps the day and the total the customer accepted, whatever the work costs since, until it is an estimate again", async () => {
+    const { service, customerId, vehicleId, partId, laborId } = await workshop();
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, items: lines(laborId, partId) });
+    expect(order).toMatchObject({ status: "estimate", acceptedAt: null, acceptedTotal: null });
+    const version = () => versionOf(service, "repairOrders.getRepairOrder", order.id);
+    const move = async (status: "estimate" | "approved" | "in_progress") => mutate(service, "repairOrders.updateRepairOrderStatus", { id: order.id, expectedVersion: await version(), status });
+    const edit = async (args: Record<string, unknown>) => mutate(service, "repairOrders.upsertRepairOrder", { id: order.id, expectedVersion: await version(), vehicleId, customerId, ...args });
+
+    const accepted = { acceptedAt: order.openedAt, acceptedTotal: 86.8 };
+    expect(await move("approved")).toMatchObject(accepted);
+    expect(await edit({ status: "approved", items: lines(laborId, partId, 4) })).toMatchObject({ totalAmount: 111.6, ...accepted });
+    expect(await move("in_progress")).toMatchObject(accepted);
+    // Approved once more: the customer said yes to what it comes to now.
+    expect(await move("approved")).toMatchObject({ ...accepted, acceptedTotal: 111.6 });
+    // So does approving it while it is approved; an edit only sends its status along.
+    expect(await edit({ status: "approved", items: lines(laborId, partId, 2) })).toMatchObject({ totalAmount: 86.8, ...accepted, acceptedTotal: 111.6 });
+    const renewed = await move("approved");
+    expect(renewed).toMatchObject(accepted);
+    expect((await move("approved")).version).toBe(renewed.version);
+    expect(await move("estimate")).toMatchObject({ acceptedAt: null, acceptedTotal: null });
+    expect(await edit({ status: "approved", items: lines(laborId, partId, 1) })).toMatchObject({ totalAmount: 74.4, ...accepted, acceptedTotal: 74.4 });
+    expect(await mutate(service, "repairOrders.completeRepairOrder", { id: order.id, expectedVersion: await version() })).toMatchObject({ status: "completed", ...accepted, acceptedTotal: 74.4 });
+  });
+
+  it("takes an order added as approved as accepted at what it comes to, and one added in progress as not", async () => {
+    const { service, vehicleId, partId, laborId } = await workshop();
+    const add = (status: string) => mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, status, discountAmount: 7, items: lines(laborId, partId) });
+    const approved = await add("approved");
+    expect(approved).toMatchObject({ totalAmount: 78.12, acceptedAt: approved.openedAt, acceptedTotal: 78.12 });
+    expect(await add("in_progress")).toMatchObject({ acceptedAt: null, acceptedTotal: null });
+  });
+
   // Regression: a plain status change once completed or invoiced an order without taking its parts or making its sale.
   it("completes and invoices only through their own actions, never a plain status change", async () => {
     const { service, stock, customerId, vehicleId, partId, laborId } = await workshop();

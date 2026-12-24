@@ -1,11 +1,12 @@
 import type { TileFilters } from "@/components/ui/data-table/tile-filters";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import RepairOrderInvoiceDialog from "./RepairOrderInvoiceDialog";
+import { RepairOrderPrintDialog } from "./RepairOrderPrintDialog";
 import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { formatDate, formatMoney, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { CLOSED_REPAIR_ORDER_STATUSES, OPEN_REPAIR_ORDER_STATUSES, REPAIR_ORDER_MACHINE } from "@/shared/vocabularies";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
-import { CheckCircleIcon, InvoiceIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { CheckCircleIcon, InvoiceIcon, PencilIcon, PrinterIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { FilesButton } from "@/components/files/RecordFiles";
@@ -82,6 +83,7 @@ const RepairOrdersTable = ({
   const askDelete = remove.ask;
   const invoiceDialog = useDialogTarget<RepairOrderRecord>();
   const { openEdit: sendForInvoicing } = invoiceDialog;
+  const [printing, setPrinting] = useState<RepairOrderRecord | null>(null);
   const vehiclesByPublicId = useVehicleLookup(vehicles);
   const { data: staff } = useRpcQuery(api.personnel.listPersonnel, {});
   const technicianName = useMemo(() => {
@@ -179,9 +181,10 @@ const RepairOrdersTable = ({
         (order) => {
           const acting = actingId === order.publicId;
           const closed = CLOSED_REPAIR_ORDER_STATUSES.includes(order.status);
+          const open = OPEN_REPAIR_ORDER_STATUSES.includes(order.status);
           return (
             <>
-              {OPEN_REPAIR_ORDER_STATUSES.includes(order.status) ? (
+              {open ? (
                 <IconActionButton
                   aria-label={t("Complete repair order")}
                   onClick={() => void act(order, () => completeRepairOrder(order.publicId, order.version))}
@@ -201,6 +204,11 @@ const RepairOrdersTable = ({
                   <InvoiceIcon />
                 </IconActionButton>
               )}
+              {open ? (
+                <IconActionButton aria-label={t("Print repair order")} onClick={() => setPrinting(order)}>
+                  <PrinterIcon />
+                </IconActionButton>
+              ) : null}
               <IconActionButton aria-label={t(RECORD_WORDING.repair_order.edit)} onClick={() => onEdit(order)} disabled={closed}>
                 <PencilIcon />
               </IconActionButton>
@@ -215,7 +223,7 @@ const RepairOrdersTable = ({
             </>
           );
         },
-        { buttons: 4 },
+        { buttons: 5 },
       ),
     ],
     [actingId, act, onEdit, sendForInvoicing, vehiclesByPublicId, currencyCode, optionsFor, technicianName, runStatusChange, askDelete],
@@ -248,6 +256,9 @@ const RepairOrdersTable = ({
       {/* Mounted from the first invoicing on: the draft reads the business's invoice settings. */}
       {invoiceDialog.record ? (
         <RepairOrderInvoiceDialog open={invoiceDialog.open} onClose={invoiceDialog.close} order={invoiceDialog.record} />
+      ) : null}
+      {printing ? (
+        <RepairOrderPrintDialog order={printing} vehicle={vehiclesByPublicId.get(printing.vehicleId)} onClose={() => setPrinting(null)} />
       ) : null}
     </>
   );

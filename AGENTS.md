@@ -663,7 +663,9 @@ later browser view are thin adapters over it. Its interface is
   `blockRefs` or `cascadeRefs`: a new reference column fails it until it is
   declared. An entity whose undo is more than restoring its
   row says so on its descriptor too: `undo` (`sale`, `numbered`,
-  `compensateStock`), `recheck` (its handler's own check on the record an undo
+  `compensateStock`), `alongside` (columns an undone edit puts back though it
+  did not change them: what was accepted goes with a repair order's status),
+  `recheck` (its handler's own check on the record an undo
   brings back: an appointment's staff slot) and `unique` (an index an undo can
   break, refused with the handler's own error: a register closure's date) and
   `recurring` (it falls due again and again: its dates are undone newest first).
@@ -1219,7 +1221,8 @@ reminder) or `labels` (an item's, copies and all). One builder per kind makes
 it and also answers the list, menu and metric questions for that kind: `invoiceDocument` with
 `invoiceDisplayNumber`, `isDraftInvoice`, `isCancelledInvoice`,
 `invoiceCurrency` and `invoiceEmailDraft` (`src/features/invoicing/invoice-document.ts`),
-`quoteDocument` with `quoteDisplayNumber`, `appointmentConfirmation`,
+`quoteDocument` with `quoteDisplayNumber`, `repairEstimate`
+(`src/features/vehicles/repair-order-documents.ts`), `appointmentConfirmation`,
 `reminderDocument`. One layout (`DocumentLayout`, `document-layout.tsx`)
 draws a view model through two adapters: `DocumentSheet` (HTML, the preview,
 the dialogs and the print sheet) and `DocumentPdf` / `renderDocumentPdf`
@@ -1229,8 +1232,10 @@ else is A4), pure black, and its bars are one SVG path on a grid of 0.25 mm, two
 dots at 203 dpi: never boxes, which the window rounds to whole pixels. Colours
 and sizes are `PAPER` / `PAPER_STYLES` (`paper.ts`, in pt; the accent is the
 light `--accent` token, `paper.test.ts` checks it); the font is Noto Sans,
-registered for PDFs once in `pdf-fonts.ts` (eslint refuses `Font` from
-`@react-pdf/renderer` anywhere else) and for the sheet in `documents.css`.
+registered for PDFs once in `pdf-fonts.ts` and for the sheet in `documents.css`.
+It has no minus sign (U+2212), so `pdf-fonts.ts` also exports the one PDF `Text`,
+which draws an en dash for it (eslint refuses `Font` and `Text` from
+`@react-pdf/renderer` anywhere else).
 `DocumentActions` (or `useDocumentActions` where a list row needs the
 actions) is the one Save PDF (a download, so the native save dialog), Email
 draft (`kleafDesktop.emailDraft`: the shell saves the PDF, opens a `mailto:`
@@ -1651,7 +1656,18 @@ order's sale and takes nothing out again. The order side is
 `invoiceRepairOrder` in `routes/repairOrders.ts`: an open order is completed on
 the way (its parts leave stock, the vehicle leaves the check-in log), a
 cancelled one is refused until it is reopened. A repeated client mutation id, or a second request,
-issues no second sale, invoice or movement. The vehicle check-in log records a
+issues no second sale, invoice or movement. **The estimate is the order
+itself**, never a quote: `RepairOrderPrintDialog` prints an open order through
+`quoteDocument` under its own name and code, with the vehicle, the validity
+notice and a line to sign, as it is saved now. Moving it to approved is the
+customer's yes: `acceptedAt` and `acceptedTotal` take the day and the order's
+total (`acceptanceAfter` in `src/shared/vocabularies.ts`, which the dialog reads
+too); draft and estimate clear them and any other status or edit keeps them, so
+the dialog warns once the order comes to more, says how to record a new yes, and
+refuses nothing. Moving it to approved again accepts the new total, on an
+approved order too (`updateRepairOrderStatus`; an edit only sends its status
+along, so it keeps the old total). An undone status takes the two along
+(`alongside`). The vehicle check-in log records a
 vehicle's arrival and departure and never transmits anything (it replaced the
 Greek digital client registry, whose submission is deleted): while the
 automatic-entries setting is on (`settings.vehicleCheckInLog.autoEntries`,

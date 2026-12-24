@@ -25,11 +25,11 @@ DataTableRowActions.displayName = "DataTableRowActions";
 /**
  * The "actions" column every list table ends with: a header only screen
  * readers hear, pinned right by useDataTable, and wide enough for the
- * most buttons a row shows (`buttons`, four at most).
+ * most buttons a row shows (`buttons`, five at most).
  */
 function rowActionsColumn<TData>(
   cell: (row: TData) => React.ReactNode,
-  { buttons = 2 }: { buttons?: 1 | 2 | 3 | 4 } = {},
+  { buttons = 2 }: { buttons?: 1 | 2 | 3 | 4 | 5 } = {},
 ): ColumnDef<TData> {
   return {
     id: "actions",

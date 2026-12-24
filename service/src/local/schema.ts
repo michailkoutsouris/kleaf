@@ -343,6 +343,9 @@ export const repairOrders = sqliteTable(
     locationId: text(), // LOC- publicId; mandatory on create
     openedAt: text(),
     closedAt: text(),
+    // The day the customer accepted the estimate and what it came to then (acceptanceAfter); none while they have not.
+    acceptedAt: text(),
+    acceptedTotal: money(),
     mileageAtService: real(),
     complaint: text(),
     diagnosis: text(),

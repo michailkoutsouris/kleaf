@@ -119,4 +119,29 @@ describe("RepairOrdersTable", () => {
     const dialog = await screen.findByRole("dialog", { name: "Send for invoicing" });
     expect(dialog).toHaveTextContent("ROR-STK00001");
   });
+
+  it("prints an open order as its estimate, from a vehicle's own page too, and a finished one not", async () => {
+    const user = userEvent.setup();
+    service.answer({
+      "customers.getCustomer": { id: "CUS-1", fullName: "Eleni Vlachou" },
+      "businessProfile.getBusinessProfile": { companyName: "Kleaf Workshop" },
+      "settings.getSettings": { documentValidity: { requiresCertifiedChannel: true, notice: { text: { en: "NOT A TAX DOCUMENT" }, on: true } } },
+    });
+    const orders = [
+      { ...repairOrder, customerId: "CUS-1" },
+      { ...repairOrder, id: "ROR-DONE", publicId: "ROR-DONE", status: "completed" },
+    ] as RepairOrderRecord[];
+    renderInApp(<RepairOrdersTable related repairOrders={orders} vehicles={[vehicle]} onEdit={vi.fn()} />, { business: { currency: "EUR", documentLanguage: "en" } as never });
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    await user.click(screen.getByRole("button", { name: "Print repair order" }));
+
+    const sheet = await screen.findByRole("article", { name: "Repair estimate ROR-STK00001" });
+    expect(service.sent("customers.getCustomer")).toEqual([{ id: "CUS-1" }]);
+    for (const text of ["NOT A TAX DOCUMENT", "Eleni Vlachou", "Toyota Corolla", "Oil filter"]) expect(sheet).toHaveTextContent(text);
+
+    await user.click(screen.getByRole("combobox", { name: "Document language" }));
+    await user.click(screen.getByRole("option", { name: "Deutsch" }));
+    expect(await screen.findByRole("article", { name: "Kostenvoranschlag ROR-STK00001" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Email draft" })).toBeEnabled();
+  });
 });

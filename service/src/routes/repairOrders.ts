@@ -12,7 +12,7 @@ import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 
 import { hasStatus } from "../../../src/shared/vocabulary";
-import { DEFAULT_REPAIR_ORDER_STATUS, OPEN_REPAIR_ORDER_STATUSES, REPAIR_ORDER_MACHINE, type PaymentMethod, type RepairOrderStatus, LOCKED_REPAIR_ORDER_STATUSES } from "../../../src/shared/vocabularies";
+import { acceptanceAfter, DEFAULT_REPAIR_ORDER_STATUS, OPEN_REPAIR_ORDER_STATUSES, REPAIR_ORDER_MACHINE, type PaymentMethod, type RepairOrderStatus, LOCKED_REPAIR_ORDER_STATUSES } from "../../../src/shared/vocabularies";
 import { assertEditable, assertStatusChange } from "../lib/status-change";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
@@ -152,8 +152,21 @@ async function replaceLineItems(db: Db, args: {
   }
 }
 
-/** The order's totals are the sums of its rounded lines, which already carry its own discount (replaceLineItems). */
-async function recalculateTotals(db: Db, ro: RepairOrder, discountAmount: number, currency: string) {
+/**
+ * What the customer accepted, as an order with these fields comes from `from`: approving it stamps the day and
+ * its total. An edit that leaves it approved keeps the stamp, so work added since shows as more than was accepted.
+ */
+function acceptance(from: RepairOrderStatus | null, { status, totalAmount }: Pick<RepairOrder, "status" | "totalAmount">, today: string) {
+  const after = acceptanceAfter(from, status);
+  if (after === "kept") return {};
+  return after === "recorded" ? { acceptedAt: today, acceptedTotal: totalAmount } : { acceptedAt: null, acceptedTotal: null };
+}
+
+/**
+ * The order's totals are the sums of its rounded lines, which already carry its own discount (replaceLineItems).
+ * `from` is the status it had before this save, null for a new order.
+ */
+async function recalculateTotals(db: Db, ro: RepairOrder, from: RepairOrderStatus | null, today: string, discountAmount: number, currency: string) {
   const items = await listLineItems(db, ro.publicId);
   const sum = (pick: (item: RepairOrderItem) => number | null) => items.reduce((total, item) => total + (pick(item) ?? 0), 0);
   const subtotal = sum((item) => item.netAmount);
@@ -164,6 +177,7 @@ async function recalculateTotals(db: Db, ro: RepairOrder, discountAmount: number
     vatAmount: roundMoney(vat, currency),
     discountAmount: roundMoney(discountAmount, currency),
     totalAmount: total,
+    ...acceptance(from, { status: ro.status, totalAmount: total }, today),
   });
 }
 
@@ -326,7 +340,7 @@ export async function createRepairOrder(ctx: HistoryCtx, a: {
     locationId: a.locationId, ...createStamp(now), ...a.header,
   }).returning();
   await replaceLineItems(db, { roPublicId: a.publicId, items: a.items ?? [], now, customer: a.customer, discountAmount: a.discountAmount ?? 0, currency });
-  const saved = await recalculateTotals(db, ro!, a.discountAmount ?? 0, currency);
+  const saved = await recalculateTotals(db, ro!, null, ctx.session.today, a.discountAmount ?? 0, currency);
   await followOrderCheckIn(db, saved, a.vehicle);
   await logEntityActivity(ctx, { action: "create", entityType: "repair_order", before: null, after: await withItems(db, saved) });
   return saved;
@@ -380,7 +394,7 @@ const upsertRepairOrder = defineHandler("repairOrders.upsertRepairOrder", async 
       });
       const currency = ro.currency ?? (await readSettings(tx)).currency;
       await replaceLineItems(tx, { roPublicId: ro.publicId, items, now, customer, discountAmount, currency });
-      savedRo = await recalculateTotals(tx, ro, discountAmount, currency);
+      savedRo = await recalculateTotals(tx, ro, existing.status, session.today, discountAmount, currency);
       await followOrderCheckIn(tx, savedRo, vehicle);
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "repair_order", before, after: await withItems(tx, savedRo) });
     } else {
@@ -413,8 +427,13 @@ const updateRepairOrderStatus = defineHandler("repairOrders.updateRepairOrderSta
     assertStatusChange(REPAIR_ORDER_MACHINE, existing.status, status, "repair order");
     assertVersion(existing, expectedVersion);
     let updated = existing;
-    if (existing.status !== status) {
-      updated = await updateVersioned(tx, repairOrders, existing, expectedVersion, { status });
+    // Approving an order that is approved already is the customer's yes to the total it has come to since: here, unlike in an edit, the status is what was asked for.
+    const acceptedAnew = status === "approved" && existing.acceptedTotal !== existing.totalAmount;
+    if (existing.status !== status || acceptedAnew) {
+      updated = await updateVersioned(tx, repairOrders, existing, expectedVersion, {
+        status,
+        ...acceptance(acceptedAnew ? null : existing.status, { status, totalAmount: existing.totalAmount }, session.today),
+      });
       await followOrderCheckIn(tx, updated);
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "repair_order", before: existing, after: updated });
     }

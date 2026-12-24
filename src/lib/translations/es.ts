@@ -2885,4 +2885,7 @@ export const es: Record<string, string> = {
   "Number of labels": "Número de etiquetas",
   "Enter a whole number from 1 to {{max}}.": "Introduzca un número entero del 1 al {{max}}.",
   "Made for a label printer with 50 × 30 mm labels: choose that paper size when you print.": "Para una impresora con etiquetas de 50 × 30 mm: elija ese tamaño de papel al imprimir.",
+  "Print repair order": "Imprimir orden de reparación",
+  "Accepted on {{date}} for {{total}}.": "Aceptada el {{date}} por {{total}}.",
+  "The order now comes to {{total}}, more than the customer accepted. Once they accept it, save the order as Estimate, then as Approved again.": "La orden asciende ahora a {{total}}, más de lo que aceptó el cliente. Cuando lo acepte, guarde la orden como «Presupuesto» y después otra vez como «Aprobado».",
 };

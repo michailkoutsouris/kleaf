@@ -11,7 +11,14 @@ import { formatDocumentDate, formatDocumentMoney, formatDocumentNumber } from "@
 import { formatAddress } from "@/shared/address";
 
 /** Its number in the quote series, or its id while it has none. */
-export const quoteDisplayNumber = (quote: Pick<QuoteRecord, "documentNumber" | "id">) => quote.documentNumber ?? quote.id;
+export const quoteDisplayNumber = (quote: Partial<Pick<QuoteRecord, "documentNumber">> & Pick<QuoteRecord, "id">) => quote.documentNumber ?? quote.id;
+
+type QuoteLine = NonNullable<QuoteRecord["items"]>[number];
+/** A quote, or a repair estimate, which brings what is printed and no more (features/vehicles/repair-order-documents.ts). */
+type PrintedQuote = Omit<Partial<QuoteRecord>, "items"> &
+  Pick<QuoteRecord, "id" | "language" | "currency" | "notice" | "subtotal" | "discountAmount" | "vatAmount" | "total"> & {
+    items?: Array<Partial<QuoteLine> & Pick<QuoteLine, "name" | "quantity" | "unitPrice" | "discountAmount" | "lineTotal" | "taxes">>;
+  };
 
 /**
  * `profile` is the live business profile (businessProfile.getBusinessProfile):
@@ -20,22 +27,29 @@ export const quoteDisplayNumber = (quote: Pick<QuoteRecord, "documentNumber" | "
  * `titles` are the business file's document titles (settings `documentTitles`,
  * from its country preset): the quote's title is the one in the quote's language.
  * `locale` is the business's format (Business.documentLocale): dates and figures print in it.
+ * `estimate` words a repair estimate, which has its own name and email text.
  */
-export function quoteDocument(quote: QuoteRecord, profile: IssuerProfile | null | undefined, titles: DocumentTitles | null | undefined, locale: string): SheetDocument {
+export function quoteDocument(
+  quote: PrintedQuote,
+  profile: IssuerProfile | null | undefined,
+  titles: DocumentTitles | null | undefined,
+  locale: string,
+  estimate?: { title: string; body: (code: string, total: string) => string },
+): SheetDocument {
   const number = quoteDisplayNumber(quote);
   // The quote is written in its own language, whatever the interface's.
   const language = quote.language;
   const money = (value: number) => formatDocumentMoney(value, quote.currency, locale);
   const wording = documentWording(language);
   const { labels, template } = wording;
-  const title = joined([documentTitle(titles, "quote", language), number]);
+  const title = joined([estimate?.title ?? documentTitle(titles, "quote", language), number]);
   const issuer = quote.issuerSnapshot ?? buildIssuerSnapshot(profile ?? {}, undefined);
   const name = issuer.name.trim();
   const customerName = quote.customerName?.trim() ?? "";
   const to = quote.customerEmail?.trim() ?? "";
   const validUntil = quote.validUntil ? formatDocumentDate(quote.validUntil, locale) : null;
   const total = money(quote.total);
-  const message = wording.email.quote(number, total, validUntil);
+  const message = estimate?.body(number, total) ?? wording.email.quote(number, total, validUntil);
 
   return {
     layout: "sheet",
@@ -83,7 +97,8 @@ export function quoteDocument(quote: QuoteRecord, profile: IssuerProfile | null 
       [labels.discount, quote.discountAmount ? `−${money(quote.discountAmount)}` : null],
       [labels.totalVat, money(quote.vatAmount)],
     ]),
-    total: [labels.grandTotal, total],
+    // Nothing is due on an estimate.
+    total: [estimate ? template.total : labels.grandTotal, total],
     fileName: fileName(title, "pdf"),
     to,
     subject: joined([title, name], " · "),

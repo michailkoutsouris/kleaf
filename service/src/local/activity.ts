@@ -36,6 +36,7 @@ import {
   QUOTE_MACHINE,
   RENTAL_MACHINE,
   REPAIR_ORDER_MACHINE,
+  UNACCEPTED_REPAIR_ORDER_STATUSES,
   UPCOMING_APPOINTMENT_STATUSES,
   type ActivityAction,
 } from "../../../src/shared/vocabularies";
@@ -145,6 +146,8 @@ export interface EntityDescriptor {
   undo?: "sale" | "saleReturn" | "numbered" | "compensateStock" | "sections";
   /** It falls due again and again (./recurring.ts): each change of its dates counts on from the one before, so they are undone newest first. */
   recurring?: true;
+  /** What an undone edit puts back besides the columns it changed, from its `before` and the row as it is now. */
+  alongside?: (before: Record<string, any>, after: Record<string, any> | null, row: Record<string, any>) => Record<string, unknown>;
   /** Its handler's own check or follow-up, run on the record an undo leaves live (throwing rolls the undo back). */
   recheck?: (db: LocalDb, row: Record<string, any>) => void;
   /** A unique index an undo can break (its "table.column"), refused as its handler refuses a second one. */
@@ -896,6 +899,11 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
       { table: "repair_order_items", column: "repair_order_id" },
       { table: "vehicle_check_ins", column: "related_id", undoOnly: true },
     ],
+    // What the customer accepted follows an undone status: nothing on a draft or an estimate, and else what a later estimate cleared.
+    alongside: (before, after, row) =>
+      before.status !== after?.status && (UNACCEPTED_REPAIR_ORDER_STATUSES.includes(before.status) || row.accepted_at == null)
+        ? { accepted_at: before.accepted_at ?? null, accepted_total: before.accepted_total ?? null }
+        : {},
     // An undone status change moves its check-in entry with it.
     recheck: (db, row) => settleCheckIn(db, { relatedEntityType: "repair_order", relatedId: row.public_id }, holdsVehicle("repair_order", row.status)),
     selfBlock: { column: "status", machine: REPAIR_ORDER_MACHINE, label: "Completed or invoiced repair order" },

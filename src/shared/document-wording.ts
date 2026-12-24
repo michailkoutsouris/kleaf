@@ -138,6 +138,13 @@ const en = {
     staff: "Staff member",
     location: "Location",
   },
+  // A repair order as the estimate its customer accepts.
+  repair: {
+    estimate: "Repair estimate",
+    mileage: "Mileage",
+    accepted: "Accepted, date and signature",
+    body: (code: string, total: string) => `Please find attached our repair estimate ${code} for ${total}.`,
+  },
 };
 
 export type DocumentWording = typeof en;
@@ -246,6 +253,12 @@ const el: DocumentWording = {
     staff: "Εργαζόμενος",
     location: "Τοποθεσία",
   },
+  repair: {
+    estimate: "Εκτίμηση επισκευής",
+    mileage: "Χιλιόμετρα",
+    accepted: "Αποδοχή, ημερομηνία και υπογραφή",
+    body: (code, total) => `Σας επισυνάπτουμε την εκτίμηση επισκευής ${code} ύψους ${total}.`,
+  },
 };
 
 const de: DocumentWording = {
@@ -352,6 +365,12 @@ const de: DocumentWording = {
     time: "Uhrzeit",
     staff: "Mitarbeiter",
     location: "Standort",
+  },
+  repair: {
+    estimate: "Kostenvoranschlag",
+    mileage: "Kilometerstand",
+    accepted: "Angenommen, Datum und Unterschrift",
+    body: (code, total) => `Anbei erhalten Sie unseren Kostenvoranschlag ${code} über ${total}.`,
   },
 };
 
@@ -460,6 +479,12 @@ const fr: DocumentWording = {
     staff: "Membre du personnel",
     location: "Emplacement",
   },
+  repair: {
+    estimate: "Devis de réparation",
+    mileage: "Kilométrage",
+    accepted: "Bon pour accord, date et signature",
+    body: (code, total) => `Veuillez trouver ci-joint notre devis de réparation ${code} d'un montant de ${total}.`,
+  },
 };
 
 const es: DocumentWording = {
@@ -566,6 +591,12 @@ const es: DocumentWording = {
     staff: "Miembro del personal",
     location: "Ubicación",
   },
+  repair: {
+    estimate: "Presupuesto de reparación",
+    mileage: "Kilometraje",
+    accepted: "Aceptado, fecha y firma",
+    body: (code, total) => `Adjuntamos nuestro presupuesto de reparación ${code} por ${total}.`,
+  },
 };
 
 const it: DocumentWording = {
@@ -671,6 +702,12 @@ const it: DocumentWording = {
     time: "Ora",
     staff: "Membro del personale",
     location: "Sede",
+  },
+  repair: {
+    estimate: "Preventivo di riparazione",
+    mileage: "Chilometraggio",
+    accepted: "Per accettazione, data e firma",
+    body: (code, total) => `In allegato il nostro preventivo di riparazione ${code} di ${total}.`,
   },
 };
 

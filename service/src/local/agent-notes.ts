@@ -308,13 +308,16 @@ const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<
       seesPrices && !saved.dailyRate && "The rental has no daily rate, so it charges nothing.",
     );
   },
-  "repairOrders.upsertRepairOrder": async ({ saved, read, now }) => {
+  "repairOrders.upsertRepairOrder": async ({ saved, asked, read, now }) => {
     const today = now.slice(0, 10);
     const [rentals, orders] = await Promise.all([read("rentalAgreements.listRentalAgreements"), read("repairOrders.listRepairOrders")]);
     const clashes = repairOrderClashes(saved, { rentals, orders }, today);
     return said(
       clashes.rentals.length > 0 && `The vehicle is out on rental the day the order was opened: ${rentalWords(clashes.rentals, today)}. Tell the person.`,
       clashes.orders.length > 0 && `The vehicle already has an open repair order: ${orderWords(clashes.orders)}. Tell the person.`,
+      // An edit sends its status along, so it cannot say that the customer accepted anew.
+      asked.status === "approved" && saved.acceptedTotal !== saved.totalAmount &&
+        "What the customer accepted is still an earlier total. If they said yes to this one, send approved with repairOrders.updateRepairOrderStatus.",
     );
   },
   "repairOrders.completeRepairOrder": ({ saved }) =>

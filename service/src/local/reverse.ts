@@ -333,13 +333,15 @@ function softDelete(db: LocalDb, desc: EntityDescriptor, entity: Row, now: numbe
   db.run(sql`UPDATE ${sql.identifier(desc.table)} SET ${list([sql`"deleted_at" = ${now}`, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
 }
 
-/** Puts back only the fields this entry changed (before ≠ after), so later unrelated edits stay. */
-function restoreFields(db: LocalDb, table: string, entity: Row, before: Row, after: Row | null, now: number) {
+/** Puts back only the fields this entry changed (before ≠ after), so later unrelated edits stay, and those its descriptor puts back `alongside`. */
+function restoreFields(db: LocalDb, desc: EntityDescriptor, entity: Row, before: Row, after: Row | null, now: number) {
+  const { table } = desc;
   const columns = columnsOf(db, table);
+  const alongside = desc.alongside?.(before, after, entity) ?? {};
   const sets: SQL[] = [];
-  for (const [column, value] of Object.entries(before)) {
+  for (const [column, value] of Object.entries({ ...before, ...alongside })) {
     if (META_COLS.has(column) || !columns.has(column)) continue;
-    if (after && JSON.stringify(after[column]) === JSON.stringify(value)) continue;
+    if (after && !(column in alongside) && JSON.stringify(after[column]) === JSON.stringify(value)) continue;
     sets.push(sql`${sql.identifier(column)} = ${bindable(value)}`);
   }
   if (sets.length === 0) return;
@@ -623,7 +625,7 @@ function reverseSale(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescripto
       returnSaleStock(tx, entry.id, salePublicId, now);
       restoreSaleLines(tx, entry.id, desc, salePublicId, entry.before, now);
     }
-    restoreFields(tx, desc.table, sale, entry.before, entry.after, now);
+    restoreFields(tx, desc, sale, entry.before, entry.after, now);
     // The sale as it is now, later edits included, moves the totals: the edit may also have changed whose it is.
     const restored = loadEntity(tx, desc, salePublicId)!;
     assertSoldBeforeReturns(tx, { publicId: salePublicId, saleDate: restored.sale_date });
@@ -727,7 +729,7 @@ function applyInverse(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescript
         desc.undo === "compensateStock" && !ofImport
           ? compensateStock(tx, entry, entityBefore, now)
           : { before: entry.before, after: entry.after };
-      restoreFields(tx, desc.table, entityBefore, before, after, now);
+      restoreFields(tx, desc, entityBefore, before, after, now);
       restoreChildren(tx, entry.entity_type, entityBefore, before, after, now);
       restoreSnapshotLines(tx, entry.entity_type, entityBefore, before, after, now);
     }

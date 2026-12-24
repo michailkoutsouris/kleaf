@@ -2884,4 +2884,7 @@ export const el: Record<string, string> = {
   "Number of labels": "Αριθμός ετικετών",
   "Enter a whole number from 1 to {{max}}.": "Εισαγάγετε έναν ακέραιο αριθμό από 1 έως {{max}}.",
   "Made for a label printer with 50 × 30 mm labels: choose that paper size when you print.": "Για εκτυπωτή ετικετών με ετικέτες 50 × 30 mm: επιλέξτε αυτό το μέγεθος χαρτιού κατά την εκτύπωση.",
+  "Print repair order": "Εκτύπωση εντολής επισκευής",
+  "Accepted on {{date}} for {{total}}.": "Ο πελάτης αποδέχτηκε {{total}} στις {{date}}.",
+  "The order now comes to {{total}}, more than the customer accepted. Once they accept it, save the order as Estimate, then as Approved again.": "Η εντολή φτάνει πλέον τα {{total}}, περισσότερα από όσα αποδέχτηκε ο πελάτης. Όταν τα αποδεχτεί, αποθηκεύστε την εντολή ως «Εκτίμηση» και μετά ξανά ως «Εγκεκριμένη».",
 };
