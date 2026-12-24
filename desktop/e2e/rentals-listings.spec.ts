@@ -60,10 +60,12 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   await rentalRow.getByRole("button", { name: "Close rental" }).click();
   dialog = page.getByRole("dialog", { name: "Close rental" });
   await numberField(dialog, "Return mileage").fill("12345");
+  // Back on the day it left: one day is charged, not the three it was booked for.
+  await expect(dialog.getByText(/^Leave empty to charge the days until the return at the daily rate: €40/)).toBeVisible();
   await holdToConfirm(dialog.getByRole("button", { name: "Hold to issue" }));
   await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
   await page.getByRole("dialog", { name: "Invoice created" }).getByRole("button", { name: "Close", exact: true }).click();
-  expect(await rpc(page, "rentalAgreements.getRentalAgreement", { id: rental.id })).toMatchObject({ agreementStatus: "completed", paymentStatus: "paid", totalAmount: 120 });
+  expect(await rpc(page, "rentalAgreements.getRentalAgreement", { id: rental.id })).toMatchObject({ agreementStatus: "completed", paymentStatus: "paid", totalAmount: 40 });
   expect((await rpc(page, "vehicles.getVehicle", { id: fleet.id }))?.mileage).toBe(12345);
   expect((await rpc(page, "checkInLog.listEntries"))[0].checkedOutAt).toEqual(expect.any(Number));
 
@@ -98,7 +100,7 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
     ["vehicle_rental", rental.id, "invoice"],
     ["vehicle_sale_listing", listing.id, "invoice"],
   ]);
-  expect((await rpc(page, "customerSales.listCustomerSales")).map((sale: { amount: number }) => sale.amount).sort()).toEqual([120, 14000]);
+  expect((await rpc(page, "customerSales.listCustomerSales")).map((sale: { amount: number }) => sale.amount).sort((a: number, b: number) => a - b)).toEqual([40, 14000]);
 
   // A listing for the Skoda, deleted from its row.
   await page.getByRole("button", { name: "Add listing" }).first().click();

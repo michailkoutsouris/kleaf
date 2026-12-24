@@ -50,12 +50,12 @@ test("the owner closes the register against the day's sales, edits the closure, 
   let dialog = page.getByRole("dialog", { name: "Close the register" });
   await expect(dialog.getByRole("combobox", { name: /Location/ })).toHaveText(/^Main Store/);
   await dialog.getByLabel(/^Cash sales/).fill("30");
-  await dialog.getByLabel(/^Card\/bank sales/).fill("40");
+  await dialog.getByLabel(/^Card sales/).fill("40");
   await dialog.getByLabel(/^Closing cash/).fill("130");
   // Card and total are 10 short of the day's 50 card and 80 total; the drawer (100 opening + 30) balances.
   await expect(dialog.getByText(shown("-10.00"))).toHaveCount(2);
   await expect(dialog.getByText("Saving will record 2 reconciliation warnings")).toBeVisible();
-  await dialog.getByLabel(/^Card\/bank sales/).fill("50");
+  await dialog.getByLabel(/^Card sales/).fill("50");
   await expect(dialog.getByText(/reconciliation warning/)).toHaveCount(0);
   await expect(dialog.getByText("Balanced")).toBeVisible();
   await dialog.getByRole("button", { name: "Close the register" }).click();
