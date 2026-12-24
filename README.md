@@ -10,11 +10,16 @@ update check connects to GitHub Releases. [How updates work](docs/updates.md)
 
 ## Downloads
 
-[Download kleaf 1.0, a beta](https://github.com/michailkoutsouris/kleaf/releases)
-or [build from source](CONTRIBUTING.md). The Windows and macOS installers
-are unsigned, and a Windows copy does not update itself. A copy for the
-Microsoft Store, which the Store signs, is prepared
-([docs/microsoft-store.md](docs/microsoft-store.md)).
+kleaf 1.0 is a beta.
+
+- **Windows:** [get it from the Microsoft Store](https://apps.microsoft.com/detail/9PHGLJLS0G7V).
+  The Store signs it and keeps it up to date
+  ([docs/microsoft-store.md](docs/microsoft-store.md)).
+- **macOS and Linux:** [download it from GitHub](https://github.com/michailkoutsouris/kleaf/releases).
+  The macOS app is unsigned. An unsigned Windows installer, which does not
+  update itself, is there as well.
+- Or [build from source](CONTRIBUTING.md).
+
 See [security support](SECURITY.md#supported-versions) for the status of
 beta builds.
 

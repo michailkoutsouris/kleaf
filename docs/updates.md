@@ -74,7 +74,19 @@ distribution's mirrors.
 
 kleaf 1.0.4 starts afresh. It keeps its settings in a new folder, and it opens
 only business files and backups made by 1.0.4 or later: one made by 1.0.3 or
-earlier does not open in it.
+earlier does not open in it. A copy of 1.0.3 or earlier on macOS or Linux still
+finds the newer release and offers it: decline it while you need its business
+files.
+
+1.0.4 has another name to the system too, so it does not replace an installed
+1.0.3 or earlier. Remove the old one first:
+
+- Windows: uninstall it in Settings > Apps.
+- Debian and Ubuntu: `sudo dpkg -r lm-korvin`.
+- Fedora and openSUSE: `sudo rpm -e lm-korvin`.
+
+Removing the app leaves your business files where they are. From 1.0.4 on, a
+newer version installs over the older one.
 
 ## Turning it off
 

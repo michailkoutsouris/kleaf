@@ -43,7 +43,7 @@ passphrase for the new business file. Use made-up records.
 a Greek garage, shop, rental fleet and guest flat with made-up records in every
 module (names, addresses, `example.com` emails, `+30 690000…` phone numbers and
 checksum-valid tax IDs that are invented, not looked up). Open it in the app with
-File > Open Business File… and these sample-only secrets, which open every sample
+File > Open business file… and these sample-only secrets, which open every sample
 file and must never protect real records:
 
 - passphrase: `sample business only`
