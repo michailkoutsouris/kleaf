@@ -1,5 +1,5 @@
 // What a customer sale takes out of stock, on the business file. A line
-// consumes its catalog item's linked inventory item, a made-in-house product's
+// consumes the inventory item its product is sold from, a made-in-house product's
 // components (with wastage) or a bundle's children, recursively. Every stock
 // change writes a `sale` movement referencing the sale. A serial- or
 // lot-tracked item gives up the units the line chose (`serials` / `lots`), else
@@ -40,7 +40,7 @@ export interface ResolvedStockImpact {
   customerSaleItemId: string;
   inventoryItemId: string; // ITM- publicId
   quantityConsumed: number;
-  impactSource: "made_in_house_component" | "bundle_child";
+  impactSource: "made_in_house_component" | "linked_inventory" | "bundle_child";
   sourceProductServiceId?: string;
   notes?: string | null;
   trackingDetail?: TrackingDetail | null;
@@ -114,7 +114,8 @@ async function resolveProductImpacts(
       }))
       .filter((i) => i.quantityConsumed > 0);
   }
-  return [];
+  if (!product.inventoryItemId) return [];
+  return [{ inventoryItemId: product.inventoryItemId, quantityConsumed: quantity, impactSource: "linked_inventory", sourceProductServiceId: product.publicId, notes: args.notes ?? null }];
 }
 
 type StockImpact = {

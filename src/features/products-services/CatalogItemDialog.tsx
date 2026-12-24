@@ -47,7 +47,9 @@ import { EntityPicker } from "@/components/ui/entity-picker";
 import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
+import { inventoryPickerItem } from "@/features/inventory/inventory-picker";
 import { inventoryItemQuickAdd } from "@/features/inventory/inventory-quick-add";
+import { ProductPicker } from "@/components/ui/product-picker";
 import { SupplierLinksEditor, linksToSave, supplierLinkRows, useSupplierLinkChoices, type SupplierLinkRow } from "@/features/suppliers/SupplierLinkCard";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/state";
@@ -129,6 +131,8 @@ const CatalogItemDialog = ({
   const [manualState, setManualState] =
     useState<CatalogManualTemplateState>(manualDefaultState);
   const [isMadeInHouse, setIsMadeInHouse] = useState(false);
+  /** The stock item an ordinary product is sold from; "" for none. */
+  const [inventoryItemId, setInventoryItemId] = useState("");
   const [locationId, setLocationId] = useState("");
   const location = useLocationPicker({ value: locationId, onChange: setLocationId });
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
@@ -143,7 +147,8 @@ const CatalogItemDialog = ({
   const isManual = !item && !template;
 
   // The parts saved on their own (components, bundle items) need a saved item; supplier links save with the item.
-  const showProduction = itemType === "product";
+  const isProduct = itemType === "product";
+  const { data: inventoryItems } = useRpcQuery(api.inventory.listInventoryItems, {}, { enabled: open && isProduct });
   const showBundleItems = isEdit && item?.itemType === "bundle";
   const [supplierLinks, setSupplierLinks] = useState<SupplierLinkRow[]>([]);
   const supplierChoices = useSupplierLinkChoices(open, setSupplierLinks);
@@ -170,6 +175,7 @@ const CatalogItemDialog = ({
     setFormState(defaultState);
     setManualState(manualDefaultState);
     setIsMadeInHouse(false);
+    setInventoryItemId("");
     setLocationId("");
     setItemType("product");
     form.reset();
@@ -193,6 +199,7 @@ const CatalogItemDialog = ({
         notes: item.notes ?? "",
       });
       setIsMadeInHouse(Boolean(item.isMadeInHouse));
+      setInventoryItemId(item.inventoryItemId ?? "");
       setLocationId(item.locationId ?? "");
     }
   });
@@ -237,7 +244,8 @@ const CatalogItemDialog = ({
       unitLabel: data.unitLabel,
       itemType,
       notes: data.notes,
-      isMadeInHouse: showProduction && isMadeInHouse,
+      isMadeInHouse: isProduct && isMadeInHouse,
+      inventoryItemId: isProduct && !isMadeInHouse ? inventoryItemId || null : null,
       locationId: locationId || undefined,
       // Until an item's links have loaded they are unknown: left out, the save keeps them.
       ...(item && !savedLinks ? {} : { suppliers: linksToSave(supplierLinks) }),
@@ -283,10 +291,12 @@ const CatalogItemDialog = ({
     );
   };
 
-  const showComponents = Boolean(showProduction && isMadeInHouse && item);
+  const showComponents = Boolean(isProduct && isMadeInHouse && item);
+  const showStockItem = isProduct && !isMadeInHouse;
 
   const sidecarActions: SidecarAction[] = [
-    ...(showComponents ? [inventoryItemQuickAdd()] : []),
+    // A stock item added beside a product that is sold from one becomes that one.
+    ...(showComponents || showStockItem ? [inventoryItemQuickAdd((created) => showStockItem && created && setInventoryItemId(created.id))] : []),
     supplierChoices.quickAdd,
     location.quickAdd,
   ];
@@ -401,8 +411,8 @@ const CatalogItemDialog = ({
           </FieldSection>
         ) : null}
 
-        {showProduction ? (
-          <FieldSection title={t("Production")}>
+        {isProduct ? (
+          <FieldSection title={t("Stock")}>
             <FieldToggle
               htmlFor={`${uid}-isMadeInHouse`}
               label={t("Made in house")}
@@ -414,7 +424,22 @@ const CatalogItemDialog = ({
                 onCheckedChange={setIsMadeInHouse}
               />
             </FieldToggle>
-            {!isMadeInHouse ? null : item ? (
+            {showStockItem ? (
+              <div className="grid gap-1.5">
+              <ProductPicker
+                name="inventoryItemId"
+                label={t("Stock item")}
+                items={(inventoryItems ?? []).map((stockItem) => inventoryPickerItem(stockItem, stockItem.costPrice, businessCurrency))}
+                value={inventoryItemId}
+                onChange={setInventoryItemId}
+                clearable
+                noneLabel={t("No stock item")}
+                // One the list does not show (still loading, or beyond its limit) is still the product's.
+                placeholder={inventoryItemId ? (inventoryItems ? inventoryItemId : "…") : t("No stock item")}
+              />
+              <FieldHint>{t("Each one sold takes one of it out of stock. On a repair order, add the stock item itself as a part. With none, sales of this product leave stock as it is.")}</FieldHint>
+              </div>
+            ) : item ? (
               <ProductComponentsManager product={item} />
             ) : (
               <FieldHint>

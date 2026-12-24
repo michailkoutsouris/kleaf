@@ -32,6 +32,7 @@ const EDIT_FIELDS = [
   "isAppointmentTopic",
   "appointmentDurationMinutes",
   "isMadeInHouse",
+  "inventoryItemId",
   "locationId",
 ] as const satisfies ReadonlyArray<keyof StoreCatalogItem & keyof CatalogItemArgs>;
 

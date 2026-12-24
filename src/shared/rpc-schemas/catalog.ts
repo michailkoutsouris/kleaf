@@ -56,6 +56,8 @@ const upsertCatalogItem = z
     isAppointmentTopic: z.boolean().optional().nullable(),
     appointmentDurationMinutes: z.number().int().min(APPOINTMENT_MINUTES.min).max(APPOINTMENT_MINUTES.max).optional().nullable(),
     isMadeInHouse: z.boolean().optional().nullable(),
+    // The stock item an ordinary product is sold from: each one sold takes one of it. Null unlinks, left out keeps it.
+    inventoryItemId: optionalIdArg,
     notes: notesText.optional().nullable(),
     // The item's supplier links, saved with it: sent, they replace the item's; left out, they stay.
     suppliers: z.array(z.object(supplierLinkFields)).max(RECORD_LIST_MAX.supplierLinks).optional().nullable(),

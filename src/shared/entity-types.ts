@@ -91,6 +91,7 @@ export const SNAPSHOT_HIDDEN_FIELDS: ReadonlySet<string> = new Set([
   ...SNAPSHOT_META_FIELDS,
   "avatar_key", // the stored picture's key; the picture itself is the change
   "movement_id", // a manual movement's id, for its undo
+  "unlinked", // what a deletion unlinked, for its undo
   "payments", // a sale's or order's payments, for its undo; what they add up to is shown
   "issuer_snapshot", // a frozen copy of the business profile
 ]);

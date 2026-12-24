@@ -891,7 +891,8 @@ and `desktop/e2e/expenses.spec.ts`.
 **Customer sales and receivables** (`routes/customerSales.ts`,
 `routes/receivables.ts`; sales SAL-, lines SLI-, stock impacts SSI-) run on the
 business file. A line keeps the catalog item as sold; what it takes out of
-stock (the item's linked inventory item, a made-in-house product's components
+stock (the inventory item a product is sold from, `products_services.inventory_item_id`,
+one for each one sold; a made-in-house product's components
 with wastage, or a bundle's children) is a stock impact
 (`src/routes/customerSaleStock.ts`) with one `sale` movement per inventory
 item. Saving, editing (the old lines' stock comes back, the new lines' goes

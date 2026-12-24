@@ -262,10 +262,10 @@ export async function softDelete<T extends EntityTable>(
   if (row.deletedAt != null) return { row, deleted: false };
   // Cascaded dependents share the record's deletedAt: undoing the delete brings them back by it.
   const now = Date.now();
-  if (entityType && descriptorFor(entityType)?.deleteBlockers) guardDelete(ctx.db, entityType, row.publicId, ctx.args.cascade === true, now);
+  const unlinked = entityType && descriptorFor(entityType)?.deleteBlockers ? guardDelete(ctx.db, entityType, row.publicId, ctx.args.cascade === true, now) : [];
   await updateVersioned(ctx.db, table, row, expectedVersion, { deletedAt: now } as Partial<T["$inferInsert"]>);
   if (entityType) deleteOwnedChildren(ctx.db, entityType, row.publicId, now);
-  if (entityType) await logEntityActivity(ctx, { action: "delete", entityType, before: before ?? row, after: null });
+  if (entityType) await logEntityActivity(ctx, { action: "delete", entityType, before: { ...(before ?? row), ...(unlinked.length ? { unlinked } : {}) }, after: null });
   return { row, deleted: true };
 }
 

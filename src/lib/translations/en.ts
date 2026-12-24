@@ -2217,7 +2217,6 @@ export const en: Record<string, string> = {
   "Expected cash takings": "Expected cash takings",
   "Say what happened.": "Say what happened.",
   "Classification": "Classification",
-  "Production": "Production",
   "Changes here are saved right away.": "Changes here are saved right away.",
   "Choose the file": "Choose the file",
   "Match the columns": "Match the columns",
@@ -2753,4 +2752,10 @@ export const en: Record<string, string> = {
   "{{paid}} is already paid, which is more than the total of {{total}}. Lower or remove a payment first": "{{paid}} is already paid, which is more than the total of {{total}}. Lower or remove a payment first",
   "Nothing is owed on this record any more": "Nothing is owed on this record any more",
   "This order is cancelled, so nothing more is paid for it": "This order is cancelled, so nothing more is paid for it",
+  "Stock item": "Stock item",
+  "No stock item": "No stock item",
+  "From stock": "From stock",
+  "Each one sold takes one of it out of stock. On a repair order, add the stock item itself as a part. With none, sales of this product leave stock as it is.": "Each one sold takes one of it out of stock. On a repair order, add the stock item itself as a part. With none, sales of this product leave stock as it is.",
+  "Only a product that is not made in house is sold from a stock item": "Only a product that is not made in house is sold from a stock item",
+  "Catalog item sold from it": "Catalog item sold from it",
 };

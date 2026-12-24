@@ -2216,7 +2216,6 @@ export const el: Record<string, string> = {
   "Expected cash takings": "Αναμενόμενες εισπράξεις μετρητών",
   "Say what happened.": "Γράψτε τι συνέβη.",
   "Classification": "Ταξινόμηση",
-  "Production": "Παραγωγή",
   "Changes here are saved right away.": "Οι αλλαγές εδώ αποθηκεύονται αμέσως.",
   "Choose the file": "Επιλογή αρχείου",
   "Match the columns": "Αντιστοίχιση στηλών",
@@ -2752,4 +2751,10 @@ export const el: Record<string, string> = {
   "{{paid}} is already paid, which is more than the total of {{total}}. Lower or remove a payment first": "Έχουν ήδη πληρωθεί {{paid}}, περισσότερα από το σύνολο των {{total}}. Μειώστε ή διαγράψτε πρώτα μια πληρωμή",
   "Nothing is owed on this record any more": "Δεν οφείλεται πλέον τίποτα σε αυτή την εγγραφή",
   "This order is cancelled, so nothing more is paid for it": "Η παραγγελία έχει ακυρωθεί, οπότε δεν πληρώνεται τίποτα άλλο γι' αυτήν",
+  "Stock item": "Είδος αποθέματος",
+  "No stock item": "Κανένα είδος αποθέματος",
+  "From stock": "Από το απόθεμα",
+  "Each one sold takes one of it out of stock. On a repair order, add the stock item itself as a part. With none, sales of this product leave stock as it is.": "Κάθε πώληση ενός τεμαχίου αφαιρεί ένα από το απόθεμα. Σε εντολή επισκευής, προσθέστε το ίδιο το είδος αποθέματος ως ανταλλακτικό. Χωρίς είδος, οι πωλήσεις αυτού του προϊόντος δεν αλλάζουν το απόθεμα.",
+  "Only a product that is not made in house is sold from a stock item": "Μόνο ένα προϊόν που δεν παρασκευάζεται εσωτερικά πωλείται από είδος αποθέματος",
+  "Catalog item sold from it": "Είδος καταλόγου που πωλείται από αυτό",
 };

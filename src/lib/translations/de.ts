@@ -2217,7 +2217,6 @@ export const de: Record<string, string> = {
   "Expected cash takings": "Erwartete Bareinnahmen",
   "Say what happened.": "Schreiben Sie, was passiert ist.",
   "Classification": "Klassifizierung",
-  "Production": "Herstellung",
   "Changes here are saved right away.": "Änderungen hier werden sofort gespeichert.",
   "Choose the file": "Datei wählen",
   "Match the columns": "Spalten zuordnen",
@@ -2753,4 +2752,10 @@ export const de: Record<string, string> = {
   "{{paid}} is already paid, which is more than the total of {{total}}. Lower or remove a payment first": "{{paid}} sind bereits bezahlt, mehr als die Summe von {{total}}. Verringern oder löschen Sie zuerst eine Zahlung",
   "Nothing is owed on this record any more": "Für diesen Eintrag ist nichts mehr offen",
   "This order is cancelled, so nothing more is paid for it": "Diese Bestellung ist storniert, dafür wird nichts mehr bezahlt",
+  "Stock item": "Lagerartikel",
+  "No stock item": "Kein Lagerartikel",
+  "From stock": "Aus dem Lager",
+  "Each one sold takes one of it out of stock. On a repair order, add the stock item itself as a part. With none, sales of this product leave stock as it is.": "Jede verkaufte Einheit nimmt eine davon aus dem Lager. In einem Reparaturauftrag fügen Sie den Lagerartikel selbst als Ersatzteil hinzu. Ohne Lagerartikel ändern Verkäufe dieses Produkts den Bestand nicht.",
+  "Only a product that is not made in house is sold from a stock item": "Nur ein Produkt ohne Eigenfertigung wird aus einem Lagerartikel verkauft",
+  "Catalog item sold from it": "Daraus verkaufter Katalogartikel",
 };

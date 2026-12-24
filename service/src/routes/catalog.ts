@@ -43,8 +43,8 @@ type Template = Pick<
 >;
 
 /** What a catalog item is made of: other entries (a bundle), stock items (made in house), or nothing. */
-const compositionOf = (itemType: string, isMadeInHouse: boolean | null) =>
-  itemType === "bundle" ? ("bundle" as const) : isMadeInHouse ? ("inventory_components" as const) : ("none" as const);
+const compositionOf = (itemType: string, { isMadeInHouse, inventoryItemId }: Pick<Product, "isMadeInHouse" | "inventoryItemId">) =>
+  itemType === "bundle" ? ("bundle" as const) : isMadeInHouse ? ("inventory_components" as const) : inventoryItemId ? ("linked_inventory" as const) : ("none" as const);
 
 /** The owner's choice of item type; anything else reads as a product. */
 const itemTypeOf = (value: unknown) => (isEnumValue(CATALOG_ITEM_TYPES, value) ? value : "product");
@@ -103,7 +103,7 @@ type ProductLinks = {
   /** The primary supplier link's cost, else the first one's. */
   costPrice: number | null;
   componentCount: number;
-  /** The tracking modes of its serial- or lot-tracked components. */
+  /** The tracking modes of the serial- or lot-tracked stock items a sale of it takes. */
   trackedModes: TrackingMode[];
 };
 
@@ -132,10 +132,11 @@ function productResponse(item: Product, links: ProductLinks) {
     templateName: item.templateName ?? "",
     isMadeInHouse: Boolean(item.isMadeInHouse),
     supplierCount: links.supplierCount,
-    compositionType: compositionOf(itemType, item.isMadeInHouse),
+    inventoryItemId: item.inventoryItemId ?? null,
+    compositionType: compositionOf(itemType, item),
     componentCount: links.componentCount,
     // Whether a sale line of it names serials or lots: the one tracked item it takes, if exactly one.
-    trackingMode: item.isMadeInHouse && links.trackedModes.length === 1 ? links.trackedModes[0] : null,
+    trackingMode: itemType === "product" && links.trackedModes.length === 1 ? links.trackedModes[0] : null,
   };
 }
 
@@ -146,6 +147,10 @@ function costOf(links: Array<typeof productServiceSuppliers.$inferSelect>): numb
   return link ? Number(link.costPrice) : null;
 }
 
+/** The stock items a sale of the product takes: its components' when it is made in house, else the one it is sold from. */
+const stockItemsOf = (item: Product, components: ReadonlyArray<{ inventoryItemId: string }>) =>
+  item.isMadeInHouse ? components.map((c) => c.inventoryItemId) : item.inventoryItemId ? [item.inventoryItemId] : [];
+
 async function mapProduct(db: Db, item: Product) {
   const [supplierLinks, invComponents, bundleComponents] = await Promise.all([
     db.select().from(productServiceSuppliers).where(eq(productServiceSuppliers.productServiceId, item.publicId)),
@@ -153,9 +158,8 @@ async function mapProduct(db: Db, item: Product) {
     db.select().from(productServiceBundleComponents).where(eq(productServiceBundleComponents.parentProductServiceId, item.publicId)),
   ]);
   const liveComponents = invComponents.filter((c) => c.deletedAt == null);
-  const componentItems = liveComponents.length === 0
-    ? []
-    : await db.select().from(inventoryItems).where(inArray(inventoryItems.publicId, liveComponents.map((c) => c.inventoryItemId)));
+  const taken = stockItemsOf(item, liveComponents);
+  const componentItems = taken.length === 0 ? [] : await db.select().from(inventoryItems).where(inArray(inventoryItems.publicId, taken));
   const byId = new Map(componentItems.map((i) => [i.publicId, i]));
   return productResponse(item, {
     supplierCount: supplierLinks.filter((l) => l.deletedAt == null).length,
@@ -163,7 +167,7 @@ async function mapProduct(db: Db, item: Product) {
     componentCount: itemTypeOf(item.itemType) === "bundle"
       ? bundleComponents.filter((c) => c.deletedAt == null).length
       : liveComponents.length,
-    trackedModes: liveComponents.flatMap((c) => itemTrackingMode(byId.get(c.inventoryItemId) ?? {}) ?? []),
+    trackedModes: taken.flatMap((id) => itemTrackingMode(byId.get(id) ?? {}) ?? []),
   });
 }
 
@@ -275,13 +279,9 @@ export const listCatalogItems = defineHandler("catalog.listCatalogItems", async 
   for (const l of supplierLinks) {
     if (l.deletedAt == null) linksOf.set(l.productServiceId, [...(linksOf.get(l.productServiceId) ?? []), l]);
   }
-  const compCount = new Map<string, number>();
-  const trackedComponents = new Map<string, TrackingMode[]>();
+  const componentsOf = new Map<string, typeof invComponents>();
   for (const c of invComponents) {
-    if (c.deletedAt != null) continue;
-    compCount.set(c.productServiceId, (compCount.get(c.productServiceId) ?? 0) + 1);
-    const mode = itemTrackingMode(invByPublic.get(c.inventoryItemId) ?? {});
-    if (mode) trackedComponents.set(c.productServiceId, [...(trackedComponents.get(c.productServiceId) ?? []), mode]);
+    if (c.deletedAt == null) componentsOf.set(c.productServiceId, [...(componentsOf.get(c.productServiceId) ?? []), c]);
   }
   const bundleCount = new Map<string, number>();
   for (const c of bundleComponents) if (c.deletedAt == null) bundleCount.set(c.parentProductServiceId, (bundleCount.get(c.parentProductServiceId) ?? 0) + 1);
@@ -290,8 +290,8 @@ export const listCatalogItems = defineHandler("catalog.listCatalogItems", async 
     productResponse(item, {
       supplierCount: linksOf.get(item.publicId)?.length ?? 0,
       costPrice: costOf(linksOf.get(item.publicId) ?? []),
-      componentCount: itemTypeOf(item.itemType) === "bundle" ? bundleCount.get(item.publicId) ?? 0 : compCount.get(item.publicId) ?? 0,
-      trackedModes: trackedComponents.get(item.publicId) ?? [],
+      componentCount: itemTypeOf(item.itemType) === "bundle" ? bundleCount.get(item.publicId) ?? 0 : componentsOf.get(item.publicId)?.length ?? 0,
+      trackedModes: stockItemsOf(item, componentsOf.get(item.publicId) ?? []).flatMap((id) => itemTrackingMode(invByPublic.get(id) ?? {}) ?? []),
     }),
   );
 });
@@ -320,6 +320,24 @@ async function insertCatalogItem(
   return saved!;
 }
 
+/**
+ * The stock item a saved product is sold from. Only an ordinary product has one: a new choice for
+ * another is refused, and the one it had goes when it stops being one. A new choice must be there; a
+ * stored one that is gone goes too, so that it never blocks a save of something else.
+ */
+async function soldFrom(db: Db, sent: string | null | undefined, { itemType, isMadeInHouse }: Pick<Product, "itemType" | "isMadeInHouse">, existing: Product | null) {
+  const had = existing?.inventoryItemId ?? null;
+  const wanted = sent === undefined ? had : sent ? normalizePublicId(sent) : null;
+  if (!wanted) return null;
+  if (itemType !== "product" || isMadeInHouse) {
+    if (wanted !== had) throw new HttpError(400, "Only a product that is not made in house is sold from a stock item");
+    return null;
+  }
+  const item = await findLive(db, inventoryItems, wanted);
+  if (!item && wanted !== had) throw recordNotFound("inventory_item", wanted);
+  return item?.publicId ?? null;
+}
+
 const upsertCatalogItem = defineHandler("catalog.upsertCatalogItem", async ({ pool, session, args }) => {
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const manualTemplate = args.manualTemplate as Record<string, any> | undefined;
@@ -339,8 +357,10 @@ const upsertCatalogItem = defineHandler("catalog.upsertCatalogItem", async ({ po
     const providedLocationId =
       await optionalLocation(tx, args.locationId);
     const { currency } = await readSettings(tx);
+    const fields = catalogFields(args, template, itemType, currency);
     const payload = {
-      ...catalogFields(args, template, itemType, currency),
+      ...fields,
+      inventoryItemId: await soldFrom(tx, args.inventoryItemId, fields, existing),
       ...(args.taxGroupId !== undefined ? { taxGroupId: await requireTaxGroup(tx, args.taxGroupId) } : {}),
     };
 

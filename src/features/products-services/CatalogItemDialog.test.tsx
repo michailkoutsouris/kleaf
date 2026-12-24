@@ -61,6 +61,39 @@ const catalogItemFixture = {
   notes: null,
 } as StoreCatalogItem;
 
+describe("the stock item a product is sold from", () => {
+  const serveStock = () => {
+    service = serveRpc({
+      "settings.getSettings": SETTINGS,
+      "catalog.upsertCatalogItem": () => catalogItemFixture,
+      "inventory.listInventoryItems": [{ id: "ITM-1", name: "Filter", sku: "F-1", unit: "pcs", currentStock: 10, costPrice: 5, status: "active" }] as never,
+    });
+  };
+
+  it("is picked on the product, sent with it, and goes when the product is made in house", async () => {
+    const user = userEvent.setup();
+    serveStock();
+    render(<CatalogItemDialog open item={catalogItemFixture} onClose={vi.fn()} />);
+    await user.click(await screen.findByRole("combobox", { name: "Stock item" }));
+    await user.click(await screen.findByRole("option", { name: /^Filter/ }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await saved()).toMatchObject({ inventoryItemId: "ITM-1", isMadeInHouse: false });
+    await user.click(screen.getByRole("switch", { name: "Made in house" }));
+    expect(screen.queryByRole("combobox", { name: "Stock item" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(service.sent("catalog.upsertCatalogItem")[1]).toMatchObject({ inventoryItemId: null, isMadeInHouse: true }));
+  });
+
+  it("is shown on a product that has one, and kept by an edit of something else", async () => {
+    const user = userEvent.setup();
+    serveStock();
+    render(<CatalogItemDialog open item={{ ...catalogItemFixture, inventoryItemId: "ITM-1" }} onClose={vi.fn()} />);
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Stock item" })).toHaveTextContent("Filter"));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await saved()).toMatchObject({ inventoryItemId: "ITM-1" });
+  });
+});
+
 describe("CatalogItemDialog", () => {
   it("creates the item from its template, reports it and closes", async () => {
     const user = userEvent.setup();

@@ -214,6 +214,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
   const brakeKit = await catalog("Σετ τακάκια με τοποθέτηση", 95, "product", "pcs", { isMadeInHouse: true });
   await write("productComponents.upsertProductComponent", { productId: brakeKit.id, inventoryItemId: pads.id, quantityRequired: 1 });
   const giftCard = await catalog("Δωροκάρτα", 50, "product", "pcs");
+  await catalog("Λάμπα H7", 8, "product", "pcs", { inventoryItemId: bulbs.id });
   const sellable = [service_, labour, wash, brakeKit, giftCard];
   await write("priceLists.upsertPriceList", {
     id: priceList.id, expectedVersion: priceList.version, name: "Χονδρική", adjustmentPercent: -10, notes: "Δείγμα",

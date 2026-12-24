@@ -227,6 +227,15 @@ export const WAYS_OUT: Record<string, { reason: string; next: string; retry?: Ag
     reason: "A line sells an item of the catalog, whose ids start with PSV-. An inventory item (ITM-) is what the catalog item uses up, and cannot be sold by itself.",
     next: "Find the catalog item with search_catalog. If there is none, ask the person whether to add it with catalog.upsertCatalogItem.",
   },
+  'Serials or lots can only be chosen for a line that takes one tracked item ("{{product}}")': {
+    reason: "The product of this line takes no tracked stock item, or more than one, so kleaf picks the units itself.",
+    next: "Send serials and lots of that line as empty lists.",
+  },
+  "Only a product that is not made in house is sold from a stock item": {
+    code: "VALIDATION_ERROR",
+    reason: "A service has no stock, a bundle takes that of its items, and a product made in house that of its components.",
+    next: "Leave inventoryItemId out. For a product made in house, the person links its components in kleaf.",
+  },
   'Catalog item "{{item}}" is inactive': {
     reason: "The business no longer sells this item.",
     next: "Ask the person whether to sell another one, or to set isActive to true on it with update_record (catalog.upsertCatalogItem).",

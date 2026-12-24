@@ -88,6 +88,7 @@ const blocked = (message: string, analysis: DeleteAnalysis) =>
  * `cascade` any dependent refuses the delete; with it, manual dependents still
  * refuse and cascade dependents are soft-deleted or unlinked. A refusal is a
  * 409 DELETE_BLOCKED whose details are the DeleteAnalysis the dialog renders.
+ * Returns what it unlinked, which the delete's History entry keeps.
  */
 export function guardDelete(
   tx: LocalDb,
@@ -95,14 +96,15 @@ export function guardDelete(
   publicId: string,
   cascade: boolean,
   now = Date.now(),
-): DeleteAnalysis {
+): Unlinked[] {
   const analysis = analyzeDelete(tx, entityType, publicId);
+  const unlinked: Unlinked[] = [];
   if (!cascade) {
     if (!analysis.canDelete) throw blocked(deleteBlockerMessage(analysis), analysis);
-    return analysis;
+    return unlinked;
   }
   if (analysis.manual.length > 0) throw blocked(manualBlockerMessage(analysis), analysis);
-  if (analysis.cascadeable.length === 0) return analysis;
+  if (analysis.cascadeable.length === 0) return unlinked;
   for (const rule of descriptorFor(entityType)?.deleteBlockers ?? []) {
     if (!rule.cascade) continue;
     const where = guardWhereSql(rule.where, publicId);
@@ -118,6 +120,12 @@ export function guardDelete(
             )
             .map((r) => r.public_id)
         : [];
+    if (rule.cascade.op === "unlink") {
+      for (const column of rule.cascade.columns) {
+        const ids = tx.all<{ public_id: string }>(sql`SELECT public_id FROM ${sql.identifier(rule.table)} WHERE ${where} AND ${sql.identifier(column)} = ${publicId}`).map((r) => r.public_id);
+        if (ids.length) unlinked.push({ table: rule.table, column, ids });
+      }
+    }
     const set =
       rule.cascade.op === "delete"
         ? sql`deleted_at = ${now}`
@@ -139,5 +147,17 @@ export function guardDelete(
       }
     }
   }
-  return analysis;
+  return unlinked;
+}
+
+/** Links a delete cut: the records of `table` whose `column` named the deleted one. Undoing the delete ties them again (`relink`). */
+export type Unlinked = { table: string; column: string; ids: string[] };
+
+/** Ties the records a delete unlinked to the restored one again, but for those deleted or linked to another since. */
+export function relink(tx: LocalDb, publicId: string, unlinked: readonly Unlinked[], now: number) {
+  for (const { table, column, ids } of unlinked) {
+    tx.run(sql`
+      UPDATE ${sql.identifier(table)} SET ${sql.identifier(column)} = ${publicId}, version = ${NEXT_VERSION}, updated_at = ${now}
+      WHERE public_id IN (SELECT value FROM json_each(${JSON.stringify(ids)})) AND ${sql.identifier(column)} IS NULL AND deleted_at IS NULL`);
+  }
 }

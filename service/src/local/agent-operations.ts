@@ -180,7 +180,7 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   "catalog.listTemplates": { summary: "Ready-made catalog classifications to start an item from.", example: { query: "repair", limit: 10 } },
   "catalog.upsertCatalogItem": {
     summary: "Add or replace a catalog item.",
-    note: `A new item takes manualTemplate, or a templateId from catalog.listTemplates. ${replaces}`,
+    note: `A new item takes manualTemplate, or a templateId from catalog.listTemplates. A product with inventoryItemId is sold from that stock item: each one sold in a customer sale takes one of it (on a repair order, add the stock item as a part). Without it, and not made in house, its sales take no stock. ${replaces}`,
     example: { customName: "Oil change", itemType: "service", defaultPrice: 45, unitLabel: "pcs", manualTemplate: { templateName: "Oil change" } },
   },
   "inventory.createStockMovement": {
