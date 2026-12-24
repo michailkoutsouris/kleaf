@@ -11,6 +11,8 @@ import { customerDisplayName } from "../../../src/shared/customer-name";
 import { toOptionalPhone, toOptionalString } from "../lib/normalize";
 import { HttpError, RpcError } from "../lib/rpc-error";
 import {
+  APPOINTMENT_MINUTES,
+  appointmentMinutes,
   closedBetween,
   DEFAULT_APPOINTMENT_MINUTES,
   DAY_MINUTES,
@@ -26,7 +28,7 @@ import {
   type Booking,
   type ScheduleSettings,
 } from "../../../src/shared/schedule";
-import { addDays, appointmentUtcRange, DATE_RE, MINUTE_MS, zonedDateTimeToUtc } from "../../../src/shared/business-dates";
+import { addDays, appointmentUtcRange, DATE_RE, dateTimeInTimeZone, MINUTE_MS, zonedDateTimeToUtc } from "../../../src/shared/business-dates";
 import { roundMoney } from "../../../src/shared/rounding";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
@@ -58,6 +60,8 @@ const buildResponse = (r: Appointment) => ({
   scheduledStartUtc: r.scheduledStartUtc?.toISOString() ?? null,
   scheduledEndUtc: r.scheduledEndUtc?.toISOString() ?? null,
 });
+
+const minutesBetween = (start: Date, end: Date) => Math.round((end.getTime() - start.getTime()) / MINUTE_MS);
 
 const getPersonnel = (db: Db, pid: string) => findLive(db, personnel, pid);
 async function getService(db: Db, pid: string) {
@@ -208,19 +212,21 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
       }
 
       const scheduledStart: string = args.scheduledStart;
-      const durationMinutes =
-        args.durationMinutes ??
-        service?.appointmentDurationMinutes ??
-        existing?.durationMinutes ??
-        DEFAULT_APPOINTMENT_MINUTES;
-      // Appointment times are wall-clock times in the one business time zone.
+      const sentEnd = toOptionalString(args.scheduledEnd);
+      // With the same service an edit that sends no length keeps the one it had.
+      const hadMinutes = existing?.scheduledStartUtc && existing.scheduledEndUtc && existing.serviceId === (service?.publicId ?? null)
+        ? minutesBetween(existing.scheduledStartUtc, existing.scheduledEndUtc)
+        : undefined;
+      // Appointment times are wall-clock times in the one business time zone. An end that is sent decides the length.
       const utcRange = appointmentUtcRange({
         scheduledStart,
-        scheduledEnd: toOptionalString(args.scheduledEnd),
-        durationMinutes,
+        scheduledEnd: sentEnd,
+        durationMinutes:
+          args.durationMinutes ?? hadMinutes ?? service?.appointmentDurationMinutes ?? existing?.durationMinutes ?? DEFAULT_APPOINTMENT_MINUTES,
         timeZone: session.timeZone,
       });
       if (!utcRange) throw new HttpError(400, "Invalid appointment date/time");
+      const lengthMinutes = minutesBetween(utcRange.start, utcRange.end);
       const publicId = existing
         ? existing.publicId
         : args.id
@@ -241,7 +247,7 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
           person: assignedPerson,
           status,
           scheduledStart,
-          durationMinutes: Math.round((utcRange.end.getTime() - utcRange.start.getTime()) / MINUTE_MS),
+          durationMinutes: lengthMinutes,
         });
         assertStaffSlotFree(db, {
           publicId,
@@ -264,11 +270,11 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
         customerEmail: selectedCustomer?.email ?? toOptionalString(args.customerEmail),
         personnelId: assignedPerson?.publicId ?? null,
         serviceId: service?.publicId ?? null,
-        durationMinutes,
+        durationMinutes: appointmentMinutes(lengthMinutes) ?? APPOINTMENT_MINUTES.min,
         totalPrice: rawTotalPrice == null ? null : roundMoney(rawTotalPrice, currency),
         source,
         scheduledStart,
-        scheduledEnd: toOptionalString(args.scheduledEnd),
+        scheduledEnd: sentEnd ?? dateTimeInTimeZone(session.timeZone, utcRange.end),
         scheduledStartUtc: utcRange.start,
         scheduledEndUtc: utcRange.end,
         bayLabel: toOptionalString(args.bayLabel),
@@ -328,7 +334,7 @@ const updateServiceAppointmentStatus = defineHandler("serviceAppointments.update
           person: assignedPerson,
           status,
           scheduledStart: existing.scheduledStart,
-          durationMinutes: Math.round((existing.scheduledEndUtc.getTime() - existing.scheduledStartUtc.getTime()) / MINUTE_MS),
+          durationMinutes: minutesBetween(existing.scheduledStartUtc, existing.scheduledEndUtc),
         });
         assertStaffSlotFree(tx, {
           publicId: existing.publicId,

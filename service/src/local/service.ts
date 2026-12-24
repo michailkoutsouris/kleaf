@@ -12,7 +12,7 @@ import { drawPublicIdsFrom, type RandomBytes } from "../lib/publicIds";
 import { isRpcError, RpcError, toRpcError } from "../lib/rpc-error";
 import { readFileIfExists, writeFileAtomic } from "../lib/state-file";
 import { isChangeSource } from "../../../src/shared/agent-access";
-import { dateInTimeZone, wallClockInTimeZone } from "../../../src/shared/business-dates";
+import { dateInTimeZone, dateTimeInTimeZone } from "../../../src/shared/business-dates";
 import { changeKindOf, isRpcName, isWriteRpc, type ChangeKind } from "../../../src/shared/rpc-catalogue";
 import { localRpcHandlers } from "../routes/registry";
 import { type CountrySetup, countrySettings, createSettings, readSettings } from "./business-settings";
@@ -505,9 +505,7 @@ export function createLocalService(
       if (!current) throw lockedError();
       const { timeZone, currency, country } = await readSettings(current.reader.db);
       const at = now();
-      const { hour, minute } = wallClockInTimeZone(timeZone, at.getTime());
-      const today = dateInTimeZone(timeZone, at);
-      return { now: `${today}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`, today, timeZone, currency, country };
+      return { now: dateTimeInTimeZone(timeZone, at), today: dateInTimeZone(timeZone, at), timeZone, currency, country };
     },
 
     /** The change of `operation` an agent's earlier call saved under an identity that starts with `start`, with its answer. */

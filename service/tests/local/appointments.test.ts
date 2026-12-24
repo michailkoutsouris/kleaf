@@ -77,6 +77,22 @@ describe("appointments on the internal schedule", () => {
   });
 });
 
+describe("an appointment's length", () => {
+  it("is from its start to its end, whichever of the two or the minutes is sent, and stays with an edit that sends neither", async () => {
+    const { service, staffId, serviceId } = await scheduleFile();
+    const save = (args: Record<string, unknown>) => mutate(service, "serviceAppointments.upsertServiceAppointment", { personnelId: staffId, customerName: "Walk-in", ...args });
+    // An end that is sent decides, whatever the topic's own length is.
+    const booked = await save({ serviceId, scheduledStart: `${MONDAY}T09:00`, scheduledEnd: `${MONDAY}T10:30`, durationMinutes: 60 });
+    expect(booked).toMatchObject({ durationMinutes: 90, scheduledEnd: `${MONDAY}T10:30` });
+    const moved = await save({ id: booked.publicId, expectedVersion: booked.version, serviceId, scheduledStart: `${MONDAY}T11:00` });
+    expect(moved).toMatchObject({ durationMinutes: 90, scheduledEnd: `${MONDAY}T12:30` });
+    const shorter = await save({ id: booked.publicId, expectedVersion: moved.version, serviceId, scheduledStart: `${MONDAY}T11:00`, durationMinutes: 45 });
+    expect(shorter).toMatchObject({ durationMinutes: 45, scheduledEnd: `${MONDAY}T11:45` });
+    // Overnight in the workshop: the minutes stop at a day, the end does not.
+    expect(await save({ scheduledStart: `${MONDAY}T14:00`, scheduledEnd: "2030-07-24T10:00", personnelId: null })).toMatchObject({ durationMinutes: 1440, scheduledEnd: "2030-07-24T10:00" });
+  });
+});
+
 /** A Monday far enough ahead that none of its slots is past. */
 const MONDAY = "2030-07-22";
 
@@ -112,7 +128,7 @@ describe("an edit that leaves the type out", () => {
       status: "scheduled",
       appointmentType: "diagnosis",
     });
-    const { appointmentType: _type, ...rest } = saved;
+    const { appointmentType: _type, scheduledEnd: _end, ...rest } = saved;
     const moved = await mutate(service, "serviceAppointments.upsertServiceAppointment", {
       ...rest,
       id: saved.publicId,
