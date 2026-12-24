@@ -96,6 +96,119 @@ const NOT_ALLOWED: { [Why in NotAllowedDetails["why"]]: (details: Extract<NotAll
   }),
 };
 
+const TRACKED = "This item is tracked by serial number or by lot, so every movement of it says which units it moves.";
+const PICK_UNITS =
+  "Give `serials` (one for each unit) or `lots` (each with its lotNumber and quantity) that add up to the quantity. tracking.listSerials and tracking.listLots show the ones in stock. Ask the person which units it is if you do not know.";
+const CLOSED_STAYS = "A record that was completed, invoiced, sold or cancelled stays as it was, so that stock and documents keep adding up.";
+
+/**
+ * The way out of the service's own refusals that an agent can do something about, by the refusal's
+ * words as the service writes them (tests/agent-errors.test.ts checks that it still does).
+ */
+export const WAYS_OUT: Record<string, { reason: string; next: string; retry?: AgentRetry }> = {
+  "This record is closed and cannot be edited": {
+    reason: CLOSED_STAYS,
+    next: "Read its status, and tell the person what you would change. If they want it, the operation that changes its status can often reopen it first.",
+    retry: "after_person",
+  },
+  'Insufficient stock for "{{item}}"': {
+    reason: "This would take more out of stock than there is, and the item is not allowed below zero.",
+    next:
+      "Read the item (inventory.getInventoryItem) and tell the person what is left. If goods came in, receive their order with purchaseOrders.receivePurchaseOrder, or add them with inventory.createStockMovement, and then send this again.",
+  },
+  "Not enough stock for this sale (in stock / needed): {{items}}": {
+    reason: "A sale takes its items out of stock at once, and there are fewer than it needs.",
+    next:
+      "Tell the person what is short, and ask whether to sell less. If goods came in, receive their order with purchaseOrders.receivePurchaseOrder, or add them with inventory.createStockMovement, and then send this again.",
+  },
+  'Change the stock of "{{item}}" with a stock movement or a count, not by editing the item': {
+    reason: "Every change of stock is recorded with its cause, so an item's own fields do not change it.",
+    next: "Leave currentStock out. To add or take out stock, use inventory.createStockMovement; to set it to what was counted, use inventory.reconcileStockCount.",
+  },
+  '"{{item}}" is serial/lot-tracked: change its stock with a movement carrying serial/lot detail': { reason: TRACKED, next: `Use inventory.createStockMovement. ${PICK_UNITS}` },
+  '"{{item}}" is serial/lot-tracked: adjust it with a stock movement carrying serial/lot detail, not a count': {
+    reason: TRACKED,
+    next: `Leave the item out of the count, and correct it with inventory.createStockMovement. ${PICK_UNITS}`,
+  },
+  '"{{item}}" is serial-tracked: give {{count}} serial numbers ({{given}} given)': { reason: TRACKED, next: PICK_UNITS },
+  '"{{item}}" is serial-tracked: pick {{count}} serial numbers': { reason: TRACKED, next: PICK_UNITS },
+  '"{{item}}" is lot-tracked: lot allocations must total {{quantity}} ({{total}} given)': { reason: TRACKED, next: PICK_UNITS },
+  '"{{item}}" is lot-tracked: allocate {{quantity}} across its lots': { reason: TRACKED, next: PICK_UNITS },
+  "Serial {{serial}} is not in stock": {
+    reason: "That unit was sold or taken out already, or its number is mistyped.",
+    next: "Look the number up with tracking.lookupSerial, or list the units in stock with tracking.listSerials.",
+  },
+  "Serial {{serial}} is already in stock": {
+    reason: "A serial number names one unit, and that one is there already.",
+    next: "Look it up with tracking.lookupSerial, and ask the person to check the number on the goods.",
+  },
+  "Tracking mode can only change while the item's stock is 0": {
+    reason: "Units that are already in stock have no serial numbers or lots to go by.",
+    next: "Tell the person: the stock has to be taken out first, and added again with its serial numbers or lots.",
+    retry: "after_person",
+  },
+  "The item is already at that location": {
+    reason: "An item with stock at two locations is two records, and this one is of the location you named.",
+    next: "Read the item for its locationId, and give another toLocationId from locations.listLocations.",
+  },
+  "Purchase order cannot receive items in its current status": {
+    reason: "Goods are received on an order that was placed: a draft was not, and a cancelled or fully received one waits for nothing.",
+    next: "Read the order. If it is a draft and the person says it was placed, set it to ordered with purchaseOrders.updatePurchaseOrderStatus, then receive it with the version that gives.",
+  },
+  "Only purchase orders can receive items": { reason: "This is an expense, which has an amount and no goods.", next: "Find the purchase order with purchaseOrders.listPurchaseOrders, where kind is order." },
+  "Order line {{line}} cannot receive more than was ordered": {
+    reason: "An order takes in what it ordered and no more.",
+    next: "Read the order: a line still waits for quantityOrdered less quantityReceived. If more came, tell the person, and add the rest with inventory.createStockMovement if they keep it.",
+  },
+  "This purchase order requires approval first": {
+    reason: "The order is over the amount the business wants approved.",
+    next: "Ask the person whether they approve this order. Only if they say yes, run purchaseOrders.approvePurchaseOrder, and then send this again with the version it gives.",
+    retry: "after_person",
+  },
+  "Catalog item {{item}} is not available": {
+    reason: "A line sells an item of the catalog, whose ids start with PSV-. An inventory item (ITM-) is what the catalog item uses up, and cannot be sold by itself.",
+    next: "Find the catalog item with search_catalog. If there is none, ask the person whether to add it with catalog.upsertCatalogItem.",
+  },
+  'Catalog item "{{item}}" is inactive': {
+    reason: "The business no longer sells this item.",
+    next: "Ask the person whether to sell another one, or to set isActive to true on it with update_record (catalog.upsertCatalogItem).",
+    retry: "after_person",
+  },
+  "A register closure already exists for this date and location": {
+    reason: "A day is closed once at each location.",
+    next: "Find it with registerClosures.listRegisterClosures, and correct it with update_record if the person wants that.",
+  },
+  "This customer has no outstanding balance": { reason: "Everything this customer bought is recorded as paid.", next: "There is nothing to remind them of. Tell the person.", retry: "never" },
+  "Only rental-fleet vehicles can be rented": {
+    reason: "A vehicle is a customer's own, for sale or for rent, and this one is not for rent.",
+    next: "Choose one from vehicles.listVehicles where ownership is rental_fleet. Change a vehicle's ownership only if the person asks for it.",
+  },
+  "Only dealer-stock vehicles can have sales listings": {
+    reason: "A vehicle is a customer's own, for sale or for rent, and this one is not for sale.",
+    next: "Choose one from vehicles.listVehicles where ownership is dealer_stock. Change a vehicle's ownership only if the person asks for it.",
+  },
+  "Only dealer-stock vehicles can be sold from a listing": { reason: "The vehicle is no longer the business's own to sell.", next: "Read the vehicle, and tell the person what its ownership says.", retry: "after_person" },
+  "Withdrawn vehicle sales listings cannot be sold or invoiced": {
+    reason: CLOSED_STAYS,
+    next: "If the person wants to sell it, set the listing to available with vehicleSalesListings.updateVehicleSalesListingStatus first.",
+  },
+  "Only open rental agreements can be closed and invoiced": { reason: "The rental was already closed or cancelled.", next: "Read the rental for its status, and tell the person.", retry: "never" },
+  "Only an open repair order can be completed": {
+    reason: CLOSED_STAYS,
+    next: "Read its status. A cancelled one is reopened first, with repairOrders.updateRepairOrderStatus, if the person wants that.",
+  },
+  "Appointment vehicle missing": {
+    reason: "A repair order is for a vehicle, and this appointment names none.",
+    next: "Set vehicleId on the appointment with update_record (serviceAppointments.upsertServiceAppointment), then convert it with the version that gives.",
+  },
+  "Only an upcoming appointment can be converted to a repair order": { reason: "The appointment was completed, cancelled or missed.", next: "Read the appointment, and tell the person. A repair order can also be added by itself with repairOrders.upsertRepairOrder." },
+  "Location is required": {
+    reason: "Every such record belongs to a location, and the business has no default one to fall back on.",
+    next: "Give a locationId from locations.listLocations, or ask the person to add their first location.",
+  },
+  "The tax group does not exist: {{group}}": { reason: "Tax groups are the person's own, in Settings.", next: "Leave taxGroupId out for the usual one, or use an id from taxGroups in settings.getSettings." },
+};
+
 /** What to say about each failure the service or a tool throws. A code not here is kleaf's own fault. */
 function guide(error: RpcError, call: FailedCall): Guide {
   if (error.is("AGENT_NOT_ALLOWED") && error.details) {
@@ -156,8 +269,8 @@ function guide(error: RpcError, call: FailedCall): Guide {
             retry: "after_fixing",
           }
         : {
-            reason: "Someone changed the record after you read it: the person in kleaf, or another agent.",
-            next: `${readAgain(call)}. If your change still makes sense beside theirs, send it with version ${details?.currentVersion}.`,
+            reason: "The record was changed after you read it: by the person in kleaf, by another agent, or by an earlier change of your own.",
+            next: `${readAgain(call)}. If your change still makes sense, send it with version ${details?.currentVersion}.`,
             retry: "after_fixing",
           };
     case "RECORD_NOT_FOUND":
@@ -203,7 +316,9 @@ function guide(error: RpcError, call: FailedCall): Guide {
         next: "Use a new retryKey for a new change.",
         retry: "after_fixing",
       };
-    case "HTTP_ERROR":
+    case "HTTP_ERROR": {
+      const way = WAYS_OUT[error.key ?? error.message];
+      if (way) return { code: ({ 404: "RECORD_NOT_FOUND", 409: "BUSINESS_RULE" } as const)[error.status as 404 | 409] ?? "VALIDATION_ERROR", retry: "after_fixing", ...way };
       if (error.status === 404) {
         return {
           code: "RECORD_NOT_FOUND",
@@ -228,6 +343,7 @@ function guide(error: RpcError, call: FailedCall): Guide {
           retry: "after_fixing",
         };
       }
+    }
   }
   return {
     code: "INTERNAL_ERROR",

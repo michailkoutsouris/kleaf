@@ -18,21 +18,25 @@ import { SEARCH_FIELDS, searchKey } from "../../../src/shared/search";
 import { rpcEntry, RPC_NAMES, type RpcName } from "../../../src/shared/rpc-catalogue";
 import {
   agentSchema,
+  argumentProblems,
   badArguments,
   describeArguments,
   fieldPaths,
   isMoment,
+  lineArguments,
   moneyArguments,
   readInput,
   shapeOf,
   similar,
   unknownArguments,
   unknownField,
+  zonedTimes,
   type ToolInput,
 } from "./agent-arguments";
-import { AGENT_GUIDE } from "./agent-guide";
+import { AGENT_GUIDE, AGENT_READING_GUIDE } from "./agent-guide";
+import { changeNotes } from "./agent-notes";
 import { OPERATION_WORDS, SEARCHABLE } from "./agent-operations";
-import { hasHidden, moneyFieldIn, operationPolicy, refusal, withoutMoney, type AgentPermissions } from "./agent-policy";
+import { hasHidden, isHidden, moneyFieldIn, operationPolicy, refusal, withoutMoney, type AgentPermissions } from "./agent-policy";
 import { AGENT_ROW_CAP, changesBetween, isEmpty, listsIn, matchesQuery, pageOf, readable } from "./agent-records";
 
 export interface AgentToolDef {
@@ -94,7 +98,7 @@ function allowed(grant: AgentGrant, operation: string, kind?: "read" | "change")
     throw refuse(`${operation} ${policy.kind === "read" ? "reads" : "changes"} records: use ${tool}.`, { why: "wrong_tool", tool });
   }
   const refused = refusal(grant, policy);
-  if (refused) throw refuse(refused.message, refused.details);
+  if (refused) throw refuse(`${operation} is off for you: ${refused.message.replace(/^T/, "t")}`, refused.details);
   return policy;
 }
 
@@ -112,8 +116,10 @@ function explained(error: RpcError, operation: string, grant: AgentGrant) {
   });
 }
 
-/** One dispatch in the grant's name. */
+/** One dispatch in the grant's name. Its arguments are checked here first, so that a problem is worded for an agent. */
 async function send(service: AgentDispatch, grant: AgentGrant, operation: string, args: Row, options?: { check?: boolean }) {
+  const problems = argumentProblems(agentSchema(operation), args);
+  if (problems.length) throw explained(badArguments(problems), operation, grant);
   try {
     return await service.dispatch(operation, args, grant.changeSource, options);
   } catch (error) {
@@ -124,15 +130,19 @@ async function send(service: AgentDispatch, grant: AgentGrant, operation: string
 /** Refuses arguments the operation does not have: its schema would drop them without a word. */
 function refuseUnknown(operation: string, grant: AgentGrant, args: Row, stored?: Row | null) {
   const schema = agentSchema(operation);
-  const windowOnly = rpcEntry(operation)?.entry.windowOnly ?? [];
+  const { windowOnly = [], agentSends = {} } = rpcEntry(operation)?.entry ?? {};
   // A record sent back as it was read carries fields the save does not take (a customer's name on a quote).
   const known = stored ? fieldPaths(stored) : new Set<string>();
-  const unknown = unknownArguments(schema, args).filter((path) => !known.has(path.replace(/\[\d+\]/g, "[]")));
+  const unknown = unknownArguments(schema, args).filter((path) => !known.has(path.replace(/\[\d+\]/g, "[]")) && !(path in agentSends && args[path] === agentSends[path]));
   if (!unknown.length) return;
   const names = [...fieldPaths(describeArguments(schema, 0, grant.canSeePrices))].map((path) => path.slice(path.lastIndexOf(".") + 1).replace(/\?$/, ""));
   throw explained(
     badArguments(
-      unknown.map((field) => (windowOnly.includes(field) ? { field, problem: "is set only in kleaf's own window" } : unknownField(field, [...new Set(names)]))),
+      unknown.map((field) => {
+        if (windowOnly.includes(field)) return { field, problem: "is set only in kleaf's own window" };
+        if (field in agentSends) return { field, problem: `is always ${JSON.stringify(agentSends[field])} for an agent: the person does the rest in kleaf` };
+        return unknownField(field, [...new Set(names)]);
+      }),
     ),
     operation,
     grant,
@@ -158,7 +168,9 @@ async function readRecords(service: AgentDispatch, grant: AgentGrant, input: Rec
   const { limit: argumentLimit, ...args } = (input.arguments ?? {}) as Row;
   refuseUnknown(operation, grant, args);
   if (!grant.canSeePrices) {
-    const field = moneyFieldIn(args) ?? [...Object.keys(input.where ?? {}), ...(input.fields ?? []), input.sort?.replace(/^-/, "")].find((name) => name && moneyFieldIn({ [name]: 0 }));
+    // A field to find, sort or show is judged by its name alone; the rows have lost their hidden numbers by then.
+    const named = [...Object.keys(input.where ?? {}), ...(input.fields ?? []), ...(input.sort ? [input.sort.replace(/^-/, "")] : [])] as string[];
+    const field = moneyFieldIn(args) ?? named.find((path) => path.split(".").some((name) => isHidden(name, null)));
     if (field) throw pricesOff(`This agent's grant does not allow seeing or setting prices, and ${field} is one. Leave it out.`);
   }
   const byId = "id" in (shapeOf(agentSchema(operation)) ?? {});
@@ -197,7 +209,6 @@ const storedField = (stored: Row, name: string) => stored[name] ?? stored[toSnak
  * An agent that cannot see prices edits a record without them, and a save replaces the record: so
  * the stored record's hidden fields are put back into `args`. Where the hidden fields are inside
  * lines, or the record cannot be read back, the edit is refused: update_record can make it.
- * shortcut: lines are not merged, so priced lines need See prices to edit; merge lines by id if that is asked for.
  */
 function keepHiddenFields(operation: string, args: Row, stored: Row | null) {
   const entry = rpcEntry(operation)?.entry;
@@ -205,7 +216,7 @@ function keepHiddenFields(operation: string, args: Row, stored: Row | null) {
   const money = moneyArguments(agentSchema(operation));
   if (args.id == null || (!money.own.length && !money.inside.length)) return; // adding, or nothing hidden to lose
   if (money.inside.length || !entry?.getter) {
-    throw pricesOff(`Changing a record with ${operation} needs the grant to allow seeing prices: the record's prices would be lost.`);
+    throw pricesOff(`Sending the whole record back with ${operation} would lose its prices, which you cannot see.${entry?.getter ? " Use update_record: it keeps them." : ""}`);
   }
   for (const name of money.own) {
     const kept = stored && storedField(stored, name);
@@ -242,6 +253,39 @@ async function readMoments(service: AgentDispatch, operation: string, args: Row)
   }
 }
 
+/** What a line is for: a line that names another item, or is of another type, is priced anew. */
+const LINE_IS = ["lineType", "catalogItemId", "itemId", "productServiceId", "inventoryItemId"] as const;
+
+/**
+ * The lists of `set` with what their lines leave out: a line sent with its id keeps its stored
+ * fields, its price among them, unless it is now for something else. A line without an id is a new
+ * one, and a stored line that is not sent is removed, which `notes` tells.
+ */
+function keepLines(operation: string, set: Row, stored: Row, notes: string[]): Row {
+  const lists = Object.entries(lineArguments(agentSchema(operation))).filter(([name]) => Array.isArray(set[name]) && Array.isArray(stored[name]));
+  const merged = lists.map(([name, fields]) => {
+    const before = (stored[name] as unknown[]).filter(isRow);
+    const sent = set[name] as unknown[];
+    const left = before.filter((line) => !sent.some((one) => isRow(one) && one.id === line.id));
+    const problems = sent.flatMap((one, index) => {
+      if (!isRow(one)) return [];
+      const field = `${name}[${index}].id`;
+      if (one.id != null) return before.some((line) => line.id === one.id) ? [] : [{ field, problem: "is not a line of this record: leave the id out to add a line", allowed: before.map((line) => line.id) }];
+      const twin = left.find((line) => LINE_IS.some((what) => what !== "lineType" && line[what] && line[what] === one[what]));
+      return twin ? [{ field, problem: `is missing, and this item is already line ${String(twin.id)}: send that id to change the line and keep what you leave out` }] : [];
+    });
+    if (problems.length) throw badArguments(problems);
+    if (left.length) notes.push(`${name}: ${left.length} of the ${before.length} lines there were not sent, so they are removed.`);
+    const lines = sent.map((one) => {
+      const line = isRow(one) ? before.find((other) => other.id === one.id) : undefined;
+      if (!line || LINE_IS.some((what) => (one as Row)[what] !== undefined && (one as Row)[what] !== line[what])) return one;
+      return { ...Object.fromEntries(fields.filter((field) => field in line).map((field) => [field, line[field]])), ...(one as Row) };
+    });
+    return [name, lines] as const;
+  });
+  return { ...set, ...Object.fromEntries(merged) };
+}
+
 /** A change's identity: with a retryKey the same call sent again is the same change, and without one a repeat is a new one. */
 const identity = (grant: AgentGrant, retryKey?: string) =>
   retryKey ? createHash("sha256").update(`${grant.grantId} ${retryKey}`).digest("hex") : randomUUID();
@@ -265,22 +309,57 @@ async function refuseSurprises(service: AgentDispatch, grant: AgentGrant, operat
   if (problems.length) throw badArguments(problems);
 }
 
-/** Sends a change (or tries it, with `check`) and says what it did. */
+/** What kleaf saved in another form than it was sent: a phone with its country code, a country's code. */
+function savedOtherwise(operation: string, asked: Row, after: Row): string[] {
+  const shape = shapeOf(agentSchema(operation)) ?? {};
+  return Object.entries(asked).flatMap(([name, sent]) => {
+    const kept = after[name];
+    if (!(name in shape) || isMoment(name, shape[name]!) || name === "id" || isEmpty(sent) || isEmpty(kept)) return [];
+    // Spaces and dashes alone are no other value: "+30 210 000 1111".
+    const bare = (value: unknown) => String(value).replace(/[\s().-]/g, "");
+    if (typeof sent === "object" || typeof kept === "object" || bare(sent) === bare(kept)) return [];
+    return [`${name} is ${JSON.stringify(kept)} (you sent ${JSON.stringify(sent)})`];
+  });
+}
+
+/** The record an action was about, as it is after it: what the next change of it needs. */
+async function recordNow(service: AgentDispatch, grant: AgentGrant, operation: string, id: unknown) {
+  const module = operation.split(".")[0]!;
+  const getter = RPC_NAMES.filter((name) => name.startsWith(`${module}.`)).map((name) => rpcEntry(name)!.entry.getter).find(Boolean);
+  if (typeof id !== "string" || !getter || !("id" in (shapeOf(agentSchema(`${module}.${getter}`)) ?? {}))) return null;
+  const record = await service.dispatch(`${module}.${getter}`, { id }, grant.changeSource).catch(() => null);
+  if (!isRow(record) || typeof record.version !== "number") return null;
+  const status = record.status ?? record.agreementStatus ?? record.listingStatus;
+  return { id, version: record.version, ...(status == null ? {} : { status }) };
+}
+
+/** Sends a change (or tries it, with `check`) and says what it did, and what is worth knowing about it. */
 async function save(
   service: AgentDispatch,
   grant: AgentGrant,
   operation: string,
   args: Row,
-  { stored, notes, check = false }: { stored: Row | null; notes: string[]; check?: boolean },
+  { asked, stored, notes, check = false }: { asked: Row; stored: Row | null; notes: string[]; check?: boolean },
 ) {
   const result = await send(service, grant, operation, args, { check });
   if (!check) await service.noteAgentChange(grant.grantId);
   const after = shownTo(grant, result);
-  const changed = stored && isRow(after) ? changesBetween(shownTo(grant, stored) as Row, after) : undefined;
-  if (check) notes.push("This was only a check: nothing was saved. Send it again without check to save it.");
-  if (changed && !Object.keys(changed).length) notes.push("Nothing you sent differs from what the record already holds.");
+  // The version sent was already behind, and it was no conflict: this very change was saved by an earlier call.
+  const repeated = !check && stored !== null && typeof args.expectedVersion === "number" && args.expectedVersion < Number(stored.version);
+  const changed = stored && !repeated && isRow(after) ? changesBetween(shownTo(grant, stored) as Row, after) : undefined;
+  const otherwise = isRow(after) ? savedOtherwise(operation, asked, after) : [];
+  const record = check || (isRow(result) && "version" in result) ? null : await recordNow(service, grant, operation, args.id);
+
+  if (check) notes.unshift("This was only a check: nothing was saved, and a new id or number shown here is not kept. Send it again without check to save it.");
+  if (repeated) notes.push("An earlier call with this retryKey already saved this change, and it was not saved twice. Other changes may have come after it: read the record for how it is now.");
+  if (otherwise.length) notes.push(`Kept in kleaf's own form: ${otherwise.join(", ")}.`);
+  else if (changed && !Object.keys(changed).length) notes.push("Nothing you sent differs from what the record already holds.");
+  if (!repeated) {
+    const read = (name: string, input: Row = {}) => service.dispatch(name, input, grant.changeSource) as Promise<never>;
+    notes.push(...(await changeNotes(operation, { saved: result, asked, stored, read, now: (await service.businessNow()).now, seesPrices: grant.canSeePrices, check })));
+  }
   if (!grant.canSeePrices && hasHidden(result)) notes.push("Money fields are left out: this grant does not see prices.");
-  return { saved: !check, ...(changed ? { changed } : {}), ...(notes.length ? { notes } : {}), result: after };
+  return { saved: !check, ...(record ? { record } : {}), ...(changed ? { changed } : {}), ...(notes.length ? { notes } : {}), result: after };
 }
 
 async function changeRecords(service: AgentDispatch, grant: AgentGrant, input: Record<string, any>) {
@@ -292,7 +371,9 @@ async function changeRecords(service: AgentDispatch, grant: AgentGrant, input: R
   if (typeof args.id === "string") delete args.publicId;
   const { version, ...fields } = args;
   refuseUnknown(operation, grant, fields, stored);
-  for (const name of rpcEntry(operation)?.entry.windowOnly ?? []) delete args[name];
+  const { windowOnly = [], agentSends = {} } = rpcEntry(operation)?.entry ?? {};
+  for (const name of windowOnly) delete args[name];
+  Object.assign(args, agentSends);
   if (version !== undefined) args.version = version;
   if (!grant.canSeePrices) {
     const field = moneyFieldIn(args);
@@ -306,6 +387,8 @@ async function changeRecords(service: AgentDispatch, grant: AgentGrant, input: R
     const ignored = Object.keys(fields).filter((name) => !(name in shape) && JSON.stringify(fields[name]) !== JSON.stringify(before[name]));
     if (ignored.length) notes.push(`Not saved: ${ignored.join(", ")}. kleaf works these out itself, or they have an operation of their own.`);
   }
+  const zoned = zonedTimes(agentSchema(operation), args);
+  if (zoned.length) throw badArguments(zoned);
   const asked = { ...args };
   if (!grant.canSeePrices) keepHiddenFields(operation, args, stored);
   asSaved(operation, args);
@@ -313,7 +396,7 @@ async function changeRecords(service: AgentDispatch, grant: AgentGrant, input: R
   args.clientMutationId = identity(grant, input.retryKey);
 
   if (stored) await refuseSurprises(service, grant, operation, args, asked, stored);
-  return save(service, grant, operation, args, { stored, notes, check: input.check });
+  return save(service, grant, operation, args, { asked, stored, notes, check: input.check });
 }
 
 const updates = (grant: AgentGrant) =>
@@ -343,20 +426,26 @@ async function updateRecord(service: AgentDispatch, grant: AgentGrant, input: Re
   }
   refuseUnknown(operation, grant, set, stored);
   if (!grant.canSeePrices) {
-    const field = moneyFieldIn(set) ?? moneyArguments(schema).inside.find((name) => name in set);
+    // Lines with an id keep the prices that are not sent (keepLines); any other list would lose them.
+    const field = moneyFieldIn(set) ?? moneyArguments(schema).inside.find((name) => name in set && !(name in lineArguments(schema)));
     if (field) throw pricesOff(`This agent's grant does not allow seeing or setting prices, and ${field} holds them. Leave it out.`);
   }
+  const zoned = zonedTimes(schema, set);
+  if (zoned.length) throw badArguments(zoned);
 
   const kept = Object.keys(shape).flatMap((name) => {
     const value = storedField(stored, name);
     return value === undefined ? [] : [[name, value] as const];
   });
-  const args: Row = { ...Object.fromEntries(kept), ...(JSON.parse(JSON.stringify(set)) as Row), id, expectedVersion: version };
+  const notes: string[] = [];
+  const args: Row = { ...Object.fromEntries(kept), ...(JSON.parse(JSON.stringify(keepLines(operation, set, stored, notes))) as Row), id, expectedVersion: version };
+  // A paid amount says by itself whether that is all of it: the old status would overrule it.
+  if ("paidAmount" in set && !("paymentStatus" in set)) delete args.paymentStatus;
   asSaved(operation, args);
   await readMoments(service, operation, args);
   args.clientMutationId = identity(grant, input.retryKey);
   await refuseSurprises(service, grant, operation, args, set, stored);
-  return save(service, grant, operation, args, { stored, notes: [], check: input.check });
+  return save(service, grant, operation, args, { asked: set, stored, notes, check: input.check });
 }
 
 /** The records of any kind that hold what the agent looks for, the closest first. */
@@ -376,7 +465,7 @@ async function findRecords(service: AgentDispatch, grant: AgentGrant, input: Rec
         if (!matchesQuery(texts, query)) return [];
         const name = label(row) || row.id;
         const rank = texts.some((text) => searchKey(text ?? "") === key) ? 0 : searchKey(name).startsWith(key) ? 1 : 2;
-        return [{ rank, item: { kind, id: row.id, label: name, detail: detail(row).filter(Boolean).join(", "), open: getter } }];
+        return [{ rank, item: { kind, id: row.id, label: name, detail: detail(row).filter(Boolean).join(", "), version: row.version, open: getter } }];
       });
     }),
   );
@@ -408,21 +497,46 @@ async function businessOverview(service: AgentDispatch, grant: AgentGrant) {
       areasOff: AGENT_AREAS.filter((area) => !grant.areas.includes(area)),
     },
     ...(attention ? { needsAttention: { ...waiting, readWith: "reminders.listReminders" } } : {}),
-    guide: AGENT_GUIDE.slice(1),
+    guide: (grant.canChange ? AGENT_GUIDE : AGENT_READING_GUIDE).slice(1),
   };
+}
+
+/** The operations about the words of `search`: those with all of them, or else (not `whole`) those with the most. */
+function closest<One extends { operation: RpcName }>(operations: One[], search: string): { found: One[]; whole: boolean } {
+  const texts = ({ operation }: One) => {
+    const { summary, note, also } = OPERATION_WORDS[operation]!;
+    return [operation, operation.replace(/([a-z])([A-Z])/g, "$1 $2"), summary, note, also];
+  };
+  const all = operations.filter((one) => matchesQuery(texts(one), search));
+  if (all.length) return { found: all, whole: true };
+  // Only words an operation has at their start count here: "order" is not in "reorder".
+  const words = search.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 2).map(searchKey);
+  const ranked = operations.map((one) => {
+    const its = texts(one).flatMap((text) => (text ?? "").split(/[^\p{L}\p{N}]+/u)).map(searchKey);
+    return { one, hits: words.filter((word) => its.some((other) => other.startsWith(word))).length };
+  });
+  const most = Math.max(0, ...ranked.map(({ hits }) => hits));
+  return { found: most ? ranked.filter(({ hits }) => hits === most).map(({ one }) => one) : [], whole: false };
 }
 
 /** The operations this grant allows: all of them by name, or some with their arguments. */
 async function listOperations(grant: AgentGrant, input: Record<string, any>) {
   const { area, search, operations } = input as { area?: string; search?: string; operations?: RpcName[] };
-  for (const operation of operations ?? []) allowed(grant, operation);
-  const detailed = Boolean(area || search || operations);
-  const rows = operationsOf(grant)
-    .filter((one) => (!area || one.area === area) && (!operations || operations.includes(one.operation)))
-    .filter(({ operation }) => {
-      const { summary, note } = OPERATION_WORDS[operation]!;
-      return !search || matchesQuery([operation, operation.replace(/([a-z])([A-Z])/g, "$1 $2"), summary, note], search);
-    })
+  // One name that is refused does not cost the answer about the others.
+  const refused = (operations ?? []).flatMap((operation) => {
+    try {
+      allowed(grant, operation);
+      return [];
+    } catch (error) {
+      if (operations!.length === 1 || !isRpcError(error)) throw error;
+      const { didYouMean } = (error.details ?? {}) as { didYouMean?: string[] };
+      return [`${error.message}${didYouMean?.length ? ` Did you mean ${didYouMean.join(" or ")}?` : ""}`];
+    }
+  });
+  const fitting = operationsOf(grant).filter((one) => (!area || one.area === area) && (!operations || operations.includes(one.operation)));
+  const { found, whole } = search ? closest(fitting, search) : { found: fitting, whole: true };
+  const detailed = whole && Boolean(area || search || operations);
+  const rows = found
     .map(({ operation, area: its, kind }) => {
       const { summary, note, example } = OPERATION_WORDS[operation]!;
       if (!detailed) return { operation, area: its, kind, summary };
@@ -438,8 +552,10 @@ async function listOperations(grant: AgentGrant, input: Record<string, any>) {
     });
   const off = AGENT_AREAS.filter((one) => !grant.areas.includes(one));
   const notes = [
-    ...(detailed ? [] : ["Give area, search or operations to get each one's arguments, notes and an example."]),
-    ...(rows.length ? [] : ["No operation this grant allows fits that."]),
+    ...(detailed || !whole ? [] : ["Give area, search or operations to get each one's arguments, notes and an example."]),
+    ...refused,
+    ...(rows.length ? [] : ["No operation this grant allows fits that. Without search, list_operations names them all."]),
+    ...(rows.length && !whole ? ["No operation has all of these words. These have the most of them: send the ones you want in operations for their arguments."] : []),
     ...(off.length ? [`Areas off for you: ${off.join(", ")}.`] : []),
   ];
   return { seesPrices: grant.canSeePrices, ...(notes.length ? { notes } : {}), operations: rows };
@@ -591,7 +707,7 @@ export const AGENT_TOOLS: AgentToolDef[] = [
     name: "read_records",
     title: "Read records",
     description:
-      `Run one reading operation from list_operations. A list comes ${AGENT_ROW_CAP} rows at a time at most, with empty fields left out; total says how many matched, and nextOffset ` +
+      `Run one reading operation from list_operations. A list comes ${AGENT_ROW_CAP} rows at a time at most, with empty and very long fields left out; total says how many matched, and nextOffset ` +
       "how to get the next ones. Narrow a list with query, where, sort and fields instead of reading all of it. A single record comes whole. " +
       "Money fields are left out unless the grant allows seeing prices.",
     input_schema: {
@@ -607,7 +723,7 @@ export const AGENT_TOOLS: AgentToolDef[] = [
             'a range {"date": {"min": "2026-12-01", "max": "2026-12-31"}}, or an empty field {"phone": null}. A dot reaches inside: "items.catalogItemId".',
         },
         sort: { type: "string", maxLength: 100, description: 'A field to sort by; with - in front, largest or latest first: "-date".' },
-        fields: { type: "array", items: { type: "string", maxLength: 100 }, description: "Only these fields of each row (the id always comes)." },
+        fields: { type: "array", items: { type: "string", maxLength: 100 }, description: 'Only these fields of each row (the id always comes). A dot reaches inside: "items.name".' },
         limit: limitArgument(AGENT_ROW_CAP),
         offset: OFFSET,
       },
@@ -644,7 +760,8 @@ export const AGENT_TOOLS: AgentToolDef[] = [
     title: "Change a record",
     description:
       "Change some fields of one record and keep the rest as it is. Name the operation that saves it (an upsert… from list_operations), the record's id, " +
-      "the version you read, and in set only the fields to change. A list or an object in set replaces the old one whole. The answer shows each field before and after. " +
+      "the version you read, and in set only the fields to change. A list in set replaces the old one: send each line that stays with its id, and it keeps the fields you leave out; " +
+      "a line without an id is added, and a line you do not send is removed. The answer shows each field before and after. " +
       "It applies at once, and the person can reverse it in kleaf's History.",
     input_schema: {
       type: "object",

@@ -159,6 +159,7 @@ describe("a grant's switches", () => {
 
   it("keep a record's links through an edit, though a read names them otherwise than the save", async () => {
     const { service } = await freshBusinessFile();
+    await addLocation(service);
     const { id, token } = await grantToken(service);
     await update(service, id, { areas: ["sales"], canChange: true, canSeePrices: true });
     const added = (await run(service, token, "change_records", "customers.upsertCustomer", customer)).result;

@@ -15,7 +15,7 @@ export type ChangeKind = "records" | "notifications" | "agents";
 export interface RpcEntry {
   /** A write needs a clientMutationId, gets the write connection and announces a change. */
   kind: "read" | "write";
-  /** false: no agent may call it, whatever its grant (deleting, bulk imports, issued documents but a rental's or a listing's, settings). */
+  /** false: no agent may call it, whatever its grant (deleting, bulk imports, issuing documents, settings). */
   agent?: false;
   /** The grant area it needs, when not its module's. */
   area?: AgentArea;
@@ -32,6 +32,8 @@ export interface RpcEntry {
    * agent that cannot see prices (an item's supplier links carry costs).
    */
   windowOnly?: readonly string[];
+  /** Arguments every agent's call carries, whatever it sends: a document an agent makes is always a draft. */
+  agentSends?: Readonly<Record<string, unknown>>;
   /**
    * True on a create or action write whose `id` is a new id or names another record, never an
    * edit replacing stored prices, so an agent without See prices may run it without a getter.
@@ -205,8 +207,8 @@ export const RPC_CATALOGUE = {
       createDeliveryNote: { kind: "write", agent: false },
       createRepairOrderInvoice: { kind: "write", agent: false },
       // An agent closes a rental or sells a listing the one way the window does: with its document.
-      createVehicleRentalInvoice: { kind: "write", area: "workshop", action: true },
-      createVehicleSaleInvoice: { kind: "write", area: "workshop", action: true },
+      createVehicleRentalInvoice: { kind: "write", area: "workshop", action: true, agentSends: { draft: true } },
+      createVehicleSaleInvoice: { kind: "write", area: "workshop", action: true, agentSends: { draft: true } },
       deleteInvoice: { kind: "write", agent: false },
       getInvoice: READ,
       issueInvoice: { kind: "write", agent: false },

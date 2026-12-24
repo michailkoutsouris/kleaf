@@ -7,7 +7,7 @@ import { z } from "zod";
 import { RpcError } from "../lib/rpc-error";
 import type { FieldProblem } from "../../../src/shared/errors";
 import { rpcEntry, type RpcName } from "../../../src/shared/rpc-catalogue";
-import { rpcSchemas } from "../../../src/shared/rpc-schemas";
+import { argsProblems, rpcSchemas } from "../../../src/shared/rpc-schemas";
 import { isHidden } from "./agent-policy";
 
 // The shared schemas may come from the window's copy of zod, so they are read by shape, not instanceof.
@@ -28,14 +28,25 @@ export const shapeOf = (schema: z.ZodTypeAny): Record<string, z.ZodTypeAny> | nu
   return def.typeName === "ZodObject" ? def.shape() : null;
 };
 
-/** The arguments `operation` takes from an agent: its schema without the catalogue's `windowOnly` ones. */
+/** The arguments `operation` takes from an agent: its schema without the ones the catalogue keeps from it or sets for it. */
 export function agentSchema(operation: string): z.ZodTypeAny {
   const schema = rpcSchemas[operation as RpcName];
-  const windowOnly = rpcEntry(operation)?.entry.windowOnly;
-  if (!windowOnly?.length) return schema;
+  const { windowOnly = [], agentSends = {} } = rpcEntry(operation)?.entry ?? {};
+  const kept = [...windowOnly, ...Object.keys(agentSends)];
+  if (!kept.length) return schema;
   const object = inside(schema) as z.AnyZodObject;
-  if (typeof object.omit !== "function") throw new Error(`${operation}: windowOnly needs an object schema`);
-  return object.omit(Object.fromEntries(windowOnly.map((name) => [name, true])));
+  if (typeof object.omit !== "function") throw new Error(`${operation}: windowOnly and agentSends need an object schema`);
+  return object.omit(Object.fromEntries(kept.map((name) => [name, true])));
+}
+
+/** The lists among an operation's arguments whose lines have an id, each with the fields its lines take: a quote's items. */
+export function lineArguments(schema: z.ZodTypeAny): Record<string, string[]> {
+  const lists = Object.entries(shapeOf(schema) ?? {}).flatMap(([name, field]) => {
+    const def = defOf(inside(field));
+    const line = def.typeName === "ZodArray" ? shapeOf(def.type) : null;
+    return line && "id" in line ? [[name, Object.keys(line)] as const] : [];
+  });
+  return Object.fromEntries(lists);
 }
 
 /** Fields an agent never sends: the service gives a write its identity, and read_records does the paging. */
@@ -96,6 +107,33 @@ export function describeArguments(schema: z.ZodTypeAny, depth = 0, seesPrices = 
       return "any";
   }
 }
+
+/** The schema of the field at `path`: ["items", 0, "quantity"]. */
+const fieldAt = (schema: z.ZodTypeAny, path: ReadonlyArray<string | number>): z.ZodTypeAny | undefined =>
+  path.reduce<z.ZodTypeAny | undefined>((at, key) => at && (typeof key === "number" ? defOf(inside(at)).type : shapeOf(at)?.[key]), schema);
+
+/** What the schema itself finds wrong with `args`, a field once, and a date or time in the words of its format. */
+export function argumentProblems(schema: z.ZodTypeAny, args: Record<string, unknown>): FieldProblem[] {
+  const parsed = schema.safeParse(args);
+  if (parsed.success) return [];
+  const { issues } = parsed.error;
+  const worded = argsProblems(parsed.error).map((problem, index) => {
+    const field = fieldAt(schema, issues[index]!.path);
+    const format = field && describeArguments(field);
+    return typeof format === "string" && /^(YYYY|HH)/.test(format) && !/missing/.test(problem.problem)
+      ? { ...problem, problem: `must be a real ${format.startsWith("HH") ? "time" : "date"} written ${format}` }
+      : problem;
+  });
+  return worded.filter(({ field }, index, all) => all.findIndex((one) => one.field === field) === index);
+}
+
+/** The times in `args` that name a time zone: kept as written, they would be read as the business's own time and be hours off. */
+export const zonedTimes = (schema: z.ZodTypeAny, args: Record<string, unknown>): FieldProblem[] =>
+  Object.entries(shapeOf(schema) ?? {}).flatMap(([name, field]) =>
+    /^YYYY-MM-DDTHH/.test(String(describeArguments(field))) && /T.*(Z|[+-]\d{2}:?\d{2})$/.test(String(args[name]))
+      ? [{ field: name, problem: "must name no time zone: write it in the business's own time (business_overview gives its zone), such as 2026-12-24T09:30" }]
+      : [],
+  );
 
 /**
  * The arguments of an operation that See prices hides: its `own` fields, and the ones that are a

@@ -116,7 +116,7 @@ describe("changing some fields of a record", () => {
         const answer = await run("update_record", { operation, id, version, set: { [name]: null }, check: true }).catch((error) => error);
         if (answer instanceof Error) {
           expect(["VALIDATION_ERROR", "BUSINESS_RULE", "RECORD_NOT_FOUND"]).toContain(agentFailure(answer).error.code);
-        } else if (answer.changed[name] === undefined || ![null, ""].includes(answer.changed[name].to) && answer.changed[name].to.length !== 0) {
+        } else if (answer.changed[name] === undefined || (answer.result[name] ?? "").length !== 0) {
           silent.push(`${name} of ${id}: ${JSON.stringify(answer.changed)}`);
         }
       }
@@ -151,7 +151,7 @@ describe("changing some fields of a record", () => {
     expect(await refusal("update_record", { ...on, set: { note: "x" } })).toMatchObject({ details: { fields: [{ field: "note", problem: expect.stringContaining("Did you mean notes?") }], arguments: { "notes?": "string" } } });
     expect(await refusal("update_record", { ...on, set: { version: 9 } })).toMatchObject({ details: { fields: [{ field: "set.version" }] } });
     expect(await refusal("update_record", { ...on, set: {} })).toMatchObject({ code: "VALIDATION_ERROR" });
-    expect(await refusal("update_record", { ...on, set: { items: [] } }, tokens.blind)).toMatchObject({ code: "AGENT_NOT_ALLOWED", next: expect.stringContaining("See prices") });
+    expect(await refusal("update_record", { ...on, set: { items: [{ catalogItemId: "PSV-1", quantity: 1, unitPrice: 5 }] } }, tokens.blind)).toMatchObject({ code: "AGENT_NOT_ALLOWED", next: expect.stringContaining("See prices") });
     expect(await refusal("update_record", { ...on, version: quote.version + 5, set: { notes: "x" } })).toMatchObject({
       code: "VERSION_CONFLICT", retry: "after_fixing", next: expect.stringMatching(new RegExp(`Read ${quote.id} again with read_records \\(quotes\\.getQuote\\).*version ${quote.version}`)),
     });
@@ -169,7 +169,11 @@ describe("changing records", () => {
     const args = { fullName: "Checked First", country: "GR", phone: "+30 210 000 1111" };
 
     const tried = await change("customers.upsertCustomer", args, { check: true });
-    expect(tried).toMatchObject({ saved: false, notes: [expect.stringContaining("nothing was saved")], result: { fullName: "Checked First" } });
+    expect(tried).toMatchObject({
+      saved: false,
+      notes: [expect.stringContaining("nothing was saved"), 'Kept in kleaf\'s own form: country is "GRC" (you sent "GR").'],
+      result: { fullName: "Checked First" },
+    });
     expect(await history()).toBe(last);
     expect((await read("customers.listCustomers", {}, { query: "Checked First" })).total).toBe(0);
 
@@ -211,6 +215,10 @@ describe("changing records", () => {
     // Every argument that has a wrong value is named, with what it may be.
     expect(await refusal("change_records", { operation: "crm.upsertLead", arguments: { title: "Lead", source: "carrier pigeon" } })).toMatchObject({
       details: { fields: [{ field: "source", problem: 'cannot be "carrier pigeon"', allowed: expect.arrayContaining(["phone", "website"]) }] },
+    });
+    // A value of the wrong kind is said once, in the words of the arguments.
+    expect(await refusal("change_records", { operation: "bookings.upsertBooking", arguments: { guestName: "Anna", checkInDate: "28/12/2026", checkOutDate: "2026-12-31", numGuests: "2" } })).toMatchObject({
+      details: { fields: [{ field: "checkInDate", problem: "must be a real date written YYYY-MM-DD" }, { field: "numGuests", problem: "must be a number, not a string" }] },
     });
     expect(await refusal("change_records", { operation: "crm.upsertLead", arguments: {} })).toMatchObject({ details: { fields: [{ field: "title", problem: expect.stringMatching(/required/i) }] } });
   });
@@ -295,12 +303,34 @@ describe("reading records", () => {
     expect((await read("customers.listCustomers", {}, { limit: 3 }, tokens.blind)).notes).toContain("Money fields are left out: this grant does not see prices.");
   });
 
+  it("says what a field holds when no row has the value asked for", async () => {
+    const sales = (where: Record<string, unknown>) => read("customerSales.listCustomerSales", {}, { where });
+    const { notes } = await sales({ paymentStatus: "open" });
+    expect(notes).toContainEqual(expect.stringMatching(/^None has paymentStatus "open"\. It holds ("(paid|unpaid|partial)"(, )?)+\.$/));
+    const of = (where: Record<string, unknown>) => refusal("read_records", { operation: "customerSales.listCustomerSales", where });
+    expect(await of({ date: { from: "2026-12-01" } })).toMatchObject({ details: { fields: [{ field: "where.date", problem: expect.stringContaining("not from"), allowed: ["min", "max"] }] } });
+    expect(await of({ date: { min: "December" } })).toMatchObject({ details: { fields: [{ field: "where.date.min", problem: expect.stringContaining("YYYY-MM-DD") }] } });
+    expect(await of({ amount: { min: "100" } })).toMatchObject({ details: { fields: [{ field: "where.amount.min", problem: expect.stringContaining("a number") }] } });
+  });
+
+  it("leaves what is long and the same on every row out of a list, and says so", async () => {
+    const list = await read("invoices.listInvoices", {}, { limit: 3 });
+    expect(JSON.stringify(list.result)).not.toContain("issuerSnapshot");
+    expect(list.notes).toContainEqual(expect.stringMatching(/^Left out of a list: .*issuerSnapshot/));
+    expect((await read("invoices.listInvoices", {}, { limit: 1, fields: ["issuerSnapshot"] })).result[0]).toHaveProperty("issuerSnapshot");
+    expect((await read("invoices.getInvoice", { id: list.result[0].id })).result).toHaveProperty("issuerSnapshot");
+  });
+
   it("refuses what it cannot do, naming what it can", async () => {
     const of = (input: Record<string, unknown>, token?: string) => refusal("read_records", { operation: "customers.listCustomers", ...input }, token);
     expect(await of({ arguments: { city: "Athens" } })).toMatchObject({ code: "VALIDATION_ERROR", details: { fields: [{ field: "city" }], arguments: {} } });
     expect(await of({ where: { town: "Athens" } })).toMatchObject({ details: { fields: [{ field: "where.town", allowed: expect.arrayContaining(["city", "phone"]) }] } });
     expect(await of({ sort: "-emial" })).toMatchObject({ details: { fields: [{ field: "sort.emial", problem: expect.stringContaining("Did you mean email?") }] } });
     expect(await of({ where: { creditLimit: 500 } }, tokens.blind)).toMatchObject({ code: "AGENT_NOT_ALLOWED", details: { why: "prices_off" } });
+    // A list that holds prices may be asked for: it comes without them.
+    const lines = await read("customerSales.listCustomerSales", {}, { limit: 1, fields: ["items"] }, tokens.blind);
+    expect(lines.result[0].items[0]).toHaveProperty("quantity");
+    expect(JSON.stringify(lines.result)).not.toMatch(/price|total/i);
     expect(await of({ filter: "x", limit: 0 })).toMatchObject({ details: { fields: [{ field: "filter" }, { field: "limit", problem: "must be at least 1" }] } });
     expect(await refusal("read_records", {})).toMatchObject({ details: { fields: [{ field: "operation", problem: "is required, and is missing" }] } });
     expect(await refusal("read_records", { operation: "customers.getCustomer" })).toMatchObject({ details: { fields: [{ field: "arguments.id" }] } });
@@ -328,7 +358,7 @@ describe("finding records", () => {
 
     const invoice = (await read("invoices.listInvoices", {}, { limit: 1 })).result[0];
     expect((await run("find_records", { query: invoice.documentNumber, kinds: ["invoice"] })).items).toEqual([
-      { kind: "invoice", id: invoice.id, label: invoice.documentNumber, detail: expect.stringContaining(invoice.issueDate), open: "invoices.getInvoice" },
+      { kind: "invoice", id: invoice.id, label: invoice.documentNumber, detail: expect.stringContaining(invoice.issueDate), version: invoice.version, open: "invoices.getInvoice" },
     ]);
   });
 
@@ -352,6 +382,7 @@ describe("finding the way", () => {
     });
     const limited = await run("business_overview", {}, tokens.stock);
     expect(limited).toMatchObject({ business: { currency: "EUR" }, youMay: { change: false, areas: ["stock"] } });
+    expect(limited.guide.join(" ")).not.toMatch(/update_record|change_records/); // it may only read
     expect(limited).not.toHaveProperty("needsAttention");
     expect(limited.business).not.toHaveProperty("name");
   });
@@ -367,6 +398,14 @@ describe("finding the way", () => {
     const names = async (search: string, token?: string) => (await run("list_operations", { search }, token)).operations.map((one: { operation: string }) => one.operation);
     expect(await names("receive order")).toContain("purchaseOrders.receivePurchaseOrder");
     expect(await names("receive order", tokens.stock)).toEqual([]);
+    // Words nobody wrote down still lead to the operations that have the most of them.
+    const nearest = await run("list_operations", { search: "customer payment instalments" });
+    expect(nearest.operations.map((one: { operation: string }) => one.operation)).toContain("customerSales.upsertCustomerSale");
+    expect(nearest.notes).toContainEqual(expect.stringContaining("No operation has all of these words"));
+    // One name that is off or mistyped does not cost the answer about the others.
+    const some = await run("list_operations", { operations: ["inventory.listInventoryItems", "quotes.getQuote", "inventory.listStocks"] }, tokens.stock);
+    expect(some.operations.map((one: { operation: string }) => one.operation)).toEqual(["inventory.listInventoryItems"]);
+    expect(some.notes).toEqual(expect.arrayContaining([expect.stringContaining("quotes.getQuote is off for you"), expect.stringContaining('no operation named "inventory.listStocks"')]));
     // Without See prices nothing about money is described.
     expect(JSON.stringify(await run("list_operations", { area: "stock" }, tokens.blind))).not.toMatch(/"(costPrice|sellingPrice|defaultPrice)\??"/);
   });

@@ -234,7 +234,7 @@ describe("over the sample business", () => {
     async (operation) => {
       await expect(tool(tokens.blind, "change_records", operation, { id: "X-1" })).rejects.toMatchObject({
         code: "AGENT_NOT_ALLOWED",
-        message: expect.stringContaining("needs the grant to allow seeing prices"),
+        message: expect.stringContaining("would lose its prices"),
       });
     },
   );
@@ -276,7 +276,12 @@ describe("over the sample business", () => {
       expectedVersion: rental.version,
       actualReturnAt: rental.expectedReturnAt,
     });
-    expect(invoice.documentNumber).toBeTruthy();
+    // The document is the person's to issue: an agent's is a draft, whatever it sends.
+    expect(invoice).toMatchObject({ documentNumber: null });
+    await expect(tool(tokens.seeing, "change_records", "invoices.createVehicleRentalInvoice", { id: rental.id, draft: false })).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      details: { fields: [{ field: "draft", problem: expect.stringContaining("the person does the rest") }] },
+    });
   });
 });
 

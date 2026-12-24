@@ -1,0 +1,196 @@
+// What an agent is told beside a change that went through (agent-notes.ts), and how the tools keep
+// a change to what the agent meant: lines edited by their id, a payment by its amount, a call sent
+// twice saved once. Each on a small business of its own.
+import { describe, expect, it } from "vitest";
+
+import { agentFailure } from "../../src/local/agent-errors";
+import { runAgentTool } from "../../src/local/agent-tools";
+import { AGENT_AREAS } from "../../../src/shared/agent-access";
+import { addLocation, changeSettings, freshBusinessFile, mutate } from "./helpers";
+
+const NOW = new Date("2026-12-24T10:00:00Z"); // a Thursday
+
+async function shop() {
+  const { service } = await freshBusinessFile({ now: () => NOW, agentCallsPerMinute: 10_000 });
+  await addLocation(service);
+  await changeSettings(service, "settings.updateTimeZone", { timeZone: "Europe/Athens" });
+  await mutate(service, "businessProfile.saveBusinessProfile", { companyName: "Test Co", address: "Ermou 1", city: "Athens", postalCode: "10563" });
+  const grant = async (agentName: string, canSeePrices: boolean) =>
+    ((await mutate(service, "agentGrants.createGrant", { agentName, areas: [...AGENT_AREAS], canChange: true, canSeePrices })) as { token: string }).token;
+  const tokens = { seeing: await grant("Seeing", true), blind: await grant("Blind", false) };
+  const run = (tool: string, input: Record<string, unknown>, token = tokens.seeing): Promise<any> =>
+    runAgentTool(service, { token, tool, input }).then((out) => JSON.parse(JSON.stringify(out)));
+  const change = (operation: string, args: Record<string, unknown>, more: Record<string, unknown> = {}, token?: string) => run("change_records", { operation, arguments: args, ...more }, token);
+  const update = (operation: string, record: { id: string; version: number }, set: Record<string, unknown>, more: Record<string, unknown> = {}, token?: string) =>
+    run("update_record", { operation, id: record.id, version: record.version, set, ...more }, token);
+  const refused = (call: Promise<unknown>) => call.then(() => expect.unreachable("went through"), (error) => agentFailure(error).error as any);
+  const sold = (customName: string, defaultPrice: number) =>
+    mutate(service, "catalog.upsertCatalogItem", { customName, defaultPrice, itemType: "service", unitLabel: "pcs", manualTemplate: { templateName: customName } });
+  return { service, tokens, run, change, update, refused, wash: await sold("Wash", 20), wax: await sold("Wax", 35) };
+}
+
+const noted = (answer: { notes?: string[] }) => (answer.notes ?? []).join("\n");
+
+describe("the lines of a record", () => {
+  it("keep what is left out of a line sent with its id, for an agent that cannot see the price too", async () => {
+    const { run, change, update, wash, wax, tokens } = await shop();
+    const { result: quote } = await change("quotes.upsertQuote", { items: [{ catalogItemId: wash.id, quantity: 1, unitPrice: 17, notes: "Van" }, { catalogItemId: wax.id, quantity: 1 }] });
+    const [first, second] = quote.items;
+
+    const edited = await update("quotes.upsertQuote", quote, { items: [{ id: first.id, quantity: 3 }, { id: second.id }] });
+    expect(edited.result.items).toMatchObject([{ quantity: 3, unitPrice: 17, notes: "Van" }, { quantity: 1, unitPrice: 35 }]);
+    // Of a long list only the lines that differ are shown.
+    expect(edited.changed.items).toMatchObject({ removed: [{ quantity: 1, unitPrice: 17 }], added: [{ quantity: 3, unitPrice: 17 }], unchanged: 1 });
+
+    const blind = await update("quotes.upsertQuote", edited.result, { items: [{ id: edited.result.items[0].id, quantity: 4 }] }, {}, tokens.blind);
+    expect(noted(blind)).toContain("items: 1 of the 2 lines there were not sent, so they are removed.");
+    expect(JSON.stringify(blind)).not.toMatch(/unitPrice|17/);
+    const after = (await run("read_records", { operation: "quotes.getQuote", arguments: { id: quote.id } })).result;
+    expect(after.items).toMatchObject([{ quantity: 4, unitPrice: 17, notes: "Van" }]);
+  });
+
+  it("are priced anew when they are for another item, and are never doubled or lost by a mistake", async () => {
+    const { change, update, refused, wash, wax } = await shop();
+    const { result: quote } = await change("quotes.upsertQuote", { items: [{ catalogItemId: wash.id, quantity: 1, unitPrice: 17 }] });
+    const line = quote.items[0].id;
+
+    expect((await update("quotes.upsertQuote", quote, { items: [{ id: line, catalogItemId: wax.id, quantity: 1 }] }, { check: true })).result.items).toMatchObject([{ unitPrice: 35 }]);
+    expect(await refused(update("quotes.upsertQuote", quote, { items: [{ id: "QUI-NOTHERE", catalogItemId: wash.id, quantity: 1 }] }))).toMatchObject({
+      details: { fields: [{ field: "items[0].id", problem: expect.stringContaining("not a line of this record"), allowed: [line] }] },
+    });
+    expect(await refused(update("quotes.upsertQuote", quote, { items: [{ catalogItemId: wash.id, quantity: 2 }] }))).toMatchObject({
+      details: { fields: [{ field: "items[0].id", problem: expect.stringContaining(line) }] },
+    });
+  });
+});
+
+describe("a sale", () => {
+  it("says that it counts as paid, and takes a payment by its amount", async () => {
+    const { change, update, wash } = await shop();
+    const { result: sale, ...answer } = await change("customerSales.upsertCustomerSale", { date: "2026-12-24", paymentMethod: "cash", items: [{ catalogItemId: wash.id, quantity: 5 }] });
+    expect(sale).toMatchObject({ amount: 100, paymentStatus: "paid" });
+    expect(noted(answer)).toContain("Recorded as paid in full");
+
+    const part = await update("customerSales.upsertCustomerSale", sale, { paidAmount: 40 });
+    expect(part.changed).toEqual({ paymentStatus: { from: "paid", to: "partial" }, paidAmount: { from: 100, to: 40 } });
+    expect(noted(part)).toContain("No customer is on this sale");
+    const all = await update("customerSales.upsertCustomerSale", part.result, { paidAmount: 100 });
+    expect(all.result).toMatchObject({ paymentStatus: "paid", paidAmount: 100 });
+
+    const more = await update("customerSales.upsertCustomerSale", all.result, { items: [{ id: all.result.items[0].id, quantity: 6 }], date: "2027-02-01" });
+    expect(noted(more)).toMatch(/total changed and it still counts as paid in full[\s\S]*dated in the future \(2027-02-01\)/);
+  });
+
+  it("from a quote says that it is unpaid, and that the quote had run out", async () => {
+    const { change, wash } = await shop();
+    const { result: quote } = await change("quotes.upsertQuote", { issueDate: "2026-11-01", validUntil: "2026-12-01", items: [{ catalogItemId: wash.id, quantity: 1 }] });
+    const answer = await change("quotes.convertToSale", { id: quote.id, expectedVersion: quote.version });
+    expect(noted(answer)).toMatch(/is recorded as unpaid, by \w+ \(none was sent\)/);
+    expect(noted(answer)).toContain("The quote was only valid until 2026-12-01.");
+    // The answer is about the quote and its sale: the quote's own version comes beside it.
+    expect(answer.record).toEqual({ id: quote.id, version: quote.version + 1, status: "accepted" });
+  });
+});
+
+describe("a new record", () => {
+  it("that looks like one already there is said to, by what they share", async () => {
+    const { change, update } = await shop();
+    const { result: first } = await change("customers.upsertCustomer", { fullName: "Eleni Georgiou", phone: "+302101234567", country: "GR" });
+    const second = await change("customers.upsertCustomer", { fullName: "E. Georgiou", phone: "210 123 4567", country: "GR" });
+    expect(noted(second)).toContain(`This may be a double of a customer that is already there: ${first.id} (Eleni Georgiou) has the same phone.`);
+    // An edit is told only of what it changed itself.
+    const edited = await update("customers.upsertCustomer", second.result, { notes: "Prefers mornings" });
+    expect(edited.notes).toBeUndefined();
+
+    const { result: lead } = await change("crm.upsertLead", { title: "Uniforms", contactName: "Eleni Georgiou", source: "phone" });
+    expect(noted(await change("crm.convertLead", { id: lead.id, expectedVersion: lead.version }))).toContain(`${first.id} (Eleni Georgiou) has the same name`);
+  });
+
+  it("that will be sold at nothing or never run low is said to be so, but never what a grant hides", async () => {
+    const { change, tokens } = await shop();
+    const item = { sku: "FLT-1", name: "Cabin filter", unit: "pcs", currentStock: 0 };
+    expect(noted(await change("inventory.upsertInventoryItem", item))).toMatch(/no selling price[\s\S]*no minimum stock/);
+    const blind = await change("inventory.upsertInventoryItem", { ...item, sku: "FLT-2", name: "Oil filter" }, {}, tokens.blind);
+    expect(noted(blind)).toContain("no minimum stock");
+    expect(noted(blind)).not.toContain("price:");
+  });
+});
+
+describe("the calendar", () => {
+  it("books what was asked, and says when nobody would be there", async () => {
+    const { change } = await shop();
+    const hours = Object.fromEntries(["1", "2", "3", "4", "5"].map((day) => [day, { open: true, from: "10:00", to: "18:00", breakFrom: "14:00", breakTo: "15:00" }]));
+    const { result: maria } = await change("personnel.upsertPersonnel", { firstName: "Maria", lastName: "Papadaki", employmentType: "full_time", employmentStatus: "active", workingHours: hours });
+    const book = (scheduledStart: string, more: Record<string, unknown> = {}) =>
+      change("serviceAppointments.upsertServiceAppointment", { customerName: "Anna", personnelId: maria.id, scheduledStart, durationMinutes: 60, ...more }, { check: true }).then(noted);
+
+    expect(await book("2026-12-29T09:30")).toContain("outside Maria Papadaki's hours that day (10:00 to 18:00)");
+    expect(await book("2026-12-29T13:30")).toContain("falls in Maria Papadaki's break (14:00 to 15:00)");
+    expect(await book("2026-12-27T11:00")).toContain("Maria Papadaki does not work on 2026-12-27.");
+    expect(await book("2026-12-24T10:30")).toContain("The appointment is in the past (it is 2026-12-24T12:00 now).");
+    expect(await book("2026-12-29T11:00", { personnelId: null })).toContain("No staff member is on it");
+    expect((await book("2026-12-29T11:00")).split("\n")).toHaveLength(1); // only that it was a check
+  });
+
+  it("takes a time only as the business's own", async () => {
+    const { change, refused } = await shop();
+    expect(await refused(change("serviceAppointments.upsertServiceAppointment", { customerName: "Anna", scheduledStart: "2026-12-29T11:00:00Z" }))).toMatchObject({
+      code: "VALIDATION_ERROR",
+      details: { fields: [{ field: "scheduledStart", problem: expect.stringContaining("no time zone") }] },
+    });
+  });
+
+  it("says when a stay or a rental falls on one that is there", async () => {
+    const { change, update } = await shop();
+    const stay = { propertyName: "Sea view", checkInDate: "2026-12-28", checkOutDate: "2026-12-31", totalPrice: 240 };
+    const { result: first } = await change("bookings.upsertBooking", { guestName: "Anna Weber", ...stay });
+    const second = await change("bookings.upsertBooking", { guestName: "Nikos", ...stay, checkInDate: "2026-12-30", checkOutDate: "2027-01-02" });
+    expect(noted(second)).toContain(`The same nights are already taken at Sea view: ${first.id}, Anna Weber (2026-12-28 to 2026-12-31).`);
+    const moved = await update("bookings.upsertBooking", second.result, { checkInDate: "2026-12-31" });
+    expect(noted(moved)).not.toContain("already taken"); // one leaves on the day the other comes
+    expect(noted(moved)).toContain("The dates changed and the price and tourist tax did not");
+
+    const { result: customer } = await change("customers.upsertCustomer", { fullName: "Eleni", country: "GR" });
+    const { result: van } = await change("vehicles.upsertVehicle", { ownership: "rental_fleet", make: "Fiat", model: "Ducato", licensePlate: "ABC-1234" });
+    const rent = (pickupAt: string, expectedReturnAt: string) => change("rentalAgreements.upsertRentalAgreement", { vehicleId: van.id, customerId: customer.id, pickupAt, expectedReturnAt, dailyRate: 40 });
+    const { result: rental } = await rent("2026-12-28", "2027-01-02");
+    expect(noted(await rent("2027-01-01", "2027-01-03"))).toContain(`${rental.id} (2026-12-28 to 2027-01-02)`);
+    expect(noted(await rent("2027-01-05", "2027-01-06"))).toBe("");
+  });
+});
+
+describe("orders and stock", () => {
+  it("say what is still to come, what was not ordered and what runs low", async () => {
+    const { change } = await shop();
+    const { result: supplier } = await change("suppliers.upsertSupplier", { name: "Aegean Parts", country: "GR" });
+    const add = (sku: string, name: string) => change("inventory.upsertInventoryItem", { sku, name, unit: "pcs", sellingPrice: 5, costPrice: 2, minimumStock: 5, currentStock: 0 }).then(({ result }) => result);
+    const bolt = await add("B-8", "Bolt M8");
+    const nut = await add("N-8", "Nut M8");
+    const { result: order } = await change("purchaseOrders.upsertPurchaseOrder", { kind: "order", supplierId: supplier.id, items: [{ itemId: bolt.id, quantityOrdered: 20, unitPrice: 2 }] });
+    const ordered = await change("purchaseOrders.updatePurchaseOrderStatus", { id: order.id, status: "ordered", expectedVersion: order.version });
+    expect(noted(ordered)).toContain("the person places the order themselves");
+
+    const draft = await change("purchaseOrders.createReplenishmentDraft", {});
+    expect(noted(draft)).toMatch(/Not ordered, for want of a primary supplier: Nut M8\.[\s\S]*enough is on its way: Bolt M8 \(20\)/);
+
+    const some = await change("purchaseOrders.receivePurchaseOrder", { id: order.id, expectedVersion: ordered.result.version, items: [{ orderItemId: order.items[0].id, quantityReceived: 12 }] });
+    expect(noted(some)).toContain("Still to arrive: 8 of Bolt M8.");
+    expect(some.record).toEqual({ id: order.id, version: ordered.result.version + 1, status: "partial" });
+
+    const out = await change("inventory.createStockMovement", { itemId: bolt.id, movementType: "out", quantity: 8 });
+    expect(noted(out)).toContain("Bolt M8 is at or under its minimum: 4 pcs left, and the minimum is 5.");
+    expect(nut.id).toMatch(/^ITM-/);
+  });
+});
+
+describe("a call sent again", () => {
+  it("says that the change was saved before, and does not call it a change of nothing", async () => {
+    const { change, update } = await shop();
+    const { result: customer } = await change("customers.upsertCustomer", { fullName: "Eleni", country: "GR" });
+    const once = await update("customers.upsertCustomer", customer, { notes: "Mornings" }, { retryKey: "k" });
+    const again = await update("customers.upsertCustomer", customer, { notes: "Mornings" }, { retryKey: "k" });
+    expect(again.result).toEqual(once.result);
+    expect(again.changed).toBeUndefined();
+    expect(again.notes).toEqual([expect.stringContaining("already saved this change")]);
+  });
+});

@@ -1465,16 +1465,26 @@ anything in the product itself:
   (`dispatch` with `check`, rolled back) and refuses one that would empty a
   field the agent did not send, or keep one it sent as `null`. An argument the
   operation does not have is refused by name (`unknownArguments`): zod would
-  drop it without a word. Keep these there, not in each handler.
-- *What an agent is told* is written in three files. `agent-operations.ts` has
+  drop it without a word. In a list of `set` a line sent with its id keeps the
+  fields it leaves out (`keepLines`), a line without one is new, and a stored
+  line that is not sent is removed, which a note says. A `paidAmount` sent
+  without a `paymentStatus` sets it. Keep these there, not in each handler.
+- *What an agent is told* is written in four files. `agent-operations.ts` has
   one line for every operation, with a note and a working example where agents
   go wrong: a new RPC with an area needs its line, and the tests fail without
   it. `agent-guide.ts` has the server's instructions and the prompts a person
   picks in their agent's app. `agent-errors.ts` turns every failure into
   `{ error: { code, message, reason, next, retry, details } }`: a service error
   an agent can act on needs a code or `details` of its own there, never a
-  sentence for the agent to read apart. `skills/kleaf/SKILL.md` says the same
-  at length and ships in the setup prompt.
+  sentence for the agent to read apart, and a handler's own refusal with a way
+  out gets it in `WAYS_OUT`, by the refusal's words
+  (`service/tests/agent-errors.test.ts` fails when the words change).
+  `agent-notes.ts` has the notes of a change: what kleaf chose because nothing
+  was sent, what looks wrong beside the other records (a double, a clash of
+  dates, a price of 0) and what is left for the person. A note never refuses
+  anything, never fails the change it is about and never names what the grant
+  hides. `skills/kleaf/SKILL.md` says the same at length and ships in the setup
+  prompt.
 - *Limits.* Each grant may make `AGENT_CALLS_PER_MINUTE` (60) calls in any
   minute; `authorizeAgent` keeps that in memory and refuses the rest at once
   with `RATE_LIMITED`, so a grant at its limit slows no other caller. Agent
@@ -1486,10 +1496,11 @@ anything in the product itself:
   (`src/shared/rpc-catalogue.ts`: its area, `agent: false`, `money`,
   `getter`, the read an edit's record comes back from), never in a tool. No
   agent deletes, imports, undoes History, touches settings or grants, or
-  issues a document, except closing a rental
+  issues a document. Closing a rental
   (`invoices.createVehicleRentalInvoice`) and selling a listing
-  (`invoices.createVehicleSaleInvoice`), workshop-area changes that, as in the
-  window, record the sale with its document (a draft when the agent says so).
+  (`invoices.createVehicleSaleInvoice`) record the sale with its document, so
+  an agent's call always carries `draft: true` (the catalogue's `agentSends`)
+  and the person issues it.
 - *The local connector* (`src/local/connector.ts`) is off until the person
   turns it on in Settings > Agents (`localConnector` in
   `desktop-settings.json`). On macOS and Linux it listens on
@@ -1522,7 +1533,8 @@ anything in the product itself:
   revoke, a lock and a window's save beside an agent's read),
   `agent-records.test.ts` (reading, finding, editing and every refusal, on the
   sample business: each save there keeps every field it was not asked to
-  change), `agent-operations.test.ts` and `agent-policy.test.ts` (every
+  change), `agent-notes.test.ts` (the notes, lines and payments of a change),
+  `agent-operations.test.ts` and `agent-policy.test.ts` (every
   operation has its words and its policy), `mcp-bridge.test.ts`
   (Seam 2: an SDK v2 client with no model starts the built bridge, in both
   protocol eras), `mcp-second-account.test.ts` (another OS account, with

@@ -11,6 +11,8 @@ export interface OperationWords {
   summary: string;
   /** What an agent gets wrong without being told: units, signs, what else changes, which operation is the right one. */
   note?: string;
+  /** Other words a person has for it, which list_operations finds it by. */
+  also?: string;
   /** Arguments that pass its checks, with made-up ids. */
   example?: Record<string, unknown>;
 }
@@ -35,6 +37,7 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   "personnel.listPersonnel": { summary: "The staff, with their hours, contract and the services they can be booked for." },
   "personnel.upsertPersonnel": {
     summary: "Add or replace a staff member.",
+    also: "employee",
     note: replaces,
     example: { firstName: "Maria", lastName: "Papadaki", employmentType: "full_time", employmentStatus: "active" },
   },
@@ -42,7 +45,10 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   "reports.getReport": { summary: "One saved report's settings, not its figures." },
   "reports.getReportData": {
     summary: "Totals, averages and counts over sales, expenses, stock and more, grouped as you ask.",
-    note: "The way to answer questions about totals: do not add up rows yourself. Sources, metrics and groupings come from reports.getReportSchema.",
+    note:
+      "The way to answer questions about totals: do not add up rows yourself. Sources, metrics and groupings come from reports.getReportSchema. " +
+      "For best sellers, count sold_items by item. A group or month with nothing in it is left out.",
+    also: "best seller top statistics how much",
     example: { source: "expenses", metric: { field: "total_amount", agg: "sum" }, groupBy: "month", dateRange: { from: "2026-01-01", to: "2026-12-31" } },
   },
   "reports.getReportSchema": { summary: "What reports can count: each source with its metrics, groupings and filters." },
@@ -82,18 +88,21 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   },
   "crm.upsertLead": {
     summary: "Add or replace a lead.",
+    also: "prospect opportunity deal inquiry",
     note: replaces,
     example: { title: "Uniforms for Orion Hotel", contactName: "Nikos", phone: "+306900000000", source: "phone", nextFollowUpAt: "2026-12-30" },
   },
   "customerSales.listCustomerSales": {
     summary: "Sales with their lines, payment status and what was paid; one customer's with customerId.",
-    note: "What a customer still owes is amount minus paidAmount.",
+    note: 'What a customer still owes is amount minus paidAmount. The ones still open: where {"paymentStatus": ["unpaid", "partial"]}.',
+    also: "receipt payment",
   },
   "customerSales.upsertCustomerSale": {
     summary: "Record a sale: its lines take their items from stock.",
     note:
-      "Every line names a catalogItemId. Leave unitPrice out for the customer's usual price. " +
-      "To record a payment on a sale, use update_record with paymentStatus, and paidAmount when it is part of the total.",
+      "Every line names a catalogItemId. Leave unitPrice out for the customer's usual price. The sale counts as paid in full unless paymentStatus (unpaid, partial) or paidAmount says otherwise. " +
+      "To record a payment that came later, use update_record with paidAmount: all that is paid by now, not only the last payment.",
+    also: "sell payment paid checkout",
     example: { customerId: "CUS-00000001", date: "2026-12-24", paymentMethod: "card", items: [{ catalogItemId: "PSV-00000001", quantity: 2 }] },
   },
   "customers.getCreditStatus": { summary: "A customer's credit limit and what they owe now, in one currency." },
@@ -119,6 +128,7 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   },
   "quotes.convertToSale": {
     summary: "Accept a quote: records the sale from its lines and takes the stock.",
+    note: "The sale is unpaid, by transfer unless you send paymentMethod. Record its payment on the sale afterwards.",
     example: { id: "QUO-00000001", saleDate: "2026-12-24", paymentMethod: "transfer", expectedVersion: 1 },
   },
   "quotes.getQuote": { summary: "One quote with its lines." },
@@ -135,7 +145,10 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   },
   "receivables.getAging": {
     summary: "Who owes money, how much and for how long, by customer.",
-    note: "current is not yet late or late by up to 30 days; d30, d60 and d90 are late by more than that many days.",
+    note:
+      "current is not yet late or late by up to 30 days; d30, d60 and d90 are late by more than that many days. " +
+      "A row with no customerName is sales made to nobody in particular: customerSales.listCustomerSales shows them.",
+    also: "debt owed unpaid overdue balance",
   },
   "receivables.getReminder": { summary: "What one customer owes and their email, for a payment reminder.", note: "kleaf sends nothing: write the message for the person." },
   "registerClosures.listRegisterClosures": { summary: "Daily cash register closures, with what was expected and what was counted." },
@@ -163,6 +176,7 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
     note:
       "quantity is positive for in, out, return, sale, damaged and expired: the type says which way it goes. For adjustment it is the difference, " +
       "and may be negative. A sale or a received order moves its own stock: do not add a movement for it. Serial- and lot-tracked items need serials or lots.",
+    also: "restock write off waste loss",
     example: { itemId: "ITM-00000001", movementType: "in", quantity: 10, notes: "Found in the back room" },
   },
   "inventory.getInventoryItem": { summary: "One inventory item, with its stock and suppliers." },
@@ -215,7 +229,8 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   },
   "purchaseOrders.createReplenishmentDraft": {
     summary: "Make draft purchase orders for low stock, one per supplier.",
-    note: "Leave itemIds out for every low-stock item. Items with no primary supplier are skipped and named in the answer.",
+    note: "Leave itemIds out for every low-stock item. Items with no primary supplier, or with enough on its way already, are left out and named in the answer.",
+    also: "reorder restock",
     example: { itemIds: ["ITM-00000001", "ITM-00000002"] },
   },
   "purchaseOrders.getPurchaseOrder": { summary: "One purchase order or expense, with its lines and what was received." },
@@ -232,6 +247,7 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   },
   "purchaseOrders.upsertPurchaseOrder": {
     summary: "Add or replace a purchase order, or an expense.",
+    also: "bill cost buy payment paid",
     note: `kind order takes items; kind expense takes subtotal and no items, for a bill such as rent or fuel. ${replaces}`,
     example: { kind: "order", supplierId: "SUP-00000001", orderDate: "2026-12-24", items: [{ itemId: "ITM-00000001", quantityOrdered: 20, unitPrice: 6.5 }] },
   },
@@ -284,6 +300,7 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   "serviceAppointments.upsertServiceAppointment": {
     summary: "Book or replace an appointment.",
     note: `Times are in the business's time zone, with no zone written. Find a free time with serviceAppointments.getAvailableSlots. ${replaces}`,
+    also: "schedule reschedule visit meeting",
     example: { customerId: "CUS-00000001", personnelId: "PER-00000001", serviceId: "PSV-00000001", scheduledStart: "2026-12-28T10:00", durationMinutes: 60 },
   },
   "staffAvailability.listOverlappingAppointments": { summary: "The appointments that time off would fall on." },
@@ -299,13 +316,15 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   "checkInLog.listEntries": { summary: "The register of vehicles that came in and left." },
   "invoices.createVehicleRentalInvoice": {
     summary: "Close a rental: records the return, the sale and its document.",
-    note: "It issues a numbered document. Send draft: true to leave the document as a draft for the person to issue.",
-    example: { id: "RNT-00000001", expectedVersion: 2, actualReturnAt: "2026-12-24", returnMileage: 45210, paymentMethod: "card", draft: true },
+    note: "Its document is always left as a draft: the person issues it.",
+    also: "return complete rental",
+    example: { id: "RNT-00000001", expectedVersion: 2, actualReturnAt: "2026-12-24", returnMileage: 45210, paymentMethod: "card" },
   },
   "invoices.createVehicleSaleInvoice": {
     summary: "Sell a listed vehicle: records the buyer, the sale and its document.",
-    note: "It issues a numbered document. Send draft: true to leave the document as a draft for the person to issue.",
-    example: { id: "VSL-00000001", expectedVersion: 1, soldToCustomerId: "CUS-00000001", soldPrice: 9800, soldAt: "2026-12-24", draft: true },
+    note: "Its document is always left as a draft: the person issues it.",
+    also: "car",
+    example: { id: "VSL-00000001", expectedVersion: 1, soldToCustomerId: "CUS-00000001", soldPrice: 9800, soldAt: "2026-12-24" },
   },
   "rentalAgreements.getRentalAgreement": { summary: "One rental." },
   "rentalAgreements.listRentalAgreements": { summary: "Vehicle rentals with their dates, daily rate and status." },
@@ -316,7 +335,8 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   },
   "rentalAgreements.upsertRentalAgreement": {
     summary: "Add or replace a rental of a fleet vehicle.",
-    note: replaces,
+    note: `kleaf does not refuse two rentals of a vehicle on the same days: read the answer's notes. ${replaces}`,
+    also: "car hire",
     example: { vehicleId: "VEH-00000001", customerId: "CUS-00000001", pickupAt: "2026-12-28", expectedReturnAt: "2027-01-02", dailyRate: 40 },
   },
   "repairOrders.completeRepairOrder": {
@@ -356,6 +376,7 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   "vehicles.listVehicles": { summary: "Vehicles: customers' own, for sale and for rent." },
   "vehicles.upsertVehicle": {
     summary: "Add or replace a vehicle.",
+    also: "car",
     note: replaces,
     example: { ownership: "customer", customerId: "CUS-00000001", make: "Fiat", model: "Panda", licensePlate: "ABC-1234", year: 2019 },
   },
@@ -365,7 +386,10 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   "bookings.listBookings": { summary: "Accommodation bookings with their guest, dates and amounts." },
   "bookings.upsertBooking": {
     summary: "Add or replace an accommodation booking.",
-    note: `Cancel a stay with update_record and bookingStatus cancelled, which frees its dates. ${replaces}`,
+    note:
+      "kleaf does not refuse two stays on the same nights: read the answer's notes, or look first with bookings.listBookings. " +
+      `Cancel a stay with update_record and bookingStatus cancelled, which frees its dates. ${replaces}`,
+    also: "reservation guest room property",
     example: { guestName: "Anna Weber", checkInDate: "2026-12-28", checkOutDate: "2026-12-31", platform: "direct", numGuests: 2, totalPrice: 240 },
   },
 };

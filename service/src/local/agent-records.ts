@@ -78,6 +78,35 @@ function matches(value: unknown, wanted: unknown): boolean {
   return value === wanted || (typeof wanted === "boolean" && !wanted && value == null);
 }
 
+/** What a stored date or moment starts with, and what a range over them has to be written like. */
+const DATE_LIKE = /^\d{4}-\d{2}(-\d{2}|$)/;
+
+/** Refuses a range no row could be held against: with other words than min and max, or a bound of another type than the field. */
+function checkRange(field: string, wanted: unknown, values: readonly unknown[]) {
+  if (Array.isArray(wanted)) return wanted.forEach((one) => checkRange(field, one, values));
+  if (!isRow(wanted)) return;
+  const other = Object.keys(wanted).filter((name) => name !== "min" && name !== "max");
+  if (other.length || !Object.keys(wanted).length) {
+    throw badArguments([{ field: `where.${field}`, problem: `is a range, which takes min, max or both${other.length ? `, not ${other.join(", ")}` : ""}`, allowed: ["min", "max"] }]);
+  }
+  const held = values[0];
+  for (const [name, bound] of Object.entries(wanted)) {
+    if (bound == null || held === undefined) continue;
+    const dates = typeof held === "string" && DATE_LIKE.test(held);
+    if (typeof bound !== typeof held || (dates && !DATE_LIKE.test(bound as string))) {
+      throw badArguments([{ field: `where.${field}.${name}`, problem: `must be ${dates ? "a date written YYYY-MM-DD" : `a ${typeof held}`}, as this field holds` }]);
+    }
+  }
+}
+
+/** Why no row has what a condition asks for: what its field holds instead. */
+function neverHeld(field: string, wanted: unknown, values: readonly unknown[]): string {
+  const held = [...new Set(values)];
+  if (!held.length) return `${field} is empty in every one of them.`;
+  const some = held.slice(0, 12).map((value) => JSON.stringify(value)).join(", ");
+  return `None has ${field} ${JSON.stringify(wanted)}. It holds ${held.length > 12 ? `${some} and ${held.length - 12} more` : some}.`;
+}
+
 function compare(l: unknown, r: unknown) {
   if (typeof l === "number" && typeof r === "number") return l - r;
   return String(l).localeCompare(String(r));
@@ -136,11 +165,17 @@ export function pageOf(answer: unknown, { query, where = {}, sort, fields, limit
   }
 
   const all = Object.values(lists).map((rows) => rows.filter(isRow));
-  for (const field of Object.keys(where)) knownField(field, "where", all);
+  /** Every value a field of the rows holds. */
+  const heldBy = (rows: readonly unknown[], field: string) => rows.flatMap((row) => [at(row, field)].flat()).filter((value) => !isEmpty(value) && typeof value !== "object");
+  for (const [field, wanted] of Object.entries(where)) {
+    knownField(field, "where", all);
+    checkRange(field, wanted, heldBy(all.flat(), field));
+  }
   if (sort) knownField(sort.replace(/^-/, ""), "sort", all);
   for (const field of fields ?? []) knownField(field, "fields", all);
 
   const size = Math.min(limit ?? AGENT_ROW_CAP, AGENT_ROW_CAP);
+  const left = new Set<string>();
   const totals: Record<string, number> = {};
   const pages: Record<string, unknown[]> = {};
   for (const [name, rows] of Object.entries(lists)) {
@@ -161,7 +196,8 @@ export function pageOf(answer: unknown, { query, where = {}, sort, fields, limit
     }
     totals[name] = found.length;
     const page = found.slice(offset, offset + size);
-    pages[name] = fields && (alone || fields.some(has)) ? page.map((row) => (isRow(row) ? pick(row, fields) : row)) : page;
+    const asFields = fields && (alone || fields.some(has));
+    pages[name] = page.map((row) => (!isRow(row) ? row : asFields ? pick(row, fields) : withoutLong(row, left)));
     if (max != null && rows.length >= max) notes.push(`kleaf gives only the ${max} newest rows here: narrow the operation's own arguments to reach older ones.`);
   }
 
@@ -178,6 +214,7 @@ export function pageOf(answer: unknown, { query, where = {}, sort, fields, limit
     shortened = true;
   }
 
+  if (left.size) notes.push(`Left out of a list: ${[...left].join(", ")}. Name them in fields, or read one record, to see them.`);
   const cut = Object.keys(pages).filter((name) => offset + pages[name]!.length < totals[name]!);
   const nextOffset = cut.length ? offset + Math.min(...cut.map((name) => pages[name]!.length)) : undefined;
   if (shortened) notes.push("Cut short to keep the answer small. Name the `fields` you need to get more rows a call.");
@@ -192,6 +229,10 @@ export function pageOf(answer: unknown, { query, where = {}, sort, fields, limit
   if (!matched) {
     const before = Object.values(lists).reduce((count, rows) => count + rows.length, 0);
     notes.push(before ? `None of the ${before} records matches your ${[query && "query", asked.where && "where"].filter(Boolean).join(" and ")}.` : "There are no such records.");
+    const rows = Object.values(lists).flat();
+    for (const [field, wanted] of Object.entries(where)) {
+      if (rows.length && !rows.some((row) => matches(at(row, field), wanted))) notes.push(neverHeld(field, wanted, heldBy(rows, field)));
+    }
   } else if (Object.values(pages).every((rows) => !rows.length)) {
     notes.push(`offset ${offset} is past the last of them.`);
   }
@@ -204,22 +245,45 @@ export function pageOf(answer: unknown, { query, where = {}, sort, fields, limit
   };
 }
 
+/** What the business prints on its documents, the same on every row: too long to repeat in a list. */
+const LONG_FIELDS = ["issuerSnapshot", "notice"];
+
+/** `row` without its long fields, which are noted in `left`. */
+function withoutLong(row: Row, left: Set<string>): Row {
+  const long = LONG_FIELDS.filter((name) => !isEmpty(row[name]));
+  if (!long.length) return row;
+  long.forEach((name) => left.add(name));
+  return Object.fromEntries(Object.entries(row).filter(([name]) => !long.includes(name)));
+}
+
 /** The fields asked for, and always the id. */
 function pick(row: Row, fields: string[]): Row {
   return Object.fromEntries(["id", ...fields].filter((field) => !isEmpty(at(row, field))).map((field) => [field, at(row, field)]));
 }
 
-/** What a save changed: each field that differs between the record before and after, from and to. */
-export function changesBetween(before: Row, after: Row): Record<string, { from: unknown; to: unknown }> {
+/** What a save did to a field: its value before and after, or for a list the rows it lost and gained. */
+export type FieldChange = { from: unknown; to: unknown } | { removed: unknown[]; added: unknown[]; unchanged: number };
+
+/** What a save changed: each field that differs between the record before and after. */
+export function changesBetween(before: Row, after: Row): Record<string, FieldChange> {
   // Every save counts the version up and may write a record's lines anew: what it did to those is no change.
   const own = /^(version|updatedAt|createdAt)$/;
-  const text = (value: unknown) =>
-    JSON.stringify(isEmpty(value) ? null : value, (name, inner) => (Array.isArray(value) && (name === "id" || own.test(name)) ? undefined : inner));
-  return Object.fromEntries(
-    Object.keys(after)
-      .filter((name) => name in before && !own.test(name) && text(before[name]) !== text(after[name]))
-      .map((name) => [name, { from: before[name] ?? null, to: after[name] ?? null }]),
-  );
+  const text = (value: unknown, inList = false) =>
+    JSON.stringify(isEmpty(value) ? null : value, (name, inner) => (inList && (name === "id" || own.test(name)) ? undefined : inner));
+  const changes = Object.keys(after).flatMap((name): Array<[string, FieldChange]> => {
+    const [from, to] = [before[name] ?? null, after[name] ?? null];
+    if (!(name in before) || own.test(name)) return [];
+    if (!Array.isArray(from) || !Array.isArray(to)) return text(from) === text(to) ? [] : [[name, { from, to }]];
+    // Rows that are the same on both sides are only counted.
+    const removed = [...from];
+    const added = to.filter((row) => {
+      const same = removed.findIndex((one) => text(one, true) === text(row, true));
+      if (same >= 0) removed.splice(same, 1);
+      return same < 0;
+    });
+    return removed.length || added.length ? [[name, { removed, added, unchanged: to.length - added.length }]] : [];
+  });
+  return Object.fromEntries(changes);
 }
 
 export { isEmpty };

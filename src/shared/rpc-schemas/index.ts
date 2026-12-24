@@ -91,13 +91,17 @@ export type RpcArgsOf<Name extends RpcName> = z.input<(typeof rpcSchemas)[Name]>
 /** What the RPC `name`'s handler receives: its schema's parsed output. */
 export type RpcParsedArgs<Name extends RpcName> = z.infer<(typeof rpcSchemas)[Name]>;
 
+const withArticle = (type: string) => (type === "null" || type === "nan" ? type : `${/^[aeiou]/.test(type) ? "an" : "a"} ${type}`);
+
 /** Every argument a call got wrong, by its path: what an agent fixes (VALIDATION_ERROR's details). */
 export function argsProblems(error: z.ZodError): FieldProblem[] {
   return error.issues.map((issue) => ({
     field: issue.path.reduce<string>((path, key) => (typeof key === "number" ? `${path}[${key}]` : path ? `${path}.${key}` : key), "") || "arguments",
     problem:
-      issue.code === "invalid_type" && issue.received === "undefined" && issue.message === "Required"
-        ? "is required, and is missing"
+      issue.code === "invalid_type"
+        ? issue.received === "undefined"
+          ? "is required, and is missing"
+          : `must be ${withArticle(issue.expected)}, not ${withArticle(issue.received)}`
         : issue.code === "invalid_enum_value"
           ? `cannot be ${JSON.stringify(issue.received)}`
           : issue.message,
