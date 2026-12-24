@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment node
+import { describe, expect, it, vi } from "vitest";
 
-import { repairEstimate, type RepairPaper } from "./repair-order-documents";
+import "@/test/pdf-fonts";
+import { renderDocumentPdf } from "@/components/documents/DocumentPdf";
+import { readPdf } from "@/test/pdf-text";
+import { jobCard, repairEstimate, type RepairPaper } from "./repair-order-documents";
 import type { RepairOrderRecord, VehicleRecord } from "./vehicles-storage";
 
 const VAT = (amount: number) => ({ code: "vat-24", label: { en: "VAT 24%", el: "ΦΠΑ 24%" }, rate: 24, kind: "standard" as const, note: { en: "" }, applyOnTop: false, amount });
@@ -70,4 +74,67 @@ describe("a repair order as an estimate", () => {
     expect(sheet.parties.slice(1).map(({ title, name }) => [title, name])).toEqual([["Πελάτης", "Πελάτης λιανικής"], ["Όχημα", "—"]]);
     expect(sheet.body).toBe("Σας επισυνάπτουμε την εκτίμηση επισκευής ROR-7F3K2M9Q ύψους €75.89.\n\nKleaf Workshop");
   });
+});
+
+describe("a repair order as the workshop's job card", () => {
+  const order = { ...ORDER, status: "in_progress", complaint: "Squeaks when braking", diagnosis: "Pads worn", recommendation: "Discs next time" } as RepairOrderRecord;
+  const card = jobCard({ ...PAPER, order }, { technician: "Nikos", location: "Garage" });
+
+  it("lists what is wrong before the work, with a blank column for the hours, and no price", () => {
+    expect(card).toMatchObject({
+      title: "Job card ROR-7F3K2M9Q",
+      fileName: "Job card ROR-7F3K2M9Q.pdf",
+      notice: "",
+      facts: [["Opened", "20/12/2026"]],
+      parties: [
+        { title: "Customer", name: "Eleni Vlachou", lines: ["+30 691 234 5678"] },
+        { title: "Vehicle", name: "2020 Toyota Corolla", details: [["Plate", "ABX-1234"], ["VIN", "JT1"], ["Mileage", "52,000"]] },
+      ],
+      details: [["Technician", "Nikos"], ["Location", "Garage"]],
+      notes: "Ready on Friday.",
+      totals: [],
+      // It stays in the workshop: the draft goes to nobody.
+      to: "",
+    });
+    expect(card.columns).toEqual({ item: "Item", quantity: "Qty", amounts: ["Hours\nworked"] });
+    expect(card.lines).toEqual([
+      { name: "Complaint", notes: ["Squeaks when braking"] },
+      { name: "Diagnosis", notes: ["Pads worn"] },
+      { name: "Recommendation", notes: ["Discs next time"] },
+      { name: "Brake service", notes: [], quantity: "1", amounts: [""] },
+      { name: "Brake pad", notes: [], quantity: "2", amounts: [""] },
+      { name: "Repair work", notes: [], quantity: "1", amounts: [""] },
+    ]);
+    expect(JSON.stringify(card)).not.toMatch(/€|EUR|\d[.,]\d\d\b(?!\d)|VAT|Discount/);
+  });
+
+  it("is worded in the chosen language and leaves out what the order does not say", () => {
+    const greek = jobCard({ ...PAPER, language: "el", customer: null }, {});
+    expect(greek).toMatchObject({ title: "Κάρτα εργασίας ROR-7F3K2M9Q", columns: { item: "Περιγραφή", quantity: "Ποσ.", amounts: ["Ώρες\nεργασίας"] }, details: [] });
+    expect(greek.parties[0]).toMatchObject({ title: "Πελάτης", name: "Πελάτης λιανικής", lines: [] });
+    expect(greek.lines.map((one) => one.name)).toEqual(["Brake service", "Brake pad", "Εργασία επισκευής"]);
+  });
+});
+
+describe("either paper of a repair order", () => {
+  it.each(["\n", " "])("loses no text in the PDF, however long each of its texts is (words parted by %j)", async (between) => {
+    // What react-pdf says of a block taller than a page, which it cuts at the foot.
+    const cut = vi.spyOn(console, "warn").mockImplementation(() => {});
+    /** Different words, as many as 2,000 characters hold, or a line's 500. */
+    const words = (mark: string, count = 400) => Array.from({ length: count }, (_, index) => `${mark}${100 + index}`);
+    const [complaint, diagnosis, recommendation, notes, lineNotes] = [words("a"), words("b"), words("c"), words("d"), words("e", 100)];
+    const text = (all: string[]) => all.join(between);
+    const order = {
+      ...ORDER, complaint: text(complaint), diagnosis: text(diagnosis), recommendation: text(recommendation), notes: text(notes),
+      items: [ORDER.items[0]!, { ...ORDER.items[1]!, notes: text(lineNotes) }, ORDER.items[2]!],
+    } as RepairOrderRecord;
+    for (const [paper, said] of [
+      [jobCard({ ...PAPER, order }, {}), [...complaint, ...diagnosis, ...recommendation, ...lineNotes, ...notes]],
+      [repairEstimate({ ...PAPER, order }, MADE), [...lineNotes, ...notes, "€75.89"]],
+    ] as const) {
+      const printed = new Set(readPdf(new Uint8Array(await (await renderDocumentPdf(paper)).arrayBuffer())).text.split(/\s+/));
+      expect(said.filter((word) => !printed.has(word))).toEqual([]);
+      expect(cut).not.toHaveBeenCalled();
+    }
+  }, 60_000);
 });

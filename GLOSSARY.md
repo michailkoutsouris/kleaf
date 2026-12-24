@@ -56,6 +56,10 @@ _Avoid_: client registry, digital client registry, πελατολόγιο
 A repair order printed for its customer to accept, under the order's own code. Moving the order to Approved records the day and the total they accepted; work that comes to more afterwards is warned of, never refused.  
 _Avoid_: quote (that is an offer of catalog items, which becomes a sale)
 
+**Job card**  
+A repair order printed for the workshop: the vehicle, what is wrong, what to do, and a blank column for the hours worked. It shows no prices and is not handed to the customer.  
+_Avoid_: work order
+
 **Rental agreement**  
 A rental-fleet vehicle rented to a customer by the day, from pickup to return. Closing it on the vehicle's return (or invoicing it) records its sale once and completes it.  
 _Avoid_: booking (that is an accommodation stay)

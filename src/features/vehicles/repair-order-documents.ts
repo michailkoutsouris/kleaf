@@ -5,9 +5,11 @@ import type { RpcResult } from "@/lib/rpc-api";
 import { joined, presentRows, type DocumentParty, type SheetDocument } from "@/lib/printed-document";
 import type { DocumentNotice, IssuerProfile } from "@/shared/business-documents";
 import { customerDisplayName } from "@/shared/customer-name";
-import { formatDocumentNumber } from "@/shared/document-format";
+import { formatDocumentDate, formatDocumentNumber } from "@/shared/document-format";
 import { documentWording, lineName, type DocumentWording } from "@/shared/document-wording";
+import { fileName } from "@/shared/file-name";
 import type { Language } from "@/shared/i18n-core";
+import { formatPhoneDisplayValue } from "@/shared/phone";
 import { roundMoney } from "@/shared/rounding";
 import { orderLineDiscounts } from "@/shared/sale-lines";
 import { vehicleHeadline } from "@/shared/vehicle-label";
@@ -86,4 +88,52 @@ export function repairEstimate(
     { title: wording.repair.estimate, body: wording.repair.body },
   );
   return { ...sheet, parties: [...sheet.parties, vehicleParty(paper)], details: [[wording.repair.accepted, "_".repeat(40)]] };
+}
+
+/**
+ * The order as the workshop's own job card: what is wrong and what to do, with a blank column for
+ * the hours, and no price anywhere. It is no business document: no issuer, no notice, and its email
+ * draft is addressed to nobody.
+ */
+export function jobCard(paper: RepairPaper, { technician, location }: { technician?: string; location?: string }): SheetDocument {
+  const { order, customer, language, locale } = paper;
+  const wording = documentWording(language);
+  const { labels, source, template, jobCard: card } = wording;
+  const title = `${card.title} ${order.publicId}`;
+  // Rows of the table, not the foot: they are read before the work is done.
+  const texts = presentRows([
+    [card.complaint, order.complaint],
+    [card.diagnosis, order.diagnosis],
+    [card.recommendation, order.recommendation],
+  ]);
+  return {
+    layout: "sheet",
+    title,
+    notice: "",
+    facts: presentRows([[card.opened, order.openedAt && formatDocumentDate(order.openedAt, locale)]]),
+    parties: [
+      { title: labels.customer, name: customer ? customerDisplayName(customer) : source.walkInCustomer, lines: customer?.phone ? [formatPhoneDisplayValue(customer.phone) || customer.phone] : [], details: [] },
+      vehicleParty(paper),
+    ],
+    // On two lines: the column is no wider than an amount.
+    columns: { item: template.item, quantity: template.qty, amounts: [card.hoursWorked.replace(" ", "\n")] },
+    lines: [
+      ...texts.map(([name, text]) => ({ name, notes: [text] })),
+      ...order.items.map((item) => {
+        const { name, notes } = lineWords(item, wording);
+        // The hours are written in by hand; recorded ones would print here.
+        return { name, notes: notes ? [notes] : [], quantity: formatDocumentNumber(item.quantity, locale), amounts: [""] };
+      }),
+    ],
+    details: presentRows([
+      [card.technician, technician],
+      [wording.appointment.location, location],
+    ]),
+    notes: order.notes?.trim() || undefined,
+    totals: [],
+    fileName: fileName(title, "pdf"),
+    to: "",
+    subject: title,
+    body: "",
+  };
 }

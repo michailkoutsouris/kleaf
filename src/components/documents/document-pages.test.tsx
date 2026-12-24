@@ -29,6 +29,15 @@ describe("a printed document", () => {
     expect(await pages(invoice(30))).toBeGreaterThan(1);
   }, 60_000);
 
+  it("keeps a line whole on one page, and only one taller than a page goes on to the next", async () => {
+    const noted = (lines: number) => ({ ...invoice(5), lines: invoice(5).lines.map((line) => ({ ...line, notes: ["note\n".repeat(lines)] })) });
+    // Over half a page each: none fits under the parties, nor two on one page.
+    expect(await pages(noted(45))).toBe(6);
+    const text = readPdf(await bytes(noted(200))).text;
+    expect(text.match(/note/g)).toHaveLength(1000);
+    expect(await pages(noted(200))).toBeGreaterThan(10);
+  }, 60_000);
+
   it("prints the minus of a discount and of an amount as Sweden writes it", async () => {
     const pdf = readPdf(await bytes({ ...invoice(1), totals: [["Discount", "−€1.00"], ["Balance", formatDocumentMoney(-50, "SEK", "sv-SE")]] }));
     // An en dash: Noto Sans has no minus sign.

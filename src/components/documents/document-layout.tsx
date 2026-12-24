@@ -11,6 +11,7 @@ export type StyleProp = PaperStyle | Array<PaperStyle | false | null | undefined
 export type DocumentPrimitives = {
   /** An A4 page, which goes on to the next, or one label. */
   Page: (props: { label?: boolean; style: StyleProp; children: ReactNode }) => ReactNode;
+  /** `wrap={false}` keeps it whole on one page, unless it is taller than that. */
   View: (props: { style?: StyleProp; fixed?: boolean; wrap?: boolean; children?: ReactNode }) => ReactNode;
   /** Text inside Text runs inline. */
   Text: (props: { style?: StyleProp; fixed?: boolean; children?: ReactNode }) => ReactNode;
@@ -96,7 +97,8 @@ function Sheet({ document: doc, ui }: Ui & { document: SheetDocument }) {
           ))}
         </View>
         {doc.lines.map((line, index) => (
-          <View key={index} style={S.row} wrap={false}>
+          // A row of text alone (a job card's diagnosis) is long: it starts where it is and goes on to the next page.
+          <View key={index} style={S.row} wrap={line.quantity === undefined && !line.amounts}>
             {columns.date ? <Text style={[S.figure, S.dateCell]}>{line.date}</Text> : null}
             <View style={S.itemCell}>
               <Text style={S.lineName}>{line.name}</Text>

@@ -1,7 +1,8 @@
 // Vehicles, repair orders and the vehicle check-in log in the desktop window,
 // on the business file: the owner adds a vehicle, opens a repair order for
-// it, prints its estimate and approves it, completes and invoices it, keeps the check-in log, and History has each
-// change from the desktop app.
+// it, prints its estimate and approves it, completes it, prints its job card
+// and invoices it, keeps the check-in log, and History has each change from
+// the desktop app.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
@@ -83,6 +84,12 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   await orderRow.getByRole("button", { name: "Complete repair order" }).click();
   await expect.poll(stock).toBe(19);
   expect((await rpc(page, "checkInLog.listEntries"))[0].checkedOutAt).toEqual(expect.any(Number));
+  // A finished order prints as the workshop's job card, with no price on it.
+  await orderRow.getByRole("button", { name: "Print repair order" }).click();
+  const card = page.getByRole("dialog", { name: "Print repair order" }).getByRole("article", { name: `Κάρτα εργασίας ${order.id}` });
+  await expect(card).toContainText("Brake Pad");
+  await expect(card).not.toContainText("€");
+  await page.getByRole("dialog", { name: "Print repair order" }).getByRole("button", { name: "Close", exact: true }).click();
   await orderRow.getByRole("button", { name: "Send for invoicing" }).click();
   dialog = page.getByRole("dialog", { name: "Send for invoicing" });
   await holdToConfirm(dialog.getByRole("button", { name: "Hold to issue" }));

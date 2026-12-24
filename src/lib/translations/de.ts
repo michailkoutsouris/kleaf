@@ -2888,4 +2888,6 @@ export const de: Record<string, string> = {
   "Print repair order": "Reparaturauftrag drucken",
   "Accepted on {{date}} for {{total}}.": "Am {{date}} über {{total}} angenommen.",
   "The order now comes to {{total}}, more than the customer accepted. Once they accept it, save the order as Estimate, then as Approved again.": "Der Auftrag beläuft sich jetzt auf {{total}}, mehr als der Kunde angenommen hat. Sobald er zustimmt, speichern Sie den Auftrag als „Kostenvoranschlag“ und dann wieder als „Genehmigt“.",
+  "Job card": "Arbeitskarte",
+  "What to print": "Was gedruckt wird",
 };

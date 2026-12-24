@@ -181,10 +181,9 @@ const RepairOrdersTable = ({
         (order) => {
           const acting = actingId === order.publicId;
           const closed = CLOSED_REPAIR_ORDER_STATUSES.includes(order.status);
-          const open = OPEN_REPAIR_ORDER_STATUSES.includes(order.status);
           return (
             <>
-              {open ? (
+              {OPEN_REPAIR_ORDER_STATUSES.includes(order.status) ? (
                 <IconActionButton
                   aria-label={t("Complete repair order")}
                   onClick={() => void act(order, () => completeRepairOrder(order.publicId, order.version))}
@@ -204,7 +203,7 @@ const RepairOrdersTable = ({
                   <InvoiceIcon />
                 </IconActionButton>
               )}
-              {open ? (
+              {order.status !== "cancelled" ? (
                 <IconActionButton aria-label={t("Print repair order")} onClick={() => setPrinting(order)}>
                   <PrinterIcon />
                 </IconActionButton>

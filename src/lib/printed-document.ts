@@ -1,10 +1,12 @@
 // A document the owner hands a customer (an invoice, a quote, a payment
-// reminder or statement, an appointment confirmation), or sticks on goods (a label), as one view model: what it prints and
-// how it leaves the app. Each kind builds one (invoice-document.ts,
-// quote-document.ts, reminder-document.ts, statement-document.ts, appointment-confirmation.ts, label-document.ts), and the
-// one renderer pair draws it: DocumentSheet on screen and on paper, DocumentPdf
-// as the PDF (src/components/documents/). So the preview, the printout and the
-// PDF can't drift apart.
+// reminder or statement, an appointment confirmation, a repair estimate), keeps
+// in the workshop (a job card) or sticks on goods (a label), as one view model:
+// what it prints and how it leaves the app. Each kind builds one
+// (invoice-document.ts, quote-document.ts, reminder-document.ts,
+// statement-document.ts, appointment-confirmation.ts, repair-order-documents.ts,
+// label-document.ts), and the one renderer pair draws it: DocumentSheet on
+// screen and on paper, DocumentPdf as the PDF (src/components/documents/). So
+// the preview, the printout and the PDF can't drift apart.
 
 export type DocumentRow = [label: string, value: string];
 
@@ -26,7 +28,7 @@ type DocumentLine = {
   /** Empty on a document with no prices (a delivery note). */
   unitPrice?: string;
   total?: string;
-  /** A statement's figures, one per `columns.amounts`. */
+  /** A statement's figures or a job card's hours, one per `columns.amounts`. */
   amounts?: string[];
 };
 

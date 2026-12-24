@@ -145,6 +145,16 @@ const en = {
     accepted: "Accepted, date and signature",
     body: (code: string, total: string) => `Please find attached our repair estimate ${code} for ${total}.`,
   },
+  // The same order on the workshop's own paper.
+  jobCard: {
+    title: "Job card",
+    opened: "Opened",
+    complaint: "Complaint",
+    diagnosis: "Diagnosis",
+    recommendation: "Recommendation",
+    technician: "Technician",
+    hoursWorked: "Hours worked",
+  },
 };
 
 export type DocumentWording = typeof en;
@@ -259,6 +269,15 @@ const el: DocumentWording = {
     accepted: "Αποδοχή, ημερομηνία και υπογραφή",
     body: (code, total) => `Σας επισυνάπτουμε την εκτίμηση επισκευής ${code} ύψους ${total}.`,
   },
+  jobCard: {
+    title: "Κάρτα εργασίας",
+    opened: "Άνοιγμα",
+    complaint: "Παρατήρηση πελάτη",
+    diagnosis: "Διάγνωση",
+    recommendation: "Προτάσεις",
+    technician: "Τεχνικός",
+    hoursWorked: "Ώρες εργασίας",
+  },
 };
 
 const de: DocumentWording = {
@@ -371,6 +390,15 @@ const de: DocumentWording = {
     mileage: "Kilometerstand",
     accepted: "Angenommen, Datum und Unterschrift",
     body: (code, total) => `Anbei erhalten Sie unseren Kostenvoranschlag ${code} über ${total}.`,
+  },
+  jobCard: {
+    title: "Arbeitskarte",
+    opened: "Eröffnet",
+    complaint: "Beanstandung",
+    diagnosis: "Diagnose",
+    recommendation: "Empfehlung",
+    technician: "Techniker",
+    hoursWorked: "Geleistete Stunden",
   },
 };
 
@@ -485,6 +513,15 @@ const fr: DocumentWording = {
     accepted: "Bon pour accord, date et signature",
     body: (code, total) => `Veuillez trouver ci-joint notre devis de réparation ${code} d'un montant de ${total}.`,
   },
+  jobCard: {
+    title: "Fiche d'atelier",
+    opened: "Ouvert le",
+    complaint: "Problème signalé",
+    diagnosis: "Diagnostic",
+    recommendation: "Recommandation",
+    technician: "Technicien",
+    hoursWorked: "Heures travaillées",
+  },
 };
 
 const es: DocumentWording = {
@@ -597,6 +634,15 @@ const es: DocumentWording = {
     accepted: "Aceptado, fecha y firma",
     body: (code, total) => `Adjuntamos nuestro presupuesto de reparación ${code} por ${total}.`,
   },
+  jobCard: {
+    title: "Hoja de trabajo",
+    opened: "Apertura",
+    complaint: "Queja del cliente",
+    diagnosis: "Diagnóstico",
+    recommendation: "Recomendación",
+    technician: "Técnico",
+    hoursWorked: "Horas trabajadas",
+  },
 };
 
 const it: DocumentWording = {
@@ -708,6 +754,15 @@ const it: DocumentWording = {
     mileage: "Chilometraggio",
     accepted: "Per accettazione, data e firma",
     body: (code, total) => `In allegato il nostro preventivo di riparazione ${code} di ${total}.`,
+  },
+  jobCard: {
+    title: "Scheda di lavoro",
+    opened: "Apertura",
+    complaint: "Segnalazione cliente",
+    diagnosis: "Diagnosi",
+    recommendation: "Raccomandazione",
+    technician: "Tecnico",
+    hoursWorked: "Ore lavorate",
   },
 };
 

@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -120,28 +120,45 @@ describe("RepairOrdersTable", () => {
     expect(dialog).toHaveTextContent("ROR-STK00001");
   });
 
-  it("prints an open order as its estimate, from a vehicle's own page too, and a finished one not", async () => {
+  it("prints an order the customer has not accepted as its estimate, any other as the workshop's job card, and a cancelled one not", async () => {
     const user = userEvent.setup();
     service.answer({
       "customers.getCustomer": { id: "CUS-1", fullName: "Eleni Vlachou" },
       "businessProfile.getBusinessProfile": { companyName: "Kleaf Workshop" },
+      "personnel.listPersonnel": [{ id: "PER-1", fullName: "Nikos Doe" }],
+      "locations.listLocations": [{ id: "LOC-1", name: "Garage" }],
       "settings.getSettings": { documentValidity: { requiresCertifiedChannel: true, notice: { text: { en: "NOT A TAX DOCUMENT" }, on: true } } },
     });
-    const orders = [
-      { ...repairOrder, customerId: "CUS-1" },
-      { ...repairOrder, id: "ROR-DONE", publicId: "ROR-DONE", status: "completed" },
-    ] as RepairOrderRecord[];
+    const order = (publicId: string, status: string) => ({ ...repairOrder, id: publicId, publicId, status, customerId: "CUS-1", technicianId: "PER-1", locationId: "LOC-1", currency: "EUR" }) as RepairOrderRecord;
+    const orders = [order("ROR-ESTIMATE", "estimate"), order("ROR-WORK", "in_progress"), order("ROR-DONE", "invoiced"), order("ROR-CANCELLED", "cancelled")];
     renderInApp(<RepairOrdersTable related repairOrders={orders} vehicles={[vehicle]} onEdit={vi.fn()} />, { business: { currency: "EUR", documentLanguage: "en" } as never });
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
-    await user.click(screen.getByRole("button", { name: "Print repair order" }));
+    const print = async (id: string) => user.click(within(screen.getByRole("row", { name: new RegExp(id) })).getByRole("button", { name: "Print repair order" }));
+    const close = () => user.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.getAllByRole("button", { name: "Print repair order" })).toHaveLength(3);
 
-    const sheet = await screen.findByRole("article", { name: "Repair estimate ROR-STK00001" });
+    await print("ROR-ESTIMATE");
+    const sheet = await screen.findByRole("article", { name: "Repair estimate ROR-ESTIMATE" });
     expect(service.sent("customers.getCustomer")).toEqual([{ id: "CUS-1" }]);
-    for (const text of ["NOT A TAX DOCUMENT", "Eleni Vlachou", "Toyota Corolla", "Oil filter"]) expect(sheet).toHaveTextContent(text);
-
+    for (const text of ["NOT A TAX DOCUMENT", "Eleni Vlachou", "Toyota Corolla", "Oil filter", "€20.00"]) expect(sheet).toHaveTextContent(text);
     await user.click(screen.getByRole("combobox", { name: "Document language" }));
     await user.click(screen.getByRole("option", { name: "Deutsch" }));
-    expect(await screen.findByRole("article", { name: "Kostenvoranschlag ROR-STK00001" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Email draft" })).toBeEnabled();
+    expect(await screen.findByRole("article", { name: "Kostenvoranschlag ROR-ESTIMATE" })).toBeInTheDocument();
+    await user.click(screen.getByRole("combobox", { name: "What to print" }));
+    await user.click(screen.getByRole("option", { name: "Job card" }));
+    expect(await screen.findByRole("article", { name: "Arbeitskarte ROR-ESTIMATE" })).toBeInTheDocument();
+    await close();
+
+    await print("ROR-WORK");
+    const card = await screen.findByRole("article", { name: "Job card ROR-WORK" });
+    for (const text of ["Oil filter", "Nikos Doe", "Garage", "Hours worked"]) expect(card).toHaveTextContent(text);
+    expect(card).not.toHaveTextContent("€");
+    expect(screen.getByRole("combobox", { name: "What to print" })).toHaveTextContent("Job card");
+    await close();
+
+    // Nothing is left to estimate on a finished order.
+    await print("ROR-DONE");
+    expect(await screen.findByRole("article", { name: "Job card ROR-DONE" })).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "What to print" })).toBeNull();
   });
 });

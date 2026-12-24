@@ -2887,4 +2887,6 @@ export const el: Record<string, string> = {
   "Print repair order": "Εκτύπωση εντολής επισκευής",
   "Accepted on {{date}} for {{total}}.": "Ο πελάτης αποδέχτηκε {{total}} στις {{date}}.",
   "The order now comes to {{total}}, more than the customer accepted. Once they accept it, save the order as Estimate, then as Approved again.": "Η εντολή φτάνει πλέον τα {{total}}, περισσότερα από όσα αποδέχτηκε ο πελάτης. Όταν τα αποδεχτεί, αποθηκεύστε την εντολή ως «Εκτίμηση» και μετά ξανά ως «Εγκεκριμένη».",
+  "Job card": "Κάρτα εργασίας",
+  "What to print": "Τι θα εκτυπωθεί",
 };

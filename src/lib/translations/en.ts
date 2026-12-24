@@ -2888,4 +2888,6 @@ export const en: Record<string, string> = {
   "Print repair order": "Print repair order",
   "Accepted on {{date}} for {{total}}.": "Accepted on {{date}} for {{total}}.",
   "The order now comes to {{total}}, more than the customer accepted. Once they accept it, save the order as Estimate, then as Approved again.": "The order now comes to {{total}}, more than the customer accepted. Once they accept it, save the order as Estimate, then as Approved again.",
+  "Job card": "Job card",
+  "What to print": "What to print",
 };

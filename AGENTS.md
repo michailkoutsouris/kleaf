@@ -1221,12 +1221,15 @@ reminder) or `labels` (an item's, copies and all). One builder per kind makes
 it and also answers the list, menu and metric questions for that kind: `invoiceDocument` with
 `invoiceDisplayNumber`, `isDraftInvoice`, `isCancelledInvoice`,
 `invoiceCurrency` and `invoiceEmailDraft` (`src/features/invoicing/invoice-document.ts`),
-`quoteDocument` with `quoteDisplayNumber`, `repairEstimate`
+`quoteDocument` with `quoteDisplayNumber`, `repairEstimate` and `jobCard`
 (`src/features/vehicles/repair-order-documents.ts`), `appointmentConfirmation`,
 `reminderDocument`. One layout (`DocumentLayout`, `document-layout.tsx`)
 draws a view model through two adapters: `DocumentSheet` (HTML, the preview,
 the dialogs and the print sheet) and `DocumentPdf` / `renderDocumentPdf`
-(react-pdf), so the preview, the printout and the PDF never drift. A label is
+(react-pdf), so the preview, the printout and the PDF never drift. A line and the
+foot (`wrap={false}`) stay whole on one page; one taller than a page goes on to
+the next, in the PDF through `Whole` (`DocumentPdf.tsx`), never react-pdf's own
+`wrap={false}`, which cuts it off. A label is
 its own page (`LABEL` in `paper.ts`, `@page kleaf-label` in `documents.css`; all
 else is A4), pure black, and its bars are one SVG path on a grid of 0.25 mm, two
 dots at 203 dpi: never boxes, which the window rounds to whole pixels. Colours
@@ -1667,7 +1670,12 @@ the dialog warns once the order comes to more, says how to record a new yes, and
 refuses nothing. Moving it to approved again accepts the new total, on an
 approved order too (`updateRepairOrderStatus`; an edit only sends its status
 along, so it keeps the old total). An undone status takes the two along
-(`alongside`). The vehicle check-in log records a
+(`alongside`). The same dialog
+prints any order but a cancelled one as the workshop's **job card** (`jobCard`):
+complaint, diagnosis and recommendation as rows, then the lines with a column
+left blank to write the hours in. It shows no price, carries no notice and its
+email draft names nobody. An order opens on its estimate until the customer
+accepts it, then on the card. The vehicle check-in log records a
 vehicle's arrival and departure and never transmits anything (it replaced the
 Greek digital client registry, whose submission is deleted): while the
 automatic-entries setting is on (`settings.vehicleCheckInLog.autoEntries`,
