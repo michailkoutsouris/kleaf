@@ -1,11 +1,11 @@
 // One call of an agent on its way to the local service's dispatch and back: what its grant allows,
 // its arguments checked and worded for an agent, and the answer in the form its grant may see.
 // The tools (agent-tools.ts) and the changes (agent-changes.ts) reach records only through here.
-import { isRpcError, RpcError } from "../lib/rpc-error";
-import type { ChangeSource } from "../routes/types";
+import { HttpError, isRpcError, RpcError } from "../lib/rpc-error";
+import type { ChangeSource, LoggedChange } from "../routes/types";
 import type { NotAllowedDetails } from "../../../src/shared/errors";
 import { rpcEntry, RPC_NAMES } from "../../../src/shared/rpc-catalogue";
-import { agentSchema, argumentProblems, badArguments, describeArguments, fieldPaths, moneyArguments, similar, unknownArguments, unknownField } from "./agent-arguments";
+import { agentSchema, argumentProblems, badArguments, describeArguments, fieldPaths, moneyArguments, similar, unknownArguments, unknownField, writtenIn } from "./agent-arguments";
 import { hasHidden, isHidden, operationPolicy, refusal, withoutMoney, type AgentPermissions } from "./agent-policy";
 import { idsOnly, readable } from "./agent-records";
 
@@ -16,7 +16,8 @@ export type Row = Record<string, unknown>;
 /** What the agent tools need of the local service. */
 export type AgentDispatch = {
   authorizeAgent(token: string, clientLabel?: string | null): Promise<Omit<AgentGrant, "timeZone">>;
-  dispatch(name: string, args: unknown, changeSource: ChangeSource, options?: { check?: boolean }): Promise<unknown>;
+  /** Runs an RPC. With `check` nothing is saved; `logged` is filled with the History entries it wrote. */
+  dispatch(name: string, args: unknown, changeSource: ChangeSource, options?: { check?: boolean; logged?: LoggedChange[] }): Promise<unknown>;
   /** The change of `operation` an earlier call saved under an identity that starts with `start`, with its answer. */
   changeSavedAs(operation: string, start: string): Promise<{ clientMutationId: string; result: unknown } | null>;
   noteAgentChange(grantId: string): Promise<void>;
@@ -69,8 +70,19 @@ export function explained(error: RpcError, operation: string, grant: AgentGrant)
   });
 }
 
+/**
+ * A refusal of the service as a grant that may not read is told it: what it says of the records (an
+ * item's name, how many are left) is left out, and what the call itself sent stays.
+ */
+function withoutRecords(error: RpcError, args: Row) {
+  if (!error.is("HTTP_ERROR") || !error.params) return error;
+  const sent = new Set(writtenIn(args).map(({ value }) => String(value)));
+  const params = Object.entries(error.params).map(([name, value]) => [name, name === "record" || sent.has(String(value)) ? value : "…"]);
+  return new HttpError(error.status, error.key!, Object.fromEntries(params));
+}
+
 /** One dispatch in the grant's name. Its arguments are checked here first, so that a problem is worded for an agent. */
-export async function send(service: AgentDispatch, grant: AgentGrant, operation: string, args: Row, options?: { check?: boolean }) {
+export async function send(service: AgentDispatch, grant: AgentGrant, operation: string, args: Row, options?: { check?: boolean; logged?: LoggedChange[] }) {
   const schema = agentSchema(operation);
   const problems = argumentProblems(schema, args);
   if (problems.length) {
@@ -83,7 +95,15 @@ export async function send(service: AgentDispatch, grant: AgentGrant, operation:
   try {
     return await service.dispatch(operation, args, grant.changeSource, options);
   } catch (error) {
-    throw isRpcError(error) && error.is("VALIDATION_ERROR") ? explained(error, operation, grant) : error;
+    if (!isRpcError(error)) throw error;
+    if (error.is("VALIDATION_ERROR")) throw explained(error, operation, grant);
+    // The service names the text that is no id; an agent is told where it sent it.
+    const misplaced = error.key === '"{{id}}" is not an id' ? writtenIn(args).filter(({ value }) => String(value).trim() === String(error.params!.id).trim()) : [];
+    if (misplaced.length) {
+      const problem = "is not an id: kleaf gives a record its id, three letters, a dash and eight letters or digits, such as CUS-1A2B3C4D";
+      throw explained(badArguments(misplaced.map(({ path }) => ({ field: path, problem }))), operation, grant);
+    }
+    throw grant.canRead ? error : withoutRecords(error, args);
   }
 }
 

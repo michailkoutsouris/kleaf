@@ -5,6 +5,7 @@
 import { z } from "zod";
 
 import { RpcError } from "../lib/rpc-error";
+import { zonedDateTimeToUtc } from "../../../src/shared/business-dates";
 import type { FieldProblem } from "../../../src/shared/errors";
 import { rpcEntry, type RpcName } from "../../../src/shared/rpc-catalogue";
 import { argsProblems, rpcSchemas } from "../../../src/shared/rpc-schemas";
@@ -39,15 +40,19 @@ export function agentSchema(operation: string): z.ZodTypeAny {
   return object.omit(Object.fromEntries(kept.map((name) => [name, true])));
 }
 
-/** The lists among an operation's arguments whose lines have an id, each with the fields its lines take: a quote's items. */
+/** The lists of lines among an operation's arguments, each with the fields its lines take: a quote's items, a supplier's contacts. */
 export function lineArguments(schema: z.ZodTypeAny): Record<string, string[]> {
   const lists = Object.entries(shapeOf(schema) ?? {}).flatMap(([name, field]) => {
     const def = defOf(inside(field));
     const line = def.typeName === "ZodArray" ? shapeOf(def.type) : null;
-    return line && "id" in line ? [[name, Object.keys(line)] as const] : [];
+    return line ? [[name, Object.keys(line)] as const] : [];
   });
   return Object.fromEntries(lists);
 }
+
+/** The arguments that hold a value for each of some keys: a staff member's hours, by weekday. */
+export const keyedArguments = (schema: z.ZodTypeAny) =>
+  Object.entries(shapeOf(schema) ?? {}).flatMap(([name, field]) => (defOf(inside(field)).typeName === "ZodRecord" ? [name] : []));
 
 /** Fields an agent never sends: the service gives a write its identity, and read_records does the paging. */
 const SERVICE_FIELDS = new Set(["clientMutationId", "limit"]);
@@ -132,13 +137,21 @@ export function argumentProblems(schema: z.ZodTypeAny, args: Record<string, unkn
   return worded.filter(({ field }, index, all) => all.findIndex((one) => one.field === field) === index);
 }
 
-/** The times in `args` that name a time zone: kept as written, they would be read as the business's own time and be hours off. */
-export const zonedTimes = (schema: z.ZodTypeAny, args: Record<string, unknown>): FieldProblem[] =>
-  Object.entries(shapeOf(schema) ?? {}).flatMap(([name, field]) =>
-    /^YYYY-MM-DDTHH/.test(String(describeArguments(field))) && /T.*(Z|[+-]\d{2}:?\d{2})$/.test(String(args[name]))
-      ? [{ field: name, problem: "must name no time zone: write it in the business's own time (business_overview gives its zone), such as 2026-12-24T09:30" }]
-      : [],
-  );
+/**
+ * The times in `args` the business's clock never shows: one that names a time zone, which would be
+ * read as the business's own time and be hours off, and one in the hour that is skipped when the
+ * clocks go forward.
+ */
+export const offTheClock = (schema: z.ZodTypeAny, args: Record<string, unknown>, timeZone: string): FieldProblem[] =>
+  Object.entries(shapeOf(schema) ?? {}).flatMap(([name, field]) => {
+    const time = args[name];
+    if (typeof time !== "string" || !time.includes("T") || !/^YYYY-MM-DDTHH/.test(String(describeArguments(field)))) return [];
+    if (/T.*(Z|[+-]\d{2}:?\d{2})$/.test(time)) {
+      return [{ field: name, problem: "must name no time zone: write it in the business's own time (business_overview gives its zone), such as 2026-12-24T09:30" }];
+    }
+    const skipped = field.safeParse(time).success && !zonedDateTimeToUtc(time, timeZone);
+    return skipped ? [{ field: name, problem: "is a time that does not exist: the clocks go forward over it that day. Give one an hour later" }] : [];
+  });
 
 /**
  * The arguments of an operation that See prices hides: its `own` fields, and the ones that are a
@@ -169,6 +182,13 @@ export function unknownArguments(schema: z.ZodTypeAny, value: unknown, path = ""
     const here = path ? `${path}.${name}` : name;
     return Object.prototype.hasOwnProperty.call(shape, name) ? unknownArguments(shape[name]!, inner, here) : [here];
   });
+}
+
+/** Everything written in `value`, each with where it stands: items[0].quantity. */
+export function writtenIn(value: unknown, path = ""): Array<{ path: string; value: unknown }> {
+  if (Array.isArray(value)) return value.flatMap((inner, index) => writtenIn(inner, `${path}[${index}]`));
+  if (value && typeof value === "object") return Object.entries(value).flatMap(([name, inner]) => writtenIn(inner, path ? `${path}.${name}` : name));
+  return [{ path, value }];
 }
 
 /** Every field path in `value`, a list's rows as one: items[].colour. */

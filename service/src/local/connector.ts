@@ -22,9 +22,9 @@ import { Duplex, PassThrough } from "node:stream";
 
 import { RpcError } from "../lib/rpc-error";
 import { serialQueue } from "../lib/serial-queue";
-import { agentFailure, failureText, OTHER_USER_FAILURE } from "./agent-errors";
+import { failureText, OTHER_USER_FAILURE } from "./agent-errors";
 import { AGENT_INSTRUCTIONS, AGENT_PROMPTS, MCP_SERVER_INFO } from "./agent-guide";
-import { AGENT_TOOLS, runAgentTool } from "./agent-tools";
+import { AGENT_TOOLS, answerAgent } from "./agent-tools";
 import type { LocalService } from "./service";
 import { CONNECTOR, peerCheckFile } from "../../../desktop/layout.mjs";
 import { CONNECTOR_ENV } from "../../../src/shared/connector";
@@ -156,13 +156,6 @@ const listed = (schema: unknown) => {
   return { "~standard": { ...standard, validate: (value: unknown) => ({ value: value as Record<string, any> }) } };
 };
 
-/** What a call was about, for the words of its failure. */
-const calledFor = (tool: string, { operation, id, arguments: given }: Record<string, any>) => ({
-  tool,
-  operation: typeof operation === "string" ? operation : undefined,
-  id: [id, given?.id].find((one) => typeof one === "string"),
-});
-
 /** The client an agent reports about itself: a display label, never its identity. */
 function clientLabel(mcp: McpServer, ctx: ServerContext) {
   const info = (ctx.mcpReq.envelope?.["io.modelcontextprotocol/clientInfo" as never] ?? mcp.server.getClientVersion()) as
@@ -189,12 +182,10 @@ function agentServer(service: LocalService, token: string) {
       tool.name,
       { title: tool.title, description: tool.description, inputSchema: listed(tool.input_schema), annotations: tool.annotations },
       async (input: Record<string, unknown>, ctx: ServerContext) => {
-        try {
-          const result = await runAgentTool(service, { token, tool: tool.name, input, clientLabel: clientLabel(mcp, ctx) });
-          return { content: [{ type: "text" as const, text: JSON.stringify(result) }] };
-        } catch (error) {
-          return { isError: true, content: [{ type: "text" as const, text: failureText(agentFailure(error, calledFor(tool.name, input ?? {}))) }] };
-        }
+        const answer = await answerAgent(service, { token, tool: tool.name, input, clientLabel: clientLabel(mcp, ctx) });
+        return "result" in answer
+          ? { content: [{ type: "text" as const, text: JSON.stringify(answer.result) }] }
+          : { isError: true, content: [{ type: "text" as const, text: failureText(answer.failure) }] };
       },
     );
   }

@@ -282,7 +282,7 @@ describe("reading records", () => {
     expect(all.truncated).toBe(false);
 
     const first = await read("customerSales.listCustomerSales", {}, { sort: "-amount", limit: 5, fields: ["amount"] });
-    expect(first).toMatchObject({ total: all.total, truncated: true, nextOffset: 5, notes: [`rows 1 to 5 of ${all.total}. Send offset 5 for the next ones, or narrow with query or where.`] });
+    expect(first).toMatchObject({ total: all.total, truncated: true, nextOffset: 5, notes: [`rows 1 to 5 of ${all.total}. Send offset 5 for the next ones, or narrow the search.`] });
     const second = await read("customerSales.listCustomerSales", {}, { sort: "-amount", limit: 5, offset: 5, fields: ["amount"] });
     const amounts = [...first.result, ...second.result].map((row: { amount: number }) => row.amount);
     expect(amounts).toEqual(all.result.map((row: { amount: number }) => row.amount).sort((l: number, r: number) => r - l).slice(0, 10));

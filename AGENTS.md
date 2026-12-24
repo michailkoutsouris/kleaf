@@ -1462,8 +1462,9 @@ anything in the product itself:
   saved (`saved`, `changed`, `result`), so every save's handler returns its
   record as its module reads it. A moment, stored in UTC, is read and written on
   the business's own clock (`2026-12-24T09:30`, no zone). A grant with reading
-  off gets ids and versions only, from a change too, and no note that would tell
-  it what a record holds.
+  off gets ids and versions only, from a change too, and no note or refusal that
+  would tell it what a record holds (`withoutRecords`); its guide and its next
+  steps name no read (`answerAgent` passes the grant's switch on).
 - *An edit never loses a field quietly.* `asSaved` fits what an agent read to
   the operation's schema (a `null` the schema does not take is left out, the
   `version` goes out as `expectedVersion`), `keepHiddenFields` puts back the
@@ -1471,16 +1472,23 @@ anything in the product itself:
   (`dispatch` with `check`, rolled back) and refuses one that would empty a
   field the agent did not send, or keep one it sent as `null`. An argument the
   operation does not have is refused by name (`unknownArguments`): zod would
-  drop it without a word. In a list of `set` a line sent with its id keeps the
-  fields it leaves out (`keepLines`), a line without one is new, and a stored
-  line that is not sent is removed, which a note says. A `paidAmount` sent
-  without a `paymentStatus` sets it. Keep these there, not in each handler.
+  drop it without a word. In a list of `set` whose stored lines have ids (a
+  quote's items, a supplier's contacts, a price list's prices) a line sent with
+  its id keeps the fields it leaves out (`keepInside`), for another item only
+  its quantity and notes; a line without one is new, and a stored line that is
+  not sent is removed, which a note says. A weekday that is not sent keeps its
+  hours. A `paidAmount` sent without a `paymentStatus` sets it. What was saved
+  otherwise than sent is told (`savedOtherwise`). Keep these there, not in each
+  handler.
 - *A call sent again is saved once.* With a `retryKey` the change's
   `clientMutationId` is made from the key and from what the call asks for, and
   `savedBefore` looks for its receipt before anything is read: the same call
   gets the first one's answer, and another call under the same key is refused
   with `IDEMPOTENCY_KEY_REUSED`. An action that finds its work done already
-  answers `saved: false` and says so.
+  answers `saved: false` and says so: one that wrote no History entry
+  (`logged` of `dispatch`) or left the version as it was. So an action that has
+  nothing to do must log nothing. No operation takes an id for a record it
+  makes beside its own (a receipt, a movement): one used twice would look saved.
 - *What an agent is told* is written in four files. `agent-operations.ts` has
   one line for every operation, with a note and a working example where agents
   go wrong: a new RPC with an area needs its line, and the tests fail without

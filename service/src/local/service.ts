@@ -548,8 +548,15 @@ export function createLocalService(
      * pool; reads get a pool that refuses to write. Errors are RpcErrors.
      * With `check`, a mutation runs in full and is then rolled back: the
      * answer is what it would have given, and nothing is saved or announced.
+     * `logged` is filled with the History entries the call wrote: none means
+     * that an action found its work done.
      */
-    async dispatch(name: string, args: unknown, changeSource: ChangeSource, { check = false } = {}): Promise<unknown> {
+    async dispatch(
+      name: string,
+      args: unknown,
+      changeSource: ChangeSource,
+      { check = false, logged = [] }: { check?: boolean; logged?: LoggedChange[] } = {},
+    ): Promise<unknown> {
       const current = open;
       if (!current) throw lockedError();
       if (!isRpcName(name)) {
@@ -587,7 +594,7 @@ export function createLocalService(
         today: dateInTimeZone(timeZone, now()),
         businessCountry,
         agents: agents.activity,
-        logged: [],
+        logged,
       };
       let committed = false;
       let receipted = false;
@@ -597,14 +604,14 @@ export function createLocalService(
         // Only runMutation opens it, so an opened transaction means the write kept its receipt.
         transaction: async (work) => {
           receipted = true;
-          const before = session.logged!.length;
+          const before = logged.length;
           try {
             if (check) return await rolledBack(writes, work);
             const result = await writes.transaction(work);
             committed = true;
             return result;
           } catch (error) {
-            session.logged!.length = before; // rolled back: those entries were never written
+            logged.length = before; // rolled back: those entries were never written
             throw error;
           }
         },
@@ -635,7 +642,7 @@ export function createLocalService(
           const kind = changeKindOf(name);
           // Notifications are no records: a toast alone doesn't call for an automatic backup.
           if (kind === "records") current.changed = true;
-          announce({ kind, changeSource, changes: session.logged });
+          announce({ kind, changeSource, changes: logged });
         }
       }
     },

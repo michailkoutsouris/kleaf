@@ -14,7 +14,8 @@ import type { RpcName } from "../../../src/shared/rpc-catalogue";
 import { agentSchema, badArguments, describeArguments, readInput, shapeOf, type ToolInput } from "./agent-arguments";
 import { allowed, missingRecord, operationsOf, pricesOff, refuseUnknown, send, shownAnswer, type AgentDispatch, type AgentGrant, type Row } from "./agent-calls";
 import { changeRecords, updateRecord } from "./agent-changes";
-import { AGENT_GUIDE, AGENT_READING_GUIDE } from "./agent-guide";
+import { agentFailure, type AgentFailure } from "./agent-errors";
+import { guideFor } from "./agent-guide";
 import { OPERATION_WORDS, SEARCHABLE } from "./agent-operations";
 import { isHidden, moneyFieldIn, operationPolicy, refusal, withoutMoney } from "./agent-policy";
 import { AGENT_ROW_CAP, fieldsOf, isEmpty, matchesQuery, pageOf } from "./agent-records";
@@ -121,7 +122,7 @@ async function businessOverview(service: AgentDispatch, grant: AgentGrant) {
       areasOff: AGENT_AREAS.filter((area) => !grant.areas.includes(area)),
     },
     ...(attention ? { needsAttention: { ...waiting, readWith: "reminders.listReminders" } } : {}),
-    guide: (grant.canChange ? AGENT_GUIDE : AGENT_READING_GUIDE).slice(1),
+    guide: guideFor(grant),
   };
 }
 
@@ -405,18 +406,42 @@ export const AGENT_TOOLS: AgentToolDef[] = [
   },
 ];
 
+/** One tool call: the grant's token, the tool and its input, and the client that names itself. */
+interface AgentCall {
+  token: string;
+  tool: string;
+  input: Record<string, unknown>;
+  clientLabel?: string | null;
+}
+
 /**
  * Runs one tool call for an agent: the grant's token and switches are checked
  * on every call, so a revoked, paused or narrowed grant, or another business
  * file, refuses the next one.
  */
-export async function runAgentTool(
-  service: AgentDispatch,
-  call: { token: string; tool: string; input: Record<string, unknown>; clientLabel?: string | null },
-): Promise<Record<string, unknown>> {
+export async function runAgentTool(service: AgentDispatch, call: AgentCall, seen?: (grant: AgentGrant) => void): Promise<Record<string, unknown>> {
   const tool = AGENT_TOOLS.find((def) => def.name === call.tool);
   if (!tool) throw new RpcError({ status: 404, code: "TOOL_NOT_FOUND", message: `Unknown tool: ${call.tool}` });
   const { timeZone } = await service.businessNow();
   const grant = { ...(await service.authorizeAgent(call.token, call.clientLabel)), timeZone };
+  seen?.(grant);
   return tool.run(service, grant, readInput(tool.input_schema, call.input ?? {}));
+}
+
+/** A tool call as the agent's client hears it: its result, or why it did not go through, in the words its grant can follow. */
+export async function answerAgent(service: AgentDispatch, call: AgentCall): Promise<{ result: Record<string, unknown> } | { failure: AgentFailure }> {
+  let canRead: boolean | undefined;
+  try {
+    return { result: await runAgentTool(service, call, (grant) => (canRead = grant.canRead)) };
+  } catch (error) {
+    const { operation, id, arguments: given } = (call.input ?? {}) as Record<string, any>;
+    return {
+      failure: agentFailure(error, {
+        tool: call.tool,
+        operation: typeof operation === "string" ? operation : undefined,
+        id: [id, given?.id].find((one) => typeof one === "string"),
+        canRead,
+      }),
+    };
+  }
 }

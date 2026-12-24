@@ -41,6 +41,8 @@ export interface FailedCall {
   tool?: string;
   operation?: string;
   id?: string;
+  /** False when the agent's grant does not let it read records. */
+  canRead?: boolean;
 }
 
 type Guide = {
@@ -238,7 +240,19 @@ export const WAYS_OUT: Record<string, { reason: string; next: string; retry?: Ag
     reason: CLOSED_STAYS,
     next: "If the person wants to sell it, set the listing to available with vehicleSalesListings.updateVehicleSalesListingStatus first.",
   },
-  "Only open rental agreements can be closed and invoiced": { reason: "The rental was already closed or cancelled.", next: "Read the rental for its status, and tell the person.", retry: "never" },
+  "Only open rental agreements can be closed and invoiced": {
+    reason: "The rental was already closed or cancelled.",
+    next: "Read the rental for its status, and tell the person. A cancelled one is reopened first, with rentalAgreements.updateRentalAgreementStatus, if they want that.",
+    retry: "after_person",
+  },
+  "This staff member cannot perform the appointment topic.": {
+    reason: "A staff member does the services chosen for them, and this is not one of them.",
+    next: "Give another staffId: in personnel.listPersonnel, one whose bookableServiceIds hold the service, or are empty (they do every service). Let the person choose.",
+  },
+  "This staff member works at another location than this service": {
+    reason: "The service is offered at one location, and this staff member works at another.",
+    next: "Give another staffId: in personnel.listPersonnel, one whose locationId is the service's. Let the person choose.",
+  },
   "Only an open repair order can be completed": {
     reason: CLOSED_STAYS,
     next: "Read its status. A cancelled one is reopened first, with repairOrders.updateRepairOrderStatus, if the person wants that.",
@@ -364,8 +378,9 @@ function guide(error: RpcError, call: FailedCall): Guide {
       };
     case "STATUS_CHANGE_REFUSED": {
       const to = String(details?.to);
-      const action = STATUS_OPERATIONS[`${String(details?.record)}:${to}`];
       const allowed = (details?.allowed as string[] | undefined) ?? [];
+      // A new record has no status to move from, and a final one goes nowhere: their action would refuse too.
+      const action = details?.from != null && allowed.length ? STATUS_OPERATIONS[`${String(details.record)}:${to}`] : undefined;
       return {
         reason: action
           ? `Reaching ${to} does more than set the status, so it has its own operation.`
@@ -375,7 +390,9 @@ function guide(error: RpcError, call: FailedCall): Guide {
             ? `Run ${action.operation} with change_records instead.`
             : `${action.person} Tell the person.`
           : allowed.length
-            ? `From here the status may become: ${allowed.join(", ")}.`
+            ? details?.from == null
+              ? `A new one may be: ${allowed.join(", ")}. Save it so first, and take it further afterwards.`
+              : `From here the status may become: ${allowed.join(", ")}.`
             : "This status is final. Tell the person if they expected something else.",
         retry: action?.operation || (!action && allowed.length) ? "after_fixing" : "never",
       };
@@ -436,10 +453,27 @@ function guide(error: RpcError, call: FailedCall): Guide {
   };
 }
 
+/** Whether a next step looks something up in the records. */
+const LOOKS_UP = /\b([Rr]ead|find_records|search_catalog|stock_summary)\b|\.(get|list|lookup)[A-Z]/;
+
+/** `guided` for an agent that may not read records: a next step it cannot take is one its person can. */
+function withoutReading(guided: Guide, known: RpcError): Guide {
+  if (!LOOKS_UP.test(guided.next)) return guided;
+  if (known.is("VERSION_CONFLICT") && known.details?.currentVersion != null) {
+    const { expectedVersion, currentVersion } = known.details;
+    return expectedVersion == null
+      ? { ...guided, next: `Send your change with version ${currentVersion}.` }
+      : { ...guided, next: `You may not read records: ask the person whether your change still fits, then send it with version ${currentVersion}.`, retry: "after_person" };
+  }
+  return { ...guided, next: "You may not read records, so ask the person to look in kleaf: for the right id, for what the record says now, or for whether a change was saved. Then go on with what they tell you.", retry: "after_person" };
+}
+
 /** Any failure of an agent's call, as the agent is told it. A fault of kleaf's own is logged and kept vague. */
 export function agentFailure(error: unknown, call: FailedCall = {}): AgentFailure {
   const known = isRpcError(error) ? error : new RpcError({ status: 500, code: "INTERNAL_ERROR", message: "Something went wrong in kleaf." });
-  const { code = known.code, message = known.message, details = known.details, retryAfterSeconds, reason, next, retry } = guide(known, call);
+  const guided = guide(known, call);
+  const { code = known.code, message = known.message, details = known.details, retryAfterSeconds, reason, next, retry } =
+    call.canRead === false && !known.is("AGENT_NOT_ALLOWED") ? withoutReading(guided, known) : guided;
   const internal = code === "INTERNAL_ERROR";
   if (internal) console.error("[connector] an agent's call failed:", error);
   return {

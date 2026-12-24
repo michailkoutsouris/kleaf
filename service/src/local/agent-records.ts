@@ -157,9 +157,12 @@ export interface Page {
   notes: string[];
 }
 
+/** The field itself of a dotted path. */
+const topOf = (field: string) => field.split(".")[0]!;
+
 /** Refuses a field no list has, naming the ones there are. Of a list with no rows the fields are not known. */
 function knownField(field: string, argument: string, lists: Record<string, readonly string[]>) {
-  const top = field.split(".")[0]!;
+  const top = topOf(field);
   const names = [...new Set(Object.values(lists).flat())];
   if (names.includes(top) || Object.values(lists).some((its) => !its.length)) return;
   const meant = similar(top, names, 1);
@@ -180,7 +183,8 @@ export const fieldsOf = (answer: unknown): Record<string, string[]> =>
 
 /**
  * The part of a read's answer the agent asked for: each of its lists is searched, sorted and paged
- * alike. `max` is the most rows the service gives this read, when it has one; `one` says the
+ * alike, and `fields` may also name parts of an answer that holds more than one (its currency).
+ * `max` is the most rows the service gives this read, when it has one; `one` says the
  * answer is a single record, which comes with all of its lines; `names` are the fields its rows
  * have (fieldsOf), when some were left out of `answer`.
  */
@@ -190,12 +194,16 @@ export function pageOf(
   { max, one, names = fieldsOf(answer) }: { max?: number; one?: boolean; names?: Record<string, string[]> } = {},
 ): Page {
   const alone = Array.isArray(answer);
-  const lists = one ? {} : listsIn(answer);
+  const inRows = (field: string) => Object.values(names).some((its) => its.includes(topOf(field)));
+  /** The parts of the answer itself that `fields` names; beside them only the lists it names a field of come. */
+  const parts = one || !isRow(answer) ? [] : (fields ?? []).filter((field) => !inRows(field) && topOf(field) in answer);
+  const lists = one ? {} : Object.fromEntries(Object.entries(listsIn(answer)).filter(([name]) => !parts.length || fields!.some((field) => names[name]!.includes(topOf(field)))));
   const asked = { query, where: Object.keys(where).length ? where : undefined, sort, limit, offset: offset || undefined };
   const notes: string[] = [];
   if (!Object.keys(lists).length) {
     const wrong = Object.entries(asked).filter(([, value]) => value !== undefined);
-    if (wrong.length) throw badArguments(wrong.map(([field]) => ({ field, problem: "works on a list, and this operation gives one record" })));
+    if (wrong.length) throw badArguments(wrong.map(([field]) => ({ field, problem: `works on a list, and ${parts.length ? "the fields you name are in none" : "this operation gives one record"}` })));
+    if (parts.length) return { result: pick(answer as Row, parts), truncated: false, notes };
     if (isRow(answer)) for (const field of fields ?? []) knownField(field, "fields", { "": namesOf(answer) });
     return { result: fields && isRow(answer) ? pick(answer, fields) : answer, truncated: false, notes };
   }
@@ -208,14 +216,16 @@ export function pageOf(
     checkRange(field, wanted, heldBy(all.flat(), field));
   }
   if (sort) knownField(sort.replace(/^-/, ""), "sort", names);
-  for (const field of fields ?? []) knownField(field, "fields", names);
+  for (const field of fields ?? []) if (!parts.includes(field)) knownField(field, "fields", names);
 
   const size = Math.min(limit ?? AGENT_ROW_CAP, AGENT_ROW_CAP);
   const left = new Set<string>();
   const totals: Record<string, number> = {};
   const pages: Record<string, unknown[]> = {};
+  /** The lists a condition was held against and left nothing of. */
+  const emptied: string[] = [];
   for (const [name, rows] of Object.entries(lists)) {
-    const has = (field: string) => names[name]!.includes(field.split(".")[0]!);
+    const has = (field: string) => names[name]!.includes(topOf(field));
     const conditions = Object.entries(where).filter(([field]) => has(field));
     let found = rows.filter(
       (row) => (!query || matchesQuery(textsOf(row), query)) && conditions.every(([field, wanted]) => matches(at(row, field), wanted)),
@@ -231,6 +241,7 @@ export function pageOf(
       }
     }
     totals[name] = found.length;
+    if (rows.length && !found.length && conditions.length) emptied.push(name);
     const page = found.slice(offset, offset + size);
     const asFields = fields && (alone || fields.some(has));
     pages[name] = page.map((row) => (!isRow(row) ? row : asFields ? pick(row, fields) : withoutLong(row, left)));
@@ -258,24 +269,31 @@ export function pageOf(
     notes.push(
       cut
         .map((name) => `${name ? `${name}: ` : ""}rows ${offset + 1} to ${offset + pages[name]!.length} of ${totals[name]}.`)
-        .join(" ") + ` Send offset ${nextOffset} for the next ones, or narrow with query or where.`,
+        .join(" ") + ` Send offset ${nextOffset} for the next ones, or narrow the search.`,
     );
   }
-  const unused = Object.keys(where).filter((field) => Object.values(names).some((its) => its.length) && !Object.values(names).some((its) => its.includes(field.split(".")[0]!)));
+  const unused = Object.keys(where).filter((field) => Object.values(names).some((its) => its.length) && !inRows(field));
   if (unused.length) notes.push(`Not used, because no record here has it: ${unused.map((field) => `where.${field}`).join(", ")}.`);
   const matched = Object.values(totals).some(Boolean);
-  if (!matched) {
-    const before = Object.values(lists).reduce((count, rows) => count + rows.length, 0);
-    notes.push(before ? `None of the ${before} records matches your ${[query && "query", asked.where && "where"].filter(Boolean).join(" and ")}.` : "There are no such records.");
-    const rows = Object.values(lists).flat();
+  const missed = matched ? emptied : Object.keys(lists);
+  if (missed.length) {
+    const rows = missed.flatMap((name) => lists[name]!);
+    const asking = [query && "query", asked.where && "where"].filter(Boolean).join(" and ");
+    notes.push(rows.length ? `None of the ${rows.length} records${matched ? ` in ${missed.join(" and ")}` : ""} matches your ${asking}.` : "There are no such records.");
     for (const [field, wanted] of Object.entries(where)) {
       if (rows.length && !rows.some((row) => matches(at(row, field), wanted))) notes.push(neverHeld(field, wanted, heldBy(rows, field)));
     }
   } else if (Object.values(pages).every((rows) => !rows.length)) {
     notes.push(`offset ${offset} is past the last of them.`);
   }
+  // What stands beside the lists, or in one the condition does not fit, is still about everything.
+  const whole = Object.entries(alone || parts.length ? {} : (answer as Row)).flatMap(([name, value]) => {
+    const narrowed = name in lists && (query || Object.keys(where).some((field) => names[name]!.includes(topOf(field))));
+    return narrowed || isEmpty(value) || (typeof value !== "object" && typeof value !== "number") ? [] : [name];
+  });
+  if (whole.length && (query || asked.where)) notes.push(`Your ${query ? "query" : "where"} does not narrow ${whole.join(", ")}: ${whole.length > 1 ? "those are" : "that is"} of everything.`);
   return {
-    result: alone ? pages[""] : { ...(answer as Row), ...pages },
+    result: alone ? pages[""] : parts.length ? { ...pick(answer as Row, parts), ...pages } : { ...(answer as Row), ...pages },
     total: alone ? totals[""] : totals,
     truncated: nextOffset !== undefined,
     ...(nextOffset !== undefined ? { nextOffset } : {}),

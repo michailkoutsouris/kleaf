@@ -110,6 +110,9 @@ const PERSON_PLACES_IT = "kleaf sends nothing to the supplier: the person places
 const LEFT_AS_DRAFT = "The document was left as a draft with no number: only the person issues it, in kleaf under Documents.";
 const APPROVAL = "This order is over the business's approval threshold: it cannot be ordered or received until the person approves it.";
 
+/** The actions whose own notes say why there was nothing to do. */
+export const SAYS_WHY_IDLE: ReadonlySet<string> = new Set<RpcName>(["purchaseOrders.createReplenishmentDraft"]);
+
 const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<string[]> } = {
   "customerSales.upsertCustomerSale": ({ saved, asked, stored, now, seesPrices }) =>
     said(
@@ -206,7 +209,14 @@ const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<
     return [`${item.name} is at or under its minimum: ${item.currentStock} ${item.unit ?? ""} left, and the minimum is ${item.minimumStock}.`.replace(/ +/g, " ")];
   },
   "purchaseOrders.upsertPurchaseOrder": ({ saved, seesPrices }) =>
-    said(saved.needsApproval && APPROVAL, saved.kind === "order" && unpriced(saved.items ?? [], seesPrices)),
+{
+    const none = saved.kind === "order" ? (saved.items ?? []).filter((line) => !line.quantityOrdered).map((line) => String(line.itemName ?? line.description ?? line.id)) : [];
+    return said(
+      saved.needsApproval && APPROVAL,
+      none.length > 0 && `Ordered 0 of: ${some(none)}. Send quantityOrdered for how many.`,
+      saved.kind === "order" && unpriced(saved.items ?? [], seesPrices),
+    );
+  },
   "purchaseOrders.updatePurchaseOrderStatus": ({ saved, asked }) => said(asked.status === "ordered" && PERSON_PLACES_IT, saved.needsApproval && APPROVAL),
   "purchaseOrders.receivePurchaseOrder": async ({ saved, asked, read, check }) => {
     if (saved.orderStatus !== "partial") return ["That is everything on the order."];
@@ -223,7 +233,8 @@ const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<
       saved.ordersCreated > 0 && `The orders are drafts. ${PERSON_PLACES_IT}`,
       saved.skipped.length > 0 && `Not ordered, for want of a primary supplier: ${some(saved.skipped.map((item) => item.itemName), 10)}.`,
       saved.alreadyOrdered.length > 0 && `Not ordered again, for enough is on an order already (a draft not placed yet counts too): ${some(saved.alreadyOrdered.map((item) => `${item.itemName} (${item.quantityOnOrder})`), 10)}.`,
-      !saved.ordersCreated && !saved.skipped.length && !saved.alreadyOrdered.length && "Nothing is at or under its minimum stock, so there was nothing to order.",
+      saved.notLow.length > 0 && `Not ordered, for there is more than the minimum of them: ${some(saved.notLow.map((item) => item.itemName), 10)}. To order them all the same, use purchaseOrders.upsertPurchaseOrder.`,
+      !saved.ordersCreated && !saved.skipped.length && !saved.alreadyOrdered.length && !saved.notLow.length && "Nothing is at or under its minimum stock, so there was nothing to order.",
     ),
   "serviceAppointments.upsertServiceAppointment": async ({ saved, read, now }) => {
     if (FREEING_APPOINTMENT_STATUSES.includes(saved.status)) return [];
@@ -275,7 +286,12 @@ const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<
       seesPrices && !saved.dailyRate && "The rental has no daily rate, so it charges nothing.",
     );
   },
-  "repairOrders.completeRepairOrder": () => ["Its parts leave the stock with this. The person invoices it, in kleaf."],
+  "repairOrders.completeRepairOrder": ({ saved }) =>
+    said(
+      saved.items.some((line) => line.lineType === "part" && line.inventoryItemId) &&
+        "Parts not taken before leave the stock with this. A part already taken is not taken again, even if its quantity changed since: correct that with inventory.createStockMovement.",
+      "The person invoices it, in kleaf.",
+    ),
   "vehicleSalesListings.upsertVehicleSalesListing": async ({ saved, read, seesPrices }) => {
     if (CLOSED_LISTING_STATUSES.includes(saved.listingStatus as never)) return [];
     const others = (await read("vehicleSalesListings.listVehicleSalesListings")).filter(
