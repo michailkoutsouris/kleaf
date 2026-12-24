@@ -43,6 +43,13 @@
       "when": 1798129119508,
       "tag": "0005_sold_goods",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798131549949,
+      "tag": "0006_bill_due_dates",
+      "breakpoints": true
     }
   ]
 }

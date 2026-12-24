@@ -356,14 +356,15 @@ export const SUPPLIER_TYPES = defineEnum({
 });
 export type SupplierType = EnumValue<typeof SUPPLIER_TYPES>;
 
+/** `days` is how long after its date a bill is due; custom terms name none. */
 export const SUPPLIER_PAYMENT_TERMS = defineEnum({
-  immediate: { label: "Immediate" },
-  net_7: { label: "Net 7 days" },
-  net_15: { label: "Net 15 days" },
-  net_30: { label: "Net 30 days" },
-  net_45: { label: "Net 45 days" },
-  net_60: { label: "Net 60 days" },
-  net_90: { label: "Net 90 days" },
+  immediate: { label: "Immediate", days: 0 },
+  net_7: { label: "Net 7 days", days: 7 },
+  net_15: { label: "Net 15 days", days: 15 },
+  net_30: { label: "Net 30 days", days: 30 },
+  net_45: { label: "Net 45 days", days: 45 },
+  net_60: { label: "Net 60 days", days: 60 },
+  net_90: { label: "Net 90 days", days: 90 },
   custom: { label: "Custom" },
 });
 export type SupplierPaymentTerms = EnumValue<typeof SUPPLIER_PAYMENT_TERMS>;
@@ -780,8 +781,10 @@ export type AttentionFacts = {
   name?: string;
 } & (
   | { category: "low_stock"; meta: { stock: number; min: number } }
-  | ({ category: "receivable"; meta: { customerId: string } } & AttentionMoney)
-  | ({ category: "bill_due" } & AttentionMoney)
+  // No `overdue`: kept by a version up to 1.0.4, which listed late sales only.
+  | ({ category: "receivable"; meta: { customerId: string; overdue?: boolean; /** Its date is the sale's own. */ noDueDate?: boolean } } & AttentionMoney)
+  // No `meta`: the bill has no due date (or was kept by a version up to 1.0.4).
+  | ({ category: "bill_due"; meta?: { overdue: boolean } } & AttentionMoney)
   | { category: "appointment"; meta: { appointmentType: AppointmentType } }
   | ({ category: "recurring_due"; meta: { overdue: boolean } } & AttentionMoney)
   | { category: "expiring_lot"; meta: { lotNumber: string; quantity: number; expired: boolean } }

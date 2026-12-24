@@ -2498,7 +2498,6 @@ export const fr: Record<string, string> = {
   "{{count}} results|one": "{{count}} résultat",
   "{{count}} tiers|one": "{{count}} palier",
   "{{count}} purchases|one": "{{count}} achat",
-  "Owes {{amount}}": "Doit {{amount}}",
   "Already converted to sale {{sale}}.": "Déjà converti en vente {{sale}}.",
   "Expected {{amount}}": "Attendu {{amount}}",
   "Edit {{name}}": "Modifier {{name}}",

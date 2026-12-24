@@ -22,19 +22,22 @@ export function formatAttentionTitle(r: AttentionFacts): string {
 export function formatAttentionDetail(r: AttentionFacts): string {
   // An amount is shown in its record's currency.
   const money = (facts: { amount: number; currency: string | null }) => formatMoney(facts.amount, facts.currency);
+  const due = (facts: { amount: number; currency: string | null; date?: string }, overdue: boolean) =>
+    `${labelValue(overdue ? t("Overdue") : t("Due"), money(facts))}${facts.date ? ` · ${formatDate(facts.date)}` : ""}`;
   switch (r.category) {
     case "low_stock": {
       const { stock, min } = r.meta;
       return stock <= 0 ? t("Out of stock") : labelValue(t("Low stock"), t("{{stock}} (min {{min}})", { stock: formatNumber(stock), min: formatNumber(min) }));
     }
     case "receivable":
-      return `${t("Owes {{amount}}", { amount: money(r) })}${r.date ? ` · ${formatDate(r.date)}` : ""}`;
+      // A sale's own day after "Overdue" would read as the day it was due.
+      return due(r.meta.noDueDate ? { ...r, date: undefined } : r, r.meta.overdue ?? true);
     case "bill_due":
-      return labelValue(t("Unpaid expense"), money(r));
+      return r.meta ? due(r, r.meta.overdue) : labelValue(t("Unpaid expense"), money(r));
     case "appointment":
       return t("Upcoming appointment");
     case "recurring_due":
-      return `${labelValue(r.meta.overdue ? t("Overdue") : t("Due"), money(r))}${r.date ? ` · ${formatDate(r.date)}` : ""}`;
+      return due(r, r.meta.overdue);
     case "expiring_lot":
       return `${r.meta.expired ? t("Expired lot") : t("Expiring lot")} · ${r.meta.lotNumber} (${formatNumber(r.meta.quantity)}) · ${formatDate(r.date)}`;
     case "follow_up":

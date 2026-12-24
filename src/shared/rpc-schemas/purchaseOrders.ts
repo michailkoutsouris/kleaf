@@ -44,6 +44,7 @@ const upsertPurchaseOrder = z
     status,
     orderDate: calendarDate.optional().nullable(),
     expectedDate: calendarDate.optional().nullable(),
+    dueDate: calendarDate.optional().nullable(),
     notes: notesText.optional().nullable(),
     internalNotes: notesText.optional().nullable(),
     paymentStatus: z.enum(PAYMENT_STATUSES.values).optional().nullable(),

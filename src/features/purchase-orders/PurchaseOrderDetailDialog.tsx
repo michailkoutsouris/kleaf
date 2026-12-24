@@ -97,6 +97,7 @@ export function PurchaseOrderDetailDialog({
           ...(view.supplierPhone ? [{ label: t("Phone"), value: view.supplierPhone }] : []),
           { label: t("Order date"), value: formatDate(view.orderDate) },
           ...(view.expectedDate ? [{ label: t("Expected date"), value: formatDate(view.expectedDate) }] : []),
+          ...(view.dueDate ? [{ label: t("Due date"), value: formatDate(view.dueDate) }] : []),
         ]}
       />
 

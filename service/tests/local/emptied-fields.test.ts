@@ -104,9 +104,9 @@ describe("a field the person empties", () => {
   });
 
   // An order's save also makes smaller changes (its payment), so there a field left out stays.
-  it("empties an order's date and notes sent as null, and keeps those left out", async () => {
+  it("empties an order's dates and notes sent as null, and keeps those left out", async () => {
     const { service, supplier, item } = await filledFile();
-    const optional = { expectedDate: "2026-12-20", notes: "Note", internalNotes: "Inner", paymentReference: "Ref", shippingAddress: "Dock", paymentMethod: "cash" };
+    const optional = { dueDate: "2027-01-10", expectedDate: "2026-12-20", notes: "Note", internalNotes: "Inner", paymentReference: "Ref", shippingAddress: "Dock", paymentMethod: "cash" };
     const order = await mutate(service, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier, items: [{ itemId: item, quantityOrdered: 1, unitPrice: 5 }], ...optional });
 
     const paid = await mutate(service, "purchaseOrders.upsertPurchaseOrder", { id: order.id, paymentStatus: "paid", expectedVersion: order.version });

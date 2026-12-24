@@ -81,6 +81,7 @@ describe("recurring expenses", () => {
         paidAmount: 0,
         status: "unpaid",
         date: "2026-12-01",
+        dueDate: "2026-12-01",
         kind: "expense",
       }),
     ]);

@@ -156,6 +156,30 @@ describe("the aging buckets", () => {
     expect(overdueSales).toContain("SAL-RCV00001");
     expect(overdueSales).not.toContain("SAL-RCV00002");
   });
+
+  it("lists an invoiced sale from a week before its due date, late only from the day after, and takes no date from a draft or cancelled invoice", async () => {
+    const { service, path, acme, sale } = await receivablesFile();
+    await mutate(service, "businessProfile.saveBusinessProfile", { companyName: "AR Test Ltd", address: "1 High Street", city: "London", postalCode: "SW1A 1AA", taxId: "GB123456789" });
+    const invoiced = async (id: string, due: number, more: Record<string, unknown> = {}) => {
+      await sale(id, acme.publicId, daysAgo(12), 100, "unpaid", 0);
+      return mutate(service, "invoices.createCustomerSaleInvoice", { id, dueDate: daysAgo(-due), ...more });
+    };
+    await invoiced("SAL-DUE00008", 8);
+    await invoiced("SAL-DUE00007", 7);
+    await invoiced("SAL-DUE00000", 0);
+    await invoiced("SAL-DUELATE1", -1);
+    await invoiced("SAL-DUEDRAFT", 3, { draft: true });
+    const cancelled = await invoiced("SAL-DUECANCL", 3);
+    (await inspect(path, { writable: true })).run("UPDATE invoices SET cancelled_at = 1 WHERE public_id = ?", cancelled.publicId);
+
+    const { reminders } = await call(service, "reminders.listReminders");
+    const listed = reminders.filter((r: any) => r.entityId.startsWith("SAL-DUE")).map((r: any) => [r.entityId, r.severity, r.date, r.meta.overdue]);
+    expect(listed.sort()).toEqual([
+      ["SAL-DUE00000", "info", daysAgo(0), false],
+      ["SAL-DUE00007", "info", daysAgo(-7), false],
+      ["SAL-DUELATE1", "warning", daysAgo(1), true],
+    ]);
+  });
 });
 
 describe("the payment reminder", () => {

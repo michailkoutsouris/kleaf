@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import BillDialog from "./BillDialog";
 import type { Bill } from "./purchase-orders-storage";
 import type { InventorySupplier } from "@/features/suppliers/suppliers-storage";
+import { addDays } from "@/shared/business-dates";
 import { renderInApp } from "@/test/render";
 import { serveRpc } from "@/test/service";
 
@@ -33,6 +34,7 @@ const suppliers: InventorySupplier[] = [
     id: "SUP-MIKE12345",
     name: "mike",
     taxId: "453445353535",
+    paymentTerms: "net_15",
     phone: "",
     email: "",
   } as unknown as InventorySupplier,
@@ -40,6 +42,7 @@ const suppliers: InventorySupplier[] = [
     id: "SUP-LFST-AAA",
     name: "LFST Test Supplier",
     taxId: "LFST00000000",
+    paymentTerms: "custom",
     phone: "",
     email: "",
   } as unknown as InventorySupplier,
@@ -58,6 +61,7 @@ const baseBill: Bill = {
   updatedAt: 0,
   orderStatus: "draft",
   date: "2026-05-15",
+  dueDate: null,
   createdAt: Date.parse("2026-05-15T00:00:00.000Z"),
   version: 1,
 };
@@ -180,6 +184,58 @@ describe("BillDialog amount-input state transfer", () => {
     const payload = await savedBill();
     expect(payload).not.toHaveProperty("paidAmount");
     expect(payload).not.toHaveProperty("paymentStatus");
+  });
+});
+
+describe("BillDialog's due date", () => {
+  const pickSupplier = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) => {
+    await user.click(screen.getByRole("combobox", { name: /supplier/i }));
+    await user.click(await screen.findByRole("option", { name }));
+  };
+  const dueDate = () => screen.getByRole("button", { name: "Due date" });
+  const add = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.type(screen.getByLabelText(/^amount/i), "75");
+    await user.click(screen.getByRole("button", { name: /^add expense$/i }));
+    return savedBill();
+  };
+
+  it("follows the supplier's payment terms from the expense's date, and custom terms fill none", async () => {
+    const user = userEvent.setup();
+    render(<BillDialog open onClose={() => {}} />);
+    expect(dueDate()).toHaveTextContent("Pick a date");
+    await pickSupplier(user, /^mike/i);
+    expect(dueDate()).not.toHaveTextContent("Pick a date");
+    await pickSupplier(user, /^LFST/i);
+    expect(dueDate()).toHaveTextContent("Pick a date");
+    await pickSupplier(user, /^mike/i);
+
+    const sent = await add(user);
+    expect(sent.dueDate).toBe(addDays(sent.orderDate!, 15));
+  });
+
+  it("keeps a date chosen or cleared by hand when another supplier is picked", async () => {
+    const user = userEvent.setup();
+    render(<BillDialog open onClose={() => {}} />);
+    await pickSupplier(user, /^mike/i);
+    await user.click(dueDate());
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    await pickSupplier(user, /^LFST/i);
+    await pickSupplier(user, /^mike/i);
+    expect(dueDate()).toHaveTextContent("Pick a date");
+    await user.click(dueDate());
+    await user.click(screen.getByRole("button", { name: "Today" }));
+    await pickSupplier(user, /^LFST/i);
+
+    const sent = await add(user);
+    expect(sent.dueDate).toBe(sent.orderDate);
+  });
+
+  it("is never filled in on a saved bill, which keeps its own", async () => {
+    const user = userEvent.setup();
+    render(<BillDialog open onClose={() => {}} bill={baseBill} />);
+    expect(dueDate()).toHaveTextContent("Pick a date");
+    await user.click(screen.getByRole("button", { name: /^save changes$/i }));
+    expect(await savedBill()).toMatchObject({ dueDate: null });
   });
 });
 

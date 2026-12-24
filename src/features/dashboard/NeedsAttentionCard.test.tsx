@@ -98,7 +98,7 @@ describe("the Needs attention card", () => {
 
   it("words a record without a name of its own as lists do: a walk-in customer, the appointment's type", async () => {
     await renderCard();
-    expect(screen.getByRole("button", { name: /Walk-in customer/ })).toHaveTextContent("Owes");
+    expect(screen.getByRole("button", { name: /Walk-in customer/ })).toHaveTextContent("Overdue");
     expect(screen.getByRole("button", { name: /Tire swap/ })).toHaveTextContent("Upcoming appointment");
   });
 

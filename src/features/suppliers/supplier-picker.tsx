@@ -9,6 +9,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { InventorySupplier } from "./suppliers-storage";
 import { addWording, pickerWording } from "@/lib/record-wording";
 import { SEARCH_FIELDS } from "@/shared/search";
+import type { SupplierPaymentTerms } from "@/shared/vocabularies";
 
 /** What the picker needs of a supplier; a bill's and an order's supplier rows both have it. */
 export interface SupplierLike {
@@ -18,6 +19,7 @@ export interface SupplierLike {
   taxId?: string | null;
   email?: string | null;
   phone?: string | null;
+  paymentTerms?: SupplierPaymentTerms | null;
 }
 
 /** A supplier as a picker option; a list of supplier links (one picker per row) uses it directly. */

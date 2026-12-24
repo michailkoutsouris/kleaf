@@ -36,7 +36,7 @@ const GROUPS: Array<{ key: GroupKey; title: string }> = [
 const GROUP_PREVIEW = 3;
 
 // Reminders derived by the local service (reminders.listReminders): low stock,
-// overdue receivables, unpaid bills, upcoming appointments, due recurring
+// receivables and bills due or overdue, upcoming appointments, due recurring
 // expenses, expiring lots and due follow-ups. Grouped by what is done about
 // them; each row opens the record where it is resolved (the reminder's action).
 export function NeedsAttentionCard() {

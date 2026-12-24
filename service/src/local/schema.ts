@@ -1469,6 +1469,7 @@ export const purchaseOrders = sqliteTable(
     status: text().$type<V<typeof PURCHASE_ORDER_STATUSES>>().notNull().default(DEFAULT_PURCHASE_ORDER_STATUS),
     locationId: text(), // LOC- publicId (receiving location); mandatory on create
     orderDate: text(),
+    dueDate: text(), // the day it must be paid; without one, Needs attention lists it while it is unpaid
     expectedDeliveryDate: text(),
     receivedDate: text(),
     notes: text(),

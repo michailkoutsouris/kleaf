@@ -151,14 +151,15 @@ const hideTx = (id?: string) => async ({ tx }: LocalMutationExecutionContext) =>
 };
 
 // What makes a Needs attention item new: the same record in a new condition (low, then out of stock) or on a new date.
+// A condition an earlier version recorded keeps its word, or every such item would be announced again after the update.
 function condition(r: Reminder): string {
   switch (r.category) {
     case "low_stock":
       return r.meta.stock <= 0 ? "out" : "low";
     case "receivable":
-      return "overdue";
+      return r.meta.overdue ? "overdue" : "due";
     case "bill_due":
-      return "unpaid";
+      return !r.meta ? "unpaid" : r.meta.overdue ? "overdue" : "due";
     case "recurring_due":
       return `${r.date}:${r.meta.overdue ? "overdue" : "due"}`;
     case "expiring_lot":

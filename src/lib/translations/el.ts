@@ -2497,7 +2497,6 @@ export const el: Record<string, string> = {
   "{{count}} results|one": "{{count}} αποτέλεσμα",
   "{{count}} tiers|one": "{{count}} κλίμακα",
   "{{count}} purchases|one": "{{count}} αγορά",
-  "Owes {{amount}}": "Οφείλει {{amount}}",
   "Already converted to sale {{sale}}.": "Έχει ήδη μετατραπεί στην πώληση {{sale}}.",
   "Expected {{amount}}": "Αναμενόμενο {{amount}}",
   "Edit {{name}}": "Επεξεργασία {{name}}",

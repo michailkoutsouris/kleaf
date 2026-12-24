@@ -71,6 +71,25 @@ describe("Suppliers & Orders metrics", () => {
   });
 });
 
+describe("the Expenses tab", () => {
+  it("shows when each expense is due, and nothing for one without a due date", async () => {
+    const user = userEvent.setup();
+    const expense = (id: string, dueDate: string | null) => ({ id, supplierId: SUPPLIER.id, name: id, kind: "expense" as const, amount: 10, currency: "EUR", status: "unpaid" as const, paidAmount: 0, payments: [], date: "2026-11-02", dueDate, orderStatus: "draft" as const, version: 1, createdAt: 0, updatedAt: 0 });
+    serveRpc({
+      "pageData.getProcurementPageData": { suppliers: [SUPPLIER], orders: [], metrics: { suppliers: 1, activeOrders: 0, receivedOrders: 0, totalOrders: 0, pendingValue: [] } },
+      "pageData.getExpensesPageData": { bills: [expense("POR-DUE1", "2026-12-02"), expense("POR-NONE", null)] },
+      "recurringExpenses.listRecurringExpenses": [],
+    });
+    renderPage();
+    await user.click(await screen.findByRole("tab", { name: "Expenses" }));
+
+    const [dated, undated] = [await screen.findByRole("row", { name: /POR-DUE1/ }), screen.getByRole("row", { name: /POR-NONE/ })];
+    const column = screen.getAllByRole("columnheader").findIndex((header) => header.textContent?.includes("Due date"));
+    expect(within(dated).getAllByRole("cell")[column]).toHaveTextContent("12/02/2026");
+    expect(within(undated).getAllByRole("cell")[column]).not.toHaveTextContent(/\d/);
+  });
+});
+
 describe("an expense on the Orders tab", () => {
   it("opens the bill form, the one editor an expense has", async () => {
     const user = userEvent.setup();

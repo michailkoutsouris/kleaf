@@ -196,7 +196,8 @@ describe("opening a business file from an older version", () => {
     expect(paid("UNPAIDUN")).toEqual(["unpaid", 0, []]);
     expect(paid("FREEFREE")).toEqual(["paid", 0, []]);
     expect(await call(svc, "purchaseOrders.getPurchaseOrder", { id: "POR-BILLPAID" })).toMatchObject({ paidAmount: 50, payments: [{ date: "2026-11-02", amount: 50, paymentMethod: null, reference: "TR-1" }] });
-    expect((await call(svc, "purchaseOrders.getPurchaseOrder", { id: "POR-BILLOPEN" }))!.payments).toEqual([]);
+    // 0005: a bill of that version has no due date.
+    expect(await call(svc, "purchaseOrders.getPurchaseOrder", { id: "POR-BILLOPEN" })).toMatchObject({ payments: [], dueDate: null });
     expect((await inspect(path)).all("SELECT deleted_at FROM payments WHERE customer_sale_id = 'SAL-GONEGONE'")).toEqual([{ deleted_at: AT + 5 }]);
 
     const [entry] = (await call(svc, "activity.list")).entries;

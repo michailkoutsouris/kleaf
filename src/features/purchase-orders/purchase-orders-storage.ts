@@ -17,7 +17,7 @@ export type PurchaseOrderLineDraft = Pick<PurchaseOrderItem, "itemId" | "quantit
 export type PurchaseOrder = RpcResult<"purchaseOrders.listPurchaseOrders">[number];
 
 /** What the bill form edits: the header. Its payments are saved on their own (features/payments). */
-export type BillHeader = Pick<Bill, "supplierId" | "amount" | "date"> &
+export type BillHeader = Pick<Bill, "supplierId" | "amount" | "date" | "dueDate"> &
   Partial<Pick<Bill, "id" | "name" | "kind" | "version">> &
   PaidAtTotal;
 
@@ -35,6 +35,7 @@ export const saveBill = async (bill: BillHeader): Promise<void> => {
     ...(bill.id && bill.version != null ? { expectedVersion: bill.version } : {}),
     supplierId: bill.supplierId,
     orderDate: bill.date,
+    dueDate: bill.dueDate,
     ...(isExpense ? { subtotal: Number(bill.amount) || 0, shippingCost: 0, discountAmount: 0, notes: bill.name?.trim() || null } : {}),
     ...(bill.paymentStatus ? { paymentStatus: bill.paymentStatus } : {}),
   });

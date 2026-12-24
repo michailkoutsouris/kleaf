@@ -1,11 +1,11 @@
 // What customers owe the business and what it owes its suppliers: the payment
-// status of what was paid, the open balance of a sale or bill, when a sale
-// is overdue, and per-currency totals. The service's saves, receivables,
+// status of what was paid, the open balance of a sale or bill, when one is
+// due or overdue, and per-currency totals. The service's saves, receivables,
 // reminders, credit check and dashboard, and the window's tables, use these.
-import { daysBetween, isCalendarDate } from "./business-dates";
+import { addDays, daysBetween, isCalendarDate } from "./business-dates";
 import { roundMoney, type MoneyPrecision } from "./rounding";
 import { saleTotal } from "./sale-returns";
-import { agingBucketOf, OVERDUE_AGING_BUCKETS, type PaymentStatus } from "./vocabularies";
+import { agingBucketOf, OVERDUE_AGING_BUCKETS, SUPPLIER_PAYMENT_TERMS, type PaymentStatus, type SupplierPaymentTerms } from "./vocabularies";
 
 /** The payment status of a document of `total` that only says what was `paid` of it. */
 export const paymentStatusFor = (paid: number, total: number): PaymentStatus => (paid <= 0 ? "unpaid" : paid >= total ? "paid" : "partial");
@@ -56,6 +56,18 @@ export function overdueAge(saleDate: string | null, today: string, dueDate?: str
 /** An open sale is overdue once its issued invoice's due date has passed, or after 30 days when unset. */
 export const isOverdue = (saleDate: string | null, today: string, dueDate?: string | null) =>
   OVERDUE_AGING_BUCKETS.includes(agingBucketOf(overdueAge(saleDate, today, dueDate)));
+
+/** How many days before its due date something counts as due: an invoiced sale, a bill, a recurring expense. */
+const DUE_HORIZON_DAYS = 7;
+
+/** Whether what is due on `dueDate` is due within the horizon, today, or late. */
+export const isDueSoon = (dueDate: string, today: string) => dueDate <= addDays(today, DUE_HORIZON_DAYS);
+
+/** The day a bill of `billDate` is due by its supplier's payment terms; "" for terms that name no days. */
+export function dueDateByTerms(terms: SupplierPaymentTerms | null | undefined, billDate: string): string {
+  const days = terms ? SUPPLIER_PAYMENT_TERMS.entries[terms].days : undefined;
+  return days === undefined ? "" : addDays(billDate, days);
+}
 
 /** One currency's total: a money aggregate is a list of these, never one number over mixed currencies. */
 export type CurrencyTotal = { currency: string | null; amount: number };

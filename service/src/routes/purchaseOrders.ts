@@ -74,12 +74,13 @@ const businessDay = (ms: number, settings: Pick<BusinessSettings, "timeZone">) =
 /**
  * What every read of a purchase order or expense says about it (the order's
  * own response and the Expenses tab's rows): its date (the order date, else
- * the business day it was made), its currency (its own, else the business's),
- * and what is paid of it.
+ * the business day it was made), the day it is due, its currency (its own,
+ * else the business's), and what is paid of it.
  */
 export function orderReadModel(order: Order, settings: Pick<BusinessSettings, "timeZone" | "currency">) {
   return {
     date: order.orderDate ?? businessDay(order.createdAt, settings),
+    dueDate: order.dueDate,
     currency: normalizeCurrencyCode(order.currency) ?? settings.currency,
     paymentStatus: order.paymentStatus,
     paidAmount: order.paidAmount ?? 0,
@@ -188,6 +189,7 @@ async function mapPurchaseOrder(
     supplierPhone: supplier?.phone ?? undefined,
     status: order.status,
     orderDate: read.date,
+    dueDate: read.dueDate,
     expectedDate: order.expectedDeliveryDate ?? undefined,
     receivedDate: order.receivedDate ?? undefined,
     subtotal: order.subtotal ?? 0,
@@ -404,6 +406,7 @@ export type NewPurchaseOrder = {
   inheritedLocationId?: string | null;
   status?: PurchaseOrderStatus;
   orderDate: string;
+  dueDate?: string | null;
   expectedDate?: string | null;
   notes?: string | null;
   internalNotes?: string | null;
@@ -451,6 +454,7 @@ export async function createPurchaseOrder(ctx: HistoryCtx, input: NewPurchaseOrd
     status,
     locationId: await resolveLocation(tx, input.locationId, input.inheritedLocationId),
     orderDate: input.orderDate,
+    dueDate: input.dueDate ?? null,
     expectedDeliveryDate: input.expectedDate ?? null,
     notes: input.notes ?? null,
     internalNotes: input.internalNotes ?? null,
@@ -515,6 +519,7 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
           locationId: args.locationId,
           status: args.status ?? DEFAULT_PURCHASE_ORDER_STATUS,
           orderDate: toOptionalString(args.orderDate) ?? session.today,
+          dueDate: args.dueDate,
           expectedDate: toOptionalString(args.expectedDate),
           notes: toOptionalString(args.notes),
           internalNotes: toOptionalString(args.internalNotes),
@@ -549,6 +554,7 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
       const set: Record<string, any> = {};
       if (args.status != null) set.status = args.status;
       if (args.orderDate !== undefined) set.orderDate = toOptionalString(args.orderDate);
+      if (args.dueDate !== undefined) set.dueDate = args.dueDate;
       if (args.expectedDate !== undefined) {
         set.expectedDeliveryDate = toOptionalString(args.expectedDate);
       }

@@ -870,7 +870,12 @@ History. A serial- or lot-tracked item's receipt line must carry its
 An expense is a purchase order of `kind` `expense` (`PURCHASE_ORDER_KINDS`,
 fixed on create; an order is `kind` `order`): no lines, its amount the subtotal
 it is saved with (`upsertPurchaseOrder` with `kind: "expense"` on create, then
-`subtotal` on an edit), its title in the notes; it never changes stock. Never
+`subtotal` on an edit), its title in the notes; it never changes stock. An
+expense or order may have a `dueDate` (null clears it, left out keeps it): the
+expense form (`BillDialog`), the only one that edits it, fills a new expense's
+from the supplier's payment terms (`dueDateByTerms`, `src/shared/balances.ts`)
+until it is chosen or cleared by hand, and never fills a saved one's; the order
+form leaves it out. The service fills none for a caller that sends none. Never
 tell an expense from an order by counting its lines: read `kind`. The Expenses tab reads
 `pageData.getExpensesPageData` (`routes/pageData.ts`: the suppliers and every
 live order as an expense). Recurring expenses (`routes/recurringExpenses.ts`,
@@ -878,7 +883,7 @@ REX-) keep an amount, a `RecurrenceRule` (`src/shared/recurrence.ts`, edited
 through `RecurrenceFields`), its anchor `firstDueDate` with `postedCount`, and a
 calendar-date `nextDueDate` (its schema refuses one that does not exist).
 Nothing posts on its own: `generateRecurringExpenseBill` is the owner's one
-click, which creates the expense dated on the due date and steps the next due
+click, which creates the expense dated and due on the due date and steps the next due
 date from `firstDueDate` (`nthRecurrenceDate`, so month-end dates never slide;
 a series that hits its `count` or `until` deactivates) in one write transaction
 (a repeated client mutation id replays it), with a History entry for each. Needs
@@ -1338,11 +1343,17 @@ across currencies: `unpaidAmounts` and the sales figures are one total per
 currency (`CurrencyTotal[]`), as are the Sales page's revenue, average and
 quarters of tax and the Register closure page's totals.
 `reminders.listReminders` computes Needs attention when it is read, by
-category: low stock (`low_stock`), sales unpaid after 30 days (`receivable`),
-unpaid bills (`bill_due`), appointments within 2 days (`appointment`),
+category: low stock (`low_stock`), unpaid sales from 7 days before their issued
+invoice's due date, or after 30 days without one (`receivable`), unpaid bills
+from 7 days before their due date, or at once without one (`bill_due`),
+appointments within 2 days (`appointment`),
 recurring expenses due within 7 days (`recurring_due`), lots with stock left
 that expire within 30 days or have expired (`expiring_lot`, the record being
 their item) and open leads whose follow-up is today or earlier (`follow_up`).
+The 7 days are one rule (`isDueSoon`, `src/shared/balances.ts`), and a sale or
+bill is late from the day after its due date (`isOverdue`): `meta.overdue` says
+so, as a warning. A bill without a due date has no `meta`; rows a version up to
+1.0.4 recorded have no `overdue` either, and read as a late sale or an unpaid bill.
 Nothing runs on a timer and nothing is emailed: the scheduled report emails,
 alert digests, their settings and their cron entry point are gone. The
 card opens an expiring lot's item with its lot register
@@ -1397,8 +1408,10 @@ its receipt keeps no notification text), `notifications.markRead` (one
 `id`, or all), `notifications.dismiss` (one `id`), `notifications.clear` (all)
 and `notifications.syncAttention`, which records each Needs attention item not
 recorded yet under `attention:<category>:<record>:<condition>` (low or out of
-stock; overdue; unpaid; the appointment's or follow-up's date; the recurring
-expense's due date and due or overdue; a lot expiring or expired) with its
+stock; a sale due or overdue; a bill due, overdue, or unpaid when it has no due
+date; the appointment's or follow-up's date; the recurring
+expense's due date and due or overdue; a lot expiring or expired; never reword
+one that shipped, or every such item is announced again) with its
 reminder's link (its `body` is empty: the window words the detail). An item that no longer applies gives up its key, so it is
 recorded again if it comes back; dismissing or clearing only hides a row, so a
 dismissed item that still applies is not recorded again. Retention: every

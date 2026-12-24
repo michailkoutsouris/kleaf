@@ -8,7 +8,7 @@ export const BillStatusBadge = ({ status }: { status: Bill["status"] }) => (
 );
 
 /** What the bill form edits: a bill as the Expenses tab lists it, or a purchase order seen as one. */
-export type BillTarget = Pick<Bill, "id" | "name" | "status" | "paidAmount" | "payments" | "amount" | "version" | "supplierId" | "date" | "kind" | "orderStatus"> & { currency?: string | null };
+export type BillTarget = Pick<Bill, "id" | "name" | "status" | "paidAmount" | "payments" | "amount" | "version" | "supplierId" | "date" | "dueDate" | "kind" | "orderStatus"> & { currency?: string | null };
 
 /** A purchase order seen as a bill: an expense's title is its notes, an order has none. */
 export function billFromOrder(order: PurchaseOrder): BillTarget {
@@ -22,6 +22,7 @@ export function billFromOrder(order: PurchaseOrder): BillTarget {
     payments: order.payments,
     supplierId: order.supplierId,
     date: order.orderDate,
+    dueDate: order.dueDate,
     kind: order.kind,
     orderStatus: order.status,
     version: order.version,

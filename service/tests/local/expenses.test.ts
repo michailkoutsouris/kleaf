@@ -174,4 +174,20 @@ describe("expenses", () => {
     // Undoing is itself in History, under the change source that undid it.
     expect((await history()).filter((e) => e.action === "reverse")).toHaveLength(3);
   });
+
+  it("keep their due date through an edit that leaves it out, and get it back when clearing it is undone", async () => {
+    const { service, supplier } = await expensesFile();
+    const dueDate = async () => (await expensesTab(service)).bills[0]!.dueDate;
+    const expense = await saveExpense(service, { supplierId: supplier.id, orderDate: "2026-11-02", dueDate: "2026-12-02", subtotal: 50, notes: "Water" });
+    expect(await dueDate()).toBe("2026-12-02");
+
+    const renamed = await saveExpense(service, { id: expense.id, expectedVersion: expense.version, notes: "Water, November" });
+    expect(renamed.dueDate).toBe("2026-12-02");
+    await saveExpense(service, { id: expense.id, expectedVersion: renamed.version, dueDate: null });
+    expect(await dueDate()).toBeNull();
+
+    const [cleared] = (await call(service, "activity.list")).entries;
+    await mutate(service, "activity.reverse", { id: cleared!.id });
+    expect(await dueDate()).toBe("2026-12-02");
+  });
 });

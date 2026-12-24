@@ -63,6 +63,7 @@ export function BillDetailDialog({
         items={[
           { label: t("Reference"), value: <Figure>{code}</Figure> },
           { label: t("Date"), value: formatDate(view.date) },
+          ...(view.dueDate ? [{ label: t("Due date"), value: formatDate(view.dueDate) }] : []),
           ...(full?.supplierEmail ? [{ label: t("Email"), value: full.supplierEmail }] : []),
           ...(full?.supplierPhone ? [{ label: t("Phone"), value: full.supplierPhone }] : []),
         ]}
