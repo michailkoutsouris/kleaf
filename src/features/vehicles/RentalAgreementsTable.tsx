@@ -5,6 +5,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { InvoiceIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import { FilesButton } from "@/components/files/RecordFiles";
 import { relatedListPreset } from "@/components/ui/data-table/related";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
@@ -168,11 +169,13 @@ const RentalAgreementsTable = ({
           const closed = CLOSED_RENTAL_STATUSES.includes(rental.agreementStatus);
           return (
             <>
-              {!closed ? (
+              {closed ? (
+                <FilesButton recordId={rental.publicId} />
+              ) : (
                 <IconActionButton aria-label={t("Close rental")} onClick={() => onClose(rental)}>
                   <InvoiceIcon />
                 </IconActionButton>
-              ) : null}
+              )}
               <IconActionButton aria-label={t(RECORD_WORDING.rental_agreement.edit)} onClick={() => onEdit(rental)} disabled={closed}>
                 <PencilIcon />
               </IconActionButton>

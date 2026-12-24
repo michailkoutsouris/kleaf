@@ -2,7 +2,7 @@
 // written whole or not at all, and read back as empty only when they don't
 // exist yet. A file that exists but can't be read or parsed is an error, never
 // a silent reset to defaults.
-import { open, readFile, rename, rm } from "node:fs/promises";
+import { open, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 
 import { serialQueue } from "./serial-queue";
@@ -10,16 +10,15 @@ import { serialQueue } from "./serial-queue";
 /**
  * Replaces `file` atomically: the data goes to a hidden partial file beside
  * it, is flushed, then renamed over it, so an interruption leaves the old
- * file or the new one, never half of one.
+ * file or the new one, never half of one. Data given in pieces is written as
+ * it comes, so a file larger than the memory can be.
  */
-export async function writeFileAtomic(file: string, data: string | Uint8Array | Uint8Array[]) {
+export async function writeFileAtomic(file: string, data: string | AsyncIterable<Uint8Array>) {
   const partial = join(dirname(file), `.${basename(file)}.partial`);
   try {
     const handle = await open(partial, "w", 0o600);
     try {
-      for (const part of typeof data === "string" ? [Buffer.from(data)] : data instanceof Uint8Array ? [data] : data) {
-        await handle.write(part);
-      }
+      await writeFile(handle, data);
       await handle.sync();
     } finally {
       await handle.close();

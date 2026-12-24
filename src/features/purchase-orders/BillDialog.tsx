@@ -3,6 +3,7 @@ import { useState, useId } from "react";
 import { useSupplierPicker } from "@/features/suppliers/supplier-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { LoweredPaymentsWarning, paidAtTotal } from "@/features/payments/LoweredPayments";
+import { filesSidecarAction } from "@/components/files/RecordFiles";
 import { paymentsSidecarAction } from "@/features/payments/PaymentsDialog";
 import { usePaidRecord } from "@/features/payments/payments-storage";
 import { paidBill, type BillTarget } from "./OrderPayment";
@@ -106,6 +107,7 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
   const paid = usePaidRecord(bill ? paidBill(bill) : null);
   const sidecarActions: SidecarAction[] = [
     ...paymentsSidecarAction(paid),
+    ...filesSidecarAction(bill?.id),
     supplier.quickAdd,
   ];
 

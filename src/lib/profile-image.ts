@@ -221,7 +221,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 /** A file's bytes as base64: uploads travel inside the RPC's JSON to the business file. */
-const blobToBase64 = (blob: Blob) =>
+export const blobToBase64 = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {

@@ -15,6 +15,7 @@ import { inventoryItemQuickAdd } from "@/features/inventory/inventory-quick-add"
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
+import { filesSidecarAction } from "@/components/files/RecordFiles";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import {
   Field,
@@ -450,6 +451,7 @@ const RepairOrderDialog = ({
   };
 
   const sidecarActions: SidecarAction[] = [
+    ...filesSidecarAction(repairOrder?.publicId),
     customer.quickAdd,
     vehicle.quickAdd,
     catalogQuickAdd(addProduct),

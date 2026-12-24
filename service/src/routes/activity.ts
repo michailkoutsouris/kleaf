@@ -2,14 +2,15 @@
 // undo a logged change. The undo is a mutation (a fresh clientMutationId per
 // submit, replayed on retry) attributed to the caller's change source.
 import { RECENT_LIST_DEFAULT } from "../../../src/shared/field-limits";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { changeSourceAgent } from "../../../src/shared/agent-access";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { analyzeReverse, applyReverse, isReversible } from "../local/reverse";
 import { runMutation } from "../local/mutations";
 import { activityLog } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 
-const listActivity = defineHandler("activity.list", async ({ db, args }) => {
+const listActivity = defineHandler("activity.list", async ({ db, session, args }) => {
   const entityId = (args.entityId ?? "").trim();
   const rows = await db
     .select()
@@ -19,6 +20,8 @@ const listActivity = defineHandler("activity.list", async ({ db, args }) => {
         entityId
           ? eq(activityLog.entityId, entityId)
           : undefined,
+        // No agent reaches a record's files, and these entries hold their names.
+        changeSourceAgent(session.changeSource) === null ? undefined : ne(activityLog.entityType, "record_file"),
       ),
     )
     // Entries of one change share a millisecond: the last one written lists first.

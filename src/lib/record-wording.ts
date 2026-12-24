@@ -48,6 +48,7 @@ export const RECORD_WORDING = {
   calendar_source: { add: "Add calendar", edit: "Edit calendar", delete: "Delete calendar" },
   staff_availability: { add: "Add closure", edit: "Edit closure", delete: "Delete closure" },
   report: { delete: "Delete report" },
+  record_file: { add: "Add files", delete: "Delete file" },
 } as const satisfies Record<string, { search?: string; pick?: string; none?: string; add?: string; edit?: string; delete?: string }>;
 
 type Kind = keyof typeof RECORD_WORDING;

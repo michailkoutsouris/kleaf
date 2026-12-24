@@ -21,7 +21,7 @@ import { argsProblems, formatArgsError, rpcSchemas } from "../../../src/shared/r
 import { isLongEnough, TOO_SHORT } from "../../../src/shared/passphrase";
 import { BUSINESS_FILE, classifyBusinessFile } from "../../../src/shared/business-file";
 import { businessFileDamaged } from "./file-errors";
-import { checkRestoredDatabase, createBackups, readBackup, type BackupRecord, type Backups } from "./backup";
+import { backupsDone, checkRestoredDatabase, createBackups, openBackup, type BackupRecord, type Backups } from "./backup";
 import {
   connectionSettings,
   exclusive,
@@ -230,7 +230,9 @@ export function createLocalService(
    * day has none yet, the last attempt failed, or something changed since this
    * unlock's last one (which then replaces the day's backup, so the folder
    * keeps one a day and it holds everything entered before the close). It
-   * returns that attempt, or null when none was due.
+   * returns that attempt, or null when none was due. It settles only once every
+   * lock and backup begun before it has: quitting ends this process after it,
+   * which would cut a backup short and leave its copy of the database behind.
    */
   async function lock(): Promise<BackupRecord | null> {
     const closing = open;
@@ -238,8 +240,9 @@ export function createLocalService(
     open = null;
     locks++;
     issued = null; // its key left the screen with the lock
-    if (!closing) return null;
+    await backupsDone(); // before the write mutex: after an unlock meanwhile, saves need not wait for it
     return exclusive(async () => {
+      if (!closing) return null;
       try {
         return selected ? await selected.backups.atClose(closing.reader, selected.envelope, Boolean(closing.changed)) : null;
       } finally {
@@ -348,13 +351,15 @@ export function createLocalService(
      */
     async restore(backupFile: string, secret: UnlockSecret, path: string): Promise<BackupRecord | null> {
       await requireNewFolder(path);
-      const { envelope, snapshot } = await readBackup(backupFile);
-      const dataKey = await unwrapDataKey(envelope, secret);
+      const backup = await openBackup(backupFile);
+      const { envelope } = backup;
       const staging = join(dirname(path), `.${basename(path)}.restoring`);
+      let dataKey: Uint8Array | undefined;
       try {
+        dataKey = await unwrapDataKey(envelope, secret);
         await rm(staging, { recursive: true, force: true }); // left by an interrupted restore
         await mkdir(staging, { recursive: true, mode: 0o700 });
-        await writeFile(join(staging, BUSINESS_FILE.database), snapshot, { mode: 0o600, flush: true });
+        await backup.copyDatabase(join(staging, BUSINESS_FILE.database));
         checkRestoredDatabase(join(staging, BUSINESS_FILE.database), dataKey, migrations);
         await writeFile(join(staging, BUSINESS_FILE.envelope), JSON.stringify(envelope, null, 2), {
           mode: 0o600,
@@ -363,9 +368,11 @@ export function createLocalService(
         if (existsSync(path)) await rmdir(path); // empty, checked above
         await rename(staging, path);
       } catch (error) {
-        dataKey.fill(0);
+        dataKey?.fill(0);
         await rm(staging, { recursive: true, force: true });
         throw error;
+      } finally {
+        await backup.close();
       }
       const closed = await lock();
       file = { path, envelope, backups: await createBackups(path, { now, existing: false }) };

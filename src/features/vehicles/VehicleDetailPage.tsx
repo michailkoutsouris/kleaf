@@ -4,6 +4,7 @@ import { recordPath } from "@/lib/modules";
 import { Link, useParams } from "react-router-dom";
 import { CalendarIcon, CarIcon, GaugeIcon, ShieldCheckIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
 
+import { FilesSection } from "@/components/files/RecordFiles";
 import { RecordDetailShell } from "@/components/RecordDetailShell";
 import { VocabularyBadge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -279,6 +280,8 @@ const VehicleDetailPage = () => {
               </CardContent>
             </Card>
           </section>
+
+            <FilesSection recordId={vehicle.publicId} />
 
             <NotesPageSection notes={vehicle.notes} />
           </>

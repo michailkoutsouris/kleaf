@@ -196,9 +196,10 @@ function loadEntity(db: LocalDb, desc: EntityDescriptor, publicId: string | null
 }
 
 /** Live rows that still reference the entity, by blocker label. */
-function collectBlockers(db: LocalDb, desc: EntityDescriptor, publicId: string): ReverseBlocker[] {
+function collectBlockers(db: LocalDb, desc: EntityDescriptor, publicId: string, deleted: boolean): ReverseBlocker[] {
   const groups = new Map<string, { table: string; label: string; refs: EntityRef[]; where?: string }>();
   for (const ref of desc.blockRefs) {
+    if (deleted && ref.whileLive) continue;
     const label = ref.label ?? ref.table;
     const key = `${ref.table}::${label}::${ref.where ?? ""}`;
     const group = groups.get(key) ?? { table: ref.table, label, refs: [], where: ref.where };
@@ -223,7 +224,7 @@ function collectBlockers(db: LocalDb, desc: EntityDescriptor, publicId: string):
 function blockersFor(db: LocalDb, desc: EntityDescriptor, entry: ActivityEntryRow, current: Row | null) {
   let blockers: ReverseBlocker[] = [];
   if (entry.action === "create" && entry.entity_id) {
-    blockers = collectBlockers(db, desc, entry.entity_id);
+    blockers = collectBlockers(db, desc, entry.entity_id, current?.deleted_at != null);
   }
   const self = selfBlockerFor(db, desc, entry, current);
   if (self) blockers.push(self);

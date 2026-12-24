@@ -11,23 +11,37 @@
 //   snapshot             a VACUUM INTO copy of the database, still encrypted with the data key
 //   32 bytes             SHA-256 of everything before it
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
-import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { createReadStream, existsSync } from "node:fs";
+import { mkdtemp, open, readdir, rm, stat, writeFile, type FileHandle } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { isRpcError, RpcError } from "../lib/rpc-error";
+import { serialQueue } from "../lib/serial-queue";
 import { createJsonFile, writeFileAtomic } from "../lib/state-file";
 import { AUTOMATIC_BACKUPS_KEPT, BACKUP_EXTENSION, BUSINESS_FILE, businessFileName } from "../../../src/shared/business-file";
 import { openConnection, type Connection } from "./database";
 import { parseEnvelope, type KeyEnvelope } from "./envelope";
-import { upgrade, type Migrations } from "./upgrade";
+import { schemaVersion, upgrade, type Migrations } from "./upgrade";
 
 const BACKUP_FORMAT_VERSION = 1;
 
 const MAGIC = Buffer.from("KLEAF-BACKUP\n");
 const PREFIX_BYTES = MAGIC.length + 8;
 const HASH_BYTES = 32;
+
+/** Where a backup's copy of the database waits, as large as the business file: many Linux systems keep /tmp in memory. */
+export const TEMP_FOLDER = process.platform === "linux" ? "/var/tmp" : tmpdir();
+
+/**
+ * One backup at a time: two at once would take the same name and write into the
+ * same partial file. For the whole process, as a business file opened again has
+ * another createBackups.
+ */
+const inTurn = serialQueue();
+
+/** Settles once every backup asked for so far is written or has failed. */
+export const backupsDone = () => inTurn(() => undefined);
 
 const damaged = (cause?: unknown) =>
   new RpcError({
@@ -43,40 +57,65 @@ function backupEnvelope({ format, version, fileId, slots }: KeyEnvelope): KeyEnv
 }
 
 /**
- * A consistent, compacted copy of the open database that passed an integrity
- * check. VACUUM INTO reads in one transaction, so a write still running on the
- * writer connection is either wholly in the copy or not at all.
+ * Writes a consistent, compacted copy of the open database to `file` and runs
+ * an integrity check on it. VACUUM INTO reads in one transaction, so a write
+ * still running on the writer connection is either wholly in the copy or not at all.
  */
-async function snapshot(reader: Connection) {
-  const dir = await mkdtemp(join(tmpdir(), "kleaf-backup-"));
-  const file = join(dir, "snapshot.db");
+function snapshot(reader: Connection, file: string) {
+  // The read connection refuses writes. VACUUM INTO writes only the new
+  // file, and it is synchronous, so no handler statement runs meanwhile.
+  reader.raw.pragma("query_only = OFF");
   try {
-    // The read connection refuses writes. VACUUM INTO writes only the new
-    // file, and it is synchronous, so no handler statement runs meanwhile.
-    reader.raw.pragma("query_only = OFF");
-    try {
-      reader.raw.prepare("VACUUM INTO ?").run(file);
-    } finally {
-      reader.raw.pragma("query_only = ON");
-    }
-    // Attached without a key, the copy is read with the main database's key.
-    reader.raw.prepare("ATTACH ? AS snapshot").run(file);
-    try {
-      const result = reader.raw.pragma("snapshot.integrity_check", { simple: true });
-      if (result !== "ok") throw new Error(`The copy failed its integrity check: ${result}`);
-    } finally {
-      reader.raw.exec("DETACH snapshot");
-    }
-    // shortcut: the backup is built in memory; stream it if business files grow past a few hundred MB.
-    return await readFile(file);
+    reader.raw.prepare("VACUUM INTO ?").run(file);
   } finally {
-    await rm(dir, { recursive: true, force: true });
+    reader.raw.pragma("query_only = ON");
   }
+  // Attached without a key, the copy is read with the main database's key.
+  reader.raw.prepare("ATTACH ? AS snapshot").run(file);
+  try {
+    const result = reader.raw.pragma("snapshot.integrity_check", { simple: true });
+    if (result !== "ok") throw new Error(`The copy failed its integrity check: ${result}`);
+  } finally {
+    reader.raw.exec("DETACH snapshot");
+  }
+}
+
+const isRunning = (pid: number) => {
+  try {
+    return process.kill(pid, 0); // signal 0 only asks
+  } catch (error) {
+    return (error as { code?: string }).code !== "ESRCH";
+  }
+};
+
+/**
+ * Removes the copies left by a kleaf that crashed or was ended during a backup.
+ * A copy's folder names the process that made it: one still running may be
+ * another kleaf at its own backup.
+ */
+async function removeOldCopies() {
+  for (const name of await readdir(TEMP_FOLDER).catch(() => [])) {
+    const pid = /^kleaf-backup-(\d+)-\w{6}$/.exec(name)?.[1];
+    // Best effort: another account's copies can't be removed, and none of it may stop the backup.
+    if (pid && !isRunning(Number(pid))) await rm(join(TEMP_FOLDER, name), { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
+/** A backup's bytes: `opening`, the database copied to `file` a piece at a time, and the SHA-256 of both. */
+async function* backupBytes(opening: Uint8Array, file: string): AsyncGenerator<Uint8Array> {
+  const hash = createHash("sha256").update(opening);
+  yield opening;
+  for await (const piece of createReadStream(file)) {
+    hash.update(piece);
+    yield piece;
+  }
+  yield hash.digest();
 }
 
 /**
  * Writes a backup of the open database to `destination`, atomically: an
- * interrupted backup never leaves a partial file under the final name.
+ * interrupted backup never leaves a partial file under the final name. The
+ * database is never whole in memory: its photos and PDFs can make it larger than that.
  */
 async function writeBackup(reader: Connection, envelope: KeyEnvelope, destination: string, createdAt: Date) {
   const header = Buffer.from(JSON.stringify({ createdAt: createdAt.toISOString(), envelope: backupEnvelope(envelope) }));
@@ -84,47 +123,93 @@ async function writeBackup(reader: Connection, envelope: KeyEnvelope, destinatio
   MAGIC.copy(prefix);
   prefix.writeUInt32BE(BACKUP_FORMAT_VERSION, MAGIC.length);
   prefix.writeUInt32BE(header.length, MAGIC.length + 4);
-  const data = await snapshot(reader);
-  const hash = createHash("sha256").update(prefix).update(header).update(data).digest();
-
-  await writeFileAtomic(destination, [prefix, header, data, hash]);
+  await removeOldCopies();
+  const dir = await mkdtemp(join(TEMP_FOLDER, `kleaf-backup-${process.pid}-`));
+  try {
+    const file = join(dir, "snapshot.db");
+    snapshot(reader, file);
+    await writeFileAtomic(destination, backupBytes(Buffer.concat([prefix, header]), file));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 }
 
+const unreadable = (cause: unknown) =>
+  new RpcError({ status: 404, code: "BACKUP_NOT_FOUND", message: "The backup file can't be read.", cause });
+
 /**
- * Reads a backup, refusing anything that is not one, an unknown format
- * version and a bad checksum, before any key is tried.
+ * Opens a backup to restore it, refusing anything that is not one, an unknown
+ * format version and a bad checksum, before any key is tried. The file stays
+ * open until `close`, so what is copied is the file that was checked, also when
+ * it is pruned or replaced meanwhile.
  */
-export async function readBackup(file: string): Promise<{ envelope: KeyEnvelope; snapshot: Buffer }> {
-  const bytes = await readFile(file).catch((cause) => {
-    throw new RpcError({ status: 404, code: "BACKUP_NOT_FOUND", message: "The backup file can't be read.", cause });
+export async function openBackup(path: string) {
+  const file = await open(path).catch((cause) => {
+    throw unreadable(cause);
   });
+  const close = () => file.close().catch(() => undefined); // only read: closing loses nothing, also when its drive is gone
+  try {
+    return { ...(await checkBackup(file)), close };
+  } catch (error) {
+    await close();
+    throw isRpcError(error) ? error : unreadable(error);
+  }
+}
+
+async function checkBackup(file: FileHandle) {
+  const { size } = await file.stat();
+  const read = async (start: number, length: number) => {
+    const { bytesRead, buffer } = await file.read(Buffer.alloc(length), 0, length, start);
+    return buffer.subarray(0, bytesRead);
+  };
+  const opening = await read(0, 32);
   const unsupported = () =>
     new RpcError({
       status: 422,
       code: "BACKUP_VERSION_UNSUPPORTED",
       message: "This backup was made in a format this version of kleaf can't read.",
     });
-  if (bytes.length < PREFIX_BYTES + HASH_BYTES || !bytes.subarray(0, MAGIC.length).equals(MAGIC)) {
+  if (size < PREFIX_BYTES + HASH_BYTES || !opening.subarray(0, MAGIC.length).equals(MAGIC)) {
     // A backup under another name is one from before the app was called kleaf (1.0.3 and earlier).
-    if (/^[A-Z]+-BACKUP\n/.test(bytes.subarray(0, 32).toString("latin1"))) throw unsupported();
+    if (/^[A-Z]+-BACKUP\n/.test(opening.toString("latin1"))) throw unsupported();
     throw new RpcError({ status: 422, code: "NOT_A_BACKUP", message: "This file is not a kleaf backup." });
   }
-  if (bytes.readUInt32BE(MAGIC.length) !== BACKUP_FORMAT_VERSION) throw unsupported();
-  const end = bytes.length - HASH_BYTES;
-  const hash = createHash("sha256").update(bytes.subarray(0, end)).digest();
-  if (!hash.equals(bytes.subarray(end))) throw damaged();
-  const headerEnd = PREFIX_BYTES + bytes.readUInt32BE(MAGIC.length + 4);
-  if (headerEnd > end) throw damaged();
+  if (opening.readUInt32BE(MAGIC.length) !== BACKUP_FORMAT_VERSION) throw unsupported();
+  const end = size - HASH_BYTES;
+  const checksum = await read(end, HASH_BYTES);
+  /** What follows the backup's `first` bytes, a piece at a time; refused at the end unless the checksum is that of both. */
+  async function* checked(first: Buffer): AsyncGenerator<Uint8Array> {
+    const hash = createHash("sha256").update(first);
+    try {
+      for await (const piece of file.createReadStream({ start: first.length, end: end - 1, autoClose: false })) {
+        hash.update(piece);
+        yield piece;
+      }
+    } catch (cause) {
+      throw unreadable(cause); // its drive is gone
+    }
+    if (!hash.digest().equals(checksum)) throw damaged();
+  }
+  for await (const piece of checked(Buffer.alloc(0))) void piece;
+  const headerEnd = PREFIX_BYTES + opening.readUInt32BE(MAGIC.length + 4);
+  if (headerEnd >= end) throw damaged();
+  const first = await read(0, headerEnd);
+  let envelope: KeyEnvelope;
   try {
-    const header = JSON.parse(bytes.subarray(PREFIX_BYTES, headerEnd).toString("utf8"));
-    return { envelope: parseEnvelope(JSON.stringify(header.envelope)), snapshot: bytes.subarray(headerEnd, end) };
+    envelope = parseEnvelope(JSON.stringify(JSON.parse(first.toString("utf8", PREFIX_BYTES)).envelope));
   } catch (cause) {
     throw damaged(cause);
   }
+  return {
+    envelope,
+    /** Copies the database to the new file `target`. The checksum is checked again, on the bytes as they are written. */
+    copyDatabase: (target: string) => writeFile(target, checked(first), { mode: 0o600, flush: true }),
+  };
 }
 
 /**
- * Throws BACKUP_DAMAGED unless the restored database at `file` passes SQLite's
+ * Throws BACKUP_DAMAGED unless the restored database at `file` holds a business
+ * file (SQLite takes an empty one for a new database) and passes SQLite's
  * integrity check, then upgrades it as opening a business file does, so one
  * from a newer version or one whose upgrade fails is refused before the
  * restored business file exists.
@@ -135,6 +220,7 @@ export function checkRestoredDatabase(file: string, dataKey: Uint8Array, migrati
     conn = openConnection(file, dataKey);
     const result = conn.raw.pragma("integrity_check", { simple: true });
     if (result !== "ok") throw new Error(String(result));
+    if (schemaVersion(conn.raw) === 0) throw new Error("It holds no business file");
   } catch (cause) {
     conn?.raw.close();
     throw damaged(cause);
@@ -217,7 +303,7 @@ export async function createBackups(path: string, { now, existing }: { now: () =
    * unless given) and records the attempt. An automatic one also prunes the automatic backups beyond
    * the newest AUTOMATIC_BACKUPS_KEPT; manual backups and other files are never touched.
    */
-  async function write(reader: Connection, envelope: KeyEnvelope, kind: BackupKind, folder = state.folder): Promise<BackupRecord> {
+  const write = (reader: Connection, envelope: KeyEnvelope, kind: BackupKind, folder = state.folder) => inTurn(async (): Promise<BackupRecord> => {
     const automatic = kind === "automatic";
     const at = now();
     let record: BackupRecord;
@@ -247,7 +333,7 @@ export async function createBackups(path: string, { now, existing }: { now: () =
       console.error("[local service] the backup record could not be saved:", error),
     );
     return record;
-  }
+  });
 
   return {
     status: () => ({ folder: state.folder, last: state.last }),

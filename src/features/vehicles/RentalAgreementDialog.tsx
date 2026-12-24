@@ -1,6 +1,7 @@
 import { useState, useId } from "react";
 
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
+import { filesSidecarAction } from "@/components/files/RecordFiles";
 import { Field, FieldLabel, FieldRow, FieldSection, FieldWarning, NotesSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
@@ -184,7 +185,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, onSaved }: RentalAgreeme
     );
   };
 
-  const sidecarActions: SidecarAction[] = [vehicle.quickAdd, customer.quickAdd];
+  const sidecarActions: SidecarAction[] = [...filesSidecarAction(rental?.publicId), vehicle.quickAdd, customer.quickAdd];
 
   return (
     <>

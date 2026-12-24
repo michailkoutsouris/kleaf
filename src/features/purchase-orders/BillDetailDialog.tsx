@@ -1,4 +1,5 @@
 import { PaymentList } from "@/features/payments/PaymentList";
+import { filesSidecarAction } from "@/components/files/RecordFiles";
 import { paymentsSidecarAction } from "@/features/payments/PaymentsDialog";
 import { usePaidRecord } from "@/features/payments/payments-storage";
 import { BillStatusBadge, paidBill } from "./OrderPayment";
@@ -48,7 +49,7 @@ export function BillDetailDialog({
   const code = view.id;
 
   return (
-    <FormDialogShell open={open} onClose={onClose} quickAdd={paymentsSidecarAction(paid)} showsMoney
+    <FormDialogShell open={open} onClose={onClose} quickAdd={[...paymentsSidecarAction(paid), ...filesSidecarAction(view.id)]} showsMoney
       size="2xl"
       allowDismiss
       title={

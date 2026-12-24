@@ -245,6 +245,14 @@ export function formatDuration(minutes: number, unitDisplay: "long" | "short" | 
     : formatNumber(minutes, { style: "unit", unit: "minute", unitDisplay }, currentLanguage());
 }
 
+/** A file's size, in the interface language like a duration: "312 kB", "4.2 MB". */
+export function formatFileSize(bytes: number): string {
+  const kilobytes = Math.max(1, Math.round(bytes / 1024));
+  return kilobytes < 1024
+    ? formatNumber(kilobytes, { style: "unit", unit: "kilobyte" }, currentLanguage())
+    : formatNumber(kilobytes / 1024, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 }, currentLanguage());
+}
+
 const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["year", 365 * DAY_MS],
   ["month", 30 * DAY_MS],

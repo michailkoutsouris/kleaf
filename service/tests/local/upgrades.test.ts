@@ -4,17 +4,18 @@
 // end. This build's chain is the oldest one, so the tests play "the next
 // version" with this chain plus a migration written for the test. A file from
 // before the baseline is refused: there is no upgrade from that format.
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
+import { openBackup } from "../../src/local/backup";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { handleApiRequest } from "../../src/local/http-adapter";
 import { BACKUP_EXTENSION, BUSINESS_FILE } from "../../../src/shared/business-file";
 import { createLocalService, type LocalService } from "../../src/local/service";
-import { call, fingerprint, inspect, PASSPHRASE, SETUP, tempFolder } from "./helpers";
+import { call, fingerprint, inspect, mutate, PASSPHRASE, readEnvelope, SETUP, tempFolder } from "./helpers";
 
 // The file system is where a backup is held back or refused: `rename` can wait or fail; by default it is the real one.
 const fsHooks = vi.hoisted(() => ({ rename: null as null | ((from: string, to: string) => Promise<void>) }));
@@ -54,8 +55,8 @@ async function migrationChain(count: number, extra: Array<{ tag: string; sql: st
 const nextVersion = () => migrationChain(LATEST, [{ tag: "0100_next", sql: "CREATE TABLE `next_things` (`id` text);" }]);
 
 /** A service as `migrationsFolder`'s version of kleaf runs it (the shipped chain by default). */
-function service(migrationsFolder?: string) {
-  const created = createLocalService({ argon2: ARGON2_FLOOR, migrationsFolder });
+function service(migrationsFolder?: string, now?: () => Date) {
+  const created = createLocalService({ argon2: ARGON2_FLOOR, migrationsFolder, now });
   onTestFinished(async () => void (await created.lock()));
   return created;
 }
@@ -130,6 +131,35 @@ const readFileBytes = async (svc: LocalService, url: string) =>
   (await handleApiRequest(svc, { method: "GET", path: url, body: "" })).body as Uint8Array;
 
 describe("opening a business file from an older version", () => {
+  it("backs it up whole when two windows unlock it at once", async () => {
+    const { path } = await olderBusinessFile();
+    const db = await inspect(path, { writable: true });
+    db.run("INSERT INTO files (id, created_at, mime_type, data) VALUES ('PHOTO', 0, 'image/jpeg', ?)", randomBytes(8 << 20));
+    db.close();
+    const at = new Date(2026, 10, 2, 10, 0, 0);
+    const svc = service(await nextVersion(), () => at);
+    await svc.open(path);
+    // The first backup is slow, so that the second is asked for while it is written.
+    const actual = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+    fsHooks.rename = async (from, to) => {
+      fsHooks.rename = null;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      return actual.rename(from, to);
+    };
+    onTestFinished(() => void (fsHooks.rename = null));
+    await Promise.all([svc.unlock({ passphrase: PASSPHRASE }), svc.unlock({ passphrase: PASSPHRASE })]);
+    expect(svc.status().schemaVersion).toBe(LATEST + 1);
+    await svc.lock();
+
+    const backups = (await readdir(dirname(path))).filter((name) => name.endsWith(BACKUP_EXTENSION)).sort();
+    expect(backups).toEqual(["Older 2026-11-02 100000 before upgrade (2).kleaf-backup", "Older 2026-11-02 100000 before upgrade.kleaf-backup"]);
+    for (const name of backups) await (await openBackup(join(dirname(path), name))).close(); // each passes its checksum
+    // The first is the file as it was: the version that wrote it restores it.
+    const older = service();
+    await older.restore(join(dirname(path), backups.at(-1)!), { passphrase: PASSPHRASE }, join(await tempFolder(), "Back.kleaf"));
+    expect(older.status().schemaVersion).toBe(LATEST);
+  });
+
   it("upgrades it through the next version's migrations, keeping its records and History", async () => {
     const { path } = await olderBusinessFile();
     const svc = service(await nextVersion());
@@ -315,6 +345,49 @@ describe("opening a business file from an older version", () => {
   });
 });
 
+describe("restoring a backup from an older version", () => {
+  /** A backup of the business file at `path` byte for byte as 1.0.4 wrote one: put together whole in memory. */
+  async function backupBy104(path: string) {
+    const copy = join(await tempFolder(), "snapshot.db");
+    const db = await inspect(path, { writable: true });
+    db.run("VACUUM INTO ?", copy);
+    db.close();
+    const header = Buffer.from(JSON.stringify({ createdAt: "2026-12-14T08:00:00.000Z", envelope: await readEnvelope(path) }));
+    const prefix = Buffer.alloc(21);
+    prefix.write("KLEAF-BACKUP\n", "latin1");
+    prefix.writeUInt32BE(1, 13);
+    prefix.writeUInt32BE(header.length, 17);
+    const content = Buffer.concat([prefix, header, await readFile(copy)]);
+    const file = join(await tempFolder(), `Workshop 2026-12-14 100000${BACKUP_EXTENSION}`);
+    await writeFile(file, Buffer.concat([content, createHash("sha256").update(content).digest()]));
+    return file;
+  }
+
+  it("brings one of 1.0.4 to this version with its records and pictures, ready to hold files", async () => {
+    const path = join(await tempFolder(), "Workshop.kleaf");
+    const older = service(await migrationChain(1));
+    await older.create(path, PASSPHRASE, SETUP);
+    await older.lock();
+    const picture = crypto.getRandomValues(new Uint8Array(30_000));
+    const db = await inspect(path, { writable: true });
+    db.run("INSERT INTO files (id, created_at, mime_type, data) VALUES ('PICTURE-1', 0, 'image/png', ?)", Buffer.from(picture));
+    db.run("INSERT INTO customers (id, created_at, updated_at, public_id, full_name, country, avatar_key) VALUES ('c', 0, 0, 'CUS-FROM1040', 'Eleni Older', 'GR', 'PICTURE-1')");
+    db.close();
+    const backup = await backupBy104(path);
+
+    const svc = service();
+    const restored = join(await tempFolder(), "Restored.kleaf");
+    await svc.restore(backup, { passphrase: PASSPHRASE }, restored);
+    expect(svc.status()).toMatchObject({ path: restored, locked: false, schemaVersion: LATEST });
+    const [customer] = await call(svc, "customers.listCustomers");
+    expect(customer).toMatchObject({ publicId: "CUS-FROM1040", fullName: "Eleni Older" });
+    expect(sha256(await readFileBytes(svc, customer.avatarUrl))).toBe(sha256(picture));
+    expect(await call(svc, "files.listRecordFiles", { recordId: "CUS-FROM1040" })).toEqual([]);
+    await mutate(svc, "files.addRecordFile", { recordId: "CUS-FROM1040", name: "damage.jpg", file: { mimeType: "image/jpeg", data: Buffer.from([0xff, 0xd8, 0xff]).toString("base64") } });
+    expect(await call(svc, "files.listRecordFiles", { recordId: "CUS-FROM1040" })).toMatchObject([{ name: "damage.jpg", size: 3 }]);
+  });
+});
+
 describe("a business file kleaf can't use", () => {
   it("from a newer version is refused with a request to update, and stays byte-identical", async () => {
     const path = join(await tempFolder(), "Newer.kleaf");
@@ -495,7 +568,8 @@ describe("the backup before an upgrade", () => {
     const older = service();
     await older.open(path);
     await older.unlock({ passphrase: PASSPHRASE });
-    await older.setBackupFolder(await tempFolder());
+    const folder = await tempFolder();
+    await older.setBackupFolder(folder);
     await older.lock();
 
     const actual = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
@@ -514,9 +588,11 @@ describe("the backup before an upgrade", () => {
     await svc.open(path);
     const unlocking = svc.unlock({ passphrase: PASSPHRASE });
     await reachedRename; // the backup before the upgrade is being written
-    await svc.lock();
+    // The lock settles once that backup is written: quitting ends the process after it.
+    const written = svc.lock().then(() => readdir(folder));
     release();
     await expect(unlocking).rejects.toMatchObject({ code: "LOCKED" });
+    expect((await written).filter((name) => !name.endsWith(BACKUP_EXTENSION))).toEqual([]);
     expect(svc.status()).toMatchObject({ locked: true, connections: null });
 
     const previous = service();
