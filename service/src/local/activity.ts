@@ -113,9 +113,10 @@ export interface EntityDescriptor {
   /**
    * The record's own status, which History can't undo past once a dedicated
    * action reached it (a received order, an invoiced repair order): stock moved
-   * or a sale was made. ./reverse.ts's selfBlockerFor says which entries it blocks.
+   * or a sale was made. `stands` is true while that lasts, whatever the status
+   * says since. ./reverse.ts's selfBlockerFor says which entries it blocks.
    */
-  selfBlock?: { column: string; machine: StatusMachine<string>; label: string };
+  selfBlock?: { column: string; machine: StatusMachine<string>; label: string; stands?: (publicId: string) => SQL };
   /** Dependents that block deleting the entity, cascade or manual (./deleteGuard.ts). */
   deleteBlockers?: BlockerRule[];
   /**
@@ -751,7 +752,13 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
       { table: "purchase_order_receipts", column: "purchase_order_id", label: "Receipt" },
     ],
     cascadeRefs: [{ table: "purchase_order_items", column: "purchase_order_id" }],
-    selfBlock: { column: "status", machine: PURCHASE_ORDER_MACHINE, label: "Received stock" },
+    selfBlock: {
+      column: "status",
+      machine: PURCHASE_ORDER_MACHINE,
+      label: "Received stock",
+      stands: (publicId) =>
+        sql`EXISTS (SELECT 1 FROM purchase_order_items WHERE purchase_order_id = ${publicId} AND deleted_at IS NULL AND quantity_received > 0)`,
+    },
     // What a line has received is never rolled back: that stays as the receipts say.
     snapshotLines: {
       table: "purchase_order_items",

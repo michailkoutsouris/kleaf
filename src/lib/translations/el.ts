@@ -1628,6 +1628,7 @@ export const el: Record<string, string> = {
   "Repair line": "Γραμμή επισκευής",
   "Receipt": "Απόδειξη",
   "Received stock": "Παραληφθέν απόθεμα",
+  "Later change to its amounts": "Μεταγενέστερη αλλαγή στα ποσά του",
   "Consumed part": "Αναλωμένο ανταλλακτικό",
   "Check-in entry": "Καταχώριση παραλαβής",
   "Recorded fiscal document": "Καταγεγραμμένο φορολογικό παραστατικό",

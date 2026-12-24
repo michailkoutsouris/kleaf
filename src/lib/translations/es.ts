@@ -1629,6 +1629,7 @@ export const es: Record<string, string> = {
   "Repair line": "Línea de reparación",
   "Receipt": "Recibo",
   "Received stock": "Existencias recibidas",
+  "Later change to its amounts": "Cambio posterior en sus importes",
   "Consumed part": "Pieza consumida",
   "Check-in entry": "Entrada del registro",
   "Recorded fiscal document": "Documento fiscal anotado",

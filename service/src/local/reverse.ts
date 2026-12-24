@@ -86,17 +86,36 @@ export interface ReverseAnalysis {
   effect: ReverseEffect | null;
 }
 
+/** What a snapshot's lines say, without the ids and versions every save writes anew. */
+function lineContent(entityType: string, snapshot: Row | null) {
+  const content = descriptorFor(entityType)?.snapshotLines?.values ?? (({ id: _id, ...rest }: Row) => rest);
+  return JSON.stringify(Array.isArray(snapshot?.items) ? snapshot.items.map((line: Row) => content(line)) : null);
+}
+
 /** Whether an edit changed what the record sells or costs: its lines or its total. */
 const changedAmounts = (entry: ActivityEntryRow) =>
-  ["items", "total_amount"].some((column) => JSON.stringify(entry.before?.[column]) !== JSON.stringify(entry.after?.[column]));
+  lineContent(entry.entity_type, entry.before) !== lineContent(entry.entity_type, entry.after) ||
+  entry.before?.total_amount !== entry.after?.total_amount;
+
+/**
+ * An order's edit whose sums changed but whose entry keeps no lines, as 1.0.4
+ * wrote them: an undo would put the old total over the new lines.
+ */
+const lacksItsLines = (entry: ActivityEntryRow) =>
+  entry.action === "update" && entry.entity_type === "purchase_order" && entry.before?.kind === "order" && !Array.isArray(entry.before.items) &&
+  (entry.before.subtotal !== entry.after?.subtotal || entry.before.tax_amount !== entry.after?.tax_amount);
+
+const isUndoable = (entry: ActivityEntryRow) => isReversible(entry.entity_type) && Boolean(entry.reversible) && !lacksItsLines(entry);
 
 /**
  * The record's own status as a blocker, once a dedicated action reached it (a
- * received order, an accepted quote). An edit is blocked when it changed the
- * status, or when the record is final now or the edit changed its amounts; any
- * other edit (a payment, a note) can still be undone.
+ * received order, an accepted quote) or while what that action did still stands
+ * (goods in on an order cancelled since). An edit is blocked when it changed
+ * the status, or when the record is final now or the edit changed its amounts;
+ * any other edit (a payment, a note) can still be undone.
  */
 function selfBlockerFor(
+  db: LocalDb,
   desc: EntityDescriptor,
   entry: ActivityEntryRow,
   currentRow: Record<string, any> | null,
@@ -107,12 +126,13 @@ function selfBlockerFor(
   const before = entry.before?.[sb.column];
   const after = entry.after?.[sb.column];
   const current = currentRow?.[sb.column] ?? after ?? before;
+  const stands = () => sb.stands !== undefined && currentRow != null && db.get(sql`SELECT 1 WHERE ${sb.stands(currentRow.public_id)}`) !== undefined;
   const blocked =
     entry.action !== "update"
       ? reached(current)
       : before !== after
-        ? [before, after, current].some(reached)
-        : reached(current) && (sb.machine.closed?.includes(String(current)) || changedAmounts(entry));
+        ? [before, after, current].some(reached) || stands()
+        : (reached(current) || stands()) && (sb.machine.closed?.includes(String(current)) || changedAmounts(entry));
   return blocked ? { label: sb.label, count: 1 } : null;
 }
 
@@ -203,9 +223,25 @@ function blockersFor(db: LocalDb, desc: EntityDescriptor, entry: ActivityEntryRo
   if (entry.action === "create" && entry.entity_id) {
     blockers = collectBlockers(db, desc, entry.entity_id);
   }
-  const self = selfBlockerFor(desc, entry, current);
-  return self ? [...blockers, self] : blockers;
+  const self = selfBlockerFor(db, desc, entry, current);
+  if (self) blockers.push(self);
+  const later = entry.action === "update" && changedAmounts(entry) ? laterAmountChanges(db, entry) : 0;
+  if (later > 0) blockers.push({ label: "Later change to its amounts", count: later });
+  return blockers;
 }
+
+/**
+ * How many edits since then changed the record's lines or total again and still
+ * stand. Those are undone first: an older one's lines and sums put back under
+ * them would no longer add up (nor would the customer's purchases).
+ */
+const laterAmountChanges = (db: LocalDb, entry: ActivityEntryRow) =>
+  db
+    .all<{ id: string }>(sql`
+      SELECT id FROM activity_log
+      WHERE entity_type = ${entry.entity_type} AND entity_id = ${entry.entity_id} AND action = 'update' AND reversed_at IS NULL
+        AND rowid > (SELECT rowid FROM activity_log WHERE id = ${entry.id})`)
+    .filter(({ id }) => changedAmounts(loadEntry(db, id)!)).length;
 
 /** An import's not-yet-undone entries, and what blocks undoing any of them (counts added up by label). */
 function importMembers(db: LocalDb, entry: ActivityEntryRow) {
@@ -262,7 +298,7 @@ export function analyzeReverse(db: LocalDb, entryId: string): ReverseAnalysis {
     alreadyReversed: entry.reversed_at != null,
     effect: effectOf(entry, current),
   };
-  const reversible = isReversible(entry.entity_type) && Boolean(entry.reversible);
+  const reversible = isUndoable(entry);
   if (entry.reversed_at != null) return { ...base, reversible, canReverse: false, blockers: [], reason: "already_reversed" };
   if (entry.action === "reverse") return { ...base, reversible: false, canReverse: false, blockers: [], reason: "is_reversal" };
   if (!reversible) return { ...base, reversible: false, canReverse: false, blockers: [], reason: "entity_not_reversible" };
@@ -304,9 +340,7 @@ function restoreSettingsSections(db: LocalDb, table: string, entity: Row, before
 function restoreChildren(db: LocalDb, entityType: string, entity: Row, before: Row, after: Row | null, now: number) {
   const children = descriptorFor(entityType)?.replacedChildren;
   if (!children || !Array.isArray(before.items)) return;
-  const content = (items: unknown) =>
-    JSON.stringify(Array.isArray(items) ? items.map(({ id: _id, ...rest }: Row) => rest) : null);
-  if (content(before.items) === content(after?.items)) return;
+  if (lineContent(entityType, before) === lineContent(entityType, after)) return;
   const listed = sql`(SELECT value FROM json_each(${JSON.stringify(before.items.map((item: Row) => item.id))}))`;
   const columns = columnsOf(db, children.table);
   const ofEntity = sql`${sql.identifier(children.column)} = ${entity.public_id}`;
@@ -347,10 +381,14 @@ function upsertChildRows(
   }
 }
 
-/** Puts an edited record's lines back as the entry's snapshot lists them: listed ones as they were, the rest removed. */
-function restoreSnapshotLines(db: LocalDb, entityType: string, entity: Row, before: Row, now: number) {
+/**
+ * Puts an edited record's lines back as the entry's snapshot lists them: listed
+ * ones as they were, the rest removed. An edit that left them as they were
+ * leaves them to later edits.
+ */
+function restoreSnapshotLines(db: LocalDb, entityType: string, entity: Row, before: Row, after: Row | null, now: number) {
   const lines = descriptorFor(entityType)?.snapshotLines;
-  if (!lines || !Array.isArray(before.items)) return;
+  if (!lines || !Array.isArray(before.items) || lineContent(entityType, before) === lineContent(entityType, after)) return;
   const listed = sql`(SELECT value FROM json_each(${JSON.stringify(before.items.map((line: Row) => line.publicId))}))`;
   db.run(sql`
     UPDATE ${sql.identifier(lines.table)}
@@ -536,6 +574,10 @@ function restoreSaleLines(tx: LocalDb, entryId: string, desc: EntityDescriptor, 
   }), now);
 }
 
+/** What a sale's snapshot took out of stock, without the ids every save writes anew. */
+const impactContent = (snapshot: Row | null) =>
+  JSON.stringify(((snapshot?.stock_impacts ?? []) as Row[]).map(({ publicId: _publicId, customerSaleItemId: _line, ...impact }) => impact));
+
 /** Undoes a sale's create, edit or delete: the sale row, its lines, the stock and the customer's totals together. */
 function reverseSale(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescriptor, sale: Row | null, now: number) {
   const salePublicId = entry.entity_id!;
@@ -560,8 +602,11 @@ function reverseSale(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescripto
     restoreSaleLines(tx, entry.id, desc, salePublicId, entry.before, now);
     addToCustomer(entry.before.customer_id ?? sale?.customer_id, amount(entry.before), 1, entry.before.sale_date);
   } else if (entry.action === "update" && sale && entry.before) {
-    returnSaleStock(tx, entry.id, salePublicId, now);
-    restoreSaleLines(tx, entry.id, desc, salePublicId, entry.before, now);
+    // An edit of only the header (a note, a payment) leaves the lines and the stock to later edits.
+    if (lineContent(entry.entity_type, entry.before) !== lineContent(entry.entity_type, entry.after) || impactContent(entry.before) !== impactContent(entry.after)) {
+      returnSaleStock(tx, entry.id, salePublicId, now);
+      restoreSaleLines(tx, entry.id, desc, salePublicId, entry.before, now);
+    }
     restoreFields(tx, desc.table, sale, entry.before, entry.after, now);
     // The edit may also have moved the sale to another customer: settle both.
     const before = entry.before.customer_id ?? null;
@@ -593,7 +638,7 @@ export function applyReverse(
   if (!entry) return { reversed: false, reason: "not_found" };
   if (entry.reversed_at != null) return { reversed: false, alreadyReversed: true };
   if (entry.action === "reverse") return { reversed: false, reason: "is_reversal" };
-  if (!isReversible(entry.entity_type) || !entry.reversible) return { reversed: false, reason: "entity_not_reversible" };
+  if (!isUndoable(entry)) return { reversed: false, reason: "entity_not_reversible" };
   if (isImport(entry.entity_type)) {
     const { members, blockers } = importMembers(tx, entry);
     if (blockers.length > 0) return { reversed: false, blockers, reason: "blocked" };
@@ -650,7 +695,7 @@ function applyInverse(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescript
           : { before: entry.before, after: entry.after };
       restoreFields(tx, desc.table, entityBefore, before, after, now);
       restoreChildren(tx, entry.entity_type, entityBefore, before, after, now);
-      restoreSnapshotLines(tx, entry.entity_type, entityBefore, before, now);
+      restoreSnapshotLines(tx, entry.entity_type, entityBefore, before, after, now);
     }
   } else if (entry.action === "delete") {
     undelete(tx, desc, entityBefore, now);

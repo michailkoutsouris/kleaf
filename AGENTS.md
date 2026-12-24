@@ -654,7 +654,10 @@ later browser view are thin adapters over it. Its interface is
   machine: a received order, an accepted quote, a sold listing, a returned
   rental, an invoiced repair order), its creation, a status change and an edit
   of its lines or total can't be undone (a note or a payment still can:
-  `selfBlockerFor`). Undoing a document's creation once it is issued cancels
+  `selfBlockerFor`; goods in on an order count whatever its status says since,
+  `selfBlock.stands`). An edit that left the lines as they were leaves them to
+  later edits, and edits that changed them are undone newest first
+  (`laterAmountChanges`). Undoing a document's creation once it is issued cancels
   it and keeps its number (`service/tests/local/undo-after-actions.test.ts`). `activity.reverse` is
   a mutation (a fresh `clientMutationId` per undo) recorded in History with its
   change source. Undoing a deletion also brings back the owned children

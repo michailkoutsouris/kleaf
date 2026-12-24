@@ -203,7 +203,7 @@ async function prepareSaleItems(
     if (!catalog) throw new HttpError(404, "Catalog item {{item}} is not available", { item: String(raw.catalogItemId) });
     if (catalog.isActive === false) throw new HttpError(409, 'Catalog item "{{item}}" is inactive', { item: catalog.customName });
     const quantity = saleQty(raw.quantity);
-    const unitPrice = money(raw.unitPrice, saleCurrency, prices[index].unitPrice ?? 0);
+    const unitPrice = money(raw.unitPrice ?? prices[index].unitPrice, saleCurrency, 0);
     const discountAmount = money(raw.discountAmount ?? 0, saleCurrency);
     if (discountAmount < 0) throw new HttpError(400, "Line {{line}} needs a discount of zero or more", { line: index + 1 });
     const amount = lineAmount(quantity, unitPrice, discountAmount, saleCurrency);
@@ -309,7 +309,7 @@ function isEquivalent(existing: Sale, existingItems: SaleItem[], a: SaleFields) 
     existing.paymentMethod !== a.paymentMethod ||
     existing.paymentStatus !== a.paymentStatus ||
     (existing.paidAmount ?? existing.amount ?? 0) !== a.paidAmount ||
-    (existing.notes ?? undefined) !== a.notes
+    (existing.notes ?? null) !== (a.notes ?? null)
   )
     return false;
   if (existingItems.length !== a.items.length) return false;
@@ -324,7 +324,7 @@ function isEquivalent(existing: Sale, existingItems: SaleItem[], a: SaleFields) 
       (ex.discountAmount ?? 0) === item.discountAmount &&
       ex.lineTotal === item.lineTotal &&
       (ex.taxGroupId ?? null) === item.taxGroupId &&
-      (ex.notes ?? undefined) === item.notes
+      (ex.notes ?? null) === (item.notes ?? null)
     );
   });
 }

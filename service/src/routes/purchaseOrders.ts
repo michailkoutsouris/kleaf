@@ -200,6 +200,31 @@ async function mapPurchaseOrder(
 }
 
 /**
+ * Whether the lines and charges an edit sends are the ones the order has: a
+ * whole order sent back with a new note changes neither. A line's field left
+ * out is no change.
+ */
+function sameAmounts(order: Order, lines: OrderItem[], args: Record<string, any>, currency: string) {
+  const sameCharge = (sent: unknown, stored: number | null) => sent === undefined || money(sent ?? 0, currency, 0) === money(stored ?? 0, currency, 0);
+  const sameText = (sent: unknown, stored: string | null) => sent === undefined || toOptionalString(sent) === stored;
+  if ((order.currency ?? currency) !== currency || !sameCharge(args.shippingCost, order.shippingCost) || !sameCharge(args.discountAmount, order.discountAmount)) return false;
+  const sent: Array<Record<string, any>> = args.items ?? [];
+  if (sent.length === 0) return true;
+  const stored = new Map(lines.map((line) => [line.publicId, line]));
+  return sent.length === lines.length && sent.every((item) => {
+    const line = stored.get(normalizePublicId(String(item.id ?? "")));
+    return line !== undefined
+      && normalizePublicId(String(item.itemId)) === line.inventoryItemId
+      && qty(item.quantityOrdered, 0) === line.quantityOrdered
+      && sameCharge(item.unitPrice, line.unitPrice)
+      && (item.discountPercent == null || roundTo(finite(item.discountPercent, 0), 2) === (line.discountPercent ?? 0))
+      && (item.taxGroupId == null || item.taxGroupId === line.taxGroupId)
+      && sameText(item.description, line.description)
+      && sameText(item.notes, line.notes);
+  });
+}
+
+/**
  * Rewrites the order's lines. Each runs through the tax engine: its group is
  * the line's, else the inventory item's, else the business default; its price
  * follows the business default for whether catalog prices include tax.
@@ -466,13 +491,14 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
       }
 
       // What was ordered and what it costs are fixed once an order is received, cancelled or closed; its header and payment can still change.
-      const changesAmounts = hasLineItems || args.shippingCost !== undefined || args.discountAmount !== undefined || args.currency !== undefined;
-      if (kind === "order" && changesAmounts && hasStatus(CLOSED_PURCHASE_ORDER_STATUSES, existing.status)) {
+      const fixed = kind === "order" && hasStatus(CLOSED_PURCHASE_ORDER_STATUSES, existing.status);
+      if (fixed && !sameAmounts(existing, await liveOrderItems(tx, existing.publicId), args, currency)) {
         throw new HttpError(409, "This record is closed and cannot be edited");
       }
+      const editsLines = hasLineItems && !fixed;
 
       // An edit of the lines logs them, so its undo puts them back with the totals.
-      const logged = async (order: Order) => (hasLineItems ? { ...order, items: await liveOrderItems(tx, order.publicId) } : order);
+      const logged = async (order: Order) => (editsLines ? { ...order, items: await liveOrderItems(tx, order.publicId) } : order);
       const before = await logged(existing);
       const set: Record<string, any> = {};
       if (args.status != null) set.status = args.status;
@@ -521,7 +547,7 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
         set.taxAmount = 0;
         set.totalAmount = money(subtotal + shippingCost - discountAmount, currency, 0);
       }
-      if (hasLineItems) {
+      if (editsLines) {
         const totals = await replaceOrderItems(
           tx,
           { ...existing, currency },

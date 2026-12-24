@@ -3,12 +3,12 @@
 // did (a number taken, a sale made, stock moved) is never rewritten from under it.
 import { describe, expect, it } from "vitest";
 
-import { addLocation, clientOf, freshBusinessFile, saveCustomer, stockOf } from "./helpers";
+import { addLocation, clientOf, freshBusinessFile, inspect, saveCustomer, stockOf } from "./helpers";
 
 type Entry = { id: string; action: string; entityType: string; entityId: string; summary?: string };
 
 async function businessFile() {
-  const { service } = await freshBusinessFile();
+  const { service, path } = await freshBusinessFile();
   const { call, mutate } = clientOf(service);
   await addLocation(service, "Shop");
   await mutate("businessProfile.saveBusinessProfile", { companyName: "Shop Ltd", address: "Ermou 1", city: "Athens", postalCode: "10563", taxId: "094014201" });
@@ -16,7 +16,7 @@ async function businessFile() {
   const entriesOf = async (entityId: string) =>
     ((await call("activity.list")).entries as Entry[]).filter((entry) => entry.entityId === entityId).reverse();
   const undo = (entry: Entry) => mutate("activity.reverse", { id: entry.id });
-  return { service, call, mutate, entriesOf, undo };
+  return { service, path, call, mutate, entriesOf, undo };
 }
 
 describe("undoing a draft document's creation once it is issued", () => {
@@ -110,6 +110,63 @@ describe("undoing a purchase order's change", () => {
     expect(await stockOf(service, bolt.id)).toBe(4);
   });
 
+  it("leaves the lines to later edits when it changed only a note, though the lines were sent with it", async () => {
+    const { call, mutate, entriesOf, undo, bolt, order, line } = await ordering();
+    const lines = (quantityOrdered: number) => [{ id: line.id, itemId: bolt.id, quantityOrdered, unitPrice: 10, notes: "Zinc" }];
+    const noted = await mutate("purchaseOrders.upsertPurchaseOrder", { id: order.id, expectedVersion: order.version, notes: "Ring first", items: lines(5) });
+    await mutate("purchaseOrders.upsertPurchaseOrder", { id: order.id, expectedVersion: noted.version, items: lines(8) });
+
+    const [, note] = await entriesOf(order.id);
+    expect(await undo(note)).toEqual({ reversed: true });
+
+    const after = await call("purchaseOrders.getPurchaseOrder", { id: order.id });
+    expect(after).toMatchObject({ total: 80, items: [{ quantityOrdered: 8, lineTotal: 80 }] });
+    expect(after!.notes).toBeUndefined();
+  });
+
+  it("can undo a note of a partly received order, though the lines were sent with it", async () => {
+    const { call, mutate, entriesOf, undo, bolt, order, line } = await ordering();
+    await mutate("purchaseOrders.upsertPurchaseOrder", {
+      id: order.id, expectedVersion: order.version, notes: "Ring first", items: [{ id: line.id, itemId: bolt.id, quantityOrdered: 5, unitPrice: 10, notes: "Zinc" }],
+    });
+    const { version } = (await call("purchaseOrders.getPurchaseOrder", { id: order.id }))!;
+    await mutate("purchaseOrders.receivePurchaseOrder", { id: order.id, expectedVersion: version, items: [{ orderItemId: line.id, quantityReceived: 2 }] });
+
+    expect(await undo((await entriesOf(order.id))[1])).toEqual({ reversed: true });
+    expect(await call("purchaseOrders.getPurchaseOrder", { id: order.id })).toMatchObject({ status: "partial", items: [{ quantityOrdered: 5, quantityReceived: 2 }] });
+  });
+
+  it("is refused for its lines and its status while goods are in, though the order was cancelled since", async () => {
+    const { service, call, mutate, entriesOf, undo, bolt, order, line } = await ordering();
+    const edited = await mutate("purchaseOrders.upsertPurchaseOrder", {
+      id: order.id, expectedVersion: order.version, items: [{ id: line.id, itemId: bolt.id, quantityOrdered: 4, unitPrice: 10 }],
+    });
+    await mutate("purchaseOrders.receivePurchaseOrder", { id: order.id, expectedVersion: edited.version, items: [{ orderItemId: line.id, quantityReceived: 3 }] });
+    const { version } = (await call("purchaseOrders.getPurchaseOrder", { id: order.id }))!;
+    await mutate("purchaseOrders.updatePurchaseOrderStatus", { id: order.id, expectedVersion: version, status: "cancelled" });
+
+    expect(await undo((await entriesOf(order.id))[1])).toMatchObject({ reversed: false, blockers: [{ label: "Received stock", count: 1 }] });
+    expect(await call("purchaseOrders.getPurchaseOrder", { id: order.id })).toMatchObject({ status: "cancelled", total: 40, items: [{ quantityOrdered: 4, quantityReceived: 3 }] });
+    expect(await stockOf(service, bolt.id)).toBe(3);
+  });
+
+  it("is refused when 1.0.4 logged the change without its lines, which would keep the new lines under the old total", async () => {
+    const { path, call, mutate, entriesOf, undo, bolt, order, line } = await ordering();
+    const edited = await mutate("purchaseOrders.upsertPurchaseOrder", {
+      id: order.id, expectedVersion: order.version, items: [{ id: line.id, itemId: bolt.id, quantityOrdered: 7, unitPrice: 10 }],
+    });
+    await mutate("purchaseOrders.upsertPurchaseOrder", { id: order.id, expectedVersion: edited.version, shippingCost: 5 });
+    const [, edit, shipping] = await entriesOf(order.id);
+    (await inspect(path, { writable: true })).run(`UPDATE activity_log SET before = json_remove(before, '$.items'), after = json_remove(after, '$.items') WHERE id = '${edit.id}'`);
+
+    expect(await call("activity.reverseAnalyze", { id: edit.id })).toMatchObject({ canReverse: false, reason: "entity_not_reversible" });
+    expect(await undo(edit)).toMatchObject({ reversed: false, reason: "entity_not_reversible" });
+    expect(await call("purchaseOrders.getPurchaseOrder", { id: order.id })).toMatchObject({ total: 75, items: [{ quantityOrdered: 7 }] });
+    // A change of the charges alone never listed lines, and can be undone.
+    expect(await undo(shipping)).toEqual({ reversed: true });
+    expect(await call("purchaseOrders.getPurchaseOrder", { id: order.id })).toMatchObject({ total: 70 });
+  });
+
   it("has nothing to undo on a received order's lines: the service refuses to change them, not its header", async () => {
     const { call, mutate, bolt, order, line } = await ordering();
     await mutate("purchaseOrders.receivePurchaseOrder", { id: order.id, expectedVersion: order.version, items: [{ orderItemId: line.id, quantityReceived: 5 }] });
@@ -120,7 +177,16 @@ describe("undoing a purchase order's change", () => {
         status: 409, message: "This record is closed and cannot be edited",
       });
     }
-    expect(await mutate("purchaseOrders.upsertPurchaseOrder", { id: order.id, expectedVersion: version, notes: "Two boxes" })).toMatchObject({ total: 50, notes: "Two boxes" });
+    // The whole order sent back as it is, as an agent does, changes only what differs.
+    const { items, shippingCost, discountAmount, currency } = (await call("purchaseOrders.getPurchaseOrder", { id: order.id }))!;
+    const whole = {
+      shippingCost, discountAmount, currency,
+      items: items!.map((item: Record<string, unknown>) =>
+        Object.fromEntries(["id", "itemId", "quantityOrdered", "unitPrice", "discountPercent", "taxGroupId", "notes"].map((field) => [field, item[field]]))),
+    };
+    expect(await mutate("purchaseOrders.upsertPurchaseOrder", { id: order.id, expectedVersion: version, ...whole, notes: "Two boxes" })).toMatchObject({
+      total: 50, notes: "Two boxes", items: [{ quantityOrdered: 5, quantityReceived: 5, notes: "Zinc" }],
+    });
   });
 
   it("keeps the supplier and the items of a partly received order from being deleted", async () => {
@@ -140,5 +206,25 @@ describe("undoing a purchase order's change", () => {
     const { version } = await call("purchaseOrders.getPurchaseOrder", { id: order.id });
     await mutate("purchaseOrders.updatePurchaseOrderStatus", { id: order.id, expectedVersion: version, status: "cancelled" });
     expect(await call("entities.deleteAnalyze", { entityType: "inventory_supplier", id: supplier.id })).toMatchObject({ manual: [] });
+  });
+});
+
+describe("undoing a repair order's note", () => {
+  it("leaves the lines to later edits, and is allowed once the order is completed", async () => {
+    const { service, call, mutate, entriesOf, undo } = await businessFile();
+    const customer = await saveCustomer(service, "Owner");
+    const vehicle = await mutate("vehicles.upsertVehicle", { plate: "ABC1234", make: "Fiat", model: "Doblo", ownership: "customer", customerId: customer.publicId });
+    const labor = (quantity: number) => [{ lineType: "labor" as const, description: "Brakes", quantity, unitPrice: 40 }];
+    const order = await mutate("repairOrders.upsertRepairOrder", { vehicleId: vehicle.id, customerId: customer.publicId, items: labor(1) });
+    const noted = await mutate("repairOrders.upsertRepairOrder", { id: order.id, expectedVersion: order.version, vehicleId: vehicle.id, customerId: customer.publicId, notes: "Squeaks", items: labor(1) });
+    const longer = await mutate("repairOrders.upsertRepairOrder", { id: order.id, expectedVersion: noted.version, vehicleId: vehicle.id, customerId: customer.publicId, notes: "Squeaks", items: labor(3) });
+    await mutate("repairOrders.completeRepairOrder", { id: order.id, expectedVersion: longer.version });
+
+    const [, note, lines] = await entriesOf(order.id);
+    expect(await undo(note)).toEqual({ reversed: true });
+    expect(await undo(lines)).toMatchObject({ reversed: false, reason: "blocked" });
+
+    const after = await call("repairOrders.getRepairOrder", { id: order.id });
+    expect(after).toMatchObject({ status: "completed", notes: null, totalAmount: 120, items: [{ quantity: 3 }] });
   });
 });
