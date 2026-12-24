@@ -1,9 +1,10 @@
 // What customers paid and what the business paid: each payment with its day and method, recorded,
 // corrected and undone in the window, and the register closure of the day it came in.
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 
-import { createBusinessFile, goTo, holdToConfirm, launch, mutate, rowAction, rpc, tableRow, watchApiFailures, workspace } from "./app";
+import { answerSaveDialog, choose, createBusinessFile, goTo, holdToConfirm, ISSUER_PROFILE, launch, mutate, rowAction, rpc, tableRow, watchApiFailures, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication;
@@ -87,5 +88,37 @@ test("the owner takes a sale's payments in parts, corrects one, pays a bill, and
   // The sale was made in November; its cash came in today, and today's closure expects it.
   const { suggestions } = await rpc(page, "registerClosures.listRegisterClosures");
   expect(suggestions).toEqual([{ date: saved!.payments[0]!.date, cashSales: 55, cardSales: 0, totalSales: 55 }]);
+  expect(failures).toEqual([]);
+});
+
+test("the owner hands a customer their statement: what they bought, paid and still owe, saved as a PDF", async () => {
+  ({ app, page } = await launch(space.userData));
+  await createBusinessFile(app, page, join(space.dir, "Statement Test.kleaf"));
+  const failures = watchApiFailures(page);
+  await mutate(page, "locations.upsertLocation", { name: "Shop", type: "store" });
+  await mutate(page, "businessProfile.saveBusinessProfile", ISSUER_PROFILE);
+  const wash = await mutate(page, "catalog.upsertCatalogItem", { customName: "Wash", defaultPrice: 100, itemType: "service", manualTemplate: { templateName: "Wash" } });
+  const customer = await mutate(page, "customers.upsertCustomer", { fullName: "Acme Ltd", country: "GBR", email: "ar@acme.example", address: "1 High Street", city: "London" });
+  const year = new Date().getFullYear();
+  const sell = (date: string, quantity: number) =>
+    mutate(page, "customerSales.upsertCustomerSale", { customerId: customer.publicId, date, paymentMethod: "transfer", paymentStatus: "unpaid", items: [{ catalogItemId: wash.id, quantity, unitPrice: 100 }] });
+  await sell(`${year - 1}-12-20`, 1);
+  const sale = await sell(`${year}-01-02`, 2);
+  await mutate(page, "customerSales.recordPayment", { id: sale.id, expectedVersion: sale.version, date: `${year}-01-05`, amount: 50, paymentMethod: "cash", reference: "Receipt 9" });
+
+  // From the customer's page, opened from their row.
+  await goTo(page, "/operations/customers");
+  await tableRow(page, "Acme Ltd").getByText("Acme Ltd").click();
+  await page.getByRole("button", { name: "Statement" }).click();
+  const dialog = page.getByRole("dialog", { name: "Statement" });
+  await choose(dialog.getByRole("combobox", { name: "Document language" }), "English");
+  const sheet = dialog.getByRole("article", { name: "Statement of account" });
+  await expect(sheet).toContainText("Opening balance");
+  await expect(sheet).toContainText("Receipt 9");
+  await expect(sheet.getByText("Amount due")).toBeVisible();
+  const saved = join(space.dir, "Statement.pdf");
+  await answerSaveDialog(app, saved);
+  await dialog.getByRole("button", { name: "Save PDF" }).click();
+  await expect.poll(() => readFile(saved).then((bytes) => bytes.subarray(0, 5).toString(), () => "")).toBe("%PDF-");
   expect(failures).toEqual([]);
 });

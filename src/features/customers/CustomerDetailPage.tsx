@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
-import { CalendarBlankIcon, ShoppingCartIcon, SparkleIcon } from "@/components/ui/phosphor-icons";
+import { CalendarBlankIcon, ClipboardTextIcon, ShoppingCartIcon, SparkleIcon } from "@/components/ui/phosphor-icons";
 
 import { RecordDetailShell } from "@/components/RecordDetailShell";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import CustomerDialog from "./CustomerDialog";
 import PurchaseHistoryDialog from "@/features/sales/PurchaseHistoryDialog";
+import { StatementDialog } from "@/features/sales/StatementDialog";
 import { useCustomer, useCustomerSales } from "./customer-data";
 import {
   CustomerSegmentBadge,
@@ -36,6 +37,7 @@ const CustomerDetailPage = () => {
   const { id: customerId } = useParams();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [statementOpen, setStatementOpen] = useState(false);
 
   const parsedCustomerId = customerId?.trim() ?? "";
   const hasValidCustomerId = parsedCustomerId.length > 0;
@@ -146,14 +148,20 @@ const CustomerDetailPage = () => {
                     title={t("Customer sales")}
                     description={t("Revenue per transaction date")}
                     headerAction={
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setHistoryOpen(true)}
-                      >
-                        <ShoppingCartIcon />
-                        {t("Purchase history")}
-                      </Button>
+                      <div className="flex gap-2">
+                        <Button variant="outline" size="sm" onClick={() => setStatementOpen(true)}>
+                          <ClipboardTextIcon />
+                          {t("Statement")}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setHistoryOpen(true)}
+                        >
+                          <ShoppingCartIcon />
+                          {t("Purchase history")}
+                        </Button>
+                      </div>
                     }
                     average
                     data={chartData.map((d) => ({
@@ -237,6 +245,7 @@ const CustomerDetailPage = () => {
       ) : null}
 
       <PurchaseHistoryDialog customer={historyOpen ? customer ?? null : null} onClose={() => setHistoryOpen(false)} />
+      {customer && statementOpen ? <StatementDialog customer={{ id: customer.id, name: customerDisplayName(customer) }} onClose={() => setStatementOpen(false)} /> : null}
     </>
   );
 };

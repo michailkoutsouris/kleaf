@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { PaymentReminderDialog } from "./PaymentReminderDialog";
+import { StatementDialog } from "./StatementDialog";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { LabelValue } from "@/components/ui/label-value";
@@ -14,7 +15,7 @@ import {
   DataTablePlaceholder,
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
-import { CheckCircleIcon, EnvelopeIcon } from "@/components/ui/phosphor-icons";
+import { CheckCircleIcon, ClipboardTextIcon, EnvelopeIcon } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
 import { TONE_TEXT } from "@/components/ui/tone";
 import { t } from "@/lib/i18n";
@@ -50,6 +51,7 @@ export function ReceivablesSection({
   currency: string | null;
 }) {
   const [reminding, setReminding] = useState<{ id: string; name: string } | null>(null);
+  const [statementOf, setStatementOf] = useState<{ id: string; name: string; currency: string | null } | null>(null);
 
   const rows = useDisplayMemo(
     () =>
@@ -138,9 +140,16 @@ export function ReceivablesSection({
             >
               <EnvelopeIcon />
             </IconActionButton>
+            <IconActionButton
+              aria-label={t("Statement")}
+              disabled={!row.customerId}
+              onClick={() => row.customerId && setStatementOf({ id: row.customerId, name: row.customerName, currency: row.currency })}
+            >
+              <ClipboardTextIcon />
+            </IconActionButton>
           </>
         ),
-        { buttons: 1 },
+        { buttons: 2 },
       ),
     ];
   }, [currency]);
@@ -209,6 +218,7 @@ export function ReceivablesSection({
         </DataTable>
       )}
       {reminding ? <PaymentReminderDialog customer={reminding} onClose={() => setReminding(null)} /> : null}
+      {statementOf ? <StatementDialog customer={statementOf} currency={statementOf.currency} onClose={() => setStatementOf(null)} /> : null}
     </>
   );
 }

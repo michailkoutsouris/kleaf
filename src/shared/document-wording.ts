@@ -108,6 +108,26 @@ const en = {
     body: (name: string, amount: string) =>
       `Dear ${name},\n\nOur records show an outstanding balance of ${amount}. We would appreciate settlement at your earliest convenience.\n\nThank you.`,
   },
+  // A customer's statement: their sales, returns and payments between two days.
+  statement: {
+    title: "Statement of account",
+    from: "From",
+    to: "To",
+    date: "Date",
+    description: "Description",
+    charged: "Charged",
+    credited: "Credited",
+    balance: "Balance",
+    opening: "Opening balance",
+    due: "Amount due",
+    balanceOn: (date: string) => `Balance on ${date}`,
+    inFavour: "In your favour",
+    amountInFavour: (amount: string) => `${amount} in your favour`,
+    kinds: { sale: "Sale", return: "Return", payment: "Payment", refund: "Paid back" },
+    dueOn: (date: string) => `due ${date}`,
+    body: (from: string, to: string, balance: string) =>
+      `Please find attached your statement of account from ${from} to ${to}. The balance on ${to} is ${balance}.`,
+  },
   // The appointment confirmation letter (the greeting is email.greeting).
   appointment: {
     title: "Appointment confirmation",
@@ -198,6 +218,25 @@ const el: DocumentWording = {
       `Αγαπητέ/ή ${name},\n\nΑπό τα στοιχεία μας προκύπτει ανεξόφλητο υπόλοιπο ${amount}. Παρακαλούμε για την τακτοποίησή του.\n\nΕυχαριστούμε.`,
   },
   // The appointment confirmation letter (the greeting is email.greeting).
+  statement: {
+    title: "Κίνηση λογαριασμού",
+    from: "Από",
+    to: "Έως",
+    date: "Ημερομηνία",
+    description: "Περιγραφή",
+    charged: "Χρέωση",
+    credited: "Πίστωση",
+    balance: "Υπόλοιπο",
+    opening: "Προηγούμενο υπόλοιπο",
+    due: "Οφειλόμενο ποσό",
+    balanceOn: (date: string) => `Υπόλοιπο στις ${date}`,
+    inFavour: "Υπέρ σας",
+    amountInFavour: (amount: string) => `${amount} υπέρ σας`,
+    kinds: { sale: "Πώληση", return: "Επιστροφή", payment: "Πληρωμή", refund: "Επιστροφή χρημάτων" },
+    dueOn: (date: string) => `λήξη ${date}`,
+    body: (from: string, to: string, balance: string) =>
+      `Θα βρείτε συνημμένη την κίνηση του λογαριασμού σας από ${from} έως ${to}. Το υπόλοιπο στις ${to} είναι ${balance}.`,
+  },
   appointment: {
     title: "Επιβεβαίωση ραντεβού",
     confirmed: "Το ραντεβού σας επιβεβαιώθηκε.",
@@ -286,6 +325,25 @@ const de: DocumentWording = {
       `Guten Tag ${name},\n\nlaut unseren Unterlagen ist ein Betrag von ${amount} offen. Wir bitten um baldige Begleichung.\n\nVielen Dank.`,
   },
   // The appointment confirmation letter (the greeting is email.greeting).
+  statement: {
+    title: "Kontoauszug",
+    from: "Von",
+    to: "Bis",
+    date: "Datum",
+    description: "Beschreibung",
+    charged: "Belastung",
+    credited: "Gutschrift",
+    balance: "Saldo",
+    opening: "Anfangssaldo",
+    due: "Offener Betrag",
+    balanceOn: (date: string) => `Saldo am ${date}`,
+    inFavour: "Zu Ihren Gunsten",
+    amountInFavour: (amount: string) => `${amount} zu Ihren Gunsten`,
+    kinds: { sale: "Verkauf", return: "Retoure", payment: "Zahlung", refund: "Erstattung" },
+    dueOn: (date: string) => `fällig ${date}`,
+    body: (from: string, to: string, balance: string) =>
+      `anbei erhalten Sie Ihren Kontoauszug vom ${from} bis ${to}. Der Saldo am ${to} beträgt ${balance}.`,
+  },
   appointment: {
     title: "Terminbestätigung",
     confirmed: "Ihr Termin ist bestätigt.",
@@ -374,6 +432,25 @@ const fr: DocumentWording = {
       `Bonjour ${name},\n\nSelon nos dossiers, un solde de ${amount} reste à régler. Nous vous remercions de bien vouloir procéder au règlement dans les meilleurs délais.\n\nMerci.`,
   },
   // The appointment confirmation letter (the greeting is email.greeting).
+  statement: {
+    title: "Relevé de compte",
+    from: "Du",
+    to: "Au",
+    date: "Date",
+    description: "Description",
+    charged: "Débit",
+    credited: "Crédit",
+    balance: "Solde",
+    opening: "Solde initial",
+    due: "Montant dû",
+    balanceOn: (date: string) => `Solde au ${date}`,
+    inFavour: "En votre faveur",
+    amountInFavour: (amount: string) => `${amount} en votre faveur`,
+    kinds: { sale: "Vente", return: "Retour", payment: "Paiement", refund: "Remboursement" },
+    dueOn: (date: string) => `échéance ${date}`,
+    body: (from: string, to: string, balance: string) =>
+      `Veuillez trouver ci-joint votre relevé de compte du ${from} au ${to}. Le solde au ${to} est de ${balance}.`,
+  },
   appointment: {
     title: "Confirmation de rendez-vous",
     confirmed: "Votre rendez-vous est confirmé.",
@@ -461,6 +538,25 @@ const es: DocumentWording = {
       `Estimado/a ${name}:\n\nSegún nuestros registros, tiene un saldo pendiente de ${amount}. Le agradeceríamos que lo abonara a la mayor brevedad.\n\nGracias.`,
   },
   // The appointment confirmation letter (the greeting is email.greeting).
+  statement: {
+    title: "Extracto de cuenta",
+    from: "Desde",
+    to: "Hasta",
+    date: "Fecha",
+    description: "Descripción",
+    charged: "Cargo",
+    credited: "Abono",
+    balance: "Saldo",
+    opening: "Saldo inicial",
+    due: "Importe pendiente",
+    balanceOn: (date: string) => `Saldo a ${date}`,
+    inFavour: "A su favor",
+    amountInFavour: (amount: string) => `${amount} a su favor`,
+    kinds: { sale: "Venta", return: "Devolución", payment: "Pago", refund: "Reembolso" },
+    dueOn: (date: string) => `vence ${date}`,
+    body: (from: string, to: string, balance: string) =>
+      `Adjuntamos su extracto de cuenta del ${from} al ${to}. El saldo a ${to} es de ${balance}.`,
+  },
   appointment: {
     title: "Confirmación de la cita",
     confirmed: "Su cita está confirmada.",
@@ -548,6 +644,25 @@ const it: DocumentWording = {
       `Gentile ${name},\n\ndai nostri registri risulta un saldo aperto di ${amount}. La preghiamo di provvedere al pagamento quanto prima.\n\nGrazie.`,
   },
   // The appointment confirmation letter (the greeting is email.greeting).
+  statement: {
+    title: "Estratto conto",
+    from: "Dal",
+    to: "Al",
+    date: "Data",
+    description: "Descrizione",
+    charged: "Addebito",
+    credited: "Accredito",
+    balance: "Saldo",
+    opening: "Saldo iniziale",
+    due: "Importo dovuto",
+    balanceOn: (date: string) => `Saldo al ${date}`,
+    inFavour: "A Suo favore",
+    amountInFavour: (amount: string) => `${amount} a Suo favore`,
+    kinds: { sale: "Vendita", return: "Reso", payment: "Pagamento", refund: "Rimborso" },
+    dueOn: (date: string) => `scadenza ${date}`,
+    body: (from: string, to: string, balance: string) =>
+      `In allegato trova il Suo estratto conto dal ${from} al ${to}. Il saldo al ${to} è di ${balance}.`,
+  },
   appointment: {
     title: "Conferma dell'appuntamento",
     confirmed: "Il suo appuntamento è confermato.",
