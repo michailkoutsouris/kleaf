@@ -178,6 +178,24 @@ describe("repair orders on the business file", () => {
     expect(await call(service, "repairOrders.getRepairOrder", { id: order.id })).toMatchObject({ discountAmount: 6.8, totalAmount: order.totalAmount });
   });
 
+  it("works a corrected line out from what it leaves out too: its discount and the price list its quantity takes it to", async () => {
+    const { service, customerId, vehicleId, laborId } = await workshop();
+    const list = await mutate(service, "priceLists.upsertPriceList", { name: "Fleet", pricesIncludeTax: true, items: [{ catalogItemId: laborId, minQuantity: 5, unitPrice: 10 }] });
+    const { id, version, fullName, companyName, customerType, country } = await call(service, "customers.getCustomer", { id: customerId });
+    await mutate(service, "customers.upsertCustomer", { id, expectedVersion: version, fullName, companyName, customerType, country, priceListId: list.id });
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", {
+      vehicleId, customerId, status: "in_progress", discountAmount: 10, items: [{ lineType: "labor", productServiceId: laborId, quantity: 10, unitPrice: 10 }],
+    });
+    await invoiceSource(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
+    const [sale] = await call(service, "customerSales.listCustomerSales");
+    expect(sale).toMatchObject({ amount: 90, items: [{ quantity: 10, discountAmount: 10 }] });
+    const save = (line: Record<string, unknown>) =>
+      mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: sale.version, customerId, date: sale.date, paymentMethod: "cash", items: [{ id: sale.items[0].id, catalogItemId: laborId, ...line }] });
+    await expect(save({ quantity: 1, unitPrice: 9 })).rejects.toMatchObject({ status: 400, message: "Discount cannot exceed line total" });
+    // Ten at the list's price with tax, as they were sold: not one at a price without it.
+    expect(await save({ unitPrice: 9 })).toMatchObject({ amount: 80, items: [{ quantity: 10, discountAmount: 10, netAmount: 64.52 }] });
+  });
+
   it("records the discount an order was completed with last, once it is reopened, changed and completed again", async () => {
     const { service, customerId, vehicleId, partId, laborId } = await workshop();
     const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", discountAmount: 7, items: lines(laborId, partId) });

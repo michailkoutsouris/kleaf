@@ -6,7 +6,7 @@
 // undo can restore both (../local/reverse.ts).
 import { roundMoney, roundQuantity } from "../../../src/shared/rounding";
 import { customerDisplayName, customerOtherName } from "../../../src/shared/customer-name";
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { isRecordSale, keepsFigures, orderLineDiscounts, sentOr } from "../../../src/shared/sale-lines";
 import { deriveCustomerSegment } from "../../../src/shared/customer-segments";
@@ -201,14 +201,15 @@ async function prepareSaleItems(
   }
   const settings = await readSettings(db);
   const saleCurrency = currency ?? settings.currency;
-  const { prices } = await resolveCustomerPrices(db, customer?.publicId, rawItems);
+  const ownLine = ({ id }: { id?: string | null }) => (id ? own.find((line) => line.publicId === normalizePublicId(id)) : undefined);
+  const { prices } = await resolveCustomerPrices(db, customer?.publicId, rawItems.map((raw) => ({ ...raw, quantity: raw.quantity ?? ownLine(raw)?.quantity })));
   const items: PreparedItem[] = [];
   const sent = new Set<string>();
   for (const [index, raw] of rawItems.entries()) {
     const id = raw.id ? normalizePublicId(raw.id) : undefined;
     if (id && sent.has(id)) throw new HttpError(400, "Sale line {{line}} appears more than once", { line: id });
     if (id) sent.add(id);
-    const line = own.find((one) => one.publicId === id);
+    const line = ownLine(raw);
     const stored = line && (line.productServiceId ?? null) === (raw.catalogItemId ? normalizePublicId(raw.catalogItemId) : null) ? line : undefined;
     if (stored && keepsFigures({ ...stored, catalogItemId: stored.productServiceId }, raw)) {
       const { quantity, unitPrice, discountAmount, lineTotal, taxGroupId, netAmount, taxAmount, taxes } = stored;
@@ -226,6 +227,8 @@ async function prepareSaleItems(
     const unitPrice = money(raw.unitPrice ?? stored?.unitPrice ?? prices[index].unitPrice, saleCurrency, 0);
     const discountAmount = money(sentOr(raw.discountAmount, stored?.discountAmount) ?? 0, saleCurrency);
     if (discountAmount < 0) throw new HttpError(400, "Line {{line}} needs a discount of zero or more", { line: index + 1 });
+    // The arguments' own check sees only what was sent; a figure left out is known here.
+    if (discountAmount > roundMoney(quantity * unitPrice, saleCurrency)) throw new HttpError(400, "Discount cannot exceed line total");
     const amount = lineAmount(quantity, unitPrice, discountAmount, saleCurrency);
     const taxed = taxLine(settings.tax, {
       amount,
@@ -257,8 +260,9 @@ async function prepareSaleItems(
     });
   }
   const total = money(items.reduce((sum, item) => sum + item.lineTotal, 0), saleCurrency);
-  // What another record sold for nothing (a free rental) may stay at zero.
-  if (total <= 0 && !(own.length > 0 && own.every((line) => !line.lineTotal))) throw new HttpError(400, "Sale total must be greater than zero");
+  // What another record sold for nothing (a free rental) may stay at zero, or go back to it.
+  const kept = own.filter((line) => sent.has(line.publicId));
+  if (total <= 0 && !(kept.length > 0 && kept.every((line) => !line.lineTotal))) throw new HttpError(400, "Sale total must be greater than zero");
   return { items, total, currency: saleCurrency };
 }
 
@@ -316,19 +320,26 @@ const ORDER_LINE_FIGURES = ["productServiceId", "quantity", "unitPrice", "discou
  * no longer changes once invoiced. `salePublicId` when the lines are of one sale.
  */
 async function withOrderDiscounts(db: Db, lines: SaleItem[], salePublicId?: string): Promise<SaleItem[]> {
-  const orders = await db.select().from(repairOrders)
-    .where(and(gt(repairOrders.discountAmount, 0), salePublicId ? eq(repairOrders.customerSaleId, salePublicId) : undefined));
-  const orderLines = new Map<string, Array<{ item: typeof repairOrderItems.$inferSelect; discountAmount: number }>>();
-  for (const order of orders) {
-    if (!order.customerSaleId) continue;
-    const items = await db.select().from(repairOrderItems)
-      .where(and(eq(repairOrderItems.repairOrderId, order.publicId), isNull(repairOrderItems.deletedAt))).orderBy(asEntered);
-    const discounts = orderLineDiscounts(items, order.discountAmount, order.currency);
-    orderLines.set(order.customerSaleId, items.map((item, index) => ({ item, discountAmount: discounts[index]! })));
+  const rows = await db.select({ order: repairOrders, item: repairOrderItems }).from(repairOrderItems)
+    .innerJoin(repairOrders, eq(repairOrders.publicId, repairOrderItems.repairOrderId))
+    .where(and(
+      gt(repairOrders.discountAmount, 0),
+      salePublicId ? eq(repairOrders.customerSaleId, salePublicId) : isNotNull(repairOrders.customerSaleId),
+      isNull(repairOrderItems.deletedAt),
+    )).orderBy(sql`${repairOrderItems}.rowid`);
+  const bySale = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const saleId = row.order.customerSaleId!;
+    const same = bySale.get(saleId);
+    if (same) same.push(row);
+    else bySale.set(saleId, [row]);
   }
   return lines.map((line) => {
-    const from = orderLines.get(line.customerSaleId)?.find(({ item }) => ORDER_LINE_FIGURES.every((field) => item[field] === line[field]));
-    return from ? { ...line, discountAmount: from.discountAmount } : line;
+    const sold = bySale.get(line.customerSaleId);
+    const at = sold ? sold.findIndex(({ item }) => ORDER_LINE_FIGURES.every((field) => item[field] === line[field])) : -1;
+    if (!sold || at < 0) return line;
+    const { discountAmount, currency } = sold[0]!.order;
+    return { ...line, discountAmount: orderLineDiscounts(sold.map(({ item }) => item), discountAmount, currency)[at]! };
   });
 }
 

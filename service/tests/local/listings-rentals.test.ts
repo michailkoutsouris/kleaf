@@ -222,7 +222,13 @@ describe("the sale of a closed rental or a sold vehicle", () => {
     const line = { id: sale.items[0].id, quantity: 1, unitPrice: 0 };
     const noted = await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: sale.version, customerId, date: sale.date, paymentMethod: "card", notes: "Courtesy car", items: [line] });
     expect(noted).toMatchObject({ amount: 0, notes: "Courtesy car" });
-    const paid = await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: noted.version, customerId, date: sale.date, paymentMethod: "card", items: [{ ...line, unitPrice: 20 }] });
+    // Something sold beside it can be taken off again.
+    const wash = await mutate(service, "catalog.upsertCatalogItem", { customName: "Wash", defaultPrice: 12, itemType: "service", manualTemplate: { categoryCode: "45.20", categoryLabel: "Service", templateName: "Wash" } });
+    const washed = await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: noted.version, customerId, date: sale.date, paymentMethod: "card", items: [line, { catalogItemId: wash.id, quantity: 1 }] });
+    expect(washed.items).toHaveLength(2);
+    const free = await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: washed.version, customerId, date: sale.date, paymentMethod: "card", items: [line] });
+    expect(free).toMatchObject({ amount: 0, items: [{ id: line.id }] });
+    const paid = await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: free.version, customerId, date: sale.date, paymentMethod: "card", items: [{ ...line, unitPrice: 20 }] });
     // Once it was sold for something, nothing is a mistake again.
     await expect(mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: paid.version, customerId, date: sale.date, paymentMethod: "card", items: [line] })).rejects.toMatchObject({ status: 400, message: "Sale total must be greater than zero" });
   });
