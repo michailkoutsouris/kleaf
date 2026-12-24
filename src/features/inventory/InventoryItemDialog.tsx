@@ -149,7 +149,6 @@ const InventoryItemDialog = ({
       setCostPrice(item.costPrice.toString());
       setSellingPrice(item.sellingPrice?.toString() || "");
       setWholesalePrice(item.wholesalePrice?.toString() || "");
-      setCurrentStock(item.currentStock.toString());
       setMinimumStock(item.minimumStock.toString());
       setReorderQuantity(item.reorderQuantity.toString());
       setTrackStock(item.trackStock);
@@ -214,7 +213,8 @@ const InventoryItemDialog = ({
         costPrice,
         sellingPrice: sellingPrice ? parseFloat(sellingPrice) : undefined,
         wholesalePrice: wholesalePrice ? parseFloat(wholesalePrice) : undefined,
-        currentStock: parseFloat(currentStock) || 0,
+        // Only a new item starts with a stock: afterwards it moves by itself, also while this dialog is open.
+        currentStock: item ? undefined : parseFloat(currentStock) || 0,
         minimumStock: parseFloat(minimumStock) || 0,
         // 0 orders just the shortfall; only an emptied field takes the default.
         reorderQuantity: reorderQuantity.trim() === "" ? 1 : parseFloat(reorderQuantity),

@@ -1,7 +1,7 @@
 // Names and SKUs are required here; the handlers keep their own errors for the
 // counted quantity and the imports.
 import { supplierLinkFields, amount, calendarDate, deleteArgs, taxGroupId, idArg, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, quantity, shortText, z, referenceText } from "./common";
-import { ACTIVE_STATUSES, STOCK_MOVEMENT_DIRECTION, STOCK_MOVEMENT_TYPES, STOCK_REFERENCE_TYPES, TRACKING_MODES } from "../vocabularies";
+import { ACTIVE_STATUSES, STOCK_ADJUSTMENT_REASONS, STOCK_MOVEMENT_DIRECTION, STOCK_REFERENCE_TYPES, TRACKING_MODES } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
 import { BATCH_NUMBER_MAX, INVENTORY_CATEGORY_MAX, INVENTORY_ITEM_MAX, TRACKING_CODE_MAX, WARRANTY_MONTHS_MAX, LIST_MAX, RECORD_LIST_MAX } from "../field-limits";
 import { OPENING_STOCK_IMPORT_FIELDS } from "../import-fields";
@@ -59,7 +59,8 @@ const createStockMovement = z
     // The movement's own id, so a resend of the same movement is not booked twice.
     id: optionalIdArg,
     itemId: idArg,
-    movementType: z.enum(STOCK_MOVEMENT_TYPES.values),
+    // The reasons a person gives. A sale, a transfer and an opening stock move theirs with the record that causes it.
+    movementType: z.enum(STOCK_ADJUSTMENT_REASONS),
     // Above zero where the type says which way the stock goes; the others carry its sign.
     quantity,
     unitCost: money.optional().nullable(),

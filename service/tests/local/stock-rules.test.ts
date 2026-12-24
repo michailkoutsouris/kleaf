@@ -2,6 +2,29 @@
 import { describe, expect, it } from "vitest";
 
 import { assertStockAvailable, isLowStock, movementDelta } from "../../src/local/stock";
+import { addLocation, call, freshBusinessFile, mutate } from "./helpers";
+
+describe("an item's stock and its edits", () => {
+  it("tells an edit made from an older version so, not that its stock differs", async () => {
+    const { service } = await freshBusinessFile();
+    await addLocation(service);
+    const item = await mutate(service, "inventory.upsertInventoryItem", { sku: "BLT", name: "Bolt", currentStock: 5, costPrice: 1 });
+    await mutate(service, "inventory.createStockMovement", { itemId: item.id, movementType: "in", quantity: 3 });
+    const edit = { id: item.id, sku: "BLT", name: "Bolt M8", costPrice: 1 };
+    await expect(mutate(service, "inventory.upsertInventoryItem", { ...edit, currentStock: 5, expectedVersion: item.version })).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
+    const now = await call(service, "inventory.getInventoryItem", { id: item.id });
+    expect(await mutate(service, "inventory.upsertInventoryItem", { ...edit, expectedVersion: now.version })).toMatchObject({ name: "Bolt M8", currentStock: 8 });
+  });
+
+  it("moves by hand only for a reason a person gives: a sale or a transfer has an operation of its own", async () => {
+    const { service } = await freshBusinessFile();
+    await addLocation(service);
+    const item = await mutate(service, "inventory.upsertInventoryItem", { sku: "BLT", name: "Bolt", currentStock: 5, costPrice: 1 });
+    for (const movementType of ["sale", "transfer_out", "initial"]) {
+      await expect(mutate(service, "inventory.createStockMovement", { itemId: item.id, movementType, quantity: 1 })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    }
+  });
+});
 
 describe("stock rules", () => {
   it("signs a movement by its type, and an adjustment keeps its own sign", () => {

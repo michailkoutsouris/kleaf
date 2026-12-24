@@ -146,7 +146,7 @@ describe("reconciling a stock count", () => {
 });
 
 describe("a stock count's location", () => {
-  it("is the counted item's when none is given; an explicit one wins", async () => {
+  it("is the counted item's, and one that names another is refused", async () => {
     const { service, path, add, bolt } = await countFile();
     const shop = await addLocation(service);
     const shelf = await add("WASH", "Washer", 3, { locationId: shop.publicId });
@@ -158,13 +158,14 @@ describe("a stock count's location", () => {
       });
 
     await count("CNT-AAAA1111", shelf.id);
-    await count("CNT-BBBB2222", bolt.id, { locationId: shop.publicId });
+    await expect(count("CNT-BBBB2222", bolt.id, { locationId: shop.publicId })).rejects.toMatchObject({
+      status: 409,
+      message: '"Bolt" is kept at another location than the one counted',
+    });
 
     const db = await inspect(path);
-    expect(db.all("SELECT public_id, location_id FROM inventory_stock_counts ORDER BY public_id")).toEqual([
-      { public_id: "CNT-AAAA1111", location_id: shop.publicId },
-      { public_id: "CNT-BBBB2222", location_id: shop.publicId },
-    ]);
+    expect(db.all("SELECT public_id, location_id FROM inventory_stock_counts")).toEqual([{ public_id: "CNT-AAAA1111", location_id: shop.publicId }]);
+    expect(db.all("SELECT current_stock FROM inventory_items WHERE public_id = ?", bolt.id)).toEqual([{ current_stock: bolt.currentStock }]);
   });
 });
 

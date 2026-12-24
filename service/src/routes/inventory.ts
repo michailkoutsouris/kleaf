@@ -372,6 +372,8 @@ const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async
           args.taxGroupId === undefined ? (existing?.taxGroupId ?? null) : await requireTaxGroup(tx, args.taxGroupId),
       };
       if (existing) {
+        // Read before its stock moved: that is the conflict to tell, not the old stock it carries.
+        assertVersion(existing, expectedVersion);
         const stock = existing.currentStock ?? 0;
         if (payload.trackingMode !== itemTrackingMode(existing) && stock !== 0) {
           throw new HttpError(409, "Tracking mode can only change while the item's stock is 0");
@@ -505,7 +507,7 @@ const createStockMovement = defineHandler("inventory.createStockMovement", async
               quantity: -stockChange,
               detail: requestedDetail(args),
               autoPick: false,
-              consumeStatus: movementType === "sale" ? "sold" : "removed",
+              consumeStatus: "removed",
               refType: referenceType,
               refId: referenceId,
               today: session.today,
@@ -767,6 +769,10 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
           throw new HttpError(409, '"{{item}}" is serial/lot-tracked: adjust it with a stock movement carrying serial/lot detail, not a count', {
             item: item.name,
           });
+        }
+        // A count sets the stock where the item is kept: counted for another place it would overwrite this one's.
+        if (args.locationId && item.locationId && normalizePublicId(args.locationId) !== item.locationId) {
+          throw new HttpError(409, '"{{item}}" is kept at another location than the one counted', { item: item.name });
         }
         prepared.push({ input, item });
       }

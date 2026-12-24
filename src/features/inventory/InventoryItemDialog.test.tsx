@@ -74,6 +74,17 @@ function serve(item: InventoryItemDetail | null, suppliers: InventorySupplier[] 
 const wrapper = appWrapper();
 
 describe("InventoryItemDialog", () => {
+  // Regression: the stock read when the dialog opened was sent back, and refused once a sale had moved it.
+  it("sends no stock with an edit", async () => {
+    const saved = serve(itemFixture);
+    render(<InventoryItemDialog open onClose={vi.fn()} onSaved={vi.fn()} item={itemFixture} />, { wrapper });
+    fireEvent.change(await screen.findByLabelText(/^Item name/), { target: { value: "Olive oil 1 l" } });
+    fireEvent.click(screen.getByRole("button", { name: /save|update/i }));
+    await waitFor(() => expect(saved()).toHaveLength(1));
+    expect(saved()[0]).toMatchObject({ name: "Olive oil 1 l" });
+    expect(saved()[0].currentStock).toBeUndefined();
+  });
+
   it("preserves public string ids when saving", async () => {
     const saved = serve(itemFixture);
 
