@@ -16,6 +16,7 @@ export const PUBLIC_ID_PREFIXES = {
   customers: "CUS",
   personnel: "PER",
   customerSales: "SAL",
+  recurringSales: "RSL",
   customerSaleItems: "SLI",
   customerSaleItemStockImpacts: "SSI",
   payments: "PAY",

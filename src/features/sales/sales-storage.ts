@@ -84,6 +84,18 @@ export const saveCustomerSale = (payload: CustomerSaleMutationPayload) => upsert
 export const updateCustomerSale = (sale: Pick<CustomerSaleRecord, "id" | "version">, payload: CustomerSaleMutationPayload) =>
   upsertCustomerSale(sale.id, payload, sale.version);
 
+/** What a customer is sold again and again, as recurringSales.listRecurringSales returns it. */
+export type RecurringSaleRecord = RpcResult<"recurringSales.listRecurringSales">[number];
+
+export const saveRecurringSale = (payload: RpcArgs<"recurringSales.upsertRecurringSale">) => rpcMutation(api.recurringSales.upsertRecurringSale, payload);
+
+/** Creates the next sale of `recurring`, unpaid, and moves it on to its next due date. */
+export const createNextSale = (recurring: Pick<RecurringSaleRecord, "id" | "version">) =>
+  rpcMutation(api.recurringSales.generateSale, { id: recurring.id, expectedVersion: recurring.version });
+
+export const deleteRecurringSale = (id: string, options: { cascade?: boolean } = {}) =>
+  rpcMutation(api.recurringSales.deleteRecurringSale, { id, ...options });
+
 export const deleteCustomerSale = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
   await rpcMutation(api.customerSales.deleteCustomerSale, { id, ...options });
 };

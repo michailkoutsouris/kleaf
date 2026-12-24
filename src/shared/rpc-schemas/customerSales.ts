@@ -31,16 +31,20 @@ const units = {
     .nullable(),
 };
 
-// A line left without a quantity sells one, without a price at the catalog price.
+// What a line is sold for: left without a quantity it sells one, without a price at the catalog price.
+export const saleLineFigures = {
+  quantity: lineQuantity.optional().nullable(),
+  unitPrice: linePrice.optional().nullable(),
+  discountAmount: z.number({ invalid_type_error: SALE_LINE_REFUSED.discountAmount }).min(0, SALE_LINE_REFUSED.discountAmount).max(MONEY_MAX).optional().nullable(),
+  taxGroupId,
+  notes: lineText.notes.optional().nullable(),
+};
+
 export const saleItem = z
   .object({
     id: optionalIdArg,
     catalogItemId: optionalIdArg.describe("string (needed, but for a stored line that has none)"),
-    quantity: lineQuantity.optional().nullable(),
-    unitPrice: linePrice.optional().nullable(),
-    discountAmount: z.number({ invalid_type_error: SALE_LINE_REFUSED.discountAmount }).min(0, SALE_LINE_REFUSED.discountAmount).max(MONEY_MAX).optional().nullable(),
-    taxGroupId,
-    notes: lineText.notes.optional().nullable(),
+    ...saleLineFigures,
     ...units,
   })
   .refine(...lineSellsAnItem)

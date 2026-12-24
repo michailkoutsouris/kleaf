@@ -25,6 +25,10 @@ describe("a Needs attention detail line", () => {
     expect(formatAttentionDetail({ category: "bill_due", ...owed, meta: { overdue: true } })).toMatch(/^Overdue: /);
   });
 
+  it("tells a recurring sale still to be made from what the customer owes already", () => {
+    expect(formatAttentionDetail({ category: "recurring_sale", amount: 12.5, currency: "EUR", date: "2026-06-01", meta: { overdue: false } })).toMatch(/^Recurring sale · Due: .*12\.50.* · /);
+  });
+
   // Rows a version up to 1.0.4 recorded: it listed only late sales, and knew no due date of a bill.
   it("still words what was recorded before due dates: a sale as overdue, a bill as unpaid", () => {
     expect(formatAttentionDetail({ category: "receivable", amount: 5, currency: "EUR", date: "2026-06-01", meta: { customerId: "" } })).toMatch(/^Overdue: /);

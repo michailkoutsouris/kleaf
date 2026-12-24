@@ -67,6 +67,7 @@ async function moduleRows(service: LocalService) {
     receivedOrders: (await call(service, "purchaseOrders.listPurchaseOrders")).filter((po: any) => ["partial", "received"].includes(po.status)),
     expenses: (await call(service, "pageData.getExpensesPageData")).bills,
     recurringExpenses: await call(service, "recurringExpenses.listRecurringExpenses"),
+    recurringSales: await call(service, "recurringSales.listRecurringSales"),
     sales: await call(service, "customerSales.listCustomerSales"),
     receivables: (await call(service, "receivables.getAging")).rows,
     quotes: await call(service, "quotes.listQuotes"),
@@ -142,7 +143,7 @@ describe("the sample business file", () => {
     expect(rows.registerClosures.flatMap((closure) => closure.warnings)).toEqual([]);
     const { reminders } = await call(service, "reminders.listReminders");
     expect(new Set(reminders.map((reminder: any) => reminder.category))).toEqual(
-      new Set(["low_stock", "receivable", "bill_due", "appointment", "recurring_due", "expiring_lot", "follow_up"]),
+      new Set(["low_stock", "receivable", "bill_due", "appointment", "recurring_due", "recurring_sale", "expiring_lot", "follow_up"]),
     );
     await service.lock();
   });

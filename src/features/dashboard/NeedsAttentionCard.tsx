@@ -20,6 +20,7 @@ const CATEGORY_META: Record<ReminderCategory, { icon: typeof PackageIcon; group:
   bill_due: { icon: CoinsIcon, group: "pay" },
   appointment: { icon: CalendarBlankIcon, group: "schedule" },
   recurring_due: { icon: ArrowClockwiseIcon, group: "pay" },
+  recurring_sale: { icon: ArrowClockwiseIcon, group: "collect" },
   expiring_lot: { icon: HourglassIcon, group: "stock" },
   follow_up: { icon: HandshakeIcon, group: "schedule" },
 };
@@ -37,7 +38,7 @@ const GROUP_PREVIEW = 3;
 
 // Reminders derived by the local service (reminders.listReminders): low stock,
 // receivables and bills due or overdue, upcoming appointments, due recurring
-// expenses, expiring lots and due follow-ups. Grouped by what is done about
+// expenses and sales, expiring lots and due follow-ups. Grouped by what is done about
 // them; each row opens the record where it is resolved (the reminder's action).
 export function NeedsAttentionCard() {
   const navigate = useNavigate();

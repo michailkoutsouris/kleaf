@@ -62,6 +62,23 @@ describe("what an edit leaves out", () => {
     expect(await refused(update("personnel.upsertPersonnel", later.result, { workingHours: { "1": { start: "10:00" } } }))).toMatchObject({ details: { fields: [{ field: "workingHours.1.start" }] } });
   });
 
+  it("is not that a recurring sale has ended, once its repeat says it goes on", async () => {
+    const { change, update, refused, tokens, wash } = await shop();
+    const { result: customer } = await change("customers.upsertCustomer", { fullName: "Anna", country: "GRC" });
+    const monthly = { frequency: "monthly", interval: 1 };
+    const { result: contract } = await change("recurringSales.upsertRecurringSale", {
+      customerId: customer.id, paymentMethod: "transfer", nextDueDate: "2026-12-01", recurrence: { ...monthly, count: 1 }, items: [{ catalogItemId: wash.id, unitPrice: 15 }],
+    });
+    const { record: ended } = await change("recurringSales.generateSale", { id: contract.id, expectedVersion: contract.version });
+    expect(ended).toMatchObject({ version: 2 });
+    expect(await refused(change("recurringSales.generateSale", { id: contract.id, expectedVersion: 2 }))).toMatchObject({ next: expect.stringContaining("later until"), retry: "after_person" });
+    const longer = await update("recurringSales.upsertRecurringSale", { id: contract.id, version: 2 }, { recurrence: { ...monthly, count: 2 } });
+    expect(longer.result).toMatchObject({ isActive: true, postedCount: 1, nextDueDate: "2027-01-01", items: [{ unitPrice: 15 }] });
+    // Its lines have no ids to keep their prices by, so an agent that cannot see them leaves them alone.
+    expect(await refused(update("recurringSales.upsertRecurringSale", longer.result, { items: [{ catalogItemId: wash.id, quantity: 2 }] }, {}, tokens.blind))).toMatchObject({ code: "AGENT_NOT_ALLOWED" });
+    expect((await update("recurringSales.upsertRecurringSale", longer.result, { notes: "Van" }, {}, tokens.blind)).saved).toBe(true);
+  });
+
   it("is an appointment's length when it moves, and its end follows the minutes; a calendar event's end is told", async () => {
     const { change, update } = await shop();
     const { result: visit } = await change("serviceAppointments.upsertServiceAppointment", { customerName: "Anna", scheduledStart: "2026-12-28T10:00", scheduledEnd: "2026-12-28T11:30" });

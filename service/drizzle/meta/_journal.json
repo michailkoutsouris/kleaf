@@ -57,6 +57,13 @@
       "when": 1798131550650,
       "tag": "0007_record_files",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798131557267,
+      "tag": "0008_recurring_sales",
+      "breakpoints": true
     }
   ]
 }

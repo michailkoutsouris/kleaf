@@ -57,7 +57,7 @@ export function overdueAge(saleDate: string | null, today: string, dueDate?: str
 export const isOverdue = (saleDate: string | null, today: string, dueDate?: string | null) =>
   OVERDUE_AGING_BUCKETS.includes(agingBucketOf(overdueAge(saleDate, today, dueDate)));
 
-/** How many days before its due date something counts as due: an invoiced sale, a bill, a recurring expense. */
+/** How many days before its due date something counts as due: an invoiced sale, a bill, a recurring expense or sale. */
 const DUE_HORIZON_DAYS = 7;
 
 /** Whether what is due on `dueDate` is due within the horizon, today, or late. */

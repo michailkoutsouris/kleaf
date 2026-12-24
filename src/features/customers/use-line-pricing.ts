@@ -19,6 +19,8 @@ export type PricedLine = {
   discountAmount: string;
   /** The line's own tax group; "" takes the automatic one. */
   taxGroupId: string;
+  /** Whether its price has its tax in it, when that was agreed with the price; the price oracle says for any other. */
+  pricesIncludeTax?: boolean;
   /** What the line comes to when that is not worked out here: the figures it was saved with. */
   figures?: LineFigures;
 };
@@ -28,7 +30,7 @@ type LineFigures = { net: number; tax: number; gross: number };
  * The pricing of a sale's or quote's lines, as the local service saves them:
  * each line's taxes through the tax engine (its group is its own, else the
  * customer's, else the item's, else the business default; whether its price
- * includes tax is the price oracle's answer for the customer's list), the
+ * includes tax is the price oracle's answer for the customer's list, unless the line says), the
  * totals as sums of the rounded lines, and the customer's own price for a
  * line when its item or quantity changes.
  */
@@ -63,7 +65,7 @@ export function useLinePricing({
   const taxes: LineFigures[] = lines.map((line, index) =>
     line.figures ?? lineTaxes(
       lineAmount(Number(line.quantity) || 0, Number(line.unitPrice) || 0, Number(line.discountAmount) || 0, resolvedCurrency),
-      pricing?.prices?.[index]?.pricesIncludeTax ?? pricesIncludeTax,
+      line.pricesIncludeTax ?? pricing?.prices?.[index]?.pricesIncludeTax ?? pricesIncludeTax,
       [line.taxGroupId, customerTaxGroupId, itemTaxGroupId(line.catalogItemId)],
       resolvedCurrency,
     ),

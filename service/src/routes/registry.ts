@@ -1,6 +1,7 @@
 import { activityHandlers } from "./activity";
 import { agentGrantHandlers } from "./agentGrants";
 import { recurringExpenseHandlers } from "./recurringExpenses";
+import { recurringSaleHandlers } from "./recurringSales";
 import { reminderHandlers } from "./reminders";
 import { notificationHandlers } from "./notifications";
 import { deletesHandlers } from "./deletes";
@@ -72,6 +73,7 @@ export const localRpcHandlers = {
   ...saleReturnHandlers,
   ...receivablesHandlers,
   ...recurringExpenseHandlers,
+  ...recurringSaleHandlers,
   ...quoteHandlers,
   ...invoiceHandlers,
   ...fiscalDocumentHandlers,

@@ -598,7 +598,7 @@ export const STAFF_AVAILABILITY_KINDS = defineEnum({
   hours: { label: "Special hours" },
 });
 
-/** How a calendar event, staff availability entry or recurring expense repeats. */
+/** How a calendar event, staff availability entry, recurring expense or recurring sale repeats. */
 export const RECURRENCE_FREQUENCIES = defineEnum({
   daily: { label: "Daily" },
   weekly: { label: "Weekly" },
@@ -786,7 +786,8 @@ export type AttentionFacts = {
   // No `meta`: the bill has no due date (or was kept by a version up to 1.0.4).
   | ({ category: "bill_due"; meta?: { overdue: boolean } } & AttentionMoney)
   | { category: "appointment"; meta: { appointmentType: AppointmentType } }
-  | ({ category: "recurring_due"; meta: { overdue: boolean } } & AttentionMoney)
+  // An expense, and a sale, that repeats.
+  | ({ category: "recurring_due" | "recurring_sale"; meta: { overdue: boolean } } & AttentionMoney)
   | { category: "expiring_lot"; meta: { lotNumber: string; quantity: number; expired: boolean } }
   | { category: "follow_up" }
 );

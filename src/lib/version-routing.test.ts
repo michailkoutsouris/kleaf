@@ -175,6 +175,17 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
     save: async (version) => (await import("@/features/purchase-orders/purchase-orders-storage")).generateRecurringExpenseBill("REX-1", version),
   },
   {
+    name: "a recurring sale",
+    rpc: "recurringSales.upsertRecurringSale",
+    save: async (version) =>
+      (await import("@/features/sales/sales-storage")).saveRecurringSale({ id: "RSL-1", expectedVersion: version, customerId: "CUS-1", items: [], paymentMethod: "cash", nextDueDate: "2026-12-01" }),
+  },
+  {
+    name: "a recurring sale's next sale",
+    rpc: "recurringSales.generateSale",
+    save: async (version) => (await import("@/features/sales/sales-storage")).createNextSale({ id: "RSL-1", version }),
+  },
+  {
     name: "a lead's stage",
     rpc: "crm.updateLeadStage",
     save: async (version) => (await import("@/features/crm/crm-storage")).updateLeadStage("LEA-1", version, "contacted"),

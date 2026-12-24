@@ -41,8 +41,8 @@ const endModeOf = (draft: RecurrenceRule): EndMode =>
   draft.until !== undefined ? "on" : draft.count !== undefined ? "after" : "never";
 
 /**
- * THE repeat editor of a calendar event, staff availability entry or recurring
- * expense: how often, every how many, on which weekdays (for a weekly repeat,
+ * THE repeat editor of a calendar event, staff availability entry, recurring
+ * expense or recurring sale: how often, every how many, on which weekdays (for a weekly repeat,
  * unless `weekdays={false}`) and when it ends. `name` is the end date's field
  * in the form's field registry.
  */
@@ -60,7 +60,7 @@ export function RecurrenceFields({
   /** The first date ("YYYY-MM-DD"): a weekly repeat falls on its weekday until others are picked. */
   firstDate?: string;
   weekdays?: boolean;
-  /** True when the record always repeats (recurring expenses): hides "Does not repeat". */
+  /** True when the record always repeats (recurring expenses and sales): hides "Does not repeat". */
   required?: boolean;
   error?: string;
   name?: string;

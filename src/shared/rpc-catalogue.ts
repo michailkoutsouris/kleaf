@@ -352,6 +352,16 @@ export const RPC_CATALOGUE = {
       upsertRecurringExpense: { kind: "write", getter: "getRecurringExpense" },
     },
   },
+  recurringSales: {
+    area: "sales",
+    rpcs: {
+      deleteRecurringSale: { kind: "write", agent: false },
+      generateSale: WRITE,
+      getRecurringSale: READ,
+      listRecurringSales: READ,
+      upsertRecurringSale: { kind: "write", getter: "getRecurringSale" },
+    },
+  },
   registerClosures: {
     area: "sales",
     rpcs: {

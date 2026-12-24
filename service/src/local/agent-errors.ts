@@ -71,6 +71,7 @@ export const LISTED_IN: Record<string, RpcName> = {
   Category: "inventory.listInventoryCategories",
   "Price list": "priceLists.listPriceLists",
   "Recurring expense": "recurringExpenses.listRecurringExpenses",
+  "Recurring sale": "recurringSales.listRecurringSales",
   Rental: "rentalAgreements.listRentalAgreements",
   "Vehicle listing": "vehicleSalesListings.listVehicleSalesListings",
   "Register closure": "registerClosures.listRegisterClosures",
@@ -230,6 +231,15 @@ export const WAYS_OUT: Record<string, { reason: string; next: string; retry?: Ag
   'Serials or lots can only be chosen for a line that takes one tracked item ("{{product}}")': {
     reason: "The product of this line takes no tracked stock item, or more than one, so kleaf picks the units itself.",
     next: "Send serials and lots of that line as empty lists.",
+  },
+  '"{{product}}" takes goods with serial numbers or lots, which are chosen on each sale. It cannot be in a recurring sale': {
+    reason: "The sales of a recurring one are created without their form, so nobody would see which units left.",
+    next: "Leave that item out of the recurring sale, and record each sale of it with customerSales.upsertCustomerSale.",
+  },
+  "This recurring sale has ended. Give it a later end to create more sales": {
+    reason: "It made as many sales as it was to make, or its last date has passed.",
+    next: "Ask the person whether it goes on. If it does, send its recurrence with a later until, a higher count or neither, with update_record (recurringSales.upsertRecurringSale).",
+    retry: "after_person",
   },
   "Only a product that is not made in house is sold from a stock item": {
     code: "VALIDATION_ERROR",

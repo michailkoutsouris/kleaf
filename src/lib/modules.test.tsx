@@ -120,7 +120,7 @@ describe("what a page reads from its address", () => {
 describe("a page's agent area", () => {
   // The RPC modules each page's records are read and written through.
   const RPCS_OF: Partial<Record<ModuleId, RpcModule[]>> = {
-    sales: ["customerSales", "receivables"],
+    sales: ["customerSales", "recurringSales", "receivables"],
     invoicing: ["invoices", "fiscalDocuments"],
     quotes: ["quotes"],
     customers: ["customers", "priceLists"],

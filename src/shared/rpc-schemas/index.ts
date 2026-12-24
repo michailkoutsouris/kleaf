@@ -13,6 +13,7 @@ import { catalogSchemas } from "./catalog";
 import { customerSalesSchemas } from "./customerSales";
 import { customersSchemas } from "./customers";
 import { recurringExpensesSchemas } from "./recurringExpenses";
+import { recurringSalesSchemas } from "./recurringSales";
 import { notificationsSchemas } from "./notifications";
 import { remindersSchemas } from "./reminders";
 import { deletesSchemas } from "./deletes";
@@ -54,6 +55,7 @@ export const rpcSchemas = {
   ...customerSalesSchemas,
   ...customersSchemas,
   ...recurringExpensesSchemas,
+  ...recurringSalesSchemas,
   ...remindersSchemas,
   ...notificationsSchemas,
   ...deletesSchemas,

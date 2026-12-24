@@ -145,6 +145,8 @@ interface PreparedItem {
   takes: Product | null;
   quantity: number;
   unitPrice: number;
+  /** Whether that price has its tax in it. */
+  pricesIncludeTax: boolean;
   discountAmount: number;
   lineTotal: number;
   taxGroupId: string | null;
@@ -160,12 +162,13 @@ interface PreparedItem {
  * Checks the lines and runs the tax engine on each: its group is the line's
  * own, else the customer's, else the catalog item's, else the business default.
  * Its price includes tax or not as the price oracle says for the customer's
- * list (or, for a catalog price, the business default), at the time of saving.
+ * list (or, for a catalog price, the business default), at the time of saving;
+ * a price agreed before says so itself (a recurring sale's `pricesIncludeTax`).
  * `own` are the lines another record gave its sale (loadRecordLines): they keep
  * their figures until the edit changes what those come from, and take no stock.
  * A field left out stays as it is stored on them.
  */
-async function prepareSaleItems(
+export async function prepareSaleItems(
   db: Db,
   rawItems: any[],
   customer: Customer | null,
@@ -188,7 +191,7 @@ async function prepareSaleItems(
       const { quantity, unitPrice, discountAmount, lineTotal, taxGroupId, netAmount, taxAmount, taxes } = stored;
       items.push({
         requestedItemId: raw.id, sells: stored, takes: null, notes: toOptionalString(raw.notes),
-        quantity: quantity ?? 0, unitPrice: unitPrice ?? 0, discountAmount: discountAmount ?? 0, lineTotal: lineTotal ?? 0, taxGroupId, netAmount, taxAmount, taxes: taxes ?? [],
+        quantity: quantity ?? 0, unitPrice: unitPrice ?? 0, pricesIncludeTax: prices[index].pricesIncludeTax, discountAmount: discountAmount ?? 0, lineTotal: lineTotal ?? 0, taxGroupId, netAmount, taxAmount, taxes: taxes ?? [],
       });
       continue;
     }
@@ -198,6 +201,8 @@ async function prepareSaleItems(
     if (!stored && catalog?.isActive === false) throw new HttpError(409, 'Catalog item "{{item}}" is inactive', { item: catalog.customName });
     const quantity = saleQty(raw.quantity ?? stored?.quantity);
     const unitPrice = money(raw.unitPrice ?? stored?.unitPrice ?? prices[index].unitPrice, saleCurrency, 0);
+    // Said only of a price that is sent: one looked up now is as the list has it.
+    const pricesIncludeTax: boolean = (raw.unitPrice == null ? undefined : raw.pricesIncludeTax) ?? prices[index].pricesIncludeTax;
     const discountAmount = money(sentOr(raw.discountAmount, stored?.discountAmount) ?? 0, saleCurrency);
     if (discountAmount < 0) throw new HttpError(400, "Line {{line}} needs a discount of zero or more", { line: index + 1 });
     // The arguments' own check sees only what was sent; a figure left out is known here.
@@ -205,7 +210,7 @@ async function prepareSaleItems(
     const amount = lineAmount(quantity, unitPrice, discountAmount, saleCurrency);
     const taxed = taxLine(settings.tax, {
       amount,
-      pricesIncludeTax: prices[index].pricesIncludeTax,
+      pricesIncludeTax,
       currency: saleCurrency,
       groups: [sentOr(raw.taxGroupId, stored?.taxGroupId), customer?.taxGroupId, catalog?.taxGroupId],
     });
@@ -222,6 +227,7 @@ async function prepareSaleItems(
       takes: stored ? null : catalog,
       quantity,
       unitPrice,
+      pricesIncludeTax,
       discountAmount,
       lineTotal: taxed.gross,
       taxGroupId: taxed.taxGroupId,
@@ -498,9 +504,9 @@ async function readSaleFields(tx: Db, args: Record<string, any>, currency?: stri
 /**
  * Saves a new sale of catalog items inside the caller's write transaction
  * (quotes.convertToSale runs it in its own, with the quote as its source and
- * the quote's currency), and answers its id.
+ * the quote's currency; recurringSales.generateSale with its kept lines and currency), and answers its id.
  */
-export async function createSale(tx: Db, session: LocalSession, args: Record<string, any>, from?: { source: SaleSource; currency: string | null }) {
+export async function createSale(tx: Db, session: LocalSession, args: Record<string, any>, from?: { source?: SaleSource; currency: string | null }) {
   const { customer, fields } = await readSaleFields(tx, args, from?.currency);
   const publicId = args.id
     ? normalizePublicId(String(args.id))
