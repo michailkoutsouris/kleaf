@@ -45,7 +45,7 @@ import type { InvoiceSourceType } from "@/shared/vocabularies";
 import type { InvoiceRecord } from "./invoices-storage";
 import { createCreditNote, deleteInvoice, issueInvoice, updateDeliveryStatus } from "./invoices-storage";
 import { nextDeliveryStatus } from "@/shared/vocabularies";
-import { documentKindTraits } from "@/shared/business-documents";
+import { booksSign, documentKindTraits, inBooks } from "@/shared/business-documents";
 import { api } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
@@ -59,6 +59,9 @@ const SOURCE_LABELS: Record<InvoiceSourceType, string> = {
   invoice_credit: "Credit note",
   customer_sale_delivery: "Delivery note",
 };
+
+/** A document's total with its sign in the books: a credit note takes off what was invoiced. */
+const signedTotal = (invoice: InvoiceRecord) => booksSign(invoice.documentKind) * invoice.totals.payableAmount;
 
 /** Oldest first by issue date, then by when it was made (the table sorts it newest first). */
 const byIssueDate = (left: InvoiceRecord, right: InvoiceRecord) =>
@@ -107,37 +110,25 @@ const InvoicingPage = () => {
 
   const { timeZone, countryAlpha2, documentLocale } = useBusiness();
   const metrics = useMemo(() => {
+    // Amounts count what is in the books: no draft and nothing cancelled.
+    const booked = invoices.filter(inBooks);
     // One total per currency: invoices in different currencies are never added together.
-    const totalAmount = formatTotalsByCurrency(
-      invoices.map((invoice) => ({
-        amount: invoice.totals.payableAmount,
-        currency: invoiceCurrency(invoice),
-      })),
-      businessCurrency,
-    );
+    const total = (documents: InvoiceRecord[]) =>
+      formatTotalsByCurrency(documents.map((invoice) => ({ amount: signedTotal(invoice), currency: invoiceCurrency(invoice) })), businessCurrency);
     const month = businessToday(timeZone).slice(0, 7);
-    const monthAmount = formatTotalsByCurrency(
-      invoices
-        .filter((invoice) => (invoice.issueDate ?? "").startsWith(month))
-        .map((invoice) => ({
-          amount: invoice.totals.payableAmount,
-          currency: invoiceCurrency(invoice),
-        })),
-      businessCurrency,
-    );
     // What still waits to be issued.
     const drafts = invoices.filter((invoice) => isDraftInvoice(invoice) && !isCancelledInvoice(invoice));
     const currencyOf = (invoice: InvoiceRecord) => invoiceCurrency(invoice) || businessCurrency;
     // A line of amounts only while every invoice is in one currency: amounts are never added across currencies.
-    const oneCurrency = new Set(invoices.map(currencyOf)).size <= 1;
+    const oneCurrency = new Set(booked.map(currencyOf)).size <= 1;
     return {
-      totalAmount,
-      monthAmount,
+      totalAmount: total(booked),
+      monthAmount: total(booked.filter((invoice) => (invoice.issueDate ?? "").startsWith(month))),
       drafts,
       perDay: dailySeries(invoices, (invoice) => invoice.issueDate, { timeZone }),
       byMonth: monthlySeries(invoices, (invoice) => invoice.issueDate, { timeZone }),
       monthPerDay: oneCurrency
-        ? monthToDate(dailySeries(invoices, (invoice) => invoice.issueDate, { timeZone, value: (invoice) => Number(invoice.totals.payableAmount) || 0 }), businessToday(timeZone))
+        ? monthToDate(dailySeries(booked, (invoice) => invoice.issueDate, { timeZone, value: (invoice) => signedTotal(invoice) || 0 }), businessToday(timeZone))
         : null,
     };
   }, [invoices, businessCurrency, timeZone]);
@@ -344,12 +335,12 @@ const InvoicingPage = () => {
       },
       {
         id: "amount",
-        accessorFn: (invoice) => invoice.totals.payableAmount,
+        accessorFn: signedTotal,
         cell: ({ row }) => {
           const invoice = row.original;
           return (
             <DataTableAmountText>
-              {formatMoney(invoice.totals.payableAmount, invoiceCurrency(invoice))}
+              {formatMoney(signedTotal(invoice), invoiceCurrency(invoice))}
             </DataTableAmountText>
           );
         },
@@ -357,7 +348,7 @@ const InvoicingPage = () => {
           label: t("Amount"),
           align: "right",
           money: true,
-          exportValue: (invoice) => csvAmount(invoice.totals.payableAmount, invoiceCurrency(invoice)),
+          exportValue: (invoice) => csvAmount(signedTotal(invoice), invoiceCurrency(invoice)),
         },
       },
       rowActionsColumn<InvoiceRecord>(

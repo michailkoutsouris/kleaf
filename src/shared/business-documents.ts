@@ -43,9 +43,10 @@ export const documentKindTraits = (kind: string): DocumentKindTraits =>
 const kindsWhere = (test: (traits: DocumentKindTraits) => boolean) =>
   DOCUMENT_KINDS.filter((kind) => test(DOCUMENT_KIND_TRAITS[kind]));
 
-// The books rule, shared by the accountant export and the Invoices report: an
-// issued document counts unless its kind stays out of the books; a draft (no
-// number yet) and a cancelled document are void. A credit note counts negative.
+// The books rule, shared by the accountant export, the Invoices report and the
+// Invoicing page: an issued document counts unless its kind stays out of the
+// books; a draft (no number yet) and a cancelled document are void. A credit
+// note counts negative.
 /** Kinds that never enter the books. */
 export const OFF_BOOKS_DOCUMENT_KINDS: readonly BusinessDocumentKind[] = kindsWhere((t) => t.booksSign === 0);
 /** Kinds whose amounts count negative in the books. */
