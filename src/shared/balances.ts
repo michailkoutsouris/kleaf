@@ -1,26 +1,10 @@
-// What customers owe the business and what it owes its suppliers: what a
-// payment status leaves paid, the open balance of a sale or bill, when a sale
+// What customers owe the business and what it owes its suppliers: the payment
+// status of what was paid, the open balance of a sale or bill, when a sale
 // is overdue, and per-currency totals. The service's saves, receivables,
 // reminders, credit check and dashboard, and the window's tables, use these.
 import { daysBetween, isCalendarDate } from "./business-dates";
 import { roundMoney, type MoneyPrecision } from "./rounding";
 import { agingBucketOf, OVERDUE_AGING_BUCKETS, type PaymentStatus } from "./vocabularies";
-
-const amountOf = (value: unknown, fallback = 0, currency?: MoneyPrecision) => {
-  const number = Number(value);
-  return roundMoney(Number.isFinite(number) ? number : fallback, currency);
-};
-
-/**
- * What a document of `total` has been paid under its payment status: all of
- * it once paid, nothing while unpaid, and while partly paid the `requested`
- * amount (`fallback` when it is no number) held between 0 and the total.
- */
-export function paidAmountFor(paymentStatus: string, total: number, requested: unknown, fallback = 0, currency?: MoneyPrecision): number {
-  if (paymentStatus === "paid") return amountOf(total, 0, currency);
-  if (paymentStatus === "unpaid") return 0;
-  return Math.max(0, Math.min(amountOf(total, 0, currency), amountOf(requested, fallback, currency)));
-}
 
 /** The payment status of a document of `total` that only says what was `paid` of it. */
 export const paymentStatusFor = (paid: number, total: number): PaymentStatus => (paid <= 0 ? "unpaid" : paid >= total ? "paid" : "partial");

@@ -15,12 +15,13 @@ export const saleFixture = ({
   date: "2026-01-01",
   amount: fields.amount ?? 0,
   currency: null,
-  // As the service reads a sale with no tax: all net, and paid in full.
+  // As the service reads a sale with no tax: all net, and paid in full unless it says otherwise.
   netAmount: fields.amount ?? 0,
   taxAmount: 0,
   paymentMethod: "cash",
   paymentStatus: "paid",
-  paidAmount: fields.amount ?? 0,
+  paidAmount: fields.paymentStatus === "unpaid" ? 0 : (fields.amount ?? 0),
+  payments: [],
   notes: undefined,
   sourceType: undefined,
   sourceId: undefined,

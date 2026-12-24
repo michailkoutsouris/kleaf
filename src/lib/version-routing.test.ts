@@ -75,8 +75,9 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
   },
   {
     name: "a bill's payment",
-    rpc: "purchaseOrders.upsertPurchaseOrder",
-    save: async (version) => (await import("@/features/purchase-orders/purchase-orders-storage")).savePayment({ id: "POR-1", version }, "paid", 10),
+    rpc: "purchaseOrders.recordPayment",
+    save: async (version) =>
+      (await import("@/features/payments/payments-storage")).recordPayment({ kind: "purchase_order", id: "POR-1" }, version!, { date: "2026-11-02", amount: 10, paymentMethod: "cash", reference: "" }),
   },
   {
     name: "a product's component",

@@ -77,7 +77,7 @@ describe("an expense on the Orders tab", () => {
     serveRpc({
       "pageData.getProcurementPageData": {
         suppliers: [SUPPLIER],
-        orders: [{ ...order("POR-EXP1", "draft", 55), kind: "expense", notes: "Fuel" }],
+        orders: [{ ...order("POR-EXP1", "draft", 55), kind: "expense", notes: "Fuel", payments: [] }],
         metrics: { suppliers: 1, activeOrders: 0, receivedOrders: 0, totalOrders: 1, pendingValue: [] },
       },
     });

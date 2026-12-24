@@ -16,7 +16,7 @@ type ClosureFigures = {
 /** A closure's total is its cash plus card sales (an amount left out counts as none). */
 export const salesAddUp: [(closure: ClosureFigures) => boolean, { message: string; path: string[] }] = [
   (c) => Math.abs(roundTo((c.cashSales ?? 0) + (c.cardSales ?? 0) - (c.totalSales ?? 0), MAX_CURRENCY_DECIMALS)) < 10 ** -MAX_CURRENCY_DECIMALS,
-  { message: "Total sales must equal cash sales plus card sales", path: ["totalSales"] },
+  { message: "Total takings must equal cash takings plus card takings", path: ["totalSales"] },
 ];
 
 const upsertRegisterClosure = z

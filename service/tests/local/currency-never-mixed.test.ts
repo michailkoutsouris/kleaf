@@ -124,12 +124,19 @@ describe("totals never mix currencies", () => {
     const { year } = (await call(service, "pageData.getReportsPageData", {})).vat;
     // Sales and closures kept the currency of their day when the business currency changed.
     const db = await inspect(path, { writable: true });
-    const sale = (id: string, date: string, currency: string | null, amount: number, paymentStatus = "paid") =>
+    const sale = (id: string, date: string, currency: string | null, amount: number, paymentStatus = "paid") => {
+      const paid = paymentStatus === "paid" ? amount : 0;
       db.run(
-        `INSERT INTO customer_sales (id, created_at, updated_at, public_id, sale_date, amount, payment_method, payment_status, currency)
-         VALUES (?, 0, 0, ?, ?, ?, 'cash', ?, ?)`,
-        crypto.randomUUID(), id, date, amount, paymentStatus, currency,
+        `INSERT INTO customer_sales (id, created_at, updated_at, public_id, sale_date, amount, paid_amount, payment_method, payment_status, currency)
+         VALUES (?, 0, 0, ?, ?, ?, ?, 'cash', ?, ?)`,
+        crypto.randomUUID(), id, date, amount, paid, paymentStatus, currency,
       );
+      if (!paid) return;
+      db.run(
+        `INSERT INTO payments (id, created_at, updated_at, public_id, customer_sale_id, paid_on, amount, payment_method) VALUES (?, 0, 0, ?, ?, ?, ?, 'cash')`,
+        crypto.randomUUID(), id.replace("SAL", "PAY"), id, date, paid,
+      );
+    };
     sale("SAL-CUR00001", `${year}-01-10`, "EUR", 100);
     sale("SAL-CUR00002", `${year}-01-10`, "USD", 30);
     sale("SAL-CUR00003", `${year}-01-11`, null, 10); // names no currency: the business currency's

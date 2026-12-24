@@ -89,9 +89,9 @@ const RegisterClosureWarningDialog = ({
               return (
                 <WarningBlock
                   key="sales_total"
-                  title={t("Sales total mismatch")}
+                  title={t("Takings mismatch")}
                   description={t(
-                    "The declared total sales do not match the recorded customer sales for this date.",
+                    "The declared takings do not match the payments recorded for this date.",
                   )}
                   declared={warning.declared}
                   expected={warning.expected}
@@ -105,9 +105,9 @@ const RegisterClosureWarningDialog = ({
               return (
                 <WarningBlock
                   key="card_sales"
-                  title={t("Card sales mismatch")}
+                  title={t("Card takings mismatch")}
                   description={t(
-                    "The declared card sales do not match the recorded card customer sales for this date.",
+                    "The declared card takings do not match the card payments recorded for this date.",
                   )}
                   declared={warning.declared}
                   expected={warning.expected}
@@ -122,7 +122,7 @@ const RegisterClosureWarningDialog = ({
                 key="cash_total"
                 title={t("Cash total mismatch")}
                 description={t(
-                  "The closing cash does not match the expected amount (opening cash + cash sales).",
+                  "The closing cash does not match the expected amount (opening cash + cash takings).",
                 )}
                 declared={warning.declared}
                 expected={warning.expected}

@@ -322,16 +322,16 @@ const RegisterClosureDialog = ({
           </FieldRow>
         </FieldSection>
 
-        <FieldSection title={t("Sales")}>
+        <FieldSection title={t("Takings")}>
           <FieldRow>
             <Field name="cashSales">
               <FieldLabel htmlFor={`${uid}-register-closure-cash-sales`} required>
-                {t("Cash sales")}
+                {t("Cash takings")}
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-register-closure-cash-sales`}
                 currencyCode={closureCurrency}
-                placeholder={t("Total cash sales for the day")}
+                placeholder={t("Cash received in the day")}
                 value={cashSales}
                 onChange={(e) => change("cashSales", e.target.value)}
                 aria-required="true"
@@ -351,12 +351,12 @@ const RegisterClosureDialog = ({
 
             <Field name="cardSales">
               <FieldLabel htmlFor={`${uid}-register-closure-card-sales`} required>
-                {t("Card sales")}
+                {t("Card takings")}
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-register-closure-card-sales`}
                 currencyCode={closureCurrency}
-                placeholder={t("Total card sales for the day")}
+                placeholder={t("Card payments received in the day")}
                 value={cardSales}
                 onChange={(e) => change("cardSales", e.target.value)}
                 aria-required="true"
@@ -376,7 +376,7 @@ const RegisterClosureDialog = ({
 
             <Field name="totalSales">
               <FieldLabel htmlFor={`${uid}-register-closure-total-sales`}>
-                {t("Total sales")}
+                {t("Total takings")}
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-register-closure-total-sales`}

@@ -6,7 +6,6 @@ import { roundMoney, roundQuantity, roundTo } from "../../../src/shared/rounding
 import { and, eq, isNull, notInArray } from "drizzle-orm";
 
 import { percentLineAmount, type LineTax } from "../../../src/shared/tax-engine";
-import { paidAmountFor, paymentStatusFor } from "../../../src/shared/balances";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import {
   APPROVAL_GATED_PURCHASE_ORDER_STATUSES,
@@ -30,6 +29,7 @@ import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../l
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
+import { bringPaidTo, lastMethod, movePayments, paidSums, paidTarget, paymentViews, recordPayment, removePayment, snapshotPayments, type PaidRecord } from "../local/payments";
 import { isLowStock, moveStock } from "../local/stock";
 import {
   inventoryItems,
@@ -44,7 +44,7 @@ import { HttpError } from "../lib/rpc-error";
 import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings, taxLine } from "../local/business-settings";
 import { applyTrackedIncrease, itemTrackingMode, requestedDetail } from "../local/stock";
-import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import {
   assertOwnLines,
   assertVersion,
@@ -74,19 +74,21 @@ const businessDay = (ms: number, settings: Pick<BusinessSettings, "timeZone">) =
  * What every read of a purchase order or expense says about it (the order's
  * own response and the Expenses tab's rows): its date (the order date, else
  * the business day it was made), its currency (its own, else the business's),
- * and its payment status and paid amount, normalized.
+ * and what is paid of it.
  */
 export function orderReadModel(order: Order, settings: Pick<BusinessSettings, "timeZone" | "currency">) {
-  const total = order.totalAmount ?? 0;
-  const paymentStatus = order.paymentStatus;
-  const currency = normalizeCurrencyCode(order.currency) ?? settings.currency;
   return {
     date: order.orderDate ?? businessDay(order.createdAt, settings),
-    currency,
-    paymentStatus,
-    paidAmount: paidAmountFor(paymentStatus, total, order.paidAmount ?? undefined, paymentStatus === "paid" ? total : 0, currency),
+    currency: normalizeCurrencyCode(order.currency) ?? settings.currency,
+    paymentStatus: order.paymentStatus,
+    paidAmount: order.paidAmount ?? 0,
   };
 }
+
+/** The order as its payments are counted against it. */
+const paidOrder = (order: Pick<Order, "publicId" | "totalAmount" | "currency">): PaidRecord => ({
+  kind: "purchase_order", publicId: order.publicId, total: order.totalAmount ?? 0, currency: order.currency,
+});
 // Rounded as the money() and quantity() columns store them, so totals add up the stored values.
 const finite = (v: unknown, f: number) => (Number.isFinite(Number(v)) ? Number(v) : f);
 const money = (v: unknown, currency: string | null | undefined, f = 0) => roundMoney(finite(v, f), currency);
@@ -197,6 +199,7 @@ async function mapPurchaseOrder(
     discountAmount: order.discountAmount ?? 0,
     total: order.totalAmount ?? 0,
     paidAmount: read.paidAmount,
+    payments: paymentViews(db, "purchase_order", order.publicId).get(order.publicId) ?? [],
     currency: read.currency,
     paymentStatus: read.paymentStatus,
     paymentMethod: order.paymentMethod ?? undefined,
@@ -435,8 +438,6 @@ export async function createPurchaseOrder(ctx: HistoryCtx, input: NewPurchaseOrd
   }
   const publicId = input.publicId ? normalizePublicId(input.publicId) : allocatePublicId(tx, "purchaseOrders");
   if (input.publicId && (await findByPublicId(tx, purchaseOrders, publicId))) throw new HttpError(409, "Purchase order ID already exists");
-  // With no payment status sent, what was paid says it, once the total is known.
-  const paymentStatus = input.paymentStatus ?? DEFAULT_BILL_PAYMENT_STATUS;
   const status = input.status ?? DEFAULT_PURCHASE_ORDER_STATUS;
   const currency = normalizeCurrencyCode(input.currency) ?? (await readSettings(tx)).currency;
   const shippingCost = money(input.shippingCost, currency, 0);
@@ -453,7 +454,7 @@ export async function createPurchaseOrder(ctx: HistoryCtx, input: NewPurchaseOrd
     notes: input.notes ?? null,
     internalNotes: input.internalNotes ?? null,
     sourceType: input.sourceType ?? null,
-    paymentStatus,
+    paymentStatus: DEFAULT_BILL_PAYMENT_STATUS,
     paidAmount: 0,
     paymentMethod: input.paymentMethod ?? null,
     paymentReference: input.paymentReference ?? null,
@@ -473,15 +474,15 @@ export async function createPurchaseOrder(ctx: HistoryCtx, input: NewPurchaseOrd
     : await replaceOrderItems(tx, order, input.items ?? []);
   const total = money(totals.total + shippingCost - discountAmount, currency, 0);
   await assertOrderStatusChange(tx, null, status, total);
-  const settled = input.paymentStatus == null && input.paidAmount != null ? paymentStatusFor(input.paidAmount, total) : paymentStatus;
+  const record: PaidRecord = { kind: "purchase_order", publicId, total, currency };
+  bringPaidTo(tx, record, paidTarget(input, total, currency) ?? 0, { paidOn: input.orderDate, paymentMethod: input.paymentMethod ?? null, reference: input.paymentReference ?? null });
   const created = await updateVersioned(tx, purchaseOrders, order, undefined, {
     subtotal: totals.subtotal,
     taxAmount: totals.taxAmount,
     totalAmount: total,
-    paymentStatus: settled,
-    paidAmount: paidAmountFor(settled, total, input.paidAmount, 0, currency),
+    ...paidSums(tx, record, input.paymentStatus ?? DEFAULT_BILL_PAYMENT_STATUS),
   });
-  await logEntityActivity(ctx, { action: "create", entityType: "purchase_order", before: null, after: created });
+  await logEntityActivity(ctx, { action: "create", entityType: "purchase_order", before: null, after: { ...created, payments: snapshotPayments(tx, record) } });
   return created;
 }
 
@@ -537,8 +538,12 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
       }
       const editsLines = hasLineItems && !fixed;
 
-      // An edit of the lines logs them, so its undo puts them back with the totals.
-      const logged = async (order: Order) => (editsLines ? { ...order, items: await liveOrderItems(tx, order.publicId) } : order);
+      // An edit logs the payments it may change, and the lines when it changes them, so its undo puts them back with the totals.
+      const logged = async (order: Order) => ({
+        ...order,
+        payments: snapshotPayments(tx, paidOrder(order)),
+        ...(editsLines ? { items: await liveOrderItems(tx, order.publicId) } : {}),
+      });
       const before = await logged(existing);
       const set: Record<string, any> = {};
       if (args.status != null) set.status = args.status;
@@ -610,14 +615,18 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
       }
       const nextTotal = money(Number(set.totalAmount ?? existing.totalAmount ?? 0), currency, 0);
       if (args.status != null) await assertOrderStatusChange(tx, existing, args.status, nextTotal);
-      set.paymentStatus = args.paymentStatus ?? (args.paidAmount != null ? paymentStatusFor(args.paidAmount, nextTotal) : existing.paymentStatus);
-      set.paidAmount = paidAmountFor(
-        set.paymentStatus,
-        nextTotal,
-        args.paidAmount,
-        existing.paidAmount ?? 0,
-        currency,
-      );
+      const record: PaidRecord = { kind: "purchase_order", publicId: existing.publicId, total: nextTotal, currency };
+      const method: PaymentMethod | null = args.paymentMethod === undefined ? existing.paymentMethod : (args.paymentMethod ?? null);
+      const paid = paidTarget(args, nextTotal, currency, existing);
+      const pays = paid !== undefined && paid > (existing.paidAmount ?? 0);
+      if (pays && existing.status === "cancelled") throw new HttpError(409, CANCELLED_UNPAID);
+      // A method sent with more money is how that money went, not a correction of what was paid before.
+      movePayments(tx, record, { from: existing.orderDate, to: set.orderDate ?? existing.orderDate, method: method === existing.paymentMethod || pays ? undefined : method });
+      if (paid !== undefined) {
+        bringPaidTo(tx, record, paid, { paidOn: session.today, paymentMethod: method, reference: set.paymentReference ?? null });
+      }
+      Object.assign(set, paidSums(tx, record, args.paymentStatus ?? existing.paymentStatus));
+      set.paymentMethod = lastMethod(tx, record, method);
       const updated = await updateVersioned(tx, purchaseOrders, existing, expectedVersion, set);
       const result = await mapPurchaseOrder(tx, updated, {
         includeItems: true,
@@ -651,6 +660,7 @@ function orderNeedsApproval(order: Pick<Order, "totalAmount" | "approvedAt" | "s
 }
 
 const APPROVAL_REQUIRED = "This purchase order requires approval first";
+const CANCELLED_UNPAID = "This order is cancelled, so nothing more is paid for it";
 
 /**
  * A plain status change (the status RPC, or an upsert that names a status):
@@ -728,6 +738,29 @@ const updatePurchaseOrderStatus = defineHandler("purchaseOrders.updatePurchaseOr
     },
   );
 });
+
+/** Runs `change` on the payments of the order or expense a call names, and writes what is then paid on it. */
+const changePayments = <Args extends { id: string }>({ pool, session, args }: LocalRpcCtx<Args>, change: (ctx: HistoryCtx, record: PaidRecord, args: Args, order: Order) => Promise<string | void>) =>
+  runMutation({ pool, args },
+    async ({ tx, expectedVersion }) => {
+      const order = await requireRecord(tx, purchaseOrders, args.id, "purchase_order", expectedVersion);
+      const record = paidOrder(order);
+      const paymentId = await change({ db: tx, session, args }, record, args, order);
+      const updated = await updateVersioned(tx, purchaseOrders, order, expectedVersion, {
+        ...paidSums(tx, record, order.paymentStatus), paymentMethod: lastMethod(tx, record, order.paymentMethod),
+      });
+      return { result: { ...(await mapPurchaseOrder(tx, updated, { includeItems: true, includeReceipts: true })), ...(paymentId ? { paymentId } : {}) } };
+    },
+  );
+
+const recordOrderPayment = defineHandler("purchaseOrders.recordPayment", async (call) =>
+  changePayments(call, async (ctx, record, args, order) => {
+    if (order.status === "cancelled" && !args.paymentId) throw new HttpError(409, CANCELLED_UNPAID);
+    return recordPayment(ctx, record, args);
+  }));
+
+const deleteOrderPayment = defineHandler("purchaseOrders.deletePayment", async (call) =>
+  changePayments(call, (ctx, record, { paymentId }) => removePayment(ctx, record, paymentId)));
 
 const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder", async ({ pool, session, args }) => {
   const inputItems = args.items;
@@ -966,6 +999,8 @@ export const purchaseOrderHandlers = {
   "purchaseOrders.updatePurchaseOrderStatus": updatePurchaseOrderStatus,
   "purchaseOrders.approvePurchaseOrder": approvePurchaseOrder,
   "purchaseOrders.receivePurchaseOrder": receivePurchaseOrder,
+  "purchaseOrders.recordPayment": recordOrderPayment,
+  "purchaseOrders.deletePayment": deleteOrderPayment,
   "purchaseOrders.deletePurchaseOrder": deletePurchaseOrder,
   "purchaseOrders.createReplenishmentDraft": createReplenishmentDraft,
 } satisfies RpcTable<RpcHandler>;

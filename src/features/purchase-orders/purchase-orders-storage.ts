@@ -16,15 +16,19 @@ export type PurchaseOrderLineDraft = Pick<PurchaseOrderItem, "itemId" | "quantit
 /** A purchase order as purchaseOrders.listPurchaseOrders returns it (getPurchaseOrder adds its items and receipts). */
 export type PurchaseOrder = RpcResult<"purchaseOrders.listPurchaseOrders">[number];
 
-/** What the bill form edits: the header. Payment is saved on its own (savePayment). */
+/** What the bill form edits: the header. Its payments are saved on their own (features/payments). */
 export type BillHeader = Pick<Bill, "supplierId" | "amount" | "date"> &
-  Partial<Pick<Bill, "id" | "name" | "kind" | "version">>;
+  Partial<Pick<Bill, "id" | "name" | "kind" | "version">> &
+  PaidAtTotal;
+
+/** Sent when an edit takes the total below what is paid: the new total is then all that was paid. */
+type PaidAtTotal = { paymentStatus?: "paid" };
 
 /** A bill is a purchase order; a new one is an expense, whose amount is its subtotal. */
 export const saveBill = async (bill: BillHeader): Promise<void> => {
   // An order's amount is its lines, shipping and discount, and its notes are its own: only an expense saves these.
   const isExpense = bill.kind !== "order";
-  // No payment fields: the server keeps the payment it has (a new bill is unpaid).
+  // Without a payment status the bill keeps its payments (a new one has none).
   await rpcMutation(api.purchaseOrders.upsertPurchaseOrder, {
     ...(bill.id ? { id: bill.id } : { kind: "expense" }),
     // An edit names the version it was made on: a bill changed elsewhere meanwhile is refused, not overwritten.
@@ -32,29 +36,13 @@ export const saveBill = async (bill: BillHeader): Promise<void> => {
     supplierId: bill.supplierId,
     orderDate: bill.date,
     ...(isExpense ? { subtotal: Number(bill.amount) || 0, shippingCost: 0, discountAmount: 0, notes: bill.name?.trim() || null } : {}),
+    ...(bill.paymentStatus ? { paymentStatus: bill.paymentStatus } : {}),
   });
 };
 
 export const deleteBill = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
   await rpcMutation(api.purchaseOrders.deletePurchaseOrder, { id, ...options });
 };
-
-// Payment-only update for a purchase order / bill. Sends ONLY the payment
-// fields, so the order's status, line items, subtotal, shipping and discount are
-// left untouched server-side (the sparse-update path). Safe for both expenses
-// and orders — used by "Manage payment" on both tabs. The
-// server clamps a partial amount and derives paid/unpaid.
-export const savePayment = (
-  bill: Pick<Bill, "id" | "version">,
-  status: Bill["status"],
-  paidAmount: number,
-): Promise<PurchaseOrder> =>
-  rpcMutation(api.purchaseOrders.upsertPurchaseOrder, {
-    id: bill.id,
-    expectedVersion: bill.version,
-    paymentStatus: status,
-    paidAmount,
-  });
 
 /** Approves an over-threshold purchase order. */
 export const approvePurchaseOrder = async (id: string, version: number | undefined): Promise<PurchaseOrder> => {
@@ -65,8 +53,8 @@ export const approvePurchaseOrder = async (id: string, version: number | undefin
   return saved;
 };
 
-/** What the order form edits. Its status and payment have their own menus, so a save never sends either. */
-type PurchaseOrderDraft = Pick<PurchaseOrder, "supplierId"> &
+/** What the order form edits. Its status and payments are changed on their own. */
+type PurchaseOrderDraft = Pick<PurchaseOrder, "supplierId"> & PaidAtTotal &
   Partial<Pick<PurchaseOrder, "id" | "version" | "orderDate" | "expectedDate" | "shippingCost" | "discountAmount" | "currency" | "notes" | "internalNotes" | "locationId">> & {
     items: PurchaseOrderLineDraft[];
   };
@@ -86,6 +74,7 @@ export const savePurchaseOrder = (order: PurchaseOrderDraft): Promise<PurchaseOr
       currency: order.currency,
       notes: order.notes ?? null,
       internalNotes: order.internalNotes ?? null,
+      ...(order.paymentStatus ? { paymentStatus: order.paymentStatus } : {}),
       locationId: order.locationId ?? undefined,
       // The form's lines replace the order's.
       items: order.items.map((item) => ({

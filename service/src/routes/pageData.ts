@@ -23,6 +23,7 @@ import { listCustomerSales } from "./customerSales";
 import { listInventoryItems } from "./inventory";
 import { listPersonnel } from "./personnel";
 import { listPurchaseOrders, orderReadModel } from "./purchaseOrders";
+import { paymentViews } from "../local/payments";
 import { listRegisterClosures } from "./registerClosures";
 import { listRentalAgreements } from "./rentalAgreements";
 import { listRepairOrders } from "./repairOrders";
@@ -45,6 +46,7 @@ const listExpenses = async ({ db }: { db: LocalDb }) => {
     readSettings(db),
   ]);
   const supById = new Map(suppliers.filter((s) => s.deletedAt == null).map((s) => [s.publicId, s]));
+  const paymentsByOrder = paymentViews(db, "purchase_order");
   const visible = orders.filter((o) => o.deletedAt == null && isLiveExpense(o));
   return visible
       .map((o) => ({ o, read: orderReadModel(o, settings) }))
@@ -62,6 +64,7 @@ const listExpenses = async ({ db }: { db: LocalDb }) => {
           amount: o.totalAmount ?? 0,
           currency: read.currency,
           paidAmount: read.paidAmount,
+          payments: paymentsByOrder.get(o.publicId) ?? [],
           status: read.paymentStatus,
           date: read.date,
           createdAt: o.createdAt,

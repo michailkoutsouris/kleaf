@@ -252,11 +252,11 @@ const RegisterClosuresTable = ({
         },
       },
       declared("totalSales", t("Total (Z)"), (c) => c.totalSales, (c) => c.expectedTotalSales, "sales_total_mismatch"),
-      counterpart("expectedTotalSales", t("Expected total sales"), (c) => c.expectedTotalSales),
+      counterpart("expectedTotalSales", t("Expected total takings"), (c) => c.expectedTotalSales),
       declared("cardSales", t("Card"), (c) => c.cardSales, (c) => c.expectedCardSales, "card_sales_mismatch"),
-      counterpart("expectedCardSales", t("Expected card sales"), (c) => c.expectedCardSales),
+      counterpart("expectedCardSales", t("Expected card takings"), (c) => c.expectedCardSales),
       declared("cashSales", t("Cash"), (c) => c.cashSales, (c) => c.expectedCashSales),
-      counterpart("expectedCashSales", t("Expected cash sales"), (c) => c.expectedCashSales),
+      counterpart("expectedCashSales", t("Expected cash takings"), (c) => c.expectedCashSales),
       counterpart("openingCash", t("Opening cash"), (c) => c.openingCash || 0),
       {
         // The drawer itself: the closing cash that is reconciled.
@@ -372,7 +372,7 @@ const RegisterClosuresTable = ({
           <DataTableDisplayPanel icon={EyeIcon} className="w-80">
             <FieldToggle
               label={t("Show suggestions")}
-              description={t("Show days with sales but no register closure record.")}
+              description={t("Show days with cash or card payments but no register closure.")}
               htmlFor={suggestionsId}
             >
               <Switch id={suggestionsId} checked={showSuggestions} onCheckedChange={setShowSuggestions} />

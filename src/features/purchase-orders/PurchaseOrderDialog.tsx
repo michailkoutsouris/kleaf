@@ -6,11 +6,10 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useSupplierPicker } from "@/features/suppliers/supplier-picker";
 import { inventoryPickerItem } from "@/features/inventory/inventory-picker";
 import { inventoryItemQuickAdd } from "@/features/inventory/inventory-quick-add";
-import {
-  paymentSidecarAction,
-  usePaymentActions,
-  billFromOrder,
-} from "./OrderPayment";
+import { LoweredPaymentsWarning, paidAtTotal } from "@/features/payments/LoweredPayments";
+import { paymentsSidecarAction } from "@/features/payments/PaymentsDialog";
+import { usePaidRecord } from "@/features/payments/payments-storage";
+import { billFromOrder, paidBill } from "./OrderPayment";
 import { useLocationPicker } from "@/features/locations/location-picker";
 import { EntityPicker, useAddedRecords } from "@/components/ui/entity-picker";
 import {
@@ -249,7 +248,8 @@ const PurchaseOrderDialog = ({
         taxGroupId: item.taxGroupId,
         notes: item.notes,
       })),
-      ...(fullOrder ? { id: fullOrder.id, version: payment.bill?.version ?? fullOrder.version } : {}),
+      ...paidAtTotal(paid.record, total),
+      ...(fullOrder ? { id: fullOrder.id, version: paid.record?.version ?? fullOrder.version } : {}),
     };
 
     await save(
@@ -274,9 +274,9 @@ const PurchaseOrderDialog = ({
     handleAddItem(created);
   };
 
-  const payment = usePaymentActions(fullOrder ? billFromOrder(fullOrder) : null);
+  const paid = usePaidRecord(fullOrder ? paidBill(billFromOrder(fullOrder)) : null);
   const sidecarActions: SidecarAction[] = [
-    ...paymentSidecarAction(payment),
+    ...paymentsSidecarAction(paid),
     supplier.quickAdd,
     inventoryItemQuickAdd(handleInventoryItemCreated),
     location.quickAdd,
@@ -474,6 +474,7 @@ const PurchaseOrderDialog = ({
               total={total}
               currency={currency || businessCurrency}
             />
+            <LoweredPaymentsWarning record={paid.record} total={total} currency={currency || businessCurrency} />
           </FieldSection>
 
           <FieldSection title={t("Costs")}>

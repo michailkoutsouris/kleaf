@@ -47,13 +47,29 @@ describe("a sale", () => {
     expect(noted(answer)).toContain("Recorded as paid in full");
 
     const part = await update("customerSales.upsertCustomerSale", sale, { paidAmount: 40 });
-    expect(part.changed).toEqual({ paymentStatus: { from: "paid", to: "partial" }, paidAmount: { from: 100, to: 40 } });
+    expect(part.changed).toEqual({ paymentStatus: { from: "paid", to: "partial" }, paidAmount: { from: 100, to: 40 }, payments: expect.objectContaining({ added: [expect.objectContaining({ amount: 40 })] }) });
     expect(noted(part)).toContain("No customer is on this sale");
     const all = await update("customerSales.upsertCustomerSale", part.result, { paidAmount: 100 });
     expect(all.result).toMatchObject({ paymentStatus: "paid", paidAmount: 100 });
 
     const more = await update("customerSales.upsertCustomerSale", all.result, { items: [{ id: all.result.items[0].id, quantity: 6 }], date: "2027-02-01" });
-    expect(noted(more)).toMatch(/total changed and it still counts as paid in full[\s\S]*dated in the future \(2027-02-01\)/);
+    // Paid in full before, it owes the difference now: nobody paid that.
+    expect(more.result).toMatchObject({ amount: 120, paidAmount: 100, paymentStatus: "partial" });
+    expect(noted(more)).toMatch(/its total went up: 20 is owed now[\s\S]*customerSales\.recordPayment[\s\S]*dated in the future \(2027-02-01\)/);
+    const settled = await change("customerSales.recordPayment", { id: sale.id, expectedVersion: more.result.version, date: "2026-12-24", amount: 20, paymentMethod: "card" });
+    expect(settled).toMatchObject({ saved: true, result: { paymentStatus: "paid", paidAmount: 120, paymentId: expect.stringMatching(/^PAY-/) } });
+    // It is compared with the payment it made, not with the sale it is on.
+    expect(noted(settled)).not.toMatch(/Saved otherwise|own form|Not kept/);
+  });
+
+  it("lowered under what is paid is refused without its amounts for an agent that sees no prices", async () => {
+    const { change, failure, tokens, wash } = await shop();
+    const { result: sale } = await change("customerSales.upsertCustomerSale", { date: "2026-12-24", paymentMethod: "cash", items: [{ catalogItemId: wash.id, quantity: 5 }] });
+    const lower = { operation: "customerSales.upsertCustomerSale", id: sale.id, version: sale.version, set: { items: [{ id: sale.items[0].id, quantity: 4 }] }, check: true };
+    expect((await failure("update_record", lower)).message).toContain("100.00 EUR is already paid");
+    const blind = await failure("update_record", lower, tokens.blind);
+    expect(blind.message).toBe("… is already paid, which is more than the total of …. Lower or remove a payment first");
+    expect(blind.next).toContain("If you may not");
   });
 
   it("from a quote says that it is unpaid, and that the quote had run out", async () => {
@@ -239,7 +255,7 @@ describe("the shop's days", () => {
     const count = (cashSales: number, closingCash: number) =>
       change("registerClosures.upsertRegisterClosure", { date: "2026-12-23", locationId, openingCash: 50, cashSales, cardSales: 0, totalSales: cashSales, closingCash }, { check: true }).then(noted);
     expect(await count(100, 150)).not.toContain("add up");
-    expect(await count(0, 0)).toContain("total sales 0, and 100 expected; cash in the drawer 0, and 150 expected");
+    expect(await count(0, 0)).toContain("total takings 0, and 100 expected; cash in the drawer 0, and 150 expected");
   });
 });
 

@@ -438,17 +438,17 @@ export async function generateSampleBusiness(service: LocalService, path: string
     });
   }
 
-  // Register closures for each of the last six days with sales, matching what was sold.
+  // Register closures for each of the last six days money came in, matching the cash and cards of that day.
   const cents = (amount: number) => Math.round(amount * 100) / 100;
-  const allSales = await read("customerSales.listCustomerSales");
+  const takings = (await read("customerSales.listCustomerSales")).flatMap((sale) => sale.payments);
   for (let offset = -6; offset <= -1; offset++) {
-    const daySales = allSales.filter((sale) => sale.date === day(offset));
-    if (!daySales.length) continue;
-    const total = cents(daySales.reduce((sum, sale) => sum + sale.amount, 0));
-    const cash = cents(daySales.filter((sale) => sale.paymentMethod === "cash").reduce((sum, sale) => sum + sale.amount, 0));
+    const taken = (method: "cash" | "card") =>
+      cents(takings.filter((payment) => payment.date === day(offset) && payment.paymentMethod === method).reduce((sum, payment) => sum + payment.amount, 0));
+    const [cash, card] = [taken("cash"), taken("card")];
+    if (!cash && !card) continue;
     await write("registerClosures.upsertRegisterClosure", {
-      locationId: store.publicId, date: day(offset), openingCash: 100, cashSales: cash, cardSales: cents(total - cash),
-      totalSales: total, closingCash: cents(100 + cash),
+      locationId: store.publicId, date: day(offset), openingCash: 100, cashSales: cash, cardSales: card,
+      totalSales: cents(cash + card), closingCash: cents(100 + cash),
     });
   }
 

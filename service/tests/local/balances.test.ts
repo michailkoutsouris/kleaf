@@ -1,7 +1,8 @@
 // The one rule for what a sale or bill has paid and still owes, and when a sale is overdue.
 import { describe, expect, it } from "vitest";
 
-import { billBalance, isOverdue, paidAmountFor, saleBalance, totalsByCurrency } from "../../../src/shared/balances";
+import { paidTarget } from "../../src/local/payments";
+import { billBalance, isOverdue, saleBalance, totalsByCurrency } from "../../../src/shared/balances";
 
 describe("balances", () => {
   it("counts a paid amount only on a partly paid document", () => {
@@ -15,13 +16,17 @@ describe("balances", () => {
     expect(billBalance({ ...bill, paymentStatus: "unpaid", status: "cancelled" })).toBe(0);
   });
 
-  it("pays all of a paid document, none of an unpaid one, and holds a part payment inside the total", () => {
-    expect(paidAmountFor("paid", 80.004, 5)).toBe(80);
-    expect(paidAmountFor("unpaid", 80, 5)).toBe(0);
-    expect(paidAmountFor("partial", 80, 30)).toBe(30);
-    expect(paidAmountFor("partial", 80, 300)).toBe(80);
-    expect(paidAmountFor("partial", 80, -3)).toBe(0);
-    expect(paidAmountFor("partial", 80, undefined, 12)).toBe(12);
+  it("takes a save that says paid for all of the total, unpaid for none, and holds a part payment inside it", () => {
+    const paid = (paymentStatus: string | undefined, paidAmount?: number) => paidTarget({ paymentStatus, paidAmount }, 80.004, "EUR", { paidAmount: 12, paymentStatus: "partial" });
+    expect(paid("paid", 5)).toBe(80);
+    expect(paid("unpaid", 5)).toBe(0);
+    expect(paid("partial", 30)).toBe(30);
+    expect(paid(undefined, 300)).toBe(80);
+    expect(paid("partial", -3)).toBe(0);
+    // Said nothing, or only what is stored: the payments stay.
+    expect(paid("partial")).toBeUndefined();
+    expect(paid(undefined)).toBeUndefined();
+    expect(paid("partial", 12)).toBeUndefined();
   });
 
   it("is overdue after 30 days when unset, or after an issued invoice's due date", () => {

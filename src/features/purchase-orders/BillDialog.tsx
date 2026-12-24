@@ -2,7 +2,10 @@ import { useState, useId } from "react";
 
 import { useSupplierPicker } from "@/features/suppliers/supplier-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { paymentSidecarAction, usePaymentActions, type BillTarget } from "./OrderPayment";
+import { LoweredPaymentsWarning, paidAtTotal } from "@/features/payments/LoweredPayments";
+import { paymentsSidecarAction } from "@/features/payments/PaymentsDialog";
+import { usePaidRecord } from "@/features/payments/payments-storage";
+import { paidBill, type BillTarget } from "./OrderPayment";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
@@ -75,12 +78,13 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
     await save(
       async (atVersion) => {
         await saveBill({
-          ...(bill ? { id: bill.id, version: atVersion ?? payment.bill?.version ?? bill.version } : {}),
+          ...(bill ? { id: bill.id, version: atVersion ?? paid.record?.version ?? bill.version } : {}),
           supplierId,
           name: name.trim() || undefined,
           amount: roundMoney(data.amount, billCurrency),
           date: data.date,
           kind: bill?.kind,
+          ...paidAtTotal(paid.record, data.amount),
         });
         recordSavedToast("purchase_order", { isNew: !bill, name: name.trim() || null, recordKind: "expense", link: { to: "expenses" } });
       },
@@ -92,9 +96,9 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
     );
   };
 
-  const payment = usePaymentActions(bill ?? null);
+  const paid = usePaidRecord(bill ? paidBill(bill) : null);
   const sidecarActions: SidecarAction[] = [
-    ...paymentSidecarAction(payment),
+    ...paymentsSidecarAction(paid),
     supplier.quickAdd,
   ];
 
@@ -163,6 +167,7 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
               disabledDates={afterBusinessToday(timeZone)}
             />
           </FieldRow>
+          <LoweredPaymentsWarning record={paid.record} total={Number(amount) || 0} currency={billCurrency} />
           {fromOrder ? (
             <FieldHint id={`${uid}-amount-help`}>
               {t("Amount is managed from Suppliers & Orders for item-based orders.")}

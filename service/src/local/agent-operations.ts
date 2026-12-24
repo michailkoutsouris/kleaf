@@ -96,15 +96,23 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
     example: { title: "Uniforms for Orion Hotel", contactName: "Nikos", phone: "+306900000000", source: "phone", nextFollowUpAt: "2026-12-30" },
   },
   "customerSales.listCustomerSales": {
-    summary: "Sales with their lines, payment status and what was paid; one customer's with customerId.",
+    summary: "Sales with their lines, payments and payment status; one customer's with customerId.",
     note: 'What a customer still owes is amount minus paidAmount. The ones still open: where {"paymentStatus": ["unpaid", "partial"]}.',
     also: "receipt payment",
+  },
+  "customerSales.recordPayment": {
+    summary: "Record a payment a customer made for a sale, or correct one with paymentId.",
+    note:
+      "id is the sale and expectedVersion its version. amount is this payment alone, and date the day the money came in. " +
+      "It cannot be more than what is still owed. The answer is the sale with all its payments.",
+    also: "paid receive money settle deposit instalment",
+    example: { id: "SAL-00000001", date: "2026-12-24", amount: 40, paymentMethod: "cash", expectedVersion: 1 },
   },
   "customerSales.upsertCustomerSale": {
     summary: "Record a sale: its lines take their items from stock.",
     note:
       "Every line names a catalogItemId. Leave unitPrice out for the customer's usual price. The sale counts as paid in full unless paymentStatus (unpaid, partial) or paidAmount says otherwise. " +
-      "To record a payment that came later, use update_record with paidAmount: all that is paid by now, not only the last payment.",
+      "Record a payment that comes later with customerSales.recordPayment. A sale whose lines change keeps its payments: what they no longer cover is owed.",
     also: "sell payment paid checkout",
     example: { customerId: "CUS-00000001", date: "2026-12-24", paymentMethod: "card", items: [{ catalogItemId: "PSV-00000001", quantity: 2 }] },
   },
@@ -132,7 +140,7 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   },
   "quotes.convertToSale": {
     summary: "Accept a quote: records the sale from its lines and takes the stock.",
-    note: "The sale is unpaid, by transfer unless you send paymentMethod. Record its payment on the sale afterwards.",
+    note: "The sale is unpaid, by transfer unless you send paymentMethod. When it is paid, use customerSales.recordPayment.",
     example: { id: "QUO-00000001", saleDate: "2026-12-24", paymentMethod: "transfer", expectedVersion: 1 },
   },
   "quotes.getQuote": { summary: "One quote with its lines." },
@@ -247,6 +255,14 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
     summary: "Record goods that arrived: adds them to stock.",
     note: "orderItemId is the order line's id from purchaseOrders.getPurchaseOrder. Send only what arrived.",
     example: { id: "POR-00000001", expectedVersion: 2, items: [{ orderItemId: "POI-00000001", quantityReceived: 10 }] },
+  },
+  "purchaseOrders.recordPayment": {
+    summary: "Record a payment made for a purchase order or an expense, or correct one with paymentId.",
+    note:
+      "id is the order or expense and expectedVersion its version. amount is this payment alone, and date the day it was paid. " +
+      "It cannot be more than what is still owed. The answer is the order with all its payments.",
+    also: "paid pay bill supplier settle",
+    example: { id: "POR-00000001", date: "2026-12-24", amount: 120, paymentMethod: "transfer", reference: "Bank transfer 1207", expectedVersion: 1 },
   },
   "purchaseOrders.updatePurchaseOrderStatus": {
     summary: "Move a purchase order to another status.",
