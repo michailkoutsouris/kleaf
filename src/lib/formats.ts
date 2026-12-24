@@ -350,7 +350,7 @@ export const afterBusinessToday = (timeZone: string) => (day: Date) => day > bus
 export function formatMoney(
   amount: number | null | undefined,
   currencyCode: string | null | undefined,
-  options: Pick<Intl.NumberFormatOptions, "signDisplay"> = {},
+  options: Pick<Intl.NumberFormatOptions, "signDisplay" | "maximumFractionDigits"> = {},
 ) {
   const currency = getCurrencyData(currencyCode);
   const digits = currencyDecimals(currencyCode);

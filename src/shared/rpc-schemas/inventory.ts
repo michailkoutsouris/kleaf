@@ -170,4 +170,5 @@ export const inventorySchemas = {
     .object({ days: z.number().int().min(1).max(365).optional() }),
   "inventory.reconcileStockCount": reconcileStockCount,
   "inventory.listLowStockItems": noArgs,
+  "inventory.listSupplierPrices": z.object({ supplierId: idArg }),
 } satisfies RpcTable<z.ZodTypeAny>;

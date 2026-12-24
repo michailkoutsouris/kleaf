@@ -82,8 +82,8 @@ interface PurchaseOrderDialogProps {
 
 /** A line on the form: what is saved, plus what the row shows. */
 type OrderLineItem = Omit<PurchaseOrderLineDraft, "unitPrice"> & {
-  /** As typed while it is edited (a number from the order or the picked item). */
-  unitPrice: number | string;
+  /** As typed while it is edited, or the order's; null follows the chosen supplier's price until one is typed. */
+  unitPrice: number | string | null;
 } &
   Partial<Pick<PurchaseOrderItem, "itemName" | "sku" | "quantityReceived">> & {
     /** The line's tax group is shown (it opens on a line that has its own). */
@@ -141,7 +141,15 @@ const PurchaseOrderDialog = ({
   const [locationId, setLocationId] = useState<string>("");
   const location = useLocationPicker({ value: locationId, onChange: setLocationId });
   const lines = useLineRows(noBlankLine, { keepOne: false });
-  const items = lines.rows;
+
+  // The chosen supplier's own price, as they last charged it; else the item's usual cost. Both are in the
+  // business currency, so an order in another starts with none.
+  const { data: supplierPrices } = useRpcQuery(api.inventory.listSupplierPrices, { supplierId }, { enabled: open && Boolean(supplierId) });
+  const priceOf = (itemId: string) =>
+    (currency || businessCurrency) !== businessCurrency
+      ? undefined
+      : (supplierPrices?.find((one) => one.itemId === itemId)?.costPrice ?? allInventoryItems.find((item) => item.id === itemId)?.costPrice ?? 0);
+  const items = lines.rows.map((line) => ({ ...line, unitPrice: line.unitPrice ?? priceOf(line.itemId) ?? "" }));
 
   const isEditing = !!order;
   const isReadOnly =
@@ -165,9 +173,9 @@ const PurchaseOrderDialog = ({
   const formatCurrency = (amount: number) => formatMoney(amount, currency || businessCurrency);
 
   const availableItems = useMemo(() => {
-    const addedItemIds = new Set(items.map((i) => i.itemId));
+    const addedItemIds = new Set(lines.rows.map((line) => line.itemId));
     return allInventoryItems.filter((item) => !addedItemIds.has(item.id));
-  }, [allInventoryItems, items]);
+  }, [allInventoryItems, lines.rows]);
 
   const handleAddItem = (inventoryItem: InventoryItem) => {
     lines.add({
@@ -176,7 +184,7 @@ const PurchaseOrderDialog = ({
       sku: inventoryItem.sku,
       quantityOrdered: 1,
       quantityReceived: 0,
-      unitPrice: inventoryItem.costPrice || 0,
+      unitPrice: null,
       discountPercent: 0,
       taxGroupId: null,
     });
@@ -344,7 +352,7 @@ const PurchaseOrderDialog = ({
                 <ProductPicker
                   id={`${uid}-purchase-order-item-search`}
                   aria-label={t("Add item")}
-                  items={availableItems.map((item) => inventoryPickerItem(item, item.costPrice, currency || businessCurrency))}
+                  items={availableItems.map((item) => inventoryPickerItem(item, priceOf(item.id), currency || businessCurrency))}
                   onChange={(id) => {
                     const item = availableItems.find((candidate) => candidate.id === id);
                     if (item) handleAddItem(item);

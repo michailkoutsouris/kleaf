@@ -962,6 +962,21 @@ and no new writer of `payments` belongs outside that file.
 Tests: `service/tests/local/payments.test.ts`, the 1.0.4 case in
 `upgrades.test.ts`, `PaymentsDialog.test.tsx` and `desktop/e2e/payments.spec.ts`.
 
+**What stock costs.** `inventory_stock_movements` is the ledger: signed
+quantity, reference, units, and `unit_cost`. A delivery's is its order line's
+price after its discount and its share of the order's, without tax
+(`cost_basis` "net", `deliveredCost` in `purchaseOrders.ts`; shipping is not in
+it); a line with no price or in another currency, and every other movement,
+carries the item's typed cost at that moment. A "net" 0 was free; any other 0,
+or none, is not known. What a sale cost is worked out from this ledger, oldest
+delivery first: nothing else keeps it, so no writer may skip a movement, and
+only a correction of a partly received order changes one's cost
+(`recostDeliveries`). A delivery also renews the supplier's own price on their
+link (`inventory_item_suppliers.cost_price`, `supplierPrices` in
+`local/stock.ts`), which an order line to them takes when it is sent without
+one. Tests:
+`service/tests/local/delivery-prices.test.ts`.
+
 **Quotes** (`routes/quotes.ts`; quotes/pro-formas QUO-, lines QUI-) run on the
 business file: draft, sent, then accepted or declined. A quote takes its
 number in the quote series (`documentNumber`) when it is first saved. There are no share

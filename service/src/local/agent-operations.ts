@@ -198,6 +198,11 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   "inventory.listInventoryItems": { summary: "Inventory items with their stock on hand, minimum and reorder quantity." },
   "inventory.listLowStockItems": { summary: "Items at or below their minimum stock." },
   "inventory.listStockCounts": { summary: "Finished stock counts." },
+  "inventory.listSupplierPrices": {
+    summary: "What one supplier charges for each item: the price of their latest delivery, after its discount.",
+    note: "Compare suppliers by reading each one. An item they never delivered, and have no price for, is not listed.",
+    example: { supplierId: "SUP-00000001" },
+  },
   "inventory.listStockMovements": { summary: "Every change of stock, newest first; one item's with itemId." },
   "inventory.reconcileStockCount": {
     summary: "Record a stock count: each item's stock becomes what was counted.",

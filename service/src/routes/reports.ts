@@ -220,7 +220,7 @@ const SOURCE_REGISTRY: Record<string, SourceDef> = {
     dateFormat: "epoch-ms",
     metrics: {
       quantity: qty("Quantity"),
-      unit_cost: money("Unit cost", "unit_cost", ["avg", "min", "max"]),
+      unit_cost: money("Unit cost", "nullif(unit_cost, 0)", ["avg", "min", "max"]),
     },
     dims: {
       movement_type: enumDim("Movement type", "movement_type", STOCK_MOVEMENT_TYPES),

@@ -110,6 +110,8 @@ const roundedReal = (decimals: number) =>
 export const money = roundedReal(MAX_CURRENCY_DECIMALS);
 export const rate = roundedReal(4);
 export const quantity = roundedReal(3);
+// A unit's cost: a price over many units runs to parts of a cent.
+const unitCost = roundedReal(6);
 
 // Column builders return fresh instances: one per table.
 const pk = () =>
@@ -840,7 +842,10 @@ export const inventoryStockMovements = sqliteTable(
     quantity: quantity().notNull(),
     stockBefore: quantity(),
     stockAfter: quantity(),
-    unitCost: money(),
+    // What one unit cost, in the business currency. "net": what a delivery really cost, without tax, from its order's
+    // line; null: the item's typed cost at that moment, whichever way the business types it. No cost or 0: not known.
+    unitCost: unitCost(),
+    costBasis: text().$type<"net">(),
     referenceType: text().$type<StockReferenceType>(),
     referenceId: text(),
     batchNumber: text(),

@@ -9,18 +9,21 @@ import { VocabularyBadge } from "@/components/ui/badge";
 import {
   DataTableCodeText,
   DataTableDateText,
+  DataTableAmountText,
   DataTableNumericText,
   DataTablePlaceholder,
   DataTablePrimaryText,
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { TONE_TEXT } from "@/components/ui/tone";
-import { RECORD_DATE_TIME, formatDate, formatNumber, formatSignedNumber, useDisplayMemo } from "@/lib/formats";
+import { RECORD_DATE_TIME, formatDate, formatMoney, formatNumber, formatSignedNumber, useDisplayMemo } from "@/lib/formats";
 import type { InventoryStockMovement } from "./inventory-storage";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
+import { FIELD_LABELS } from "@/shared/field-labels";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/rpc-api";
 import { recordNote, stockMovementSource } from "@/lib/record-source";
@@ -61,7 +64,11 @@ const getMovementDirection = (movement: InventoryStockMovement) => {
 const movementNote = (movement: InventoryStockMovement) =>
   recordNote({ notes: movement.notes, ...stockMovementSource({ ...movement, direction: getMovementDirection(movement) }) });
 
+/** What a unit cost, where it is known: goods a supplier sent free cost 0, but a typed 0 is a cost nobody entered. */
+const knownCost = ({ unitCost, costBasis }: InventoryStockMovement) => (costBasis === "net" ? unitCost : unitCost || undefined);
+
 const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) => {
+  const { currencyCode } = useBusinessCurrency();
   const {
     data: movementsData,
     isPending: isLoading,
@@ -173,6 +180,17 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
         meta: { label: t("Stock after"), align: "right" },
       },
       {
+        id: "unitCost",
+        accessorKey: "unitCost",
+        // A delivery's is its real price, to parts of a cent; any other movement carries what the item was said to cost by then.
+        cell: ({ row }) => {
+          const cost = knownCost(row.original);
+          return cost == null ? <DataTablePlaceholder /> : <DataTableAmountText>{formatMoney(cost, currencyCode, { maximumFractionDigits: 4 })}</DataTableAmountText>;
+        },
+        enableSorting: false,
+        meta: { label: t(FIELD_LABELS.unitCost), align: "right", money: true, exportValue: (movement) => knownCost(movement) ?? "" },
+      },
+      {
         id: "batch",
         accessorKey: "batchNumber",
         cell: ({ row }) =>
@@ -199,7 +217,7 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
         meta: { label: t("Notes"), truncate: true, exportValue: (movement) => movementNote(movement) ?? "" },
       },
     ],
-    [itemNames, itemId],
+    [itemNames, itemId, currencyCode],
   );
 
   const table = useDataTable({
