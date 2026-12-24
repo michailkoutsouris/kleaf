@@ -21,6 +21,7 @@ import {
   type PurchaseOrderStatus,
   type OrderSourceType,
 } from "../../../src/shared/vocabularies";
+import { hasStatus } from "../../../src/shared/vocabulary";
 import { assertStatusChange } from "../lib/status-change";
 import { toOptionalString } from "../lib/normalize";
 import { dateInTimeZone } from "../../../src/shared/business-dates";
@@ -129,6 +130,12 @@ async function mapReceipt(db: Db, receipt: Receipt, settings: BusinessSettings) 
   };
 }
 
+/** An order's lines, in the order they were entered. */
+const liveOrderItems = (db: Db, orderId: string) =>
+  db.select().from(purchaseOrderItems)
+    .where(and(eq(purchaseOrderItems.purchaseOrderId, orderId), isNull(purchaseOrderItems.deletedAt)))
+    .orderBy(asEntered);
+
 async function mapPurchaseOrder(
   db: Db,
   order: Order,
@@ -137,9 +144,7 @@ async function mapPurchaseOrder(
   const settings = opts?.settings ?? (await readSettings(db));
   const read = orderReadModel(order, settings);
   const supplier = order.supplierId ? await findLive(db, inventorySuppliers, order.supplierId) : null;
-  const allItems = await db.select().from(purchaseOrderItems)
-    .where(and(eq(purchaseOrderItems.purchaseOrderId, order.publicId), isNull(purchaseOrderItems.deletedAt)))
-    .orderBy(asEntered);
+  const allItems = await liveOrderItems(db, order.publicId);
 
   const items = opts?.includeItems
     ? await Promise.all(allItems.map((i) => mapOrderItem(db, i)))
@@ -460,6 +465,15 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
         return { result: await mapPurchaseOrder(tx, created, { includeItems: true, includeReceipts: true }) };
       }
 
+      // What was ordered and what it costs are fixed once an order is received, cancelled or closed; its header and payment can still change.
+      const changesAmounts = hasLineItems || args.shippingCost !== undefined || args.discountAmount !== undefined || args.currency !== undefined;
+      if (kind === "order" && changesAmounts && hasStatus(CLOSED_PURCHASE_ORDER_STATUSES, existing.status)) {
+        throw new HttpError(409, "This record is closed and cannot be edited");
+      }
+
+      // An edit of the lines logs them, so its undo puts them back with the totals.
+      const logged = async (order: Order) => (hasLineItems ? { ...order, items: await liveOrderItems(tx, order.publicId) } : order);
+      const before = await logged(existing);
       const set: Record<string, any> = {};
       if (args.status != null) set.status = args.status;
       if (args.orderDate !== undefined) set.orderDate = toOptionalString(args.orderDate);
@@ -540,8 +554,8 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
         {
           action: "update",
           entityType: "purchase_order",
-          before: existing,
-          after: updated,
+          before,
+          after: await logged(updated),
         },
       );
       return {
@@ -680,15 +694,7 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
         }
       }
 
-      const orderItems = await tx
-        .select()
-        .from(purchaseOrderItems)
-        .where(
-          and(
-            eq(purchaseOrderItems.purchaseOrderId, order.publicId),
-            isNull(purchaseOrderItems.deletedAt),
-          ),
-        );
+      const orderItems = await liveOrderItems(tx, order.publicId);
       const byPublic = new Map(orderItems.map((item) => [item.publicId, item]));
       const now = Date.now();
 
@@ -734,15 +740,7 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
         });
       }
 
-      const refreshed = await tx.select().from(purchaseOrderItems)
-        .where(
-          and(
-            eq(purchaseOrderItems.purchaseOrderId, order.publicId),
-          ),
-        );
-      const isComplete = refreshed.every(
-        (item) => item.deletedAt != null || (item.quantityReceived ?? 0) >= (item.quantityOrdered ?? 0),
-      );
+      const isComplete = (await liveOrderItems(tx, order.publicId)).every((item) => (item.quantityReceived ?? 0) >= (item.quantityOrdered ?? 0));
       const nextStatus = isComplete ? "received" : "partial";
       await updateVersioned(tx, purchaseOrders, order, expectedVersion, {
         status: nextStatus,

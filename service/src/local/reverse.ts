@@ -8,6 +8,7 @@
 // It runs on the caller's write transaction, so the inverse and its History
 // bookkeeping commit or roll back together.
 import { roundQuantity } from "../../../src/shared/rounding";
+import { actionStatuses } from "../../../src/shared/vocabulary";
 import { eq, sql, type SQL, type SQLChunk } from "drizzle-orm";
 
 import { ENTITY_TYPES, isEntityType, SNAPSHOT_META_FIELDS, type EntityType, type ImportEntityType } from "../../../src/shared/entity-types";
@@ -55,13 +56,13 @@ type ReverseReason = "not_found" | "already_reversed" | "is_reversal" | "entity_
 /** What reversing an entry does, for the confirm dialog to say; an import's is named by its entity type. */
 type ReverseEffect = "remove_created" | "restore_values" | "restore_deleted" | "cancel_invoice" | `undo_${ImportEntityType}`;
 
-/** Whether reversing `entry` cancels an issued numbered document rather than soft-deleting or restoring values. */
-const cancelsNumbered = (entry: ActivityEntryRow) =>
+/** Whether reversing `entry` cancels an issued numbered document rather than soft-deleting or restoring values: a draft issued since counts as issued. */
+const cancelsNumbered = (entry: ActivityEntryRow, current: Row | null) =>
   descriptorFor(entry.entity_type)?.undo === "numbered" &&
-  ((entry.action === "create" && entry.after?.document_number != null) || isIssue(entry));
+  ((entry.action === "create" && current?.document_number != null) || isIssue(entry));
 
-function effectOf(entry: ActivityEntryRow): ReverseEffect | null {
-  if (cancelsNumbered(entry)) return "cancel_invoice";
+function effectOf(entry: ActivityEntryRow, current: Row | null): ReverseEffect | null {
+  if (cancelsNumbered(entry, current)) return "cancel_invoice";
   if (entry.action === "create") {
     if (isImport(entry.entity_type)) return `undo_${entry.entity_type as ImportEntityType}`;
     return "remove_created";
@@ -85,8 +86,16 @@ export interface ReverseAnalysis {
   effect: ReverseEffect | null;
 }
 
-/** Self-condition blocker (e.g. received PO, invoiced RO). Update entries only
- *  block when the entry itself moved the column into/out of a blocked value. */
+/** Whether an edit changed what the record sells or costs: its lines or its total. */
+const changedAmounts = (entry: ActivityEntryRow) =>
+  ["items", "total_amount"].some((column) => JSON.stringify(entry.before?.[column]) !== JSON.stringify(entry.after?.[column]));
+
+/**
+ * The record's own status as a blocker, once a dedicated action reached it (a
+ * received order, an accepted quote). An edit is blocked when it changed the
+ * status, or when the record is final now or the edit changed its amounts; any
+ * other edit (a payment, a note) can still be undone.
+ */
 function selfBlockerFor(
   desc: EntityDescriptor,
   entry: ActivityEntryRow,
@@ -94,17 +103,17 @@ function selfBlockerFor(
 ): ReverseBlocker | null {
   const sb = desc.selfBlock;
   if (!sb) return null;
-  const col = sb.column;
-  if (entry.action === "update") {
-    const b = entry.before ? entry.before[col] : undefined;
-    const a = entry.after ? entry.after[col] : undefined;
-    if (JSON.stringify(a) === JSON.stringify(b)) return null;
-    return sb.blockedValues.includes(String(a)) || sb.blockedValues.includes(String(b))
-      ? { label: sb.label, count: 1 }
-      : null;
-  }
-  const v = currentRow?.[col] ?? (entry.after ? entry.after[col] : undefined) ?? (entry.before ? entry.before[col] : undefined);
-  return sb.blockedValues.includes(String(v)) ? { label: sb.label, count: 1 } : null;
+  const reached = (status: unknown) => actionStatuses(sb.machine).includes(String(status));
+  const before = entry.before?.[sb.column];
+  const after = entry.after?.[sb.column];
+  const current = currentRow?.[sb.column] ?? after ?? before;
+  const blocked =
+    entry.action !== "update"
+      ? reached(current)
+      : before !== after
+        ? [before, after, current].some(reached)
+        : reached(current) && (sb.machine.closed?.includes(String(current)) || changedAmounts(entry));
+  return blocked ? { label: sb.label, count: 1 } : null;
 }
 
 export interface ReverseResult {
@@ -242,6 +251,8 @@ export function analyzeReverse(db: LocalDb, entryId: string): ReverseAnalysis {
       effect: null,
     };
   }
+  const desc = descriptorFor(entry.entity_type);
+  const current = desc ? loadEntity(db, desc, entry.entity_id) : null;
   const base = {
     entryId: entry.id,
     action: entry.action,
@@ -249,17 +260,14 @@ export function analyzeReverse(db: LocalDb, entryId: string): ReverseAnalysis {
     entityId: entry.entity_id,
     entityLabel: entry.entity_label,
     alreadyReversed: entry.reversed_at != null,
-    effect: effectOf(entry),
+    effect: effectOf(entry, current),
   };
   const reversible = isReversible(entry.entity_type) && Boolean(entry.reversible);
   if (entry.reversed_at != null) return { ...base, reversible, canReverse: false, blockers: [], reason: "already_reversed" };
   if (entry.action === "reverse") return { ...base, reversible: false, canReverse: false, blockers: [], reason: "is_reversal" };
   if (!reversible) return { ...base, reversible: false, canReverse: false, blockers: [], reason: "entity_not_reversible" };
 
-  const desc = descriptorFor(entry.entity_type);
-  const blockers = desc
-    ? blockersFor(db, desc, entry, loadEntity(db, desc, entry.entity_id))
-    : importMembers(db, entry).blockers;
+  const blockers = desc ? blockersFor(db, desc, entry, current) : importMembers(db, entry).blockers;
   const canReverse = blockers.length === 0;
   return { ...base, reversible: true, canReverse, blockers, reason: canReverse ? null : "blocked" };
 }
@@ -623,7 +631,7 @@ export function applyReverse(
 function applyInverse(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescriptor, entityBefore: Row | null, now: number, ofImport: boolean) {
   if (desc.undo === "sale") {
     reverseSale(tx, entry, desc, entityBefore, now);
-  } else if (cancelsNumbered(entry)) {
+  } else if (cancelsNumbered(entry, entityBefore)) {
     // A numbered document is never deleted from its series: undoing its creation or its issue cancels it.
     if (entityBefore && entityBefore.cancelled_at == null) {
       tx.run(sql`
