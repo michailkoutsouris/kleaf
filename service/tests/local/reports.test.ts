@@ -261,9 +261,10 @@ describe("the whitelist", () => {
 
   it("matches a filter value containing SQL text as a literal value and changes no data", async () => {
     const { service, path } = await purchaseOrdersFile();
-    const injected = "received' OR '1'='1'; DELETE FROM purchase_orders; --";
+    const injected = "EUR' OR '1'='1'; DELETE FROM purchase_orders; --";
+    const filtered = () => report(service, { ...SUM_TOTAL, groupBy: "currency", filters: [{ field: "currency", value: injected }] });
 
-    const result = await report(service, { ...SUM_TOTAL, groupBy: "status", filters: [{ field: "status", value: injected }] });
+    const result = await filtered();
 
     expect(result.rows).toEqual([]);
     const db = await inspect(path);
@@ -271,11 +272,20 @@ describe("the whitelist", () => {
     // The same text stored as a value is found as that value.
     const writable = await inspect(path, { writable: true });
     writable.run(
-      `INSERT INTO purchase_orders (id, created_at, updated_at, public_id, supplier_id, order_date, total_amount, status)
+      `INSERT INTO purchase_orders (id, created_at, updated_at, public_id, supplier_id, order_date, total_amount, currency)
        VALUES (?, 0, 0, 'POR-I0000005', 'SUP-AAAA1111', '2026-06-01', 7, ?)`,
       crypto.randomUUID(), injected,
     );
-    expect(values(await report(service, { ...SUM_TOTAL, groupBy: "status", filters: [{ field: "status", value: injected }] }))).toEqual({ [injected]: 7 });
+    expect(values(await filtered())).toEqual({ [injected]: 7 });
+  });
+
+  it("refuses a filter value the field never holds, naming the ones it does, and a period that ends before it starts", async () => {
+    const { service } = await purchaseOrdersFile();
+    await expect(report(service, { ...SUM_TOTAL, groupBy: "supplier", dateRange: { from: "2026-06-30", to: "2026-06-01" } })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await expect(report(service, { ...SUM_TOTAL, groupBy: "supplier", filters: [{ field: "status", value: "recieved" }] })).rejects.toMatchObject({
+      message: "Unknown filter value",
+      details: { fields: [{ field: "filters[0].value", allowed: expect.arrayContaining(["received", "draft"]) }] },
+    });
   });
 });
 
@@ -500,6 +510,19 @@ describe("saved reports", () => {
 
     const deleted = await call(service, "reports.deleteReport", { id: first.publicId, clientMutationId: "rpt-d1" });
     expect(await call(service, "reports.deleteReport", { id: first.publicId, clientMutationId: "rpt-d1" })).toEqual(deleted);
+  });
+
+  it("refuses a definition that could not be run", async () => {
+    const { service } = await freshBusinessFile();
+    const bad = [
+      { metric: { field: "weight", agg: "sum" } },
+      { groupBy: "colour" },
+      { filters: [{ field: "colour", value: "red" }] },
+    ];
+    for (const part of bad) {
+      await expect(save(service, { name: "bad", config: { ...config, ...part }, clientMutationId: crypto.randomUUID() })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    }
+    expect(await call(service, "reports.listReports")).toEqual([]);
   });
 
   it("refuses a definition with an unknown source or missing parts, and a mutation without a client mutation id", async () => {

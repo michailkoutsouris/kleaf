@@ -436,6 +436,7 @@ const getReportData = defineHandler("reports.getReportData", async ({ db, sessio
     const dim = resolveFilter(src, f?.field, `filters[${index}].field`);
     if (f.value == null || f.value === "") continue;
     const value = String(f.value);
+    if (dim.entries && !own(dim.entries, value)) throw unknownSelection(`filters[${index}].value`, "Unknown filter value", Object.keys(dim.entries));
     where.push(sql`${sql.raw(dim.column)} = ${value}`);
     filterLabels.push({ field: String(f.field), label: (await resolveLabels(db, dim, [value])).get(value) ?? value });
   }
@@ -533,11 +534,14 @@ const getReport = defineHandler("reports.getReport", async ({ db, args }) => {
   return savedReportResponse(row);
 });
 
-const saveReport = defineHandler("reports.saveReport", async ({ pool, args }) => {
+const saveReport = defineHandler("reports.saveReport", async ({ pool, session, args }) => {
   const name: string = args.name;
   const config = args.config;
-  // Validate the stored definition names a real source (fail fast on garbage).
-  resolveSource(config.source);
+  // A report is saved only when it can be run: every selection is one its source has.
+  const src = resolveSource(config.source);
+  resolveMetric(src, config.metric.field, config.metric.agg);
+  resolveGroupBy(src, config.groupBy, session.timeZone);
+  config.filters?.forEach(({ field }, index) => resolveFilter(src, field, `config.filters[${index}].field`));
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const now = Date.now();
