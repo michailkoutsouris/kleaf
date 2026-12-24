@@ -314,7 +314,7 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   },
   "serviceAppointments.upsertServiceAppointment": {
     summary: "Book or replace an appointment.",
-    note: `Times are in the business's time zone, with no zone written. Find a free time with serviceAppointments.getAvailableSlots. ${replaces}`,
+    note: `Times are in the business's time zone, with no zone written. Find a free time with serviceAppointments.getAvailableSlots. Left out, the length and the price are the service's, as the staff member does it; an appointment set to another serviceId takes that one's price unless you send totalPrice. ${replaces}`,
     also: "schedule reschedule visit meeting",
     example: { customerId: "CUS-00000001", personnelId: "PER-00000001", serviceId: "PSV-00000001", scheduledStart: "2026-12-28T10:00", durationMinutes: 60 },
   },

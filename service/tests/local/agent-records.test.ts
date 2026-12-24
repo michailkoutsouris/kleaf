@@ -159,7 +159,7 @@ describe("changing some fields of a record", () => {
     // An agent without See prices edits the same record, and the credit limit it cannot see stays.
     const blind = await run("update_record", { operation: "customers.upsertCustomer", id: customer.id, version: result.version, set: { notes: null } }, tokens.blind);
     expect(blind.changed).toEqual({ notes: { from: "Prefers mornings", to: null } });
-    expect(JSON.stringify(blind)).not.toMatch(/750|creditLimit/);
+    expect(JSON.stringify(blind)).not.toMatch(/\b750\b|creditLimit/);
     expect((await read("customers.getCustomer", { id: customer.id })).result).toMatchObject({ notes: null, creditLimit: 750 });
   });
 

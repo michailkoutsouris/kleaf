@@ -19,7 +19,7 @@ describe("the lines of a record", () => {
 
     const blind = await update("quotes.upsertQuote", edited.result, { items: [{ id: edited.result.items[0].id, quantity: 4 }] }, {}, tokens.blind);
     expect(noted(blind)).toContain("items: 1 of the 2 lines there were not sent, so they are removed.");
-    expect(JSON.stringify(blind)).not.toMatch(/unitPrice|17/);
+    expect(JSON.stringify(blind)).not.toMatch(/unitPrice|\b17\b/);
     const after = (await run("read_records", { operation: "quotes.getQuote", arguments: { id: quote.id } })).result;
     expect(after.items).toMatchObject([{ quantity: 4, unitPrice: 17, notes: "Van" }]);
   });
@@ -182,7 +182,7 @@ describe("a rental and a vehicle for sale", () => {
     expect(noted(await close({ actualReturnAt: "2026-12-19" }, { check: true }))).toContain("The return (2026-12-19) is before the pickup (2026-12-20).");
     const blind = noted(await close({}, { check: true }, tokens.blind));
     expect(blind).toContain("if it is still owed, tell the person");
-    expect(blind).not.toMatch(/deposit|100|paymentStatus/);
+    expect(blind).not.toMatch(/deposit|\b100\b|paymentStatus/);
 
     const done = await close();
     expect(done).toMatchObject({ saved: true, result: { documentNumber: null } });

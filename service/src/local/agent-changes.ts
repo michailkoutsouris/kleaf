@@ -8,7 +8,6 @@ import { isRpcError, RpcError } from "../lib/rpc-error";
 import type { LoggedChange } from "../routes/types";
 import { zonedDateTimeToUtc } from "../../../src/shared/business-dates";
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
-import { roundQuantity } from "../../../src/shared/rounding";
 import { rpcEntry, RPC_NAMES } from "../../../src/shared/rpc-catalogue";
 import { agentSchema, badArguments, isMoment, keyedArguments, lineArguments, moneyArguments, offTheClock, shapeOf } from "./agent-arguments";
 import { allowed, explained, isRow, missingRecord, operationsOf, pricesOff, refuseUnknown, send, shownAnswer, shownTo, type AgentDispatch, type AgentGrant, type Row } from "./agent-calls";
@@ -121,7 +120,8 @@ function keepInside(operation: string, set: Row, stored: Row, { reads, notes }: 
       const field = `${name}[${index}].id`;
       if (one.id != null) return before.some((line) => line.id === one.id) ? [] : [{ field, problem: "is not a line of this record: leave the id out to add a line", allowed: before.map((line) => line.id) }];
       if (!reads && left.length) {
-        const problem = "is missing, while the record has lines you did not send, which would be removed: send the id of every line to keep, and give a line that takes another's place that one's id";
+        const problem =
+          "is missing, while the record has lines you did not send, which would be removed: send the id of every line to keep. A line you send with the id of one that is there changes that one, and it keeps every field you do not send";
         return [{ field, problem, allowed: left.map((line) => line.id) }];
       }
       const twin = left.find((line) => [...LINE_IS, "name"].some((what) => what !== "lineType" && line[what] && line[what] === one[what]));
@@ -210,17 +210,26 @@ function saysTheSame(field: string, sent: unknown, kept: unknown) {
 
 /**
  * Where among the saved lines each sent one is, or -1. A line is known by its id or, where a save
- * writes its lines anew, by its marks, as the save leaves them (trimmed, rounded). Of lines alike the
- * one that says most of itself is matched first, then the first sent with the first saved; the saved
- * ones need not come in the order they were sent.
+ * writes its lines anew, by its marks. Of the saved lines with its marks it is the one that has most of
+ * what else was sent, for they need not come in the order they were sent; lines alike in that too are
+ * taken in their order.
  */
 function savedLines(sent: readonly unknown[], saved: readonly unknown[]): number[] {
   const found = sent.map((line) => (isRow(line) && line.id != null ? saved.findIndex((row) => isRow(row) && row.id === line.id) : -1));
-  const marksOf = (line: unknown) => (isRow(line) ? LINE_MARKS.filter((mark) => !isEmpty(line[mark])) : []);
-  const same = (mark: string, l: unknown, r: unknown) => (typeof l === "number" && typeof r === "number" ? roundQuantity(l) === roundQuantity(r) : saysTheSame(mark, l, r));
-  const left = sent.map((line, index) => ({ line, index, marks: marksOf(line) })).filter(({ line, index }) => isRow(line) && found[index]! < 0);
-  for (const { line, index, marks } of left.sort((l, r) => r.marks.length - l.marks.length)) {
-    found[index] = saved.findIndex((row, at) => isRow(row) && !found.includes(at) && marks.every((mark) => !(mark in row) || same(mark, (line as Row)[mark], row[mark])));
+  // As the save leaves a value: a number rounded, a text trimmed or in kleaf's own form.
+  const same = (field: string, l: unknown, r: unknown) => (typeof l === "number" && typeof r === "number" ? Math.abs(l - r) < 0.01 : saysTheSame(field, l, r));
+  const pairs = sent.flatMap((line, index) =>
+    !isRow(line) || found[index]! >= 0
+      ? []
+      : saved.flatMap((row, at) => {
+          if (!isRow(row) || found.includes(at)) return [];
+          const both = Object.keys(line).filter((field) => field !== "id" && !isEmpty(line[field]) && field in row);
+          const equal = both.filter((field) => same(field, line[field], row[field]));
+          return both.some((field) => LINE_MARKS.includes(field) && !equal.includes(field)) ? [] : [{ index, at, equal: equal.length }];
+        }),
+  );
+  for (const { index, at } of pairs.sort((l, r) => r.equal - l.equal || l.index - r.index || l.at - r.at)) {
+    if (found[index]! < 0 && !found.includes(at)) found[index] = at;
   }
   return found;
 }

@@ -212,9 +212,10 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
       }
 
       // The service as this staff member does it, with their own length and price: what the free times were found for.
+      // One with no length of its own leaves the appointment the length it had.
       const topic = service
         ? topicForStaff(
-            { id: service.publicId, appointmentDurationMinutes: service.appointmentDurationMinutes, defaultPrice: service.defaultPrice },
+            { id: service.publicId, appointmentDurationMinutes: service.appointmentDurationMinutes ?? existing?.durationMinutes, defaultPrice: service.defaultPrice },
             assignedPerson ?? undefined,
           )
         : null;

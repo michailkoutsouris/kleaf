@@ -78,12 +78,17 @@ describe("what an edit leaves out", () => {
   });
 
   it("is not an appointment's price when it is for another service, and that its length stayed is told", async () => {
-    const { change, update, wash, wax } = await shop();
+    const { change, update, tokens, wash, wax } = await shop();
     const { result: visit } = await change("serviceAppointments.upsertServiceAppointment", { customerName: "Anna", serviceId: wash.id, scheduledStart: "2026-12-28T10:00", durationMinutes: 45 });
     expect(visit.totalPrice).toBe(20);
     const other = await update("serviceAppointments.upsertServiceAppointment", visit, { serviceId: wax.id });
     expect(other.result).toMatchObject({ serviceId: wax.id, totalPrice: 35, durationMinutes: 45 });
     expect(noted(other)).toContain("it still takes 45 minutes");
+    // An agent that sees no prices cannot see that one went, so it is told.
+    const { result: agreedOn } = await change("serviceAppointments.upsertServiceAppointment", { customerName: "Nikos", serviceId: wash.id, scheduledStart: "2026-12-28T14:00", totalPrice: 15 });
+    const unseen = await update("serviceAppointments.upsertServiceAppointment", agreedOn, { serviceId: wax.id }, {}, tokens.blind);
+    expect(noted(unseen)).toContain("the price is now the new one's");
+    expect(noted(unseen)).not.toMatch(/15|35/);
     // The same service sent again, or a price of its own, keeps what was agreed.
     const agreed = await update("serviceAppointments.upsertServiceAppointment", other.result, { serviceId: wash.id, totalPrice: 15 });
     expect((await update("serviceAppointments.upsertServiceAppointment", agreed.result, { serviceId: wash.id, notes: "Van" })).result.totalPrice).toBe(15);
@@ -139,6 +144,17 @@ describe("what kleaf saved otherwise", () => {
     expect(noted(await change("quotes.upsertQuote", { items: [{ catalogItemId: wash.id, name: " Wash  ", quantity: 1.23456, unitPrice: 20 }] }))).toContain("items[0].quantity is 1.235");
     const listed = await change("priceLists.upsertPriceList", { name: "Fleet", items: [{ catalogItemId: wash.id, minQuantity: 10.00049, unitPrice: 9 }, { catalogItemId: wash.id, unitPrice: 10.005 }] });
     expect(noted(listed)).toContain("Saved otherwise than sent: items[0].minQuantity is 10 (you sent 10.00049), items[1].unitPrice is 10.01 (you sent 10.005).");
+  });
+
+  // Regression: the save fills in an item's name and puts the primary contact first, and lines alike were paired the wrong way round.
+  it("is not told of lines for the same thing that were saved as they were sent", async () => {
+    const { change, update, tokens, wash } = await shop();
+    const clean = (answer: { notes?: string[] }) => expect(noted(answer)).not.toMatch(/Not kept|Saved otherwise/);
+    const { result: quote, ...quoted } = await change("quotes.upsertQuote", { items: [{ catalogItemId: wash.id, quantity: 1, unitPrice: 20, notes: "Front car" }, { catalogItemId: wash.id, name: "Wash", quantity: 2, unitPrice: 15 }] });
+    clean(quoted);
+    clean(await update("quotes.upsertQuote", quote, { items: [{ catalogItemId: wash.id, quantity: 7, unitPrice: 10, notes: "Van" }, ...quote.items.map(({ id }: { id: string }) => ({ id }))] }));
+    const contacts = [{ name: "Orders", phone: "+302101234567" }, { name: "Orders", email: "orders@aegean.test", isPrimary: true }];
+    for (const token of [tokens.seeing, tokens.adding]) clean(await change("suppliers.upsertSupplier", { name: "Aegean Parts", contacts }, {}, token));
   });
 
   it("is told of a text in a line too, one that is gone and one in another form", async () => {
@@ -282,7 +298,7 @@ describe("an agent that may not read", () => {
     expect((await failure("change_records", take)).message).toBe('Insufficient stock for "Antifreeze"');
     const blind = await failure("change_records", take, tokens.adding);
     expect(blind).toMatchObject({ code: "BUSINESS_RULE", message: 'Insufficient stock for "…"', reason: expect.stringContaining("more out of stock"), retry: "after_person" });
-    expect(JSON.stringify(blind)).not.toMatch(/Antifreeze|28|getInventoryItem/);
+    expect(JSON.stringify(blind)).not.toMatch(/Antifreeze|\b28\b|getInventoryItem/);
 
     // A whole record is refused alike whether there is something to lose or not.
     const replaced = async (more: Record<string, unknown>) => {

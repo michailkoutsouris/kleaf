@@ -88,6 +88,10 @@ describe("an appointment's length", () => {
     expect(moved).toMatchObject({ durationMinutes: 90, scheduledEnd: `${MONDAY}T12:30` });
     const shorter = await save({ id: booked.publicId, expectedVersion: moved.version, serviceId, scheduledStart: `${MONDAY}T11:00`, durationMinutes: 45 });
     expect(shorter).toMatchObject({ durationMinutes: 45, scheduledEnd: `${MONDAY}T11:45` });
+    // A service with no length of its own leaves the appointment the one it had.
+    const plain = await mutate(service, "catalog.upsertCatalogItem", { customName: "Visit", itemType: "service", unitLabel: "service", manualTemplate: { templateName: "Visit" } });
+    const visit = await save({ personnelId: null, scheduledStart: `${MONDAY}T18:00`, durationMinutes: 90 });
+    expect(await save({ id: visit.publicId, expectedVersion: visit.version, personnelId: null, serviceId: plain.id, scheduledStart: `${MONDAY}T19:00` })).toMatchObject({ durationMinutes: 90, scheduledEnd: `${MONDAY}T20:30` });
     // A staff member's own length and price for the service, which the free times are found for, are what is booked.
     await mutate(service, "personnel.upsertPersonnel", {
       id: staffId, expectedVersion: await versionOf(service, "personnel.listPersonnel", staffId), firstName: "Maria", lastName: "Staff", employmentType: "full_time", employmentStatus: "active",

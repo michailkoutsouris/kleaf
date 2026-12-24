@@ -248,12 +248,13 @@ const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<
       saved.notLow.length > 0 && `Not ordered, for there is more than the minimum of them: ${some(saved.notLow.map((item) => item.itemName), 10)}. To order them all the same, use purchaseOrders.upsertPurchaseOrder.`,
       !saved.ordersCreated && !saved.skipped.length && !saved.alreadyOrdered.length && !saved.notLow.length && "Nothing is at or under its minimum stock, so there was nothing to order.",
     ),
-  "serviceAppointments.upsertServiceAppointment": async ({ saved, stored, read, now }) => {
+  "serviceAppointments.upsertServiceAppointment": async ({ saved, stored, read, now, seesPrices }) => {
     if (FREEING_APPOINTMENT_STATUSES.includes(saved.status)) return [];
     const date = saved.scheduledStart.slice(0, 10);
     const { hours, breakTime, person, who } = await dayOf(read, date, saved.personnelId);
     const start = toMin(saved.scheduledStart.slice(11, 16));
     const end = start + (saved.durationMinutes ?? 0);
+    const another = stored && saved.serviceId && stored.serviceId !== saved.serviceId;
     const outside = start < toMin(hours.from) || end > toMin(hours.to);
     return said(
       saved.scheduledStart.slice(0, 16) < now && `The appointment is in the past (it is ${now} now).`,
@@ -265,7 +266,8 @@ const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<
           ? `It is outside ${who}'s hours that day (${hours.from} to ${hours.to}).`
           : breakTime && start < breakTime.to && end > breakTime.from && `It falls in ${who}'s break (${toHHMM(breakTime.from)} to ${toHHMM(breakTime.to)}).`,
       person && saved.serviceId && !staffOffersTopic(person, saved.serviceId) && `${who} is not set to do this service.`,
-      stored && saved.serviceId && stored.serviceId !== saved.serviceId && stored.durationMinutes === saved.durationMinutes &&
+      another && !seesPrices && stored.totalPrice !== saved.totalPrice && "The service changed, and the price is now the new one's. Tell the person, in case another price was agreed.",
+      another && stored.durationMinutes === saved.durationMinutes &&
         `The service changed and the length did not: it still takes ${saved.durationMinutes} minutes. Send durationMinutes if this service takes longer or less.`,
       !person && "No staff member is on it, so it keeps nobody's time free.",
     );
