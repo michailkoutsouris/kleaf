@@ -1,4 +1,4 @@
-import { calendarDate, deleteArgs, expenseAmount, idArg, longText, mutationBase, noArgs, optionalIdArg, recurrenceArg, shortText, z } from "./common";
+import { calendarDate, deleteArgs, expenseAmount, idArg, longText, mutationBase, noArgs, optionalIdArg, recurrenceArg, z } from "./common";
 import type { RpcTable } from "../rpc-catalogue";
 import { RECURRING_EXPENSE_NAME_MAX } from "../field-limits";
 
@@ -21,5 +21,5 @@ export const recurringExpensesSchemas = {
   "recurringExpenses.upsertRecurringExpense": upsert,
   "recurringExpenses.deleteRecurringExpense": deleteArgs,
   "recurringExpenses.generateRecurringExpenseBill": z
-    .object({ ...mutationBase, id: idArg, billId: shortText.optional() }),
+    .object({ ...mutationBase, id: idArg }),
 } satisfies RpcTable<z.ZodTypeAny>;

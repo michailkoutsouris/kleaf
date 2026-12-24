@@ -6,7 +6,7 @@
 import { assertStatusChange } from "../lib/status-change";
 import { and, eq, isNull } from "drizzle-orm";
 
-import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
+import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { toOptionalPhone, toOptionalString } from "../lib/normalize";
 import { HttpError, RpcError } from "../lib/rpc-error";
@@ -40,7 +40,7 @@ import {
   UPCOMING_APPOINTMENT_STATUSES,
   type AppointmentStatus,
 } from "../../../src/shared/vocabularies";
-import { customers, personnel, productsServices, repairOrders, serviceAppointments, vehicles, createStamp } from "../local/schema";
+import { customers, personnel, productsServices, serviceAppointments, vehicles, createStamp } from "../local/schema";
 import { optionalLocation, resolveLocation } from "./locations";
 import { createRepairOrder } from "./repairOrders";
 import { listAvailability } from "./staffAvailability";
@@ -371,11 +371,7 @@ const convertAppointmentToRepairOrder = defineHandler("serviceAppointments.conve
         throw new HttpError(409, "Only an upcoming appointment can be converted to a repair order");
       }
       const vehicle = await findLive(tx, vehicles, existing.vehicleId);
-      // The window proposes the new order's id; a taken one gets a fresh id instead.
-      const proposed = safeNormalizePublicId(args.repairOrderId);
-      const repairOrderPublicId = proposed && !(await findByPublicId(tx, repairOrders, proposed))
-        ? proposed
-        : allocatePublicId(tx, "repairOrders");
+      const repairOrderPublicId = allocatePublicId(tx, "repairOrders");
       await createRepairOrder({ db: tx, session, args }, {
         publicId: repairOrderPublicId,
         vehicle,

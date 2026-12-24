@@ -707,19 +707,6 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
         throw new HttpError(409, APPROVAL_REQUIRED);
       }
 
-      const existingReceipt = await findLive(tx, purchaseOrderReceipts, args.receiptId);
-      if (existingReceipt) {
-        if (existingReceipt.purchaseOrderId !== order.publicId) {
-          throw new HttpError(409, "Receipt ID belongs to another purchase order");
-        }
-        return {
-          result: {
-            receiptId: existingReceipt.publicId,
-            orderStatus: order.status,
-          },
-        };
-      }
-
       const receivedOrderItemIds = new Set<string>();
       for (const input of inputItems) {
         const orderItemId = safeNormalizePublicId(input.orderItemId) ??
@@ -783,9 +770,7 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
         receivedDate: isComplete ? session.today : order.receivedDate,
       });
 
-      const receiptPublicId = args.receiptId
-        ? normalizePublicId(args.receiptId)
-        : allocatePublicId(tx, "purchaseOrderReceipts");
+      const receiptPublicId = allocatePublicId(tx, "purchaseOrderReceipts");
       await tx.insert(purchaseOrderReceipts).values({
         publicId: receiptPublicId,
         purchaseOrderId: order.publicId,
@@ -798,11 +783,8 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
       for (const input of inputItems) {
         const oi = byPublic.get(safeNormalizePublicId(input.orderItemId) ?? "");
         if (!oi) continue;
-        const receiptItemPublicId = input.receiptItemId
-          ? normalizePublicId(String(input.receiptItemId))
-          : allocatePublicId(tx, "purchaseOrderReceiptItems");
         await tx.insert(purchaseOrderReceiptItems).values({
-          publicId: receiptItemPublicId,
+          publicId: allocatePublicId(tx, "purchaseOrderReceiptItems"),
           receiptId: receiptPublicId,
           purchaseOrderItemId: oi.publicId,
           inventoryItemId: oi.inventoryItemId,

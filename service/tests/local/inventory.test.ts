@@ -102,8 +102,8 @@ describe("stock movements", () => {
     const { service, path, item } = await boltFile();
     const move = (args: Record<string, unknown>) => mutate(service, "inventory.createStockMovement", { itemId: item.id, ...args });
 
-    expect(await move({ movementType: "in", quantity: 5, id: "MOV-AAAA1111" })).toMatchObject({
-      id: "MOV-AAAA1111",
+    expect(await move({ movementType: "in", quantity: 5 })).toMatchObject({
+      id: expect.stringMatching(/^MOV-/),
       movementType: "in",
       quantity: 5,
       stockBefore: 10,
@@ -130,17 +130,13 @@ describe("stock movements", () => {
     ]);
   });
 
-  it("are not applied twice: a repeated client mutation id or movement id creates no second movement", async () => {
+  it("are not applied twice: a repeated client mutation id creates no second movement", async () => {
     const { service, path, item } = await boltFile();
     const args = { itemId: item.id, movementType: "in", quantity: 5 };
 
     const first = await call(service, "inventory.createStockMovement", { ...args, clientMutationId: "cmid-move" });
     expect(await call(service, "inventory.createStockMovement", { ...args, clientMutationId: "cmid-move" })).toEqual(first);
-    const sent = await mutate(service, "inventory.createStockMovement", { ...args, id: "MOV-AAAA1111" });
-    // The same movement id from another submit: the stored movement, not a new one.
-    expect(
-      await mutate(service, "inventory.createStockMovement", { ...args, quantity: 999, id: "MOV-AAAA1111" }),
-    ).toEqual(sent);
+    await mutate(service, "inventory.createStockMovement", args);
 
     expect(await stockOf(service, item.id)).toBe(20);
     const db = await inspect(path);

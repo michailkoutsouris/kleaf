@@ -19,26 +19,25 @@ describe("reconciling a stock count", () => {
     const { service, path, location, bolt, nut } = await countFile();
 
     const result = await mutate(service, "inventory.reconcileStockCount", {
-      id: "CNT-AAAA1111",
       countNumber: "Count 1",
       notes: "Shelf A",
       items: [
-        { itemId: bolt.id, countItemId: "CTI-AAAA1111", movementId: "MOV-DDDD4444", countedQuantity: 20 },
-        { itemId: nut.id, countItemId: "CTI-BBBB2222", movementId: "MOV-EEEE5555", countedQuantity: 5 },
+        { itemId: bolt.id, countedQuantity: 20 },
+        { itemId: nut.id, countedQuantity: 5 },
       ],
     });
 
     expect(result.stockCount).toMatchObject({
-      id: "CNT-AAAA1111",
+      id: expect.stringMatching(/^CNT-/),
       countNumber: "Count 1",
       completedAt: expect.any(Number),
       items: [
-        expect.objectContaining({ id: "CTI-AAAA1111", itemId: bolt.id, expectedQuantity: 15, countedQuantity: 20, varianceQuantity: 5 }),
-        expect.objectContaining({ id: "CTI-BBBB2222", itemId: nut.id, expectedQuantity: 5, countedQuantity: 5, varianceQuantity: 0 }),
+        expect.objectContaining({ id: expect.stringMatching(/^CTI-/), itemId: bolt.id, expectedQuantity: 15, countedQuantity: 20, varianceQuantity: 5 }),
+        expect.objectContaining({ id: expect.stringMatching(/^CTI-/), itemId: nut.id, expectedQuantity: 5, countedQuantity: 5, varianceQuantity: 0 }),
       ],
     });
     expect(result.movements).toEqual([
-      expect.objectContaining({ id: "MOV-DDDD4444", itemId: bolt.id, movementType: "adjustment", quantity: 5, stockBefore: 15, stockAfter: 20 }),
+      expect.objectContaining({ id: expect.stringMatching(/^MOV-/), itemId: bolt.id, movementType: "adjustment", quantity: 5, stockBefore: 15, stockAfter: 20 }),
     ]);
     expect(await stockOf(service, bolt.id)).toBe(20);
     expect(await stockOf(service, nut.id)).toBe(5);
@@ -46,11 +45,11 @@ describe("reconciling a stock count", () => {
 
     const db = await inspect(path);
     expect(db.all("SELECT public_id, location_id FROM inventory_stock_counts")).toEqual([
-      { public_id: "CNT-AAAA1111", location_id: location.publicId },
+      { public_id: result.stockCount.id, location_id: location.publicId },
     ]);
     expect(
       db.all("SELECT public_id, movement_type, quantity, reference_type, reference_id FROM inventory_stock_movements WHERE movement_type = 'adjustment'"),
-    ).toEqual([{ public_id: "MOV-DDDD4444", movement_type: "adjustment", quantity: 5, reference_type: "stock_count", reference_id: "CNT-AAAA1111" }]);
+    ).toEqual([{ public_id: result.movements[0].id, movement_type: "adjustment", quantity: 5, reference_type: "stock_count", reference_id: result.stockCount.id }]);
     expect(
       db.all("SELECT action, entity_id, change_source FROM activity_log WHERE entity_type = 'inventory_item' AND action = 'update' ORDER BY rowid"),
     ).toEqual([
@@ -59,22 +58,12 @@ describe("reconciling a stock count", () => {
     ]);
   });
 
-  it("is not applied twice: a repeated client mutation id or count id writes no further movement", async () => {
+  it("is not applied twice: a repeated client mutation id writes no further movement", async () => {
     const { service, path, bolt } = await countFile();
-    const args = {
-      id: "CNT-AAAA1111",
-      items: [{ itemId: bolt.id, countItemId: "CTI-AAAA1111", movementId: "MOV-DDDD4444", countedQuantity: 20 }],
-      clientMutationId: "cmid-count",
-    };
+    const args = { items: [{ itemId: bolt.id, countedQuantity: 20 }], clientMutationId: "cmid-count" };
 
     const first = await call(service, "inventory.reconcileStockCount", args);
     expect(await call(service, "inventory.reconcileStockCount", args)).toEqual(first);
-    // The same count from another submit returns it as stored.
-    const again = await mutate(service, "inventory.reconcileStockCount", {
-      id: "CNT-AAAA1111",
-      items: [{ itemId: bolt.id, countItemId: "CTI-AAAA1111", countedQuantity: 999 }],
-    });
-    expect(again.stockCount).toEqual(first.stockCount);
 
     expect(await stockOf(service, bolt.id)).toBe(20);
     const db = await inspect(path);
@@ -82,7 +71,7 @@ describe("reconciling a stock count", () => {
     expect(db.all("SELECT count(*) AS n FROM inventory_stock_count_items")).toEqual([{ n: 1 }]);
   });
 
-  it("names the count, its lines and its movements when they come without ids", async () => {
+  it("names the count itself when it comes without a number", async () => {
     const { service, bolt } = await countFile();
     const result = await mutate(service, "inventory.reconcileStockCount", { items: [{ itemId: bolt.id, countedQuantity: 18 }] });
     expect(result.stockCount).toMatchObject({
@@ -100,10 +89,9 @@ describe("reconciling a stock count", () => {
 
     await expect(
       mutate(service, "inventory.reconcileStockCount", {
-        id: "CNT-AAAA1111",
         items: [
-          { itemId: bolt.id, countItemId: "CTI-AAAA1111", countedQuantity: 20 },
-          { itemId: oil.id, countItemId: "CTI-BBBB2222", countedQuantity: 10 },
+          { itemId: bolt.id, countedQuantity: 20 },
+          { itemId: oil.id, countedQuantity: 10 },
         ],
       }),
     ).rejects.toMatchObject({ status: 409, message: expect.stringContaining("serial/lot-tracked") });
@@ -117,18 +105,16 @@ describe("reconciling a stock count", () => {
     const { service, bolt, nut } = await countFile();
     await expect(
       mutate(service, "inventory.reconcileStockCount", {
-        id: "CNT-AAAA1111",
         expectedVersion: bolt.version,
-        items: [{ itemId: bolt.id, countItemId: "CTI-AAAA1111", countedQuantity: 20 }],
+        items: [{ itemId: bolt.id, countedQuantity: 20 }],
       }),
     ).rejects.toMatchObject({ status: 400 });
     expect(await stockOf(service, bolt.id)).toBe(15);
     await expect(
       mutate(service, "inventory.reconcileStockCount", {
-        id: "CNT-AAAA1111",
         items: [
-          { itemId: bolt.id, countItemId: "CTI-AAAA1111", countedQuantity: 20, expectedVersion: bolt.version + 1 },
-          { itemId: nut.id, countItemId: "CTI-BBBB2222", countedQuantity: 4 },
+          { itemId: bolt.id, countedQuantity: 20, expectedVersion: bolt.version + 1 },
+          { itemId: nut.id, countedQuantity: 4 },
         ],
       }),
     ).rejects.toMatchObject({ status: 409 });
@@ -138,8 +124,7 @@ describe("reconciling a stock count", () => {
     const { service, bolt } = await countFile();
     await expect(
       mutate(service, "inventory.reconcileStockCount", {
-        id: "CNT-AAAA1111",
-        items: [{ itemId: bolt.id, countItemId: "CTI-AAAA1111", countedQuantity: -1 }],
+        items: [{ itemId: bolt.id, countedQuantity: -1 }],
       }),
     ).rejects.toMatchObject({ status: 400 });
   });
@@ -150,21 +135,17 @@ describe("a stock count's location", () => {
     const { service, path, add, bolt } = await countFile();
     const shop = await addLocation(service);
     const shelf = await add("WASH", "Washer", 3, { locationId: shop.publicId });
-    const count = (id: string, itemId: string, extra: Record<string, unknown> = {}) =>
-      mutate(service, "inventory.reconcileStockCount", {
-        id,
-        items: [{ itemId, countItemId: id.replace("CNT", "CTI"), countedQuantity: 1 }],
-        ...extra,
-      });
+    const count = (itemId: string, extra: Record<string, unknown> = {}) =>
+      mutate(service, "inventory.reconcileStockCount", { items: [{ itemId, countedQuantity: 1 }], ...extra });
 
-    await count("CNT-AAAA1111", shelf.id);
-    await expect(count("CNT-BBBB2222", bolt.id, { locationId: shop.publicId })).rejects.toMatchObject({
+    const { stockCount } = await count(shelf.id);
+    await expect(count(bolt.id, { locationId: shop.publicId })).rejects.toMatchObject({
       status: 409,
       message: '"Bolt" is kept at another location than the one counted',
     });
 
     const db = await inspect(path);
-    expect(db.all("SELECT public_id, location_id FROM inventory_stock_counts")).toEqual([{ public_id: "CNT-AAAA1111", location_id: shop.publicId }]);
+    expect(db.all("SELECT public_id, location_id FROM inventory_stock_counts")).toEqual([{ public_id: stockCount.id, location_id: shop.publicId }]);
     expect(db.all("SELECT current_stock FROM inventory_items WHERE public_id = ?", bolt.id)).toEqual([{ current_stock: bolt.currentStock }]);
   });
 });
@@ -175,17 +156,14 @@ describe("the count-due list", () => {
     await add("LBL", "Label", 0, { trackStock: false });
     await add("OLD", "Old gasket", 1, { status: "inactive" });
     await add("CAM", "Camera", 0, { trackingMode: "serial" });
-    const count = (id: string, itemId: string) =>
-      mutate(service, "inventory.reconcileStockCount", {
-        id,
-        items: [{ itemId, countItemId: id.replace("CNT", "CTI"), countedQuantity: 1 }],
-      });
-    await count("CNT-AAAA1111", bolt.id);
-    await count("CNT-BBBB2222", nut.id);
+    const count = (itemId: string) => mutate(service, "inventory.reconcileStockCount", { items: [{ itemId, countedQuantity: 1 }] });
+    const { stockCount } = await count(bolt.id);
+    await count(nut.id);
     // The bolt's count was 100 days ago.
     (await inspect(path, { writable: true })).run(
-      "UPDATE inventory_stock_counts SET completed_at = ? WHERE public_id = 'CNT-AAAA1111'",
+      "UPDATE inventory_stock_counts SET completed_at = ? WHERE public_id = ?",
       Date.now() - 100 * 86_400_000,
+      stockCount.id,
     );
 
     const due = await call(service, "inventory.listCountDueItems", { days: 90 });

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
 import type { RpcName } from "../../../src/shared/rpc-catalogue";
-import { clientOf, freshBusinessFile, inspect, mutate } from "./helpers";
+import { call, clientOf, freshBusinessFile, inspect, mutate } from "./helpers";
 
 type Saved = { publicId: string; version: number; fullName: string };
 
@@ -170,14 +170,14 @@ describe("two windows moving the same item's stock", () => {
   it("create no duplicate when both send the same movement", async () => {
     const { service, path, item } = await bolt();
     const send = () =>
-      mutate(service, "inventory.createStockMovement", { itemId: item.id, movementType: "in", quantity: 5, id: "MOV-SHARED01" });
+      call(service, "inventory.createStockMovement", { itemId: item.id, movementType: "in", quantity: 5, clientMutationId: "cmid-shared" });
 
     const [first, second] = await Promise.all([send(), send()]);
 
     expect(second).toEqual(first);
     const db = await inspect(path);
     expect(db.all("SELECT current_stock FROM inventory_items")).toEqual([{ current_stock: 15 }]);
-    expect(db.all("SELECT count(*) AS n FROM inventory_stock_movements WHERE public_id = 'MOV-SHARED01'")).toEqual([{ n: 1 }]);
+    expect(db.all("SELECT count(*) AS n FROM inventory_stock_movements WHERE movement_type = 'in'")).toEqual([{ n: 1 }]);
   });
 
   it("refuse an item edit made on a stale version", async () => {

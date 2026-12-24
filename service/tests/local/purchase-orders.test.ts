@@ -56,23 +56,17 @@ describe("purchase orders", () => {
     const firstReceipt = {
       id: po.id,
       expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id),
-      receiptId: "RCT-AAAA1111",
-      items: [{ orderItemId, receiptItemId: "RCI-AAAA1111", quantityReceived: 3 }],
+      items: [{ orderItemId, quantityReceived: 3 }],
       clientMutationId: "po-rcv1",
     };
     expect(await call(service, "purchaseOrders.receivePurchaseOrder", firstReceipt)).toEqual({
-      receiptId: "RCT-AAAA1111",
+      receiptId: expect.stringMatching(/^RCT-/),
       orderStatus: "partial",
     });
     expect(await stockOf(service, item.id)).toBe(13);
 
-    // The same receipt id again receives nothing.
-    await mutate(service, "purchaseOrders.receivePurchaseOrder", {
-      id: po.id,
-      expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id),
-      receiptId: "RCT-AAAA1111",
-      items: [{ orderItemId, quantityReceived: 999 }],
-    });
+    // The same call again receives nothing.
+    await call(service, "purchaseOrders.receivePurchaseOrder", firstReceipt);
     expect(await stockOf(service, item.id)).toBe(13);
 
     // Only 2 remain to receive.
@@ -80,7 +74,6 @@ describe("purchase orders", () => {
       mutate(service, "purchaseOrders.receivePurchaseOrder", {
         id: po.id,
         expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id),
-        receiptId: "RCT-BBBB2222",
         items: [{ orderItemId, quantityReceived: 5 }],
       }),
     ).rejects.toMatchObject({ status: 409, message: expect.stringContaining("more than was ordered") });
@@ -89,10 +82,9 @@ describe("purchase orders", () => {
       await mutate(service, "purchaseOrders.receivePurchaseOrder", {
         id: po.id,
         expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id),
-        receiptId: "RCT-CCCC3333",
         items: [{ orderItemId, quantityReceived: 2 }],
       }),
-    ).toEqual({ receiptId: "RCT-CCCC3333", orderStatus: "received" });
+    ).toEqual({ receiptId: expect.stringMatching(/^RCT-/), orderStatus: "received" });
     expect(await stockOf(service, item.id)).toBe(15);
     expect(
       (await call(service, "inventory.listStockMovements", { itemId: item.id })).map((m: any) => [m.movementType, m.quantity]),
@@ -262,7 +254,6 @@ describe("approval", () => {
       mutate(service, "purchaseOrders.receivePurchaseOrder", {
         id: po.id,
         expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id),
-        receiptId: "PRC-POA00001",
         items: [{ orderItemId: po.items[0].id, quantityReceived: 1 }],
       }),
     ).rejects.toMatchObject(refusal);
@@ -310,10 +301,9 @@ describe("approval", () => {
       await mutate(service, "purchaseOrders.receivePurchaseOrder", {
         id: po.id,
         expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id),
-        receiptId: "PRC-POA00002",
         items: [{ orderItemId: po.items[0].id, quantityReceived: 2 }],
       }),
-    ).toEqual({ receiptId: "PRC-POA00002", orderStatus: "received" });
+    ).toEqual({ receiptId: expect.stringMatching(/^RCT-/), orderStatus: "received" });
     expect(await stockOf(service, item.id)).toBe(12);
 
     // The approval is in History, from the desktop app, with no user.

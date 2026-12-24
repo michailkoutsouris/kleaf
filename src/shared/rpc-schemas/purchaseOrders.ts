@@ -59,7 +59,6 @@ export const receiveItem = z
   .object({
     orderItemId: idArg, // handler 404s when it can't match the order line
     quantityReceived: lineQuantity,
-    receiptItemId: optionalIdArg,
     // Unit tracking (strict): serial numbers / lot allocations for tracked items.
     serials: z.array(z.string().max(TRACKING_CODE_MAX)).max(2000).optional().nullable(),
     lots: z
@@ -80,7 +79,6 @@ const receivePurchaseOrder = z
   .object({
     ...mutationBase,
     id: idArg,
-    receiptId: optionalIdArg,
     notes: notesText.optional().nullable(),
     items: z.array(receiveItem).min(1, "At least one receipt item is required").max(1000),
   });

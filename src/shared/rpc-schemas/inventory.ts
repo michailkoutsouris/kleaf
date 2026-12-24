@@ -56,8 +56,6 @@ export const openingStockCells = z
 const createStockMovement = z
   .object({
     ...mutationBase,
-    // The movement's own id, so a resend of the same movement is not booked twice.
-    id: optionalIdArg,
     itemId: idArg,
     // The reasons a person gives. A sale, a transfer and an opening stock move theirs with the record that causes it.
     movementType: z.enum(STOCK_ADJUSTMENT_REASONS),
@@ -97,8 +95,6 @@ const stockCountItem = z
     expectedVersion: z.number().int().positive().optional(),
     // Handler enforces finite/>= 0 with its own 400; the DB insert needs both.
     countedQuantity: quantity,
-    countItemId: optionalIdArg, // the service allocates one when none is given
-    movementId: optionalIdArg,
     notes: notesText.optional().nullable(),
   });
 
@@ -106,11 +102,8 @@ const reconcileStockCount = z
   .object({
     ...mutationBase,
     locationId: optionalIdArg,
-    // The service allocates the count's id when none is given.
-    id: optionalIdArg,
     countNumber: shortText.optional().nullable(),
     notes: notesText.optional().nullable(),
-    // Optional so an idempotent replay (existing count) validates without items.
     items: z.array(stockCountItem).max(1000).optional().nullable(),
   });
 

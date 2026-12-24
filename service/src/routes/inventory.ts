@@ -470,19 +470,8 @@ const listStockMovements = defineHandler("inventory.listStockMovements", async (
 });
 
 const createStockMovement = defineHandler("inventory.createStockMovement", async ({ pool, session, args }) => {
-  const movementPublicId = safeNormalizePublicId(args.id) ?? "";
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      // A movement id that already exists is the same movement sent again.
-      if (movementPublicId) {
-        const existing = await findLive(tx, inventoryStockMovements, movementPublicId);
-        if (existing) {
-          return {
-            result: mapMovement(existing, existing.inventoryItemId),
-          };
-        }
-      }
-
       const item = await findLive(tx, inventoryItems, args.itemId);
       if (!item) throw recordNotFound("inventory_item");
       const movementType = args.movementType;
@@ -518,7 +507,6 @@ const createStockMovement = defineHandler("inventory.createStockMovement", async
         movementType,
         delta: stockChange,
         expectedVersion,
-        movementId: movementPublicId || undefined,
         unitCost: args.unitCost !== undefined ? (args.unitCost == null ? null : roundMoney(args.unitCost, currency)) : item.costPrice,
         referenceType,
         referenceId: referenceId ?? null,
@@ -704,9 +692,7 @@ type ReconcileResult = {
 /**
  * Reconciles a count of one or more items: each item's stock becomes the
  * counted quantity, with one adjustment movement per item whose stock changed.
- * The count's public id (`id`) is its identity: sending it again returns the
- * stored count and changes nothing. Serial- and lot-tracked items are refused:
- * their registers are the stock truth.
+ * Serial- and lot-tracked items are refused: their registers are the stock truth.
  */
 const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async ({ session, args, pool }) => {
   const inputItems: any[] = Array.isArray(args.items) ? args.items : [];
@@ -719,47 +705,14 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
   return await runMutation<ReconcileResult>(
     { pool, args },
     async ({ tx, expectedVersion }) => {
-      // A count sent with its id again (an agent's retry) returns it as stored.
-      const existingCount = args.id ? await findLive(tx, inventoryStockCounts, args.id) : null;
-      if (existingCount) {
-        const [countItems, movements] = await Promise.all([
-          liveCountItems(tx, existingCount.publicId),
-          tx
-            .select()
-            .from(inventoryStockMovements)
-            .where(
-              and(
-                eq(inventoryStockMovements.referenceType, "stock_count"),
-                eq(inventoryStockMovements.referenceId, existingCount.publicId),
-                isNull(inventoryStockMovements.deletedAt),
-              ),
-            ),
-        ]);
-        return {
-          result: {
-            stockCount: await mapStockCount(tx, existingCount),
-            countItems: countItems.map((item) => mapStockCountItem(item, existingCount.publicId)),
-            movements: movements.map((movement) => mapMovement(movement, movement.inventoryItemId)),
-          },
-        };
-      }
-
       if (inputItems.length === 0) throw new HttpError(400, "At least one counted item is required");
       // A count changes items, not itself: each counted item carries its own version.
       if (expectedVersion != null) throw new HttpError(400, "A count takes each counted item's expectedVersion, not one for the count");
       const countedItemIds = new Set<string>();
-      const countItemIds = new Set<string>();
-      const movementIds = new Set<string>();
       for (const input of inputItems) {
         const itemId = safeNormalizePublicId(input.itemId) ?? String(input.itemId);
-        const countItemId = input.countItemId ? String(input.countItemId) : null;
-        const movementId = input.movementId ? String(input.movementId) : null;
         if (countedItemIds.has(itemId)) throw new HttpError(400, "Item {{item}} appears more than once", { item: String(input.itemId) });
-        if (countItemId && countItemIds.has(countItemId)) throw new HttpError(400, "Count line {{line}} appears more than once", { line: countItemId });
-        if (movementId && movementIds.has(movementId)) throw new HttpError(400, "Stock movement {{movement}} appears more than once", { movement: movementId });
         countedItemIds.add(itemId);
-        if (countItemId) countItemIds.add(countItemId);
-        if (movementId) movementIds.add(movementId);
       }
       const prepared: { input: any; item: Item }[] = [];
       for (const input of inputItems) {
@@ -778,7 +731,7 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
       }
 
       const now = Date.now();
-      const countPublicId = args.id ? normalizePublicId(args.id) : allocatePublicId(tx, "inventoryStockCounts");
+      const countPublicId = allocatePublicId(tx, "inventoryStockCounts");
       // The counted location: the one given, else the (first) counted item's.
       const locationId = await resolveLocation(tx, args.locationId, prepared[0].item.locationId);
       await tx.insert(inventoryStockCounts).values({
@@ -798,7 +751,7 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
         const countedQuantity = roundQuantity(input.countedQuantity);
         const varianceQuantity = roundQuantity(countedQuantity - expectedQuantity);
         await tx.insert(inventoryStockCountItems).values({
-          publicId: input.countItemId ? normalizePublicId(String(input.countItemId)) : allocatePublicId(tx, "inventoryStockCountItems"),
+          publicId: allocatePublicId(tx, "inventoryStockCountItems"),
           stockCountId: count.publicId,
           inventoryItemId: item.publicId,
           expectedQuantity,
@@ -813,7 +766,6 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
             movementType: "adjustment",
             delta: varianceQuantity,
             expectedVersion: input.expectedVersion,
-            movementId: input.movementId ? String(input.movementId) : undefined,
             unitCost: item.costPrice,
             referenceType: "stock_count",
             referenceId: count.publicId,

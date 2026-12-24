@@ -247,11 +247,10 @@ export async function generateSampleBusiness(service: LocalService, path: string
   });
 
   await write("inventory.reconcileStockCount", {
-    id: sid("CNT", 1),
     locationId: warehouse.publicId,
     items: [
-      { itemId: coolant.id, countedQuantity: 29, countItemId: sid("CTI", 1) },
-      { itemId: bulbs.id, countedQuantity: 54, countItemId: sid("CTI", 2) },
+      { itemId: coolant.id, countedQuantity: 29 },
+      { itemId: bulbs.id, countedQuantity: 54 },
     ],
   });
 

@@ -244,12 +244,11 @@ describe("over the sample business", () => {
   it("lets a blind agent run action RPCs without seeing prices and keeps an inventory item's suppliers on edit", async () => {
     const item = await firstOf("inventory.listInventoryItems", (row) => row.trackingMode == null);
     const movement = await tool(tokens.blind, "change_records", "inventory.createStockMovement", {
-      id: "MOV-BLIND001",
       itemId: item.id,
       movementType: "in",
       quantity: 1,
     });
-    expect(movement.id).toBe("MOV-BLIND001");
+    expect(movement.id).toMatch(/^MOV-/);
 
     const items = (await tool(tokens.seeing, "read_records", "inventory.listInventoryItems")) as Array<{ id: string }>;
     let linked: any;

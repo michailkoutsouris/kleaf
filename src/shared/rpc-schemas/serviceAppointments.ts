@@ -54,5 +54,5 @@ export const serviceAppointmentsSchemas = {
   "serviceAppointments.updateServiceAppointmentStatus": z
     .object({ ...mutationBase, id: idArg, status: z.enum(APPOINTMENT_STATUSES.values) }),
   "serviceAppointments.convertAppointmentToRepairOrder": z
-    .object({ ...mutationBase, id: idArg, repairOrderId: optionalIdArg }),
+    .object({ ...mutationBase, id: idArg }),
 } satisfies RpcTable<z.ZodTypeAny>;
