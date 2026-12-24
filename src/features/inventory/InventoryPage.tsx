@@ -20,6 +20,7 @@ import StockMovementsTable from "./StockMovementsTable";
 import StockAdjustmentDialog from "./StockAdjustmentDialog";
 import StockCountDialog from "./StockCountDialog";
 import { CountDueTable } from "./CountDueTable";
+import { PrintLabelsDialog } from "./PrintLabelsDialog";
 import { ScanField } from "./ScanField";
 import { sameBarcode } from "./barcode";
 import StockTransferDialog from "./StockTransferDialog";
@@ -59,6 +60,7 @@ const InventoryPage = () => {
   const countDialog = useDialogTarget<InventoryItem>();
   const transferDialog = useDialogTarget<InventoryItem>();
   const trackingDialog = useDialogTarget<InventoryItem>();
+  const labelsDialog = useDialogTarget<InventoryItem>();
 
   useQuickCreate({ item: itemDialog.openNew });
 
@@ -287,6 +289,7 @@ const InventoryPage = () => {
                 onCountStock={countDialog.openEdit}
                 onTransferStock={transferDialog.openEdit}
                 onViewTracking={trackingDialog.openEdit}
+                onPrintLabels={labelsDialog.openEdit}
                 filterRequest={tiles.requested("items")}
                
               />
@@ -341,6 +344,8 @@ const InventoryPage = () => {
         onClose={trackingDialog.close}
         item={trackingDialog.record ?? null}
       />
+
+      <PrintLabelsDialog open={labelsDialog.open} onClose={labelsDialog.close} item={labelsDialog.record ?? null} />
 
       <StockTransferDialog
         open={transferDialog.open}

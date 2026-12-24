@@ -88,6 +88,7 @@ export { ListIcon } from "@phosphor-icons/react/dist/csr/List";
 export { LockIcon } from "@phosphor-icons/react/dist/csr/Lock";
 export { LockOpenIcon } from "@phosphor-icons/react/dist/csr/LockOpen";
 export { LockSimpleIcon } from "@phosphor-icons/react/dist/csr/LockSimple";
+export { MagicWandIcon } from "@phosphor-icons/react/dist/csr/MagicWand";
 export { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
 export { MagnifyingGlassMinusIcon } from "@phosphor-icons/react/dist/csr/MagnifyingGlassMinus";
 export { MagnifyingGlassPlusIcon } from "@phosphor-icons/react/dist/csr/MagnifyingGlassPlus";

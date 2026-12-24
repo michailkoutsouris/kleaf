@@ -1,9 +1,11 @@
 // Barcodes in the desktop window, on the business file: a scanner types the
 // code and ends with Enter, as the keyboard does here.
 import { expect, test, type ElectronApplication, type Locator, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, mutate, rowAction, rpc, tableRow, watchApiFailures, workspace } from "./app";
+import { pdfText } from "../../src/test/pdf-text";
+import { answerSaveDialog, createBusinessFile, goTo, launch, mutate, rowAction, rpc, tableRow, watchApiFailures, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -79,5 +81,68 @@ test("the owner receives, sells and counts by scan", async () => {
   expect(await stockOf(bolt.id)).toBe(4);
   // Ready for the next one.
   await expect(scanField(page)).toBeFocused();
+  expect(failures).toEqual([]);
+});
+
+/** Each page's size in points, and what the PDF says. */
+const readLabels = (pdf: Buffer) => ({
+  pages: [...pdf.toString("latin1").matchAll(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)\s*\]/g)].map(([, width, height]) => [Math.round(Number(width)), Math.round(Number(height))]),
+  text: pdfText(pdf).text,
+});
+
+test("the owner makes a barcode for an item and prints its labels, one a page", async () => {
+  ({ app, page } = await launch(space.userData));
+  await createBusinessFile(app, page, join(space.dir, "Labels Test.kleaf"));
+  const failures = watchApiFailures(page);
+  await mutate(page, "locations.upsertLocation", { name: "Shop", type: "store" });
+  const jam = await mutate(page, "inventory.upsertInventoryItem", { sku: "JAM-1", name: "Fig jam", sellingPrice: 4 });
+
+  // No barcode, no label.
+  await goTo(page, "/operations/inventory");
+  await tableRow(page, "Fig jam").getByRole("button", { name: "More actions" }).click();
+  await expect(page.getByRole("menuitem", { name: "Print labels" })).toHaveAttribute("aria-disabled", "true");
+  await page.keyboard.press("Escape");
+
+  await tableRow(page, "Fig jam").getByRole("button", { name: "Edit item" }).click();
+  const edit = page.getByRole("dialog", { name: "Edit item" });
+  await edit.getByRole("button", { name: "Make a barcode" }).click();
+  await edit.getByRole("button", { name: "Save changes" }).click();
+  await expect(edit).toBeHidden();
+  const code = (await rpc(page, "inventory.getInventoryItem", { id: jam.id }))!.barcode!;
+  expect(code).toMatch(/^2\d{11}$/);
+
+  await rowAction(page, tableRow(page, "Fig jam"), "Print labels");
+  const labels = page.getByRole("dialog", { name: "Print labels" });
+  await labels.getByRole("spinbutton", { name: "Number of labels" }).fill("3");
+  await expect(labels.getByRole("article", { name: "Fig jam" })).toContainText(code);
+  const saved = join(space.dir, "Labels.pdf");
+  await answerSaveDialog(app, saved);
+  await labels.getByRole("button", { name: "Save PDF" }).click();
+  await expect.poll(() => readFile(saved).then((bytes) => bytes.subarray(0, 5).toString(), () => "")).toBe("%PDF-");
+  // 50 x 30 mm.
+  const size = [142, 85];
+  const file = readLabels(await readFile(saved));
+  expect(file.pages).toEqual([size, size, size]);
+  expect(file.text.split(code)).toHaveLength(4);
+
+  // Print: the same three labels through Chromium's print path, which takes the page size from documents.css.
+  await page.evaluate(() => {
+    window.print = () => {
+      const sheet = document.querySelector(".kleaf-print-only");
+      if (sheet) document.body.append(Object.assign(sheet.cloneNode(true), { id: "printed-copy" }));
+    };
+  });
+  await labels.getByRole("button", { name: "Print", exact: true }).click();
+  await expect(page.locator("#printed-copy")).toHaveCount(1);
+  const paper = await app.evaluate(async ({ BrowserWindow }) =>
+    (await BrowserWindow.getAllWindows()[0].webContents.printToPDF({ preferCSSPageSize: true })).toString("base64"),
+  );
+  const printed = readLabels(Buffer.from(paper, "base64"));
+  expect(printed.pages).toHaveLength(3);
+  for (const [width, height] of printed.pages) {
+    expect(Math.abs(width! - size[0]!)).toBeLessThanOrEqual(1);
+    expect(Math.abs(height! - size[1]!)).toBeLessThanOrEqual(1);
+  }
+  expect(printed.text.split(code)).toHaveLength(4);
   expect(failures).toEqual([]);
 });

@@ -101,6 +101,26 @@ describe("InventoryItemDialog", () => {
     await waitFor(() => expect(saved()).toEqual([expect.objectContaining({ barcode: "5201234567890" })]));
   });
 
+  it("makes a barcode of its own for an item without one, and never over one it has", async () => {
+    const saved = serve(itemFixture);
+    render(<InventoryItemDialog open onClose={vi.fn()} item={itemFixture} />, { wrapper });
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Supplier" })).toHaveTextContent("Acme Supplies"));
+    const user = userEvent.setup();
+    const make = screen.getByRole("button", { name: "Make a barcode" });
+    // An icon with its name as the tooltip: words would leave the field too narrow to read.
+    expect(make).toHaveTextContent("");
+    expect(make).toHaveAttribute("data-tip", "Make a barcode");
+    await user.click(make);
+    const field = screen.getByRole("textbox", { name: "Barcode" });
+    expect(field).toHaveDisplayValue(/^2\d{11}$/);
+    expect(field).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Make a barcode" })).not.toBeInTheDocument();
+    // Nothing is saved until the person saves the item.
+    expect(saved()).toEqual([]);
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+    await waitFor(() => expect(saved()).toEqual([expect.objectContaining({ barcode: (field as HTMLInputElement).value })]));
+  });
+
   it("preserves public string ids when saving", async () => {
     const saved = serve(itemFixture);
 

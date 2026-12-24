@@ -2861,4 +2861,13 @@ export const de: Record<string, string> = {
   "Everything still to come of {{item}} is counted already.": "Alles, was von {{item}} noch aussteht, ist bereits gezählt.",
   "A barcode is not a quantity, so this scan was left out. Type the quantity and save it before you scan the next item.": "Ein Barcode ist keine Menge, daher wurde dieser Scan nicht übernommen. Geben Sie die Menge ein und speichern Sie sie, bevor Sie den nächsten Artikel scannen.",
   "Couldn't count the item": "Der Artikel konnte nicht gezählt werden",
+  "Make a barcode": "Barcode erstellen",
+  "Print labels": "Etiketten drucken",
+  "Labels with its name, price and barcode, for a label printer.": "Etiketten mit Name, Preis und Barcode für einen Etikettendrucker.",
+  "This item has no barcode yet. Edit the item to add or make one.": "Dieser Artikel hat noch keinen Barcode. Bearbeiten Sie den Artikel, um einen einzugeben oder zu erstellen.",
+  "This barcode has characters that bars cannot hold: use digits, Latin letters and signs.": "Dieser Barcode enthält Zeichen, die sich nicht als Striche drucken lassen: Verwenden Sie Ziffern, lateinische Buchstaben und Zeichen wie - oder /.",
+  "This barcode is too long for a 50 mm label.": "Dieser Barcode ist zu lang für ein 50-mm-Etikett.",
+  "Number of labels": "Anzahl der Etiketten",
+  "Enter a whole number from 1 to {{max}}.": "Geben Sie eine ganze Zahl von 1 bis {{max}} ein.",
+  "Made for a label printer with 50 × 30 mm labels: choose that paper size when you print.": "Für einen Etikettendrucker mit Etiketten von 50 × 30 mm: Wählen Sie beim Drucken dieses Papierformat.",
 };

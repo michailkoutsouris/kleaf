@@ -871,8 +871,17 @@ too. A scanner ends with Enter, which presses a dialog's save: a field meant
 for a code (a barcode, a lot number) prevents it. A scan that lands in the
 counted quantity is left out by `useScanGuard` (`use-scan-guard.ts`), which
 tells a scanner from hands by the speed of the keys: a test that types a count
-there gives its keys a delay. Tests: `ScanField.test.tsx`, the scan cases in
-the three windows' tests and `desktop/e2e/barcodes.spec.ts`.
+there gives its keys a delay. An item without a barcode can be given one in its
+dialog (`makeBarcode`: 12 digits starting with 2, digits because scanners type
+like a US keyboard). Its More actions menu prints labels (`PrintLabelsDialog`,
+`label-document.ts`): name, price (the product sold from it, asked when there
+are several, else the item's own) and bars, one 50 x 30 mm label a page, greyed
+with a reason (`labelProblem`) without a barcode or with one the bars or the
+label cannot hold. The bars are Code 128 (`code128`, `src/lib/code128.ts`),
+whatever kind of code it is. Tests: `ScanField.test.tsx`, the scan cases in the
+three windows' tests, `code128.test.ts` and `label-document.test.tsx` (both
+read the bars back with ZXing), `PrintLabelsDialog.test.tsx` and
+`desktop/e2e/barcodes.spec.ts`.
 
 Unit tracking (spec story 90; the register engine in `src/local/stock.ts`, the
 RPCs in `routes/tracking.ts`) runs on the business file:
@@ -1170,16 +1179,19 @@ and the quote case in `desktop/e2e/offline.spec.ts`.
 **Printed documents** (`src/components/documents/`). Every document the
 owner prints, saves or mails is a `PrintedDocument` view model
 (`src/lib/printed-document.ts`): a `sheet` (invoice, receipt, credit note,
-delivery note, quote) or a `letter` (appointment confirmation, payment
-reminder). One builder per kind makes it and also answers the list, menu
-and metric questions for that kind: `invoiceDocument` with
+delivery note, quote), a `letter` (appointment confirmation, payment
+reminder) or `labels` (an item's, copies and all). One builder per kind makes
+it and also answers the list, menu and metric questions for that kind: `invoiceDocument` with
 `invoiceDisplayNumber`, `isDraftInvoice`, `isCancelledInvoice`,
 `invoiceCurrency` and `invoiceEmailDraft` (`src/features/invoicing/invoice-document.ts`),
 `quoteDocument` with `quoteDisplayNumber`, `appointmentConfirmation`,
 `reminderDocument`. One layout (`DocumentLayout`, `document-layout.tsx`)
 draws a view model through two adapters: `DocumentSheet` (HTML, the preview,
 the dialogs and the print sheet) and `DocumentPdf` / `renderDocumentPdf`
-(react-pdf), so the preview, the printout and the PDF never drift. Colours
+(react-pdf), so the preview, the printout and the PDF never drift. A label is
+its own page (`LABEL` in `paper.ts`, `@page kleaf-label` in `documents.css`; all
+else is A4), pure black, and its bars are one SVG path on a grid of 0.25 mm, two
+dots at 203 dpi: never boxes, which the window rounds to whole pixels. Colours
 and sizes are `PAPER` / `PAPER_STYLES` (`paper.ts`, in pt; the accent is the
 light `--accent` token, `paper.test.ts` checks it); the font is Noto Sans,
 registered for PDFs once in `pdf-fonts.ts` (eslint refuses `Font` from

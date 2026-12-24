@@ -1,7 +1,7 @@
 // A document the owner hands a customer (an invoice, a quote, a payment
-// reminder or statement, an appointment confirmation) as one view model: what it prints and
+// reminder or statement, an appointment confirmation), or sticks on goods (a label), as one view model: what it prints and
 // how it leaves the app. Each kind builds one (invoice-document.ts,
-// quote-document.ts, reminder-document.ts, statement-document.ts, appointment-confirmation.ts), and the
+// quote-document.ts, reminder-document.ts, statement-document.ts, appointment-confirmation.ts, label-document.ts), and the
 // one renderer pair draws it: DocumentSheet on screen and on paper, DocumentPdf
 // as the PDF (src/components/documents/). So the preview, the printout and the
 // PDF can't drift apart.
@@ -71,7 +71,19 @@ export type LetterDocument = DocumentBase & {
   details: DocumentRow[];
 };
 
-export type PrintedDocument = SheetDocument | LetterDocument;
+/** An item's label, `copies` times, one on each page of a label printer. */
+export type LabelsDocument = DocumentBase & {
+  layout: "labels";
+  name: string;
+  price?: string;
+  /** The barcode's bars, as an SVG path on the LABEL.bars grid (paper.ts). */
+  bars: string;
+  /** The barcode as people read it. */
+  code: string;
+  copies: number;
+};
+
+export type PrintedDocument = SheetDocument | LetterDocument | LabelsDocument;
 
 /** The parts that have text, trimmed and joined. */
 export const joined = (parts: Array<string | null | undefined>, separator = " ") =>

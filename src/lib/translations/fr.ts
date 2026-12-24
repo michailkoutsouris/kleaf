@@ -2861,4 +2861,13 @@ export const fr: Record<string, string> = {
   "Everything still to come of {{item}} is counted already.": "Tout ce qui restait à recevoir de {{item}} est déjà compté.",
   "A barcode is not a quantity, so this scan was left out. Type the quantity and save it before you scan the next item.": "Un code-barres n'est pas une quantité : ce scan n'a pas été pris en compte. Saisissez la quantité et enregistrez-la avant de scanner l'article suivant.",
   "Couldn't count the item": "Impossible de compter l'article",
+  "Make a barcode": "Créer un code-barres",
+  "Print labels": "Imprimer des étiquettes",
+  "Labels with its name, price and barcode, for a label printer.": "Des étiquettes avec son nom, son prix et son code-barres, pour une imprimante d'étiquettes.",
+  "This item has no barcode yet. Edit the item to add or make one.": "Cet article n'a pas encore de code-barres. Modifiez l'article pour en ajouter ou en créer un.",
+  "This barcode has characters that bars cannot hold: use digits, Latin letters and signs.": "Ce code-barres contient des caractères que les barres ne peuvent pas représenter : utilisez des chiffres, des lettres latines et des signes.",
+  "This barcode is too long for a 50 mm label.": "Ce code-barres est trop long pour une étiquette de 50 mm.",
+  "Number of labels": "Nombre d'étiquettes",
+  "Enter a whole number from 1 to {{max}}.": "Saisissez un nombre entier de 1 à {{max}}.",
+  "Made for a label printer with 50 × 30 mm labels: choose that paper size when you print.": "Pour une imprimante d'étiquettes de 50 × 30 mm : choisissez ce format de papier au moment d'imprimer.",
 };

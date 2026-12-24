@@ -12,3 +12,17 @@
   font-display: block;
   src: url("/fonts/NotoSans-Bold.ttf") format("truetype");
 }
+
+/* A label printer's page (LABEL, paper.ts): one label on each, to its edges. */
+@page kleaf-label {
+  size: 50mm 30mm;
+  margin: 0;
+}
+.kleaf-label {
+  page: kleaf-label;
+  break-inside: avoid;
+  overflow: hidden;
+}
+.kleaf-label + .kleaf-label {
+  break-before: page;
+}

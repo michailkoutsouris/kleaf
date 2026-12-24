@@ -2861,4 +2861,13 @@ export const en: Record<string, string> = {
   "Everything still to come of {{item}} is counted already.": "Everything still to come of {{item}} is counted already.",
   "A barcode is not a quantity, so this scan was left out. Type the quantity and save it before you scan the next item.": "A barcode is not a quantity, so this scan was left out. Type the quantity and save it before you scan the next item.",
   "Couldn't count the item": "Couldn't count the item",
+  "Make a barcode": "Make a barcode",
+  "Print labels": "Print labels",
+  "Labels with its name, price and barcode, for a label printer.": "Labels with its name, price and barcode, for a label printer.",
+  "This item has no barcode yet. Edit the item to add or make one.": "This item has no barcode yet. Edit the item to add or make one.",
+  "This barcode has characters that bars cannot hold: use digits, Latin letters and signs.": "This barcode has characters that bars cannot hold: use digits, Latin letters and signs.",
+  "This barcode is too long for a 50 mm label.": "This barcode is too long for a 50 mm label.",
+  "Number of labels": "Number of labels",
+  "Enter a whole number from 1 to {{max}}.": "Enter a whole number from 1 to {{max}}.",
+  "Made for a label printer with 50 × 30 mm labels: choose that paper size when you print.": "Made for a label printer with 50 × 30 mm labels: choose that paper size when you print.",
 };

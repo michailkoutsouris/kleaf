@@ -2860,4 +2860,13 @@ export const el: Record<string, string> = {
   "Everything still to come of {{item}} is counted already.": "Όσα απομένουν από το είδος {{item}} έχουν ήδη καταμετρηθεί.",
   "A barcode is not a quantity, so this scan was left out. Type the quantity and save it before you scan the next item.": "Το barcode δεν είναι ποσότητα, γι' αυτό η σάρωση δεν υπολογίστηκε. Πληκτρολογήστε την ποσότητα και αποθηκεύστε την πριν σαρώσετε το επόμενο είδος.",
   "Couldn't count the item": "Δεν ήταν δυνατή η καταμέτρηση του είδους",
+  "Make a barcode": "Δημιουργία barcode",
+  "Print labels": "Εκτύπωση ετικετών",
+  "Labels with its name, price and barcode, for a label printer.": "Ετικέτες με το όνομα, την τιμή και το barcode του, για εκτυπωτή ετικετών.",
+  "This item has no barcode yet. Edit the item to add or make one.": "Αυτό το είδος δεν έχει ακόμη barcode. Επεξεργαστείτε το είδος για να προσθέσετε ή να δημιουργήσετε ένα.",
+  "This barcode has characters that bars cannot hold: use digits, Latin letters and signs.": "Αυτό το barcode έχει χαρακτήρες που δεν αποδίδονται με γραμμές: χρησιμοποιήστε ψηφία, λατινικά γράμματα και σύμβολα.",
+  "This barcode is too long for a 50 mm label.": "Αυτό το barcode είναι πολύ μεγάλο για ετικέτα 50 mm.",
+  "Number of labels": "Αριθμός ετικετών",
+  "Enter a whole number from 1 to {{max}}.": "Εισαγάγετε έναν ακέραιο αριθμό από 1 έως {{max}}.",
+  "Made for a label printer with 50 × 30 mm labels: choose that paper size when you print.": "Για εκτυπωτή ετικετών με ετικέτες 50 × 30 mm: επιλέξτε αυτό το μέγεθος χαρτιού κατά την εκτύπωση.",
 };

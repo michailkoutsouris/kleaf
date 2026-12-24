@@ -4,7 +4,7 @@
 import { createContext, useContext, type CSSProperties } from "react";
 
 import { DocumentLayout, type DocumentPrimitives, type StyleProp } from "@/components/documents/document-layout";
-import type { PaperStyle } from "@/components/documents/paper";
+import { LABEL, PAPER, type PaperStyle } from "@/components/documents/paper";
 import type { PrintedDocument } from "@/lib/printed-document";
 import { cn } from "@/lib/utils";
 
@@ -29,7 +29,9 @@ function css(style: StyleProp | undefined, base: CSSProperties = {}): CSSPropert
 const InText = createContext(false);
 
 const HTML: DocumentPrimitives = {
-  Page: ({ style, children }) => <div style={css(style, { display: "flex", flexDirection: "column", position: "relative" })}>{children}</div>,
+  Page: ({ label, style, children }) => (
+    <div className={label ? "kleaf-label" : undefined} style={css(style, { display: "flex", flexDirection: "column", position: "relative" })}>{children}</div>
+  ),
   View: ({ style, wrap, children }) => (
     <div style={css(style, { display: "flex", flexDirection: "column", ...(wrap === false ? { breakInside: "avoid" } : {}) })}>{children}</div>
   ),
@@ -41,12 +43,17 @@ const HTML: DocumentPrimitives = {
       </InText.Provider>
     );
   },
+  Bars: ({ path, style }) => (
+    <svg viewBox={`0 0 ${LABEL.bars.width} ${LABEL.bars.height}`} aria-hidden="true" style={css(style, { display: "block", flexShrink: 0 })}>
+      <path d={path} fill={PAPER.label} />
+    </svg>
+  ),
 };
 
 export function DocumentSheet({ document, className }: { document: PrintedDocument; className?: string }) {
   return (
-    // An A4 page's width; narrower on a printed page with margins.
-    <article aria-label={document.title} className={cn("mx-auto w-full overflow-hidden", className)} style={{ maxWidth: "595pt" }}>
+    // A label's width or an A4 page's; narrower on a printed page with margins.
+    <article aria-label={document.title} className={cn("mx-auto w-full overflow-hidden", className)} style={{ maxWidth: `${document.layout === "labels" ? LABEL.width : 595}pt` }}>
       <DocumentLayout document={document} ui={HTML} />
     </article>
   );
