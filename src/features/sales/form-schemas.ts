@@ -4,7 +4,7 @@ import * as z from "zod";
 
 import { argsOf, formObject, required, numberString } from "@/lib/validation";
 import { discountWithinLine } from "@/shared/rpc-schemas/common";
-import { SALE_LINE_REFUSED, saleItem } from "@/shared/rpc-schemas/customerSales";
+import { lineSellsAnItem, SALE_LINE_REFUSED, saleItem } from "@/shared/rpc-schemas/customerSales";
 
 const customerSaleArgs = argsOf("customerSales.upsertCustomerSale");
 const saleLineForm = formObject(saleItem);
@@ -14,12 +14,13 @@ export const customerSaleSchema = customerSaleArgs.pick({ date: true, paymentMet
   items: z
     .array(
       saleLineForm
-        .pick({ catalogItemId: true, taxGroupId: true, notes: true })
+        .pick({ id: true, catalogItemId: true, taxGroupId: true, notes: true })
         .extend({
           quantity: numberString(required(saleLineForm.shape.quantity, SALE_LINE_REFUSED.quantity)),
           unitPrice: numberString(required(saleLineForm.shape.unitPrice, SALE_LINE_REFUSED.unitPrice)),
           discountAmount: numberString(saleLineForm.shape.discountAmount.unwrap()),
         })
+        .refine(...lineSellsAnItem)
         .refine(...discountWithinLine),
     )
     .min(1, "Add at least one product or service"),

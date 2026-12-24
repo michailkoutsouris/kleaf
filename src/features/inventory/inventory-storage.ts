@@ -1,5 +1,5 @@
 import { rpcMutation } from "@/lib/rpc-client";
-import type { StockReferenceType } from "@/shared/vocabularies";
+import type { STOCK_ADJUSTMENT_REASONS, StockReferenceType } from "@/shared/vocabularies";
 import { api, type RpcResult } from "@/lib/rpc-api";
 
 export type InventoryCategory = RpcResult<"inventory.listInventoryCategories">[number];
@@ -111,7 +111,7 @@ export const reconcileInventoryStockCount = async (
 export const createStockMovement = async (
   itemId: string,
   movement: {
-    movementType: InventoryStockMovement["movementType"];
+    movementType: (typeof STOCK_ADJUSTMENT_REASONS)[number];
     quantity: number;
     unitCost?: number;
     referenceType?: StockReferenceType;

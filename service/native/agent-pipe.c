@@ -27,7 +27,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* OTHER_USER_MESSAGE, as JSON, from the app's own wording. */
+/* OTHER_USER_FAILURE, as JSON, from the app's own wording. */
 #include "kleaf-mcp-generated.h"
 
 #define MAX_LINE (8 * 1024 * 1024)
@@ -162,7 +162,7 @@ static int same_user(HANDLE pipe) {
 static void admit(HANDLE pipe, HANDLE event) {
   if (!same_user(pipe)) {
     /* Told why, with nothing read from it. */
-    static const char refused[] = "{\"refused\":" OTHER_USER_MESSAGE "}\n";
+    static const char refused[] = "{\"refused\":" OTHER_USER_FAILURE "}\n";
     pipe_write(pipe, event, refused, sizeof refused - 1, 2000);
     CloseHandle(pipe);
     return;

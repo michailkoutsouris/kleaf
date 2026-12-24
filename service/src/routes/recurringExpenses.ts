@@ -132,7 +132,6 @@ const generateRecurringExpenseBill = defineHandler("recurringExpenses.generateRe
       // A recurring expense with no supplier, or one since deleted, posts an expense without one.
       const supplier = rec.supplierId ? await findLive(tx, inventorySuppliers, rec.supplierId) : null;
       const bill = await createPurchaseOrder({ db: tx, session, args }, {
-        publicId: args.billId || null,
         kind: "expense",
         supplierId: supplier?.publicId ?? null,
         orderDate: billDate,

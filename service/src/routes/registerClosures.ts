@@ -5,6 +5,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { closureDateTaken, logEntityActivity } from "../local/activity";
+import type { LocalDb } from "../local/database";
 import { runMutation } from "../local/mutations";
 import { customerSales, locations, registerClosures, type RegisterClosure as Closure, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
@@ -124,14 +125,16 @@ function buildRegisterClosureViews(
   return { items, suggestions };
 }
 
-export const listRegisterClosures = defineHandler("registerClosures.listRegisterClosures", async ({ db }) => {
+async function closureViews(db: LocalDb) {
   const [closures, sales, liveLocations] = await Promise.all([
     db.select().from(registerClosures),
     db.select().from(customerSales),
     db.select({ id: locations.publicId }).from(locations).where(isNull(locations.deletedAt)),
   ]);
   return buildRegisterClosureViews(closures, sales, liveLocations.length, (await readSettings(db)).currency);
-});
+}
+
+export const listRegisterClosures = defineHandler("registerClosures.listRegisterClosures", async ({ db }) => closureViews(db));
 
 const upsertRegisterClosure = defineHandler("registerClosures.upsertRegisterClosure", async ({ pool, session, args }) => {
   const date = args.date;
@@ -169,6 +172,7 @@ const upsertRegisterClosure = defineHandler("registerClosures.upsertRegisterClos
       }
 
       const now = Date.now();
+      const publicId = existing?.publicId ?? (args.id ? normalizePublicId(args.id) : allocatePublicId(tx, "registerClosures"));
       if (existing) {
         await updateVersioned(tx, registerClosures, existing, expectedVersion, {
           ...payload,
@@ -184,9 +188,6 @@ const upsertRegisterClosure = defineHandler("registerClosures.upsertRegisterClos
           },
         );
       } else {
-        const publicId = args.id
-          ? normalizePublicId(args.id)
-          : allocatePublicId(tx, "registerClosures");
         await tx.insert(registerClosures).values({
           publicId,
           currency,
@@ -206,9 +207,7 @@ const upsertRegisterClosure = defineHandler("registerClosures.upsertRegisterClos
         );
       }
 
-      return {
-        result: { success: true },
-      };
+      return { result: (await closureViews(tx)).items.find((closure) => closure.id === publicId)! };
     },
   );
 });

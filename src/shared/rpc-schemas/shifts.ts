@@ -1,4 +1,4 @@
-import { calendarDate, clockTime, deleteArgs, idArg, mutationBase, notesText, optionalIdArg, z } from "./common";
+import { calendarDate, clockTime, deleteArgs, idArg, inOrder, mutationBase, notesText, optionalIdArg, z } from "./common";
 import { SHIFT_BREAK_MINUTES } from "../schedule";
 import type { RpcTable } from "../rpc-catalogue";
 
@@ -6,7 +6,8 @@ const hhmm = clockTime;
 
 export const shiftsSchemas = {
   "shifts.listShifts": z
-    .object({ from: calendarDate, to: calendarDate, personnelId: optionalIdArg }),
+    .object({ from: calendarDate, to: calendarDate, personnelId: optionalIdArg })
+    .refine(...inOrder("from", "to", "End date must be on or after the start date")),
   "shifts.upsertShift": z
     .object({
       ...mutationBase,

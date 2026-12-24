@@ -72,6 +72,7 @@ export function createAgentAccess({
         message:
           `kleaf allows an agent ${callsPerMinute} requests a minute, and this agent has made them. ` +
           `Try again in ${seconds} second${seconds === 1 ? "" : "s"}.`,
+        details: { retryAfterSeconds: seconds },
       });
     }
     recent.push(at);
@@ -104,6 +105,7 @@ export function createAgentAccess({
           message: token
             ? "kleaf refused this agent: its grant was revoked or belongs to another business file."
             : "kleaf refused this agent: it gave no grant token. Create an agent grant in kleaf and give the agent its token as KLEAF_GRANT.",
+          details: { why: token ? "unknown" : "no_token" },
         });
       }
       if (!grant.enabled) {
@@ -111,6 +113,7 @@ export function createAgentAccess({
           status: 403,
           code: "AGENT_GRANT_REFUSED",
           message: "kleaf refused this agent: its grant is paused. The person who runs kleaf can switch it back on in Settings > Agents.",
+          details: { why: "paused" },
         });
       }
       limit(grant.publicId);

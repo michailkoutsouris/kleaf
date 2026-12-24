@@ -32,7 +32,7 @@ describe("rpc-client transport", () => {
   it("rpcMutation saves with no network connection, because the business file is local", async () => {
     vi.stubGlobal("navigator", { ...navigator, onLine: false });
     fetchMock.mockResolvedValueOnce(jsonResponse({ id: "CUS-3" }, 200));
-    const result = await rpcMutation(api.customers.upsertCustomer, { fullName: "Offline" });
+    const result = await rpcMutation(api.customers.upsertCustomer, { fullName: "Offline", country: "GRC" });
     expect(result).toEqual({ id: "CUS-3" });
   });
 
@@ -40,6 +40,7 @@ describe("rpc-client transport", () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ id: "CUS-2" }, 200));
     const result = await rpcMutation(api.customers.upsertCustomer, {
       fullName: "Jane",
+      country: "GRC",
     });
     expect(result).toEqual({ id: "CUS-2" });
     expect(fetchMock.mock.calls[0][0]).toMatch(
@@ -50,14 +51,14 @@ describe("rpc-client transport", () => {
   it("surfaces server error messages on non-OK responses", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ code: "INTERNAL_ERROR", message: "Boom" }, 500));
     await expect(
-      rpcMutation(api.customers.upsertCustomer, { fullName: "Ann" }),
+      rpcMutation(api.customers.upsertCustomer, { fullName: "Ann", country: "GRC" }),
     ).rejects.toThrow("Boom");
   });
 
   it("names a service that did not answer, for reads and writes alike", async () => {
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
     await expect(rpcQuery(api.customers.listCustomers)).rejects.toMatchObject({ code: "SERVICE_UNREACHABLE" });
-    await expect(rpcMutation(api.customers.upsertCustomer, { fullName: "Ann" })).rejects.toMatchObject({ code: "SERVICE_UNREACHABLE" });
+    await expect(rpcMutation(api.customers.upsertCustomer, { fullName: "Ann", country: "GRC" })).rejects.toMatchObject({ code: "SERVICE_UNREACHABLE" });
   });
 
   it("reads a body that is not a coded error as an internal error", async () => {
@@ -82,7 +83,7 @@ describe("rpc-client transport", () => {
         { status: 409, headers: { "Content-Type": "application/json" } },
       ),
     );
-    const error = await rpcMutation(api.customers.upsertCustomer, { fullName: "Ann" }).catch(
+    const error = await rpcMutation(api.customers.upsertCustomer, { fullName: "Ann", country: "GRC" }).catch(
       (caught) => caught,
     );
     expect(error).toBeInstanceOf(RpcError);
@@ -95,9 +96,9 @@ describe("rpc-client transport", () => {
 
   it("sends a fresh clientMutationId with every write, whatever the caller passes", async () => {
     fetchMock.mockImplementation(async () => new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json" } }));
-    const withStaleId = { id: "CUS-1", fullName: "Ann", clientMutationId: "stale" };
+    const withStaleId = { id: "CUS-1", fullName: "Ann", country: "GRC", clientMutationId: "stale" };
     await rpcMutation(api.customers.upsertCustomer, withStaleId);
-    await rpcMutation(api.customers.upsertCustomer, { id: "CUS-1", fullName: "Ann" });
+    await rpcMutation(api.customers.upsertCustomer, { id: "CUS-1", fullName: "Ann", country: "GRC" });
     const sent = fetchMock.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string).clientMutationId);
     expect(sent[0]).not.toBe("stale");
     expect(sent[0]).toEqual(expect.any(String));

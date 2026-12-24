@@ -63,24 +63,13 @@ const upsertRepairOrder = z
     items: z.array(repairOrderLineItem).max(REPAIR_ORDER_LINES_MAX).optional().nullable(),
   });
 
-const stockMovementRef = z
-  .object({
-    repairOrderItemId: idArg,
-    movementId: idArg,
-  });
-
 export const repairOrdersSchemas = {
   "repairOrders.listRepairOrders": z
     .object({ status: z.enum(REPAIR_ORDER_STATUSES.values).optional().nullable() }),
-  "repairOrders.getRepairOrder": z.object({ id: optionalIdArg }),
+  "repairOrders.getRepairOrder": z.object({ id: idArg }),
   "repairOrders.upsertRepairOrder": upsertRepairOrder,
   "repairOrders.deleteRepairOrder": deleteArgs,
   "repairOrders.updateRepairOrderStatus": z
     .object({ ...mutationBase, id: idArg, status: z.enum(REPAIR_ORDER_STATUSES.values) }),
-  "repairOrders.completeRepairOrder": z
-    .object({
-      ...mutationBase,
-      id: idArg,
-      stockMovements: z.array(stockMovementRef).max(1000).optional().nullable(),
-    }),
+  "repairOrders.completeRepairOrder": z.object({ ...mutationBase, id: idArg }),
 } satisfies RpcTable<z.ZodTypeAny>;

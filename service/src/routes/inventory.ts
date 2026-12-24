@@ -4,7 +4,7 @@
 // low-stock list, stock counts and the count-due list.
 import { RECENT_LIST_DEFAULT } from "../../../src/shared/field-limits";
 import { roundQuantity } from "../../../src/shared/rounding";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
@@ -29,7 +29,7 @@ import {
   transferTracked,
 } from "../local/stock";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { assertVersion, findForUpsert, findLive, softDelete, updateVersioned, type HistoryCtx, recordNotFound } from "../local/entity-store";
+import { assertVersion, findForUpsert, findLive, softDelete, updateVersioned, type HistoryCtx, recordNotFound, asEntered } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 import { matchesFields, SEARCH_FIELDS } from "../../../src/shared/search";
 import { dateInTimeZone, daysBetween } from "../../../src/shared/business-dates";
@@ -216,16 +216,18 @@ async function itemSuppliers(db: Db, itemPublicId: string) {
     }));
 }
 
+/** The last written first: one save can write several movements in the same millisecond. */
+const newestFirst = [desc(inventoryStockMovements.createdAt), desc(asEntered)];
+
 /** An item's last 20 stock movements, newest first. */
 async function recentMovementsOf(db: Db, itemPublicId: string) {
   const moves = await db
     .select()
     .from(inventoryStockMovements)
-    .where(and(eq(inventoryStockMovements.inventoryItemId, itemPublicId), isNull(inventoryStockMovements.deletedAt)));
-  return moves
-    .sort((l, r) => r.createdAt - l.createdAt)
-    .slice(0, 20)
-    .map((m) => mapMovement(m, itemPublicId));
+    .where(and(eq(inventoryStockMovements.inventoryItemId, itemPublicId), isNull(inventoryStockMovements.deletedAt)))
+    .orderBy(...newestFirst)
+    .limit(20);
+  return moves.map((m) => mapMovement(m, itemPublicId));
 }
 
 async function mapInventoryItem(db: Db, item: Item, opts?: { includeSuppliers?: boolean; includeMovements?: boolean }) {
@@ -309,7 +311,7 @@ function itemFields(args: Record<string, any>, existing: Item | null, currency: 
     costPrice: roundMoney(args.costPrice ?? 0, currency),
     sellingPrice: args.sellingPrice == null ? null : roundMoney(args.sellingPrice, currency),
     wholesalePrice: args.wholesalePrice == null ? null : roundMoney(args.wholesalePrice, currency),
-    currentStock: args.currentStock ?? 0,
+    currentStock: args.currentStock ?? existing?.currentStock ?? 0,
     minimumStock: args.minimumStock ?? 0,
     reorderQuantity: args.reorderQuantity ?? 1,
     weightKg: args.weightKg ?? null,
@@ -372,12 +374,18 @@ const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async
           args.taxGroupId === undefined ? (existing?.taxGroupId ?? null) : await requireTaxGroup(tx, args.taxGroupId),
       };
       if (existing) {
+        // Read before its stock moved: that is the conflict to tell, not the old stock it carries.
+        assertVersion(existing, expectedVersion);
         const stock = existing.currentStock ?? 0;
         if (payload.trackingMode !== itemTrackingMode(existing) && stock !== 0) {
           throw new HttpError(409, "Tracking mode can only change while the item's stock is 0");
         }
         if (itemTrackingMode(existing) && payload.currentStock !== stock) {
           throw new HttpError(409, '"{{item}}" is serial/lot-tracked: change its stock with a movement carrying serial/lot detail', { item: existing.name });
+        }
+        // Stock changes only through movements, so that every change of it shows in the item's stock history.
+        if (payload.currentStock !== stock) {
+          throw new HttpError(409, 'Change the stock of "{{item}}" with a stock movement or a count, not by editing the item', { item: existing.name });
         }
       }
       const publicId =
@@ -456,32 +464,20 @@ const listStockMovements = defineHandler("inventory.listStockMovements", async (
   const movements = await db
     .select()
     .from(inventoryStockMovements)
-    .where(and(isNull(inventoryStockMovements.deletedAt), itemFilter));
-  return movements
-    .sort((l, r) => r.createdAt - l.createdAt)
-    .slice(0, limit)
-    .map((m) => mapMovement(m, m.inventoryItemId));
+    .where(and(isNull(inventoryStockMovements.deletedAt), itemFilter))
+    .orderBy(...newestFirst)
+    .limit(limit);
+  return movements.map((m) => mapMovement(m, m.inventoryItemId));
 });
 
 const createStockMovement = defineHandler("inventory.createStockMovement", async ({ pool, session, args }) => {
-  const movementPublicId = safeNormalizePublicId(args.id) ?? "";
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      // A movement id that already exists is the same movement sent again.
-      if (movementPublicId) {
-        const existing = await findLive(tx, inventoryStockMovements, movementPublicId);
-        if (existing) {
-          return {
-            result: mapMovement(existing, existing.inventoryItemId),
-          };
-        }
-      }
-
       const item = await findLive(tx, inventoryItems, args.itemId);
       if (!item) throw recordNotFound("inventory_item");
       const movementType = args.movementType;
       const stockBefore = item.currentStock ?? 0;
-      const stockChange = movementDelta(movementType, args.quantity ?? 0);
+      const stockChange = movementDelta(movementType, args.quantity);
       const stockAfter = roundQuantity(stockBefore + stockChange);
       assertStockAvailable(item, stockAfter);
       const referenceType = args.referenceType ?? "manual";
@@ -501,7 +497,7 @@ const createStockMovement = defineHandler("inventory.createStockMovement", async
               quantity: -stockChange,
               detail: requestedDetail(args),
               autoPick: false,
-              consumeStatus: movementType === "sale" ? "sold" : "removed",
+              consumeStatus: "removed",
               refType: referenceType,
               refId: referenceId,
               today: session.today,
@@ -512,7 +508,6 @@ const createStockMovement = defineHandler("inventory.createStockMovement", async
         movementType,
         delta: stockChange,
         expectedVersion,
-        movementId: movementPublicId || undefined,
         unitCost: args.unitCost !== undefined ? (args.unitCost == null ? null : roundMoney(args.unitCost, currency)) : item.costPrice,
         referenceType,
         referenceId: referenceId ?? null,
@@ -698,9 +693,7 @@ type ReconcileResult = {
 /**
  * Reconciles a count of one or more items: each item's stock becomes the
  * counted quantity, with one adjustment movement per item whose stock changed.
- * The count's public id (`id`) is its identity: sending it again returns the
- * stored count and changes nothing. Serial- and lot-tracked items are refused:
- * their registers are the stock truth.
+ * Serial- and lot-tracked items are refused: their registers are the stock truth.
  */
 const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async ({ session, args, pool }) => {
   const inputItems: any[] = Array.isArray(args.items) ? args.items : [];
@@ -713,47 +706,14 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
   return await runMutation<ReconcileResult>(
     { pool, args },
     async ({ tx, expectedVersion }) => {
-      // A count sent with its id again (an agent's retry) returns it as stored.
-      const existingCount = args.id ? await findLive(tx, inventoryStockCounts, args.id) : null;
-      if (existingCount) {
-        const [countItems, movements] = await Promise.all([
-          liveCountItems(tx, existingCount.publicId),
-          tx
-            .select()
-            .from(inventoryStockMovements)
-            .where(
-              and(
-                eq(inventoryStockMovements.referenceType, "stock_count"),
-                eq(inventoryStockMovements.referenceId, existingCount.publicId),
-                isNull(inventoryStockMovements.deletedAt),
-              ),
-            ),
-        ]);
-        return {
-          result: {
-            stockCount: await mapStockCount(tx, existingCount),
-            countItems: countItems.map((item) => mapStockCountItem(item, existingCount.publicId)),
-            movements: movements.map((movement) => mapMovement(movement, movement.inventoryItemId)),
-          },
-        };
-      }
-
       if (inputItems.length === 0) throw new HttpError(400, "At least one counted item is required");
       // A count changes items, not itself: each counted item carries its own version.
       if (expectedVersion != null) throw new HttpError(400, "A count takes each counted item's expectedVersion, not one for the count");
       const countedItemIds = new Set<string>();
-      const countItemIds = new Set<string>();
-      const movementIds = new Set<string>();
       for (const input of inputItems) {
         const itemId = safeNormalizePublicId(input.itemId) ?? String(input.itemId);
-        const countItemId = input.countItemId ? String(input.countItemId) : null;
-        const movementId = input.movementId ? String(input.movementId) : null;
         if (countedItemIds.has(itemId)) throw new HttpError(400, "Item {{item}} appears more than once", { item: String(input.itemId) });
-        if (countItemId && countItemIds.has(countItemId)) throw new HttpError(400, "Count line {{line}} appears more than once", { line: countItemId });
-        if (movementId && movementIds.has(movementId)) throw new HttpError(400, "Stock movement {{movement}} appears more than once", { movement: movementId });
         countedItemIds.add(itemId);
-        if (countItemId) countItemIds.add(countItemId);
-        if (movementId) movementIds.add(movementId);
       }
       const prepared: { input: any; item: Item }[] = [];
       for (const input of inputItems) {
@@ -764,11 +724,15 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
             item: item.name,
           });
         }
+        // A count sets the stock where the item is kept: counted for another place it would overwrite this one's.
+        if (args.locationId && item.locationId && normalizePublicId(args.locationId) !== item.locationId) {
+          throw new HttpError(409, '"{{item}}" is kept at another location than the one counted', { item: item.name });
+        }
         prepared.push({ input, item });
       }
 
       const now = Date.now();
-      const countPublicId = args.id ? normalizePublicId(args.id) : allocatePublicId(tx, "inventoryStockCounts");
+      const countPublicId = allocatePublicId(tx, "inventoryStockCounts");
       // The counted location: the one given, else the (first) counted item's.
       const locationId = await resolveLocation(tx, args.locationId, prepared[0].item.locationId);
       await tx.insert(inventoryStockCounts).values({
@@ -788,7 +752,7 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
         const countedQuantity = roundQuantity(input.countedQuantity);
         const varianceQuantity = roundQuantity(countedQuantity - expectedQuantity);
         await tx.insert(inventoryStockCountItems).values({
-          publicId: input.countItemId ? normalizePublicId(String(input.countItemId)) : allocatePublicId(tx, "inventoryStockCountItems"),
+          publicId: allocatePublicId(tx, "inventoryStockCountItems"),
           stockCountId: count.publicId,
           inventoryItemId: item.publicId,
           expectedQuantity,
@@ -803,7 +767,6 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
             movementType: "adjustment",
             delta: varianceQuantity,
             expectedVersion: input.expectedVersion,
-            movementId: input.movementId ? String(input.movementId) : undefined,
             unitCost: item.costPrice,
             referenceType: "stock_count",
             referenceId: count.publicId,

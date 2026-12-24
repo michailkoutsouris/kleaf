@@ -22,6 +22,9 @@ export function paidAmountFor(paymentStatus: string, total: number, requested: u
   return Math.max(0, Math.min(amountOf(total, 0, currency), amountOf(requested, fallback, currency)));
 }
 
+/** The payment status of a document of `total` that only says what was `paid` of it. */
+export const paymentStatusFor = (paid: number, total: number): PaymentStatus => (paid <= 0 ? "unpaid" : paid >= total ? "paid" : "partial");
+
 /**
  * What a document of `total` still has open under its payment status: nothing
  * once paid, all of it while unpaid, the rest while partly paid.

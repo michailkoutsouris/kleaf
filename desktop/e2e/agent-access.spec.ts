@@ -54,12 +54,13 @@ function agent(bridge: string, env: Record<string, string>) {
     });
   const search = async (query: string) => {
     const { result } = await request("tools/call", { name: "search_catalog", arguments: { query } });
-    return result.isError ? { error: result.content[0].text as string } : { items: JSON.parse(result.content[0].text).items };
+    const answer = JSON.parse(result.content[0].text);
+    return result.isError ? answer : { items: answer.items };
   };
-  /** Calls a tool and gives its JSON result, or the error the agent is told. */
+  /** Calls a tool and gives its JSON result, or its refusal: { error: { code, message, next, … } }. */
   const call = async (name: string, args: Record<string, unknown>) => {
     const { result } = await request("tools/call", { name, arguments: args });
-    return result.isError ? { error: result.content[0].text as string } : (JSON.parse(result.content[0].text) as Record<string, any>);
+    return JSON.parse(result.content[0].text) as Record<string, any>;
   };
   return { request, search, call, stop: () => child.kill() };
 }
@@ -105,7 +106,7 @@ test("the local connector is off until turned on, and a grant made in Settings l
       capabilities: {},
       clientInfo: { name: "e2e-client", version: "1.0.0" },
     });
-    expect(opened.result.serverInfo).toEqual({ name: APP_NAME, version: packageJson.version });
+    expect(opened.result.serverInfo).toEqual({ name: APP_NAME, title: APP_NAME, version: packageJson.version });
     expect(await client.search("anything")).toEqual({ items: [] });
     await expect(section.getByText(/Last connected from e2e-client 1\.0\.0/)).toBeVisible();
     // The top bar names the agent and how long ago it called, and pulses while its calls come.
@@ -120,11 +121,11 @@ test("the local connector is off until turned on, and a grant made in Settings l
       await expect(grant.getByRole("switch", { name })).toBeChecked({ checked: on });
     };
     const add = () => client.call("change_records", { operation: "customers.upsertCustomer", arguments: { fullName: "Agent Made Co", country: "GR" } });
-    expect(await add()).toEqual({ error: expect.stringContaining("does not include the sales area") });
+    expect(await add()).toMatchObject({ error: { code: "AGENT_NOT_ALLOWED", message: expect.stringContaining("does not include the sales area") } });
     // The areas sit under Advanced, folded away until asked for.
     await grant.getByRole("button", { name: "Advanced settings for Claude Desktop" }).click();
     await turn("Claude Desktop: Sales", true);
-    expect(await add()).toEqual({ error: expect.stringContaining("does not allow adding or changing records") });
+    expect(await add()).toMatchObject({ error: { message: expect.stringContaining("does not allow adding or changing records") } });
     await turn("Claude Desktop may add and change records", true);
     expect(await add()).toMatchObject({ result: { fullName: "Agent Made Co" } });
     await expect(grant.getByText(/Changes: 1, today 1/)).toBeVisible();
@@ -132,15 +133,15 @@ test("the local connector is off until turned on, and a grant made in Settings l
     await expect(page.getByText("Claude Desktop made a change")).toBeVisible();
     const listed = await client.call("read_records", { operation: "customers.listCustomers" });
     expect(listed.result.map((customer: { fullName: string }) => customer.fullName)).toEqual(["Agent Made Co"]);
-    expect(await client.call("change_records", { operation: "customers.deleteCustomer", arguments: { id: listed.result[0].id } })).toEqual({
-      error: expect.stringContaining("No agent may use customers.deleteCustomer"),
+    expect(await client.call("change_records", { operation: "customers.deleteCustomer", arguments: { id: listed.result[0].id } })).toMatchObject({
+      error: { message: expect.stringContaining("No agent may use customers.deleteCustomer") },
     });
     await turn("Claude Desktop is on", false);
-    expect(await client.search("anything")).toEqual({ error: expect.stringContaining("its grant is paused") });
+    expect(await client.search("anything")).toMatchObject({ error: { message: expect.stringContaining("its grant is paused") } });
     await turn("Claude Desktop is on", true);
 
     await clickMenu(app, "lock");
-    expect(await client.search("anything")).toEqual({ error: expect.stringMatching(/^kleaf is locked\./) });
+    expect(await client.search("anything")).toMatchObject({ error: { code: "LOCKED" } });
     await unlock(page);
     // The same agent, with no restart, reads again once the business file is unlocked.
     await expect.poll(() => client.search("anything")).toEqual({ items: [] });

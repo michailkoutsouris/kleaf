@@ -186,6 +186,54 @@ describe("the buyer's purchases", () => {
   });
 });
 
+describe("the sale of a closed rental or a sold vehicle", () => {
+  it("is corrected as any sale is, keeping its line and that line's figures", async () => {
+    const { service, customerId, fleetId } = await dealership({ country: "GR" });
+    const rental = await mutate(service, "rentalAgreements.upsertRentalAgreement", { vehicleId: fleetId, customerId, pickupAt: "2026-06-01", expectedReturnAt: "2026-06-04", dailyRate: 50 });
+    await invoiceSource(service, "invoices.createVehicleRentalInvoice", { id: rental.id, actualReturnAt: "2026-06-04", paymentMethod: "card", draft: true });
+    const [sale] = await sales(service);
+    expect(sale).toMatchObject({ amount: 150, paymentStatus: "paid", items: [{ catalogItemId: "" }] });
+
+    const { id, quantity, unitPrice, discountAmount, taxGroupId } = sale.items[0];
+    const line = { id, quantity, unitPrice, discountAmount, taxGroupId };
+    const edit = (args: Record<string, unknown>) => ({ id: sale.id, customerId, date: sale.date, paymentMethod: "transfer", ...args });
+    const owed = await mutate(service, "customerSales.upsertCustomerSale", { ...edit({ expectedVersion: sale.version, paymentStatus: "unpaid" }), items: [line] });
+    expect(owed).toMatchObject({ amount: 150, paymentStatus: "unpaid", paidAmount: 0, netAmount: sale.netAmount, taxAmount: sale.taxAmount, items: [{ id, name: sale.items[0].name, taxes: sale.items[0].taxes }] });
+
+    // A changed price is worked out with the line's own tax group.
+    const cheaper = await mutate(service, "customerSales.upsertCustomerSale", { ...edit({ expectedVersion: owed.version }), items: [{ ...line, unitPrice: unitPrice / 2 }] });
+    expect(cheaper).toMatchObject({ amount: 75, items: [{ id, name: sale.items[0].name, taxGroupId }] });
+    // Automatic: the customer's or the item's group, else the business's, in place of the line's own.
+    const reduced = await mutate(service, "customerSales.upsertCustomerSale", { ...edit({ expectedVersion: cheaper.version }), items: [{ ...line, taxGroupId: "vat-13" }] });
+    expect(reduced).toMatchObject({ amount: 150, taxAmount: 17.26, items: [{ taxGroupId: "vat-13" }] });
+    const automatic = await mutate(service, "customerSales.upsertCustomerSale", { ...edit({ expectedVersion: reduced.version }), items: [{ ...line, taxGroupId: null }] });
+    expect(automatic).toMatchObject({ amount: 150, taxAmount: 29.03, items: [{ taxGroupId: "vat-24" }] });
+    // The same line twice is refused, not summed twice and kept once.
+    await expect(mutate(service, "customerSales.upsertCustomerSale", { ...edit({ expectedVersion: automatic.version }), items: [line, line] })).rejects.toMatchObject({ status: 400, message: `Line ${id} appears more than once` });
+    // A line of no catalog item is only ever the sale's own.
+    await expect(mutate(service, "customerSales.upsertCustomerSale", { ...edit({ expectedVersion: automatic.version }), items: [{ quantity: 1, unitPrice: 5 }] })).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("stays at zero when a free rental's is corrected, while a sale of its own never is", async () => {
+    const { service, customerId, fleetId } = await dealership(SELLS);
+    const rental = await mutate(service, "rentalAgreements.upsertRentalAgreement", { vehicleId: fleetId, customerId, pickupAt: "2026-06-01", expectedReturnAt: "2026-06-04", dailyRate: 50 });
+    await invoiceSource(service, "invoices.createVehicleRentalInvoice", { id: rental.id, actualReturnAt: "2026-06-04", finalAmount: 0, paymentMethod: "card", draft: true });
+    const [sale] = await sales(service);
+    const line = { id: sale.items[0].id, quantity: 1, unitPrice: 0 };
+    const noted = await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: sale.version, customerId, date: sale.date, paymentMethod: "card", notes: "Courtesy car", items: [line] });
+    expect(noted).toMatchObject({ amount: 0, notes: "Courtesy car" });
+    // Something sold beside it can be taken off again.
+    const wash = await mutate(service, "catalog.upsertCatalogItem", { customName: "Wash", defaultPrice: 12, itemType: "service", manualTemplate: { categoryCode: "45.20", categoryLabel: "Service", templateName: "Wash" } });
+    const washed = await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: noted.version, customerId, date: sale.date, paymentMethod: "card", items: [line, { catalogItemId: wash.id, quantity: 1 }] });
+    expect(washed.items).toHaveLength(2);
+    const free = await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: washed.version, customerId, date: sale.date, paymentMethod: "card", items: [line] });
+    expect(free).toMatchObject({ amount: 0, items: [{ id: line.id }] });
+    const paid = await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: free.version, customerId, date: sale.date, paymentMethod: "card", items: [{ ...line, unitPrice: 20 }] });
+    // Once it was sold for something, nothing is a mistake again.
+    await expect(mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: paid.version, customerId, date: sale.date, paymentMethod: "card", items: [line] })).rejects.toMatchObject({ status: 400, message: "Sale total must be greater than zero" });
+  });
+});
+
 describe("a rental's vehicle check-in log entry", () => {
   const rent = (service: LocalService, a: { customerId: string; fleetId: string }) =>
     mutate(service, "rentalAgreements.upsertRentalAgreement", {
@@ -386,6 +434,29 @@ describe("vehicle sale and rental invoices", () => {
     expect(greek.language).toBe("el");
     expect(greek.lineItems).toMatchObject([{ unit: "day", description: expect.stringMatching(/^Μίσθωση · /) }]);
     expect(metadata(greek)).toMatchObject({ rentalPeriod: "2026-06-01/2026-06-05", vehicle: expect.any(String) });
+  });
+
+  // Regression: the document took the first line of the sale and the record's own price, customer and date.
+  it("a corrected sale is what the document of its rental or vehicle shows, its added lines too", async () => {
+    const { service, customerId, acmeId, dealerId, fleetId } = await invoicing();
+    const wash = await mutate(service, "catalog.upsertCatalogItem", { customName: "Wash", defaultPrice: 12, itemType: "service", manualTemplate: { templateName: "Wash" } });
+    const rental = await mutate(service, "rentalAgreements.upsertRentalAgreement", { vehicleId: fleetId, customerId, pickupAt: "2026-06-01", expectedReturnAt: "2026-06-04", dailyRate: 50 });
+    const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: dealerId, listingStatus: "available" });
+    for (const [create, first, corrected] of [
+      ["invoices.createVehicleRentalInvoice", { id: rental.id, actualReturnAt: "2026-06-04" }, { quantity: 3, unit: "day", unitPrice: 40, description: expect.stringMatching(/ · Fiat 500/) }],
+      ["invoices.createVehicleSaleInvoice", { id: listing.id, soldToCustomerId: customerId, soldPrice: 9000, soldAt: "2026-06-04" }, { quantity: 1, unit: "vehicle", unitPrice: 120, notes: "VIN: WAU123" }],
+    ] as const) {
+      const draft = await invoiceSource(service, create, { ...first, paymentMethod: "card", draft: true });
+      expect(draft).toMatchObject({ documentKind: "receipt", issueDate: "2026-06-04", paymentMethod: "card" });
+      await mutate(service, "invoices.deleteInvoice", { id: draft.id });
+
+      const sale = (await sales(service)).find(({ sourceId }) => sourceId === first.id);
+      const items = [{ id: sale.items[0].id, quantity: 1, unitPrice: 120 }, { catalogItemId: wash.id, quantity: 1, unitPrice: 12 }];
+      await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: sale.version, customerId: acmeId, date: "2026-06-05", paymentMethod: "transfer", items });
+      const again = await invoiceSource(service, create, { id: first.id, language: "en" });
+      expect(again).toMatchObject({ documentKind: "invoice", issueDate: "2026-06-05", paymentMethod: "transfer", customerSnapshot: { name: "Acme Ltd" }, totals: { grossAmount: 132 } });
+      expect(again.lineItems).toMatchObject([{ ...corrected, grossAmount: 120 }, { description: "Wash", grossAmount: 12 }]);
+    }
   });
 
   it("an individual's rental or vehicle purchase gets a receipt, and a draft waits unnumbered", async () => {

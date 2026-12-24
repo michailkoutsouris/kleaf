@@ -209,19 +209,13 @@ const updateLeadStage = defineHandler("crm.updateLeadStage", async ({ pool, sess
           lostReason: stage === "lost" ? (args.lostReason ?? "").trim() || null : null,
         });
         await insertActivity(tx, existing.publicId, "stage_change", `${existing.stage} → ${stage}`);
-      } else {
-        // An unchanged stage writes nothing, but still answers a stale version as a conflict.
-        assertVersion(existing, expectedVersion);
+        const saved = (await findByPublicId(tx, leads, existing.publicId))!;
+        await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "lead", before: existing, after: saved });
+        return { result: leadResponse(saved) };
       }
-      const saved = (await findByPublicId(tx, leads, existing.publicId))!;
-      const result = leadResponse(saved);
-      await logEntityActivity(
-        { db: tx, session, args },
-        { action: "update", entityType: "lead", before: existing, after: saved },
-      );
-      return {
-        result,
-      };
+      // An unchanged stage writes nothing, but still answers a stale version as a conflict.
+      assertVersion(existing, expectedVersion);
+      return { result: leadResponse(existing) };
     },
   );
 });
@@ -263,6 +257,7 @@ const convertLead = defineHandler("crm.convertLead", async ({ pool, session, arg
       let customerId = lead.customerId;
       if (customerId) {
         if (!(await findLive(tx, customers, customerId))) throw new HttpError(409, "The linked customer no longer exists");
+        if (lead.stage === "won") return { result: { ...leadResponse(lead), customerId } };
       } else {
         const created = await insertCustomer({ db: tx, session, args }, customerFields({
           customerType: lead.companyName ? "business" : "individual",

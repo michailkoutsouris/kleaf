@@ -113,7 +113,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
   // Editing: listQuotes omits line items, so fetch the full quote to load its lines.
   const quoteQuery = useRpcQuery(
     api.quotes.getQuote,
-    { id: quote?.id },
+    { id: quote?.id ?? "" },
     { enabled: open && Boolean(quote?.id) },
   );
   const { record: fullQuote, failed: loadFailed, loading: isFetchingQuote } = useOpenedRecord(open, quote?.id, quoteQuery);

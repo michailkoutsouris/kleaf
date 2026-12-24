@@ -15,13 +15,16 @@ export type ChangeKind = "records" | "notifications" | "agents";
 export interface RpcEntry {
   /** A write needs a clientMutationId, gets the write connection and announces a change. */
   kind: "read" | "write";
-  /** false: no agent may call it, whatever its grant (deleting, bulk imports, issued documents but a rental's or a listing's, settings). */
+  /** false: no agent may call it, whatever its grant (deleting, bulk imports, issuing documents, settings). */
   agent?: false;
   /** The grant area it needs, when not its module's. */
   area?: AgentArea;
   /** About money and nothing else: an agent needs See prices. */
   money?: true;
-  /** The read (same module) an agent's edit uses to put back the prices it cannot see. */
+  /**
+   * The read (same module) that gives back the record an agent's edit replaces: by its id, or among
+   * the rows of a list. An edit of some fields keeps the rest from it, prices an agent cannot see included.
+   */
   getter?: string;
   /**
    * Arguments only the window sends; left out, the save keeps what they set. An agent is never
@@ -29,6 +32,8 @@ export interface RpcEntry {
    * agent that cannot see prices (an item's supplier links carry costs).
    */
   windowOnly?: readonly string[];
+  /** Arguments every agent's call carries, whatever it sends: a document an agent makes is always a draft. */
+  agentSends?: Readonly<Record<string, unknown>>;
   /**
    * True on a create or action write whose `id` is a new id or names another record, never an
    * edit replacing stored prices, so an agent without See prices may run it without a getter.
@@ -92,9 +97,10 @@ export const RPC_CATALOGUE = {
     rpcs: {
       deleteCalendar: { kind: "write", agent: false },
       deleteCalendarEvent: { kind: "write", agent: false },
+      getCalendarEvent: READ,
       listCalendarPageData: READ,
       upsertCalendar: WRITE,
-      upsertCalendarEvent: WRITE,
+      upsertCalendarEvent: { kind: "write", getter: "getCalendarEvent" },
     },
   },
   catalog: {
@@ -137,7 +143,7 @@ export const RPC_CATALOGUE = {
     rpcs: {
       deleteCustomerSale: { kind: "write", agent: false },
       listCustomerSales: READ,
-      upsertCustomerSale: WRITE,
+      upsertCustomerSale: { kind: "write", getter: "listCustomerSales" },
     },
   },
   customers: {
@@ -190,7 +196,7 @@ export const RPC_CATALOGUE = {
       listStockMovements: READ,
       reconcileStockCount: WRITE,
       transferStock: WRITE,
-      upsertInventoryCategory: WRITE,
+      upsertInventoryCategory: { kind: "write", getter: "listInventoryCategories" },
       upsertInventoryItem: { kind: "write", getter: "getInventoryItem", windowOnly: ["suppliers"] },
     },
   },
@@ -202,8 +208,8 @@ export const RPC_CATALOGUE = {
       createDeliveryNote: { kind: "write", agent: false },
       createRepairOrderInvoice: { kind: "write", agent: false },
       // An agent closes a rental or sells a listing the one way the window does: with its document.
-      createVehicleRentalInvoice: { kind: "write", area: "workshop", action: true },
-      createVehicleSaleInvoice: { kind: "write", area: "workshop", action: true },
+      createVehicleRentalInvoice: { kind: "write", area: "workshop", action: true, agentSends: { draft: true } },
+      createVehicleSaleInvoice: { kind: "write", area: "workshop", action: true, agentSends: { draft: true } },
       deleteInvoice: { kind: "write", agent: false },
       getInvoice: READ,
       issueInvoice: { kind: "write", agent: false },
@@ -265,7 +271,7 @@ export const RPC_CATALOGUE = {
       deletePriceList: { kind: "write", agent: false },
       getResolvedPrices: { kind: "read", money: true },
       listPriceLists: { kind: "read", money: true },
-      upsertPriceList: { kind: "write", money: true },
+      upsertPriceList: { kind: "write", money: true, getter: "listPriceLists" },
     },
   },
   productBundles: {
@@ -338,7 +344,7 @@ export const RPC_CATALOGUE = {
     rpcs: {
       deleteRegisterClosure: { kind: "write", agent: false },
       listRegisterClosures: { kind: "read", money: true },
-      upsertRegisterClosure: { kind: "write", money: true },
+      upsertRegisterClosure: { kind: "write", money: true, getter: "listRegisterClosures" },
     },
   },
   reminders: {
@@ -377,7 +383,7 @@ export const RPC_CATALOGUE = {
       getReportData: { kind: "read", money: true },
       getReportSchema: READ,
       listReports: READ,
-      saveReport: WRITE,
+      saveReport: { kind: "write", getter: "getReport" },
     },
   },
   serviceAppointments: {

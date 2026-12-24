@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { AGENT_AREAS } from "../../src/shared/agent-access";
-import { AGENT_ROW_CAP, AGENT_TOOLS } from "../src/local/agent-tools";
+import { AGENT_ROW_CAP } from "../src/local/agent-records";
+import { AGENT_TOOLS } from "../src/local/agent-tools";
 import { AGENT_CALLS_PER_MINUTE } from "../src/local/agents";
 
 const skill = readFileSync(join(__dirname, "../../skills/kleaf/SKILL.md"), "utf8");

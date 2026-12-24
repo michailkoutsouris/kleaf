@@ -29,7 +29,7 @@ export const vehicleSalesListingsSchemas = {
   "vehicleSalesListings.listVehicleSalesListings": z
     .object({ listingStatus: z.enum(LISTING_STATUSES.values).optional().nullable() }),
   "vehicleSalesListings.getVehicleSalesListing": z
-    .object({ id: optionalIdArg }),
+    .object({ id: idArg }),
   "vehicleSalesListings.upsertVehicleSalesListing": upsertVehicleSalesListing,
   "vehicleSalesListings.deleteVehicleSalesListing": deleteArgs,
   "vehicleSalesListings.updateVehicleSalesListingStatus": z

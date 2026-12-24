@@ -82,8 +82,9 @@ files.
 1.0.3 or earlier. Remove the old one first:
 
 - Windows: uninstall it in Settings > Apps.
-- Debian and Ubuntu: `sudo dpkg -r lm-korvin`.
-- Fedora and openSUSE: `sudo rpm -e lm-korvin`.
+- Linux, from the deb or rpm: the old package has another name, and the
+  [release notes of 1.0.4](https://github.com/michailkoutsouris/kleaf/releases/tag/v1.0.4)
+  give the command that removes it.
 
 Removing the app leaves your business files where they are. From 1.0.4 on, a
 newer version installs over the older one.

@@ -9,8 +9,8 @@
 import { isEmailAddress } from "../mailto";
 import * as z from "zod";
 
-import { MONEY_MAX } from "../currency";
-import { PERCENT, QUANTITY } from "../rounding";
+import { MAX_CURRENCY_DECIMALS, MONEY_MAX } from "../currency";
+import { PERCENT, QUANTITY, roundTo } from "../rounding";
 import { ADDRESS_MAX, CONTACT_MAX, LINE_MAX, NOTES_MAX, SUPPLIER_LINK_MAX, TAX_IDENTITY_MAX } from "../field-limits";
 import { DATE_RE } from "../business-dates";
 import { TIME_RE, WEEKDAY_KEYS } from "../schedule";
@@ -106,14 +106,15 @@ export const lineQuantity = z
 /** A percentage: a tax rate or a discount, 0 to 100. */
 export const percent = z.number().finite().min(PERCENT.min).max(PERCENT.max);
 
-/** A calendar date, YYYY-MM-DD, that exists (no 30 February). */
+/** A calendar date, YYYY-MM-DD, that exists (no 30 February, and no year 0 to 99, which JavaScript takes for 1900 to 1999). */
 export const calendarDate = z
   .string()
   .regex(DATE_RE, "Invalid date format")
   .refine((value) => {
     const at = new Date(`${value}T00:00:00Z`);
-    return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(value);
-  }, "Invalid date format");
+    return !value.startsWith("00") && !Number.isNaN(at.getTime()) && at.toISOString().startsWith(value);
+  }, "Invalid date format")
+  .describe("YYYY-MM-DD");
 
 /**
  * A moment: an ISO date-time ("2026-03-15T09:30", seconds and a zone
@@ -123,7 +124,12 @@ export const calendarDate = z
 export const dateTime = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})?)?$/, "Invalid date/time")
-  .refine((value) => !Number.isNaN(new Date(value).getTime()) && calendarDate.safeParse(value.slice(0, 10)).success, "Invalid date/time");
+  .refine((value) => !Number.isNaN(new Date(value).getTime()) && calendarDate.safeParse(value.slice(0, 10)).success, "Invalid date/time")
+  .describe("YYYY-MM-DDTHH:MM or YYYY-MM-DD");
+/** A moment that needs its hour: an appointment's start. */
+export const dateAndTime = dateTime.refine((value) => value.includes("T"), "Invalid date/time").describe("YYYY-MM-DDTHH:MM");
+/** A moment as epoch milliseconds, up to the last one a Date holds. */
+export const epochMs = z.number().int().positive().max(8.64e15);
 
 /**
  * A refinement refusing `later` before `earlier` (dates or moments), or at
@@ -146,15 +152,16 @@ export const inOrder = (
 ];
 
 /**
- * A refinement refusing a line's discount above its quantity × unit price
- * (half a cent of rounding allowed), shown under the discount; a line with
- * either figure left out passes. A form and its RPC both apply it.
+ * A refinement refusing a line's discount above its quantity × unit price,
+ * rounded as money is (to cents, or to mils), shown under the discount; a
+ * line with either figure left out passes. A form and its RPC both apply it.
  */
 export const discountWithinLine: [
   (line: { quantity?: number | null; unitPrice?: number | null; discountAmount?: number | null }) => boolean,
   { message: string; path: string[] },
 ] = [
-  (line) => line.quantity == null || line.unitPrice == null || (line.discountAmount ?? 0) <= line.quantity * line.unitPrice + 0.005,
+  ({ quantity, unitPrice, discountAmount }) =>
+    quantity == null || unitPrice == null || [2, MAX_CURRENCY_DECIMALS].some((decimals) => (discountAmount ?? 0) <= roundTo(quantity * unitPrice, decimals)),
   { message: "Discount cannot exceed line total", path: ["discountAmount"] },
 ];
 
@@ -162,7 +169,7 @@ export const discountWithinLine: [
 export const taxGroupId = z.string().max(64).optional().nullable();
 
 /** A time of day on the 24-hour clock, HH:MM. */
-export const clockTime = z.string().regex(TIME_RE, "Expected an HH:MM time");
+export const clockTime = z.string().regex(TIME_RE, "Expected an HH:MM time").describe("HH:MM");
 
 /** One day's hours (DayHours in src/shared/schedule.ts). */
 export const dayHours = z.object({

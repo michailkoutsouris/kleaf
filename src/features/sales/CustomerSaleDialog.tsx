@@ -50,6 +50,7 @@ import { useSave } from "@/hooks/use-save";
 import { DEFAULT_SALE_PAYMENT_STATUS } from "@/shared/vocabularies";
 import { owed } from "@/shared/balances";
 import { QUANTITY_INPUT } from "@/shared/rounding";
+import { isRecordSale, keepsFigures } from "@/shared/sale-lines";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { walkInLabel } from "@/lib/walk-in";
 import { dialogWording } from "@/lib/record-wording";
@@ -60,6 +61,8 @@ const LINE_MAX = maxLengths(customerSaleSchema.shape.items.element);
 type DraftSaleItem = {
   id?: string;
   catalogItemId: string | "";
+  /** What the line was saved as selling, when that is no catalog item: a rented or sold vehicle, a repair's part. */
+  ownName?: string;
   quantity: string;
   unitPrice: string;
   discountAmount: string;
@@ -174,6 +177,7 @@ const CustomerSaleDialog = ({
       const mappedItems = (sale.items || []).map((item) => ({
         id: item.id,
         catalogItemId: item.catalogItemId,
+        ownName: item.catalogItemId ? undefined : item.name || t("Item"),
         quantity: item.quantity?.toString() ?? "1",
         unitPrice: item.unitPrice?.toString() ?? "0",
         discountAmount: item.discountAmount?.toString() ?? "0",
@@ -210,7 +214,8 @@ const CustomerSaleDialog = ({
       paymentMethod,
       notes: notes.trim() || undefined,
       items: itemRows.map((row) => ({
-        catalogItemId: row.catalogItemId,
+        id: row.ownName ? row.id : undefined,
+        catalogItemId: row.catalogItemId || undefined,
         quantity: row.quantity,
         unitPrice: row.unitPrice,
         discountAmount: row.discountAmount || 0,
@@ -221,13 +226,14 @@ const CustomerSaleDialog = ({
     if (!data) return;
     const preparedItems = data.items.map((item, index) => ({
       id: itemRows[index]?.id,
-      catalogItemId: item.catalogItemId,
+      catalogItemId: item.catalogItemId ?? undefined,
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       discountAmount: item.discountAmount,
-      taxGroupId: item.taxGroupId,
+      // Automatic is said (null): left out, a line of another record's sale would keep the group it was saved with.
+      taxGroupId: item.taxGroupId ?? null,
       notes: item.notes || undefined,
-      ...chosenUnits(itemRows[index], catalogMap.get(item.catalogItemId)?.trackingMode),
+      ...chosenUnits(itemRows[index], catalogMap.get(item.catalogItemId ?? "")?.trackingMode),
     }));
 
     const saleData = {
@@ -273,7 +279,10 @@ const CustomerSaleDialog = ({
 
   const handleCatalogChange = (index: number, value: string) => {
     if (!value) {
-      updateItemRow(index, { catalogItemId: "" });
+      // Back to its own name, and to what that was sold at: the item picked meanwhile wrote its own price over it.
+      const { id, catalogItemId } = itemRows[index];
+      const saved = catalogItemId ? sale?.items.find((item) => item.id === id) : undefined;
+      if (saved) updateItemRow(index, { catalogItemId: "", unitPrice: String(saved.unitPrice ?? 0), discountAmount: String(saved.discountAmount ?? 0) });
       return;
     }
     const defaults = catalogMap.get(value);
@@ -295,12 +304,18 @@ const CustomerSaleDialog = ({
 
   const saleCurrency = sale?.currency ?? businessCurrency;
   const selectedCustomer = customer.records.find((c) => c.id === customerId);
+  /** The figures a line of another record's sale was saved with, while nothing they come from is changed. */
+  const savedFigures = (row: DraftSaleItem) => {
+    const saved = sale && isRecordSale(sale) ? sale.items.find((item) => item.id === row.id) : undefined;
+    const now = { ...row, quantity: Number(row.quantity), unitPrice: Number(row.unitPrice), discountAmount: Number(row.discountAmount) };
+    return saved && keepsFigures(saved, now) ? { net: saved.netAmount, tax: saved.taxAmount, gross: saved.lineTotal } : undefined;
+  };
   const pricing = useLinePricing({
     open,
     customerId,
     customerTaxGroupId: selectedCustomer?.taxGroupId,
     itemTaxGroupId: (id) => catalogMap.get(id)?.taxGroupId,
-    lines: itemRows,
+    lines: itemRows.map((row) => ({ ...row, figures: savedFigures(row) })),
     currency: saleCurrency,
   });
   const lineTaxes = pricing.taxes;
@@ -385,6 +400,7 @@ const CustomerSaleDialog = ({
             <LineItemList>
               {itemRows.map((row, index) => {
                 const catalog = row.catalogItemId ? catalogMap.get(row.catalogItemId) : undefined;
+                const ownLine = row.ownName ? { id: row.key, name: row.ownName } : undefined;
                 const { gross: lineTotal, tax: lineTax } = lineTaxes[index];
                 const moreId = `${uid}-sale-line-more-${row.key}`;
                 return (
@@ -394,11 +410,11 @@ const CustomerSaleDialog = ({
                         name={`${row.key}.catalogItemId`}
                         label={t("Catalog item")}
                         required
-                        items={productItems}
-                        value={row.catalogItemId}
+                        items={ownLine ? [ownLine, ...productItems] : productItems}
+                        value={row.catalogItemId || (ownLine?.id ?? "")}
                         onChange={(value) => {
                           if (!value) return;
-                          handleCatalogChange(index, value);
+                          handleCatalogChange(index, value === ownLine?.id ? "" : value);
                           form.clear(`${row.key}.catalogItemId`);
                         }}
                         error={Boolean(errors[`${row.key}.catalogItemId`])}

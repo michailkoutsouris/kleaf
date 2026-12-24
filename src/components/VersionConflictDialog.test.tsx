@@ -21,6 +21,7 @@ function Harness({ onSaved, onReload }: { onSaved?: () => void; onReload?: () =>
               rpcMutation("customers.upsertCustomer", {
                 id: "CUS-1",
                 fullName: "Maria Example",
+                country: "GRC",
                 expectedVersion: atVersion ?? 1,
               }),
             { onSaved, onReload },

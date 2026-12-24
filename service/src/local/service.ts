@@ -12,12 +12,12 @@ import { drawPublicIdsFrom, type RandomBytes } from "../lib/publicIds";
 import { isRpcError, RpcError, toRpcError } from "../lib/rpc-error";
 import { readFileIfExists, writeFileAtomic } from "../lib/state-file";
 import { isChangeSource } from "../../../src/shared/agent-access";
-import { dateInTimeZone } from "../../../src/shared/business-dates";
+import { dateInTimeZone, dateTimeInTimeZone } from "../../../src/shared/business-dates";
 import { changeKindOf, isRpcName, isWriteRpc, type ChangeKind } from "../../../src/shared/rpc-catalogue";
 import { localRpcHandlers } from "../routes/registry";
 import { type CountrySetup, countrySettings, createSettings, readSettings } from "./business-settings";
 import type { ChangeSource, LocalRpcHandler, LocalSession, LoggedChange } from "../routes/types";
-import { formatArgsError, rpcSchemas } from "../../../src/shared/rpc-schemas";
+import { argsProblems, formatArgsError, rpcSchemas } from "../../../src/shared/rpc-schemas";
 import { isLongEnough, TOO_SHORT } from "../../../src/shared/passphrase";
 import { BUSINESS_FILE, classifyBusinessFile } from "../../../src/shared/business-file";
 import { businessFileDamaged } from "./file-errors";
@@ -48,7 +48,23 @@ import {
 } from "./envelope";
 import { createAgentAccess } from "./agents";
 import { markBusinessFileFolder } from "./folder-look";
+import { findReceipt } from "./mutations";
 import { checkBusinessFile, readMigrations, schemaVersion, upgrade } from "./upgrade";
+
+/** Runs `work` in a write transaction and rolls it back: its answer, with nothing saved. */
+async function rolledBack<T>(writes: LocalPool, work: Parameters<LocalPool["transaction"]>[0]): Promise<T> {
+  const undo = new Error("only a check");
+  let answer!: T;
+  await writes
+    .transaction(async (tx) => {
+      answer = (await work(tx)) as T;
+      throw undo;
+    })
+    .catch((error) => {
+      if (error !== undo) throw error;
+    });
+  return answer;
+}
 
 const MIGRATIONS_FOLDER = fileURLToPath(new URL("../../drizzle", import.meta.url).href);
 
@@ -483,6 +499,22 @@ export function createLocalService(
     /** A bridge attached with `token`: its grant's agent shows as connected until what this returns is called. */
     agentConnected: agents.connected,
 
+    /** The day, the time zone and the money the open business file works in: what every agent is told, whatever its grant. */
+    async businessNow() {
+      const current = open;
+      if (!current) throw lockedError();
+      const { timeZone, currency, country } = await readSettings(current.reader.db);
+      const at = now();
+      return { now: dateTimeInTimeZone(timeZone, at), today: dateInTimeZone(timeZone, at), timeZone, currency, country };
+    },
+
+    /** The change of `operation` an agent's earlier call saved under an identity that starts with `start`, with its answer. */
+    async changeSavedAs(operation: string, start: string) {
+      const current = open;
+      if (!current) throw lockedError();
+      return findReceipt(current.reader.db, operation, start);
+    },
+
     /** Counts a change the agent of `grantId` just made, for the day and in all. */
     async noteAgentChange(grantId: string) {
       const current = open;
@@ -512,12 +544,21 @@ export function createLocalService(
      * arguments that fail the handler's zod schema before the handler runs.
      * Mutations (per the registry) need a clientMutationId and get the write
      * pool; reads get a pool that refuses to write. Errors are RpcErrors.
+     * With `check`, a mutation runs in full and is then rolled back: the
+     * answer is what it would have given, and nothing is saved or announced.
+     * `logged` is filled with the History entries the call wrote: none means
+     * that an action found its work done.
      */
-    async dispatch(name: string, args: unknown, changeSource: ChangeSource): Promise<unknown> {
+    async dispatch(
+      name: string,
+      args: unknown,
+      changeSource: ChangeSource,
+      { check = false, logged = [] }: { check?: boolean; logged?: LoggedChange[] } = {},
+    ): Promise<unknown> {
       const current = open;
       if (!current) throw lockedError();
       if (!isRpcName(name)) {
-        throw new RpcError({ status: 404, code: "RPC_NOT_FOUND", message: `Unknown RPC: ${name}` });
+        throw new RpcError({ status: 404, code: "RPC_NOT_FOUND", message: `Unknown RPC: ${name}`, details: { didYouMean: [] } });
       }
       const handler: LocalRpcHandler = localRpcHandlers[name];
       if (!isChangeSource(changeSource)) {
@@ -530,6 +571,7 @@ export function createLocalService(
           code: "VALIDATION_ERROR",
           message: "Invalid arguments: {{problems}}",
           params: { problems: formatArgsError(parsed.error) },
+          details: { fields: argsProblems(parsed.error) },
         });
       }
       const validArgs = parsed.data as Record<string, any>;
@@ -550,7 +592,7 @@ export function createLocalService(
         today: dateInTimeZone(timeZone, now()),
         businessCountry,
         agents: agents.activity,
-        logged: [],
+        logged,
       };
       let committed = false;
       let receipted = false;
@@ -560,13 +602,14 @@ export function createLocalService(
         // Only runMutation opens it, so an opened transaction means the write kept its receipt.
         transaction: async (work) => {
           receipted = true;
-          const before = session.logged!.length;
+          const before = logged.length;
           try {
+            if (check) return await rolledBack(writes, work);
             const result = await writes.transaction(work);
             committed = true;
             return result;
           } catch (error) {
-            session.logged!.length = before; // rolled back: those entries were never written
+            logged.length = before; // rolled back: those entries were never written
             throw error;
           }
         },
@@ -597,7 +640,7 @@ export function createLocalService(
           const kind = changeKindOf(name);
           // Notifications are no records: a toast alone doesn't call for an automatic backup.
           if (kind === "records") current.changed = true;
-          announce({ kind, changeSource, changes: session.logged });
+          announce({ kind, changeSource, changes: logged });
         }
       }
     },

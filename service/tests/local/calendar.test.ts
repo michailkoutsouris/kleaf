@@ -36,20 +36,22 @@ describe("custom events", () => {
       calendarId: "custom",
       color: "#112233",
     });
-    expect(event).toMatchObject({ source: "custom", color: "#112233", editable: true, calendarId: "custom" });
-    expect(event.id).toMatch(/^custom:CAL-/);
+    expect(event).toMatchObject({ color: "#112233", calendarId: "custom", version: 1 });
+    expect(event.id).toMatch(/^CAL-/);
 
     let data = await page(service);
     expect(data.calendars.map((c) => c.id)).toEqual(expect.arrayContaining(["sales", "vehicles", "custom"]));
-    expect(data.events.find((e) => e.recordId === event.recordId)).toMatchObject({
+    expect(data.events.find((e) => e.recordId === event.id)).toMatchObject({
       title: "Team meeting",
+      source: "custom",
+      editable: true,
       color: "#112233",
       calendarId: "custom",
       start: "2026-07-01T09:00:00.000Z",
     });
 
     const edited = await write(service, "calendar.upsertCalendarEvent", {
-      id: event.recordId,
+      id: event.id,
       title: "Team sync",
       startAt: "2026-07-01T09:00:00.000Z",
       calendarId: "custom",
@@ -57,9 +59,44 @@ describe("custom events", () => {
     });
     expect(edited).toMatchObject({ title: "Team sync", version: 2 });
 
-    expect(await write(service, "calendar.deleteCalendarEvent", { id: event.recordId })).toEqual({ id: event.recordId });
+    expect(await write(service, "calendar.deleteCalendarEvent", { id: event.id })).toEqual({ id: event.id });
     data = await page(service);
-    expect(data.events.some((e) => e.recordId === event.recordId)).toBe(false);
+    expect(data.events.some((e) => e.recordId === event.id)).toBe(false);
+  });
+});
+
+describe("an event's times", () => {
+  it("are on the business's clock when they name no time zone, and read back as moments", async () => {
+    const { service } = await freshBusinessFile();
+    await changeSettings(service, "settings.updateTimeZone", { timeZone: "Europe/Athens" });
+    const event = await write(service, "calendar.upsertCalendarEvent", { title: "Call", startAt: "2026-07-01T09:00", endAt: "2026-07-01T09:30" });
+    expect(event).toMatchObject({ startAt: "2026-07-01T06:00:00.000Z", endAt: "2026-07-01T06:30:00.000Z", allDay: false });
+    expect(await service.dispatch("calendar.getCalendarEvent", { id: event.id }, "desktop")).toEqual(event);
+    expect(await service.dispatch("calendar.getCalendarEvent", { id: "CAL-NONE0000" }, "desktop")).toBeNull();
+    await expect(write(service, "calendar.upsertCalendarEvent", { title: "Call", startAt: "tomorrow" })).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("are found by whole days, the last one included, when the period is of dates", async () => {
+    const { service } = await freshBusinessFile();
+    await changeSettings(service, "settings.updateTimeZone", { timeZone: "Europe/Athens" });
+    // Just after midnight in Athens, still the day before in UTC.
+    await write(service, "calendar.upsertCalendarEvent", { title: "Early", startAt: "2026-07-02T00:30", endAt: "2026-07-02T01:00" });
+    await write(service, "calendar.upsertCalendarEvent", { title: "Late", startAt: "2026-07-03T21:00", endAt: "2026-07-03T22:00" });
+    await write(service, "calendar.upsertCalendarEvent", { title: "Fair", startAt: "2026-07-04", endAt: "2026-07-06", allDay: true });
+    const titles = async (from: string, to: string) => (await page(service, { from, to })).events.map(({ title }) => title);
+    expect(await titles("2026-07-01", "2026-07-01")).toEqual([]);
+    expect(await titles("2026-07-02", "2026-07-03")).toEqual(["Early", "Late"]);
+    expect(await titles("2026-07-05", "2026-07-05")).toEqual(["Fair"]);
+    // An all-day event ends on the day after its last.
+    expect(await titles("2026-07-06", "2026-07-07")).toEqual([]);
+    // Nor is one that ends at midnight on the day that starts then; one that only starts then is.
+    await write(service, "calendar.upsertCalendarEvent", { title: "Dinner", startAt: "2026-07-07T20:00", endAt: "2026-07-08T00:00" });
+    await write(service, "calendar.upsertCalendarEvent", { title: "Alarm", startAt: "2026-07-09T00:00", endAt: "2026-07-09T00:00" });
+    expect(await titles("2026-07-07", "2026-07-07")).toEqual(["Dinner"]);
+    expect(await titles("2026-07-08", "2026-07-08")).toEqual([]);
+    expect(await titles("2026-07-09", "2026-07-09")).toEqual(["Alarm"]);
+    // Moments, as the window's month asks, are taken as they are.
+    expect(await titles("2026-07-01T21:00:00.000Z", "2026-07-02T21:00:00.000Z")).toEqual(["Early"]);
   });
 });
 
@@ -268,7 +305,7 @@ describe("local calendars", () => {
       color: "#445566",
       defaultVisible: true,
     });
-    expect(data.events.find((e) => e.recordId === event.recordId)?.calendarId).toBe(event.calendarId);
+    expect(data.events.find((e) => e.recordId === event.id)?.calendarId).toBe(event.calendarId);
   });
 
   it("are added, edited (title, colour, default visibility) and deleted once no event is on them", async () => {
@@ -302,7 +339,7 @@ describe("local calendars", () => {
       details: { manual: [{ key: "events", count: 1 }] },
     });
 
-    await write(service, "calendar.deleteCalendarEvent", { id: event.recordId });
+    await write(service, "calendar.deleteCalendarEvent", { id: event.id });
     expect(await write(service, "calendar.deleteCalendar", { id: added.id })).toEqual({ id: added.id });
     expect((await page(service)).calendars.some((c) => c.id === added.id)).toBe(false);
     await expect(
@@ -319,16 +356,24 @@ describe("recurring events", () => {
       startAt: "2026-07-06T08:00:00.000Z",
       recurrence: { frequency: "weekly", interval: 1, count: 3 },
     });
-    expect(master.editable).toBe(false);
-
     const data = await page(service, { from: "2026-06-01", to: "2026-09-01" });
-    const occurrences = data.events.filter((e) => e.recordId === master.recordId);
+    const occurrences = data.events.filter((e) => e.recordId === master.id);
     expect(occurrences.map((e) => e.start)).toEqual([
       "2026-07-06T08:00:00.000Z",
       "2026-07-13T08:00:00.000Z",
       "2026-07-20T08:00:00.000Z",
     ]);
     expect(occurrences.every((e) => !e.editable)).toBe(true);
+  });
+
+  it("last as long each time as the first", async () => {
+    const { service } = await freshBusinessFile();
+    const master = await write(service, "calendar.upsertCalendarEvent", {
+      title: "Stand-up", startAt: "2026-07-06T08:00:00.000Z", endAt: "2026-07-06T08:15:00.000Z",
+      recurrence: { frequency: "daily", interval: 1, count: 2 },
+    });
+    const { events } = await page(service, { from: "2026-07-06", to: "2026-07-08" });
+    expect(events.filter((e) => e.recordId === master.id)).toMatchObject([{ end: "2026-07-06T08:15:00.000Z" }, { end: "2026-07-07T08:15:00.000Z" }]);
   });
 
   it("keep a month-end start at month end, and repeat on their end date", async () => {
@@ -343,8 +388,8 @@ describe("recurring events", () => {
     });
     const data = await page(service, { from: "2026-01-01", to: "2026-09-01" });
     const starts = (id: string) => data.events.filter((e) => e.recordId === id).map((e) => e.start);
-    expect(starts(rent.recordId)).toEqual(["2026-01-31", "2026-02-28", "2026-03-31"]);
-    expect(starts(review.recordId)).toEqual([new Date(2026, 6, 6, 9).toISOString(), new Date(2026, 6, 13, 9).toISOString()]);
+    expect(starts(rent.id)).toEqual(["2026-01-31", "2026-02-28", "2026-03-31"]);
+    expect(starts(review.id)).toEqual([new Date(2026, 6, 6, 9).toISOString(), new Date(2026, 6, 13, 9).toISOString()]);
   });
 
   it("honour weekly weekdays and expand timed recurrences in the business time zone across DST", async () => {
@@ -361,7 +406,7 @@ describe("recurring events", () => {
     expect(master.recurrence).toEqual({ frequency: "weekly", interval: 1, weekdays: [1, 3], count: 4 });
 
     const data = await page(service, { from: "2026-03-01", to: "2026-04-01" });
-    const starts = data.events.filter((e) => e.recordId === master.recordId).map((e) => e.start);
+    const starts = data.events.filter((e) => e.recordId === master.id).map((e) => e.start);
     expect(starts).toEqual([
       "2026-03-03T00:00:00.000Z", // Mon Mar 2 19:00 EST
       "2026-03-05T00:00:00.000Z", // Wed Mar 4 19:00 EST
@@ -411,23 +456,23 @@ describe("calendar changes in History", () => {
       newCalendarTitle: "Company",
     });
     await write(service, "calendar.upsertCalendarEvent", {
-      id: event.recordId,
+      id: event.id,
       expectedVersion: 1,
       title: "Company holiday",
       startAt: "2026-07-04",
       allDay: true,
       calendarId: event.calendarId,
     });
-    await write(service, "calendar.deleteCalendarEvent", { id: event.recordId });
+    await write(service, "calendar.deleteCalendarEvent", { id: event.id });
 
     const entries = await history(service);
     expect(entries.map((e) => [e.action, e.entityType, e.entityId, e.changeSource, e.reversible])).toEqual([
       ["create", "calendar_source", event.calendarId, "desktop", true],
-      ["create", "calendar_event", event.recordId, "desktop", true],
-      ["update", "calendar_event", event.recordId, "desktop", true],
-      ["delete", "calendar_event", event.recordId, "desktop", true],
+      ["create", "calendar_event", event.id, "desktop", true],
+      ["update", "calendar_event", event.id, "desktop", true],
+      ["delete", "calendar_event", event.id, "desktop", true],
     ]);
-    const find = async () => (await page(service)).events.find((e) => e.recordId === event.recordId);
+    const find = async () => (await page(service)).events.find((e) => e.recordId === event.id);
 
     expect(await undo(service, entries[3].id)).toEqual({ reversed: true });
     expect(await find()).toMatchObject({ title: "Company holiday", calendarId: event.calendarId });
@@ -479,7 +524,7 @@ describe("an event whose local calendar is gone", () => {
       allDay: true,
       newCalendarTitle: "Workshop",
     });
-    await write(service, "calendar.deleteCalendarEvent", { id: event.recordId });
+    await write(service, "calendar.deleteCalendarEvent", { id: event.id });
     await write(service, "calendar.deleteCalendar", { id: event.calendarId });
     const { entries } = (await service.dispatch("activity.list", {}, "desktop")) as {
       entries: { id: string; action: string; entityType: string }[];
@@ -487,6 +532,6 @@ describe("an event whose local calendar is gone", () => {
     const eventDeletion = entries.find((e) => e.action === "delete" && e.entityType === "calendar_event")!;
     await service.dispatch("activity.reverse", { id: eventDeletion.id, clientMutationId: crypto.randomUUID() }, "desktop");
 
-    expect((await page(service)).events.find((e) => e.recordId === event.recordId)?.calendarId).toBe("custom");
+    expect((await page(service)).events.find((e) => e.recordId === event.id)?.calendarId).toBe("custom");
   });
 });

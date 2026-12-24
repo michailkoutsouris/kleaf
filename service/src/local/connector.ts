@@ -20,9 +20,11 @@ import { userInfo } from "node:os";
 import { join } from "node:path";
 import { Duplex, PassThrough } from "node:stream";
 
-import { isRpcError, RpcError } from "../lib/rpc-error";
+import { RpcError } from "../lib/rpc-error";
 import { serialQueue } from "../lib/serial-queue";
-import { AGENT_TOOLS, LOCKED_MESSAGE, MCP_SERVER_INFO, OTHER_USER_MESSAGE, runAgentTool } from "./agent-tools";
+import { failureText, OTHER_USER_FAILURE } from "./agent-errors";
+import { AGENT_INSTRUCTIONS, AGENT_PROMPTS, MCP_SERVER_INFO } from "./agent-guide";
+import { AGENT_TOOLS, answerAgent } from "./agent-tools";
 import type { LocalService } from "./service";
 import { CONNECTOR, peerCheckFile } from "../../../desktop/layout.mjs";
 import { CONNECTOR_ENV } from "../../../src/shared/connector";
@@ -148,13 +150,11 @@ function listenOnPipe(exe: string, dir: string | undefined, serve: (stream: Dupl
 }
 const NEWLINE = Buffer.from("\n");
 
-/** What an agent is told when a call fails: the locked error, a refusal or a validation message. */
-function agentError(error: unknown) {
-  if (isRpcError(error) && error.code === "LOCKED") return LOCKED_MESSAGE;
-  if (isRpcError(error) && error.status < 500) return error.message;
-  console.error("[connector] an agent's call failed:", error);
-  return "Something went wrong in kleaf. Please try again.";
-}
+/** An input schema as MCP lists it. The SDK lets any object through: the tool checks it, so a refusal has the one shape (agent-errors.ts). */
+const listed = (schema: unknown) => {
+  const { "~standard": standard } = fromJsonSchema<Record<string, any>>(schema as JsonSchemaType);
+  return { "~standard": { ...standard, validate: (value: unknown) => ({ value: value as Record<string, any> }) } };
+};
 
 /** The client an agent reports about itself: a display label, never its identity. */
 function clientLabel(mcp: McpServer, ctx: ServerContext) {
@@ -164,20 +164,28 @@ function clientLabel(mcp: McpServer, ctx: ServerContext) {
   return info?.name ? `${info.name} ${info.version ?? ""}`.trim() : null;
 }
 
-/** One MCP server per bridge connection, serving the grant's tools over dispatch. */
+/** One MCP server per bridge connection, serving the grant's tools over dispatch, and the prompts. */
 function agentServer(service: LocalService, token: string) {
-  const mcp = new McpServer(MCP_SERVER_INFO, { capabilities: { tools: {} } });
+  const mcp = new McpServer(MCP_SERVER_INFO, { capabilities: { tools: {}, prompts: {} }, instructions: AGENT_INSTRUCTIONS });
+  for (const { name, title, description, arguments: takes, text } of AGENT_PROMPTS) {
+    const asked = (given: Record<string, string | undefined>) => ({ messages: [{ role: "user" as const, content: { type: "text" as const, text: text(given) } }] });
+    if (!takes.length) {
+      mcp.registerPrompt(name, { title, description }, () => asked({}));
+      continue;
+    }
+    const properties = Object.fromEntries(takes.map((one) => [one.name, { type: "string", description: one.description }]));
+    const required = takes.filter((one) => one.required).map((one) => one.name);
+    mcp.registerPrompt(name, { title, description, argsSchema: listed({ type: "object", properties, required }) }, asked);
+  }
   for (const tool of AGENT_TOOLS) {
     mcp.registerTool(
       tool.name,
-      { description: tool.description, inputSchema: fromJsonSchema<Record<string, unknown>>(tool.input_schema as JsonSchemaType), annotations: tool.annotations },
+      { title: tool.title, description: tool.description, inputSchema: listed(tool.input_schema), annotations: tool.annotations },
       async (input: Record<string, unknown>, ctx: ServerContext) => {
-        try {
-          const result = await runAgentTool(service, { token, tool: tool.name, input, clientLabel: clientLabel(mcp, ctx) });
-          return { content: [{ type: "text" as const, text: JSON.stringify(result) }] };
-        } catch (error) {
-          return { isError: true, content: [{ type: "text" as const, text: agentError(error) }] };
-        }
+        const answer = await answerAgent(service, { token, tool: tool.name, input, clientLabel: clientLabel(mcp, ctx) });
+        return "result" in answer
+          ? { content: [{ type: "text" as const, text: JSON.stringify(answer.result) }] }
+          : { isError: true, content: [{ type: "text" as const, text: failureText(answer.failure) }] };
       },
     );
   }
@@ -242,7 +250,7 @@ export function createConnector(
     connections.add(socket);
     socket.on("close", () => connections.delete(socket));
     socket.on("error", () => socket.destroy());
-    socket.end(`${JSON.stringify({ refused: OTHER_USER_MESSAGE })}\n`);
+    socket.end(`${JSON.stringify({ refused: failureText(OTHER_USER_FAILURE) })}\n`);
   }
 
   async function listenOnSocket(): Promise<Listening> {

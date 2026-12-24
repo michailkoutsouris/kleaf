@@ -51,7 +51,7 @@ const widgetSale = (widget: { id: string }, customerId: string | undefined, quan
 describe("saving a sale", () => {
   it("takes the made-in-house components out of stock and adds to the customer's purchases", async () => {
     const { service, customer, widget, stock, purchases } = await salesFile();
-    expect(await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 3))).toEqual({ success: true });
+    expect(await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 3))).toEqual((await call(service, "customerSales.listCustomerSales"))[0]);
 
     expect(await stock()).toBe(94);
     expect(await purchases()).toBe(30);
@@ -130,6 +130,46 @@ const movements = async (service: LocalService, itemId: string) =>
     .filter((m) => m.movementType === "sale")
     .reverse()
     .map((m) => [m.quantity, m.stockAfter]);
+
+describe("what was paid of a sale", () => {
+  it("says the payment status when none is sent: a new sale is paid, and an edit keeps the sale's", async () => {
+    const { service, customer, widget } = await salesFile();
+    const save = (extra: Record<string, unknown>) => mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 3, extra)); // 30
+    const paid = await save({});
+    expect(paid).toMatchObject({ paymentStatus: "paid", paidAmount: 30 });
+
+    const part = await save({ paidAmount: 10, expectedVersion: paid.version });
+    expect(part).toMatchObject({ paymentStatus: "partial", paidAmount: 10 });
+    const noted = await save({ notes: "Pays the rest on Friday", expectedVersion: part.version });
+    expect(noted).toMatchObject({ paymentStatus: "partial", paidAmount: 10 });
+    const none = await save({ paidAmount: 0, expectedVersion: noted.version });
+    expect(none).toMatchObject({ paymentStatus: "unpaid", paidAmount: 0 });
+    expect(await save({ paidAmount: 30, expectedVersion: none.version })).toMatchObject({ paymentStatus: "paid", paidAmount: 30 });
+  });
+
+  it("is refused for a customer there is not, naming the id", async () => {
+    const { service, widget } = await salesFile();
+    await expect(mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, "CUS-NOTTHERE", 1))).rejects.toMatchObject({
+      code: "RECORD_NOT_FOUND",
+      message: "Customer not found",
+      details: { id: "CUS-NOTTHERE" },
+    });
+  });
+});
+
+describe("a line sent twice in one sale", () => {
+  it("is refused, leaving the total and the stock as they were", async () => {
+    const { service, customer, widget, stock, purchases } = await salesFile();
+    const sale = widgetSale(widget, customer.publicId, 3);
+    await mutate(service, "customerSales.upsertCustomerSale", sale);
+    await expect(mutate(service, "customerSales.upsertCustomerSale", { ...sale, expectedVersion: 1, items: [...sale.items, ...sale.items] })).rejects.toMatchObject({
+      status: 400,
+      message: "Line SLI-AAAA1111 appears more than once",
+    });
+    expect(await stock()).toBe(94);
+    expect(await purchases()).toBe(30);
+  });
+});
 
 describe("a line's price", () => {
   it("may be zero (a free item) but never negative, on a sale as on every document line", async () => {

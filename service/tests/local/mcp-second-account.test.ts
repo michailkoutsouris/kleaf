@@ -11,6 +11,7 @@ import { chmod, copyFile, mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 
+import { failureText, LOCKED_FAILURE, OTHER_USER_FAILURE } from "../../src/local/agent-errors";
 import { createConnector, nativePeerUid } from "../../src/local/connector";
 import { BRIDGE, nativeTarget } from "../../native/build";
 import { CONNECTOR } from "../../../desktop/layout.mjs";
@@ -78,7 +79,7 @@ describe.runIf(usable)("an agent's client running as another OS account", () => 
   it("cannot reach the socket in the connector's 0700 folder", async () => {
     const { dir, token } = await runningApp();
 
-    expect(await otherAccountsAgent(dir, token)).toEqual({ isError: true, text: expect.stringMatching(/^kleaf is locked\./) });
+    expect(await otherAccountsAgent(dir, token)).toEqual({ isError: true, text: failureText(LOCKED_FAILURE) });
   });
 
   it("is refused by the peer check when the socket is reachable", async () => {
@@ -86,6 +87,6 @@ describe.runIf(usable)("an agent's client running as another OS account", () => 
     await chmod(dir, 0o711);
     await chmod(join(dir, CONNECTOR.socket), 0o666);
 
-    expect(await otherAccountsAgent(dir, token)).toEqual({ isError: true, text: expect.stringMatching(/another user account/) });
+    expect(await otherAccountsAgent(dir, token)).toEqual({ isError: true, text: failureText(OTHER_USER_FAILURE) });
   });
 });

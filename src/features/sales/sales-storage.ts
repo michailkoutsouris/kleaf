@@ -15,12 +15,13 @@ type CustomerSaleMutationPayload = {
   notes?: string;
   items: Array<{
     id?: string;
-    catalogItemId: string;
+    /** None only on a line another record's sale came with (a rental's). */
+    catalogItemId?: string;
     quantity: number;
     unitPrice: number;
     discountAmount: number;
-    /** Only when the line overrides the customer's and the item's group. */
-    taxGroupId?: string;
+    /** The line's own group; null for Automatic, the customer's or the item's. */
+    taxGroupId?: string | null;
     notes?: string;
     /** The serials or lots the line takes of the tracked item it sells (else the oldest go first). */
     serials?: string[];
@@ -49,7 +50,7 @@ const upsertCustomerSale = async (id: string | undefined, payload: CustomerSaleM
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       discountAmount: item.discountAmount,
-      ...(item.taxGroupId ? { taxGroupId: item.taxGroupId } : {}),
+      taxGroupId: item.taxGroupId,
       ...(item.serials?.length ? { serials: item.serials } : {}),
       ...(item.lots?.length ? { lots: item.lots } : {}),
       notes: item.notes || undefined,

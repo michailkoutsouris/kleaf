@@ -1,6 +1,6 @@
 // The guest name is required here; the handler keeps its own errors for the
 // check-in/out dates, country and phone.
-import { amount, calendarDate, deleteArgs, emailArg, inOrder, mutationBase, noArgs, optionalIdArg, phoneArg, z } from "./common";
+import { amount, calendarDate, deleteArgs, emailArg, idArg, inOrder, mutationBase, noArgs, optionalIdArg, phoneArg, z } from "./common";
 import type { RpcTable } from "../rpc-catalogue";
 import { BOOKING_PLATFORMS, BOOKING_STATUSES } from "../vocabularies";
 import { BOOKING_MAX, COUNTRY_MAX, CURRENCY_MAX, TAX_IDENTITY_MAX } from "../field-limits";
@@ -41,7 +41,7 @@ const upsertBooking = z
 
 export const bookingsSchemas = {
   "bookings.listBookings": noArgs,
-  "bookings.getBooking": z.object({ id: optionalIdArg }),
+  "bookings.getBooking": z.object({ id: idArg }),
   "bookings.upsertBooking": upsertBooking,
   "bookings.deleteBooking": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

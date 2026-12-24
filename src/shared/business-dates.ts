@@ -149,6 +149,12 @@ export function dateInTimeZone(timeZone: string, at: Date | number = Date.now())
   return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
+/** A moment as a record holds one, the date and time on the clock in `timeZone` with no zone in it ("YYYY-MM-DDTHH:MM"). */
+export function dateTimeInTimeZone(timeZone: string, at: Date): string {
+  const { hour, minute } = partsAt(at.getTime(), timeZone);
+  return `${dateInTimeZone(timeZone, at)}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
 /** A moment on the clock in `timeZone` (year, month 1-12, day, hour, minute, second); now by default. */
 export const wallClockInTimeZone = (timeZone: string, at: number = Date.now()) => partsAt(at, timeZone);
 

@@ -24,9 +24,9 @@ import { addDays, startOfDayInTimeZone } from "../../../src/shared/business-date
 import { LIST_MAX } from "../../../src/shared/field-limits";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
-import { customers, inventorySuppliers, personnel, savedReports, type SavedReport, createStamp } from "../local/schema";
+import { customers, inventorySuppliers, personnel, productsServices, savedReports, type SavedReport, createStamp } from "../local/schema";
 import { roundMoney, roundTo } from "../../../src/shared/rounding";
-import { HttpError } from "../lib/rpc-error";
+import { HttpError, RpcError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import {
@@ -51,7 +51,7 @@ import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../l
 /** "text": a 'YYYY-MM-DD' date or a local date and time; "epoch-ms": a moment, bucketed in the business time zone. */
 type DateFormat = "text" | "epoch-ms";
 /** "enum": a stored code, labelled with its vocabulary's English label, which the window words. */
-type DimKind = "text" | "enum" | "time" | "fk-supplier" | "fk-customer" | "fk-personnel";
+type DimKind = "text" | "enum" | "time" | "fk-supplier" | "fk-customer" | "fk-personnel" | "fk-catalog-item";
 
 interface MetricDef {
   label: string;
@@ -100,6 +100,8 @@ const COUNT_METRIC = "__count";
 const sqlList = (values: readonly string[]) => values.map((v) => `'${v}'`).join(", ");
 const LIVE_EXPENSE_WHERE = `coalesce(status, '') <> '${VOID_PURCHASE_ORDER_STATUS}'`;
 const IN_BOOKS_WHERE = `cancelled_at IS NULL AND document_number IS NOT NULL AND document_kind NOT IN (${sqlList(OFF_BOOKS_DOCUMENT_KINDS)})`;
+/** A column of the sale a sale line belongs to. */
+const saleField = (column: string) => `(SELECT s.${column} FROM customer_sales s WHERE s.public_id = customer_sale_items.customer_sale_id)`;
 const booked = (expr: string) => `(${expr}) * (CASE WHEN document_kind IN (${sqlList(NEGATIVE_DOCUMENT_KINDS)}) THEN -1 ELSE 1 END)`;
 
 const SOURCE_REGISTRY: Record<string, SourceDef> = {
@@ -139,6 +141,23 @@ const SOURCE_REGISTRY: Record<string, SourceDef> = {
       customer: customerDim(),
       payment_method: enumDim("Payment method", "payment_method", PAYMENT_METHODS),
       payment_status: enumDim("Payment status", "payment_status", PAYMENT_STATUSES),
+    },
+  },
+  // What the sales sold, a row a line; a line's date, customer and currency are its sale's.
+  sold_items: {
+    label: "Items sold",
+    table: "customer_sale_items",
+    dateColumn: saleField("sale_date"),
+    dateFormat: "text",
+    currencyColumn: saleField("currency"),
+    metrics: {
+      quantity: qty("Quantity", "", ["sum", "avg"]),
+      line_total: money("Line total"),
+      net_amount: money("Net total"),
+    },
+    dims: {
+      item: { label: "Item", kind: "fk-catalog-item", column: "product_service_id" },
+      customer: customerDim(saleField("customer_id")),
     },
   },
   invoices: {
@@ -244,10 +263,20 @@ const TOP_GROUPS = 100;
 const own = <T>(record: Record<string, T>, key: unknown): T | undefined =>
   typeof key === "string" && Object.hasOwn(record, key) ? record[key] : undefined;
 
+/** Refuses a selection the registry does not have, with the ones it has. */
+const unknownSelection = (field: string, message: string, allowed: readonly string[]) =>
+  new RpcError({ status: 400, code: "VALIDATION_ERROR", message, details: { fields: [{ field, problem: "is not one this report source has", allowed }] } });
+
 function resolveSource(key: unknown): SourceDef {
   const src = own(SOURCE_REGISTRY, key);
-  if (!src) throw new HttpError(400, "Unknown report source");
+  if (!src) throw unknownSelection("source", "Unknown report source", Object.keys(SOURCE_REGISTRY));
   return src;
+}
+
+function resolveFilter(src: SourceDef, field: unknown, path: string): DimDef {
+  const dim = own(src.dims, field);
+  if (!dim) throw unknownSelection(path, "Unknown filter field", Object.keys(src.dims));
+  return dim;
 }
 
 /** The record's business date ('YYYY-MM-DD'): an epoch-ms moment's in the business time zone, a text date's own. */
@@ -273,7 +302,7 @@ function resolveGroupBy(src: SourceDef, groupBy: unknown, timeZone: string): { e
   const key = String(groupBy ?? "");
   if (TIME_FIELDS.has(key)) return { expr: timeBucketExpr(src, key, timeZone), kind: "time" };
   const dim = own(src.dims, key);
-  if (!dim) throw new HttpError(400, "Unknown group-by dimension");
+  if (!dim) throw unknownSelection("groupBy", "Unknown group-by dimension", [...TIME_FIELDS, ...Object.keys(src.dims)]);
   return { expr: sql.raw(dim.column), kind: dim.kind, entries: dim.entries };
 }
 
@@ -283,8 +312,8 @@ function resolveMetric(src: SourceDef, field: unknown, agg: unknown): { expr: st
     return { expr: "*", agg: "count", money: false };
   }
   const def = own(src.metrics, field);
-  if (!def) throw new HttpError(400, "Unknown metric");
-  if (!def.aggs.includes(aggName)) throw new HttpError(400, "Unsupported aggregation for this metric");
+  if (!def) throw unknownSelection("metric.field", "Unknown metric", [...Object.keys(src.metrics), COUNT_METRIC]);
+  if (!def.aggs.includes(aggName)) throw unknownSelection("metric.agg", "Unsupported aggregation for this metric", def.aggs);
   return { expr: def.expr, agg: aggName, money: def.money };
 }
 
@@ -322,6 +351,12 @@ async function resolveLabels(db: Db, { kind, entries }: LabelledBy, values: stri
       .from(personnel)
       .where(inArray(personnel.publicId, unique));
     for (const r of rows) out.set(r.publicId, r.fullName || r.publicId);
+  } else if (kind === "fk-catalog-item") {
+    const rows = await db
+      .select({ publicId: productsServices.publicId, customName: productsServices.customName })
+      .from(productsServices)
+      .where(inArray(productsServices.publicId, unique));
+    for (const r of rows) out.set(r.publicId, r.customName);
   }
   return out;
 }
@@ -356,8 +391,7 @@ const getReportSchema = defineHandler("reports.getReportSchema", async () => rep
 /** Distinct values for a filterable dimension, with resolved FK labels. */
 const getFilterOptions = defineHandler("reports.getFilterOptions", async ({ db, args }) => {
   const src = resolveSource(args.source);
-  const dim = own(src.dims, args.field);
-  if (!dim) throw new HttpError(400, "Unknown filter field");
+  const dim = resolveFilter(src, args.field, "field");
   const column = sql.raw(dim.column);
   const rows = db.all<{ value: string | number | null }>(sql`
     SELECT DISTINCT ${column} AS value FROM ${sql.raw(src.table)}
@@ -398,11 +432,11 @@ const getReportData = defineHandler("reports.getReportData", async ({ db, sessio
   // Categorical equality filters (each field must be a known dimension).
   const filters = Array.isArray(args.filters) ? args.filters : [];
   const filterLabels: Array<{ field: string; label: string }> = [];
-  for (const f of filters as Array<{ field?: unknown; value?: unknown }>) {
-    const dim = own(src.dims, f?.field);
-    if (!dim) throw new HttpError(400, "Unknown filter field");
+  for (const [index, f] of (filters as Array<{ field?: unknown; value?: unknown }>).entries()) {
+    const dim = resolveFilter(src, f?.field, `filters[${index}].field`);
     if (f.value == null || f.value === "") continue;
     const value = String(f.value);
+    if (dim.entries && !own(dim.entries, value)) throw unknownSelection(`filters[${index}].value`, "Unknown filter value", Object.keys(dim.entries));
     where.push(sql`${sql.raw(dim.column)} = ${value}`);
     filterLabels.push({ field: String(f.field), label: (await resolveLabels(db, dim, [value])).get(value) ?? value });
   }
@@ -500,11 +534,14 @@ const getReport = defineHandler("reports.getReport", async ({ db, args }) => {
   return savedReportResponse(row);
 });
 
-const saveReport = defineHandler("reports.saveReport", async ({ pool, args }) => {
+const saveReport = defineHandler("reports.saveReport", async ({ pool, session, args }) => {
   const name: string = args.name;
   const config = args.config;
-  // Validate the stored definition names a real source (fail fast on garbage).
-  resolveSource(config.source);
+  // A report is saved only when it can be run: every selection is one its source has.
+  const src = resolveSource(config.source);
+  resolveMetric(src, config.metric.field, config.metric.agg);
+  resolveGroupBy(src, config.groupBy, session.timeZone);
+  config.filters?.forEach(({ field }, index) => resolveFilter(src, field, `config.filters[${index}].field`));
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const now = Date.now();

@@ -1,11 +1,11 @@
 // The mutation boundary on a business file. SQLite has one writer at a time
 // (the transaction wrapper's mutex), so idempotency receipts and
 // version-conditional writes are what keep a mutation exactly-once.
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gte, lt, sql } from "drizzle-orm";
 
 import { RpcError } from "../lib/rpc-error";
 import type { LocalDb, LocalPool } from "./database";
-import { mutationReceipts } from "./schema";
+import { activityLog, mutationReceipts } from "./schema";
 
 export type MutationResult<T> = { result: T };
 
@@ -68,6 +68,19 @@ export async function runMutation<T>(
     });
     return outcome.result;
   });
+}
+
+/** The receipt of a call of `operationName` whose clientMutationId starts with `start`, or null: how an agent's repeated call finds its first answer. `logged` is whether that call wrote in History. */
+export async function findReceipt(db: LocalDb, operationName: string, start: string) {
+  const [receipt] = await db
+    .select({ clientMutationId: mutationReceipts.clientMutationId, result: mutationReceipts.result })
+    .from(mutationReceipts)
+    // A range, not LIKE, so the index on both columns finds it.
+    .where(and(eq(mutationReceipts.operationName, operationName), gte(mutationReceipts.clientMutationId, start), lt(mutationReceipts.clientMutationId, `${start}\uffff`)))
+    .limit(1);
+  if (!receipt) return null;
+  const [entry] = await db.select({ id: activityLog.id }).from(activityLog).where(eq(activityLog.clientMutationId, receipt.clientMutationId)).limit(1);
+  return { ...receipt, logged: entry !== undefined };
 }
 
 // A receipt keeps the hash of its request, so a replay with other arguments under the

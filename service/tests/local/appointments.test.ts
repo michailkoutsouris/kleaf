@@ -77,6 +77,50 @@ describe("appointments on the internal schedule", () => {
   });
 });
 
+describe("an appointment's length", () => {
+  it("is from its start to its end, whichever of the two or the minutes is sent, and stays with an edit that sends neither", async () => {
+    const { service, staffId, serviceId } = await scheduleFile();
+    const save = (args: Record<string, unknown>) => mutate(service, "serviceAppointments.upsertServiceAppointment", { personnelId: staffId, customerName: "Walk-in", ...args });
+    // An end that is sent decides, whatever the topic's own length is.
+    const booked = await save({ serviceId, scheduledStart: `${MONDAY}T09:00`, scheduledEnd: `${MONDAY}T10:30`, durationMinutes: 60 });
+    expect(booked).toMatchObject({ durationMinutes: 90, scheduledEnd: `${MONDAY}T10:30` });
+    const moved = await save({ id: booked.publicId, expectedVersion: booked.version, serviceId, scheduledStart: `${MONDAY}T11:00` });
+    expect(moved).toMatchObject({ durationMinutes: 90, scheduledEnd: `${MONDAY}T12:30` });
+    const shorter = await save({ id: booked.publicId, expectedVersion: moved.version, serviceId, scheduledStart: `${MONDAY}T11:00`, durationMinutes: 45 });
+    expect(shorter).toMatchObject({ durationMinutes: 45, scheduledEnd: `${MONDAY}T11:45` });
+    // A service with no length of its own leaves the appointment the one it had.
+    const plain = await mutate(service, "catalog.upsertCatalogItem", { customName: "Visit", itemType: "service", unitLabel: "service", manualTemplate: { templateName: "Visit" } });
+    const visit = await save({ personnelId: null, scheduledStart: `${MONDAY}T18:00`, durationMinutes: 90 });
+    expect(await save({ id: visit.publicId, expectedVersion: visit.version, personnelId: null, serviceId: plain.id, scheduledStart: `${MONDAY}T19:00` })).toMatchObject({ durationMinutes: 90, scheduledEnd: `${MONDAY}T20:30` });
+    // A staff member's own length and price for the service, which the free times are found for, are what is booked.
+    await mutate(service, "personnel.upsertPersonnel", {
+      id: staffId, expectedVersion: await versionOf(service, "personnel.listPersonnel", staffId), firstName: "Maria", lastName: "Staff", employmentType: "full_time", employmentStatus: "active",
+      workingHours: ALL_WEEK, bookableServiceIds: [serviceId], bookableServiceOverrides: { [serviceId]: { durationMinutes: 75, price: 55 } },
+    });
+    expect(await save({ serviceId, scheduledStart: "2030-07-23T09:00" })).toMatchObject({ durationMinutes: 75, scheduledEnd: "2030-07-23T10:15", totalPrice: 55 });
+    // Overnight in the workshop: the minutes stop at a day, the end does not.
+    expect(await save({ scheduledStart: `${MONDAY}T14:00`, scheduledEnd: "2030-07-24T10:00", personnelId: null })).toMatchObject({ durationMinutes: 1440, scheduledEnd: "2030-07-24T10:00" });
+  });
+
+  // Regression: the end was written down as a time that reads back as another moment, so the next edit made the
+  // appointment an hour longer (Athens), or was refused for ending before it starts (New York).
+  it.each([
+    ["Europe/Athens", "2027-10-31T02:30", 60],
+    ["America/New_York", "2027-11-07T01:30", 60],
+    ["America/New_York", "2027-11-07T01:45", 30],
+  ])("stays over the night the clocks go back: %s, %s for %i minutes", async (timeZone, scheduledStart, durationMinutes) => {
+    const { service } = await scheduleFile();
+    await changeSettings(service, "settings.updateTimeZone", { timeZone });
+    const save = (args: Record<string, unknown>) => mutate(service, "serviceAppointments.upsertServiceAppointment", { customerName: "Night", scheduledStart, ...args });
+    const booked = await save({ durationMinutes });
+    expect(booked).toMatchObject({ durationMinutes, scheduledEnd: null });
+    const edited = await save({ id: booked.publicId, expectedVersion: booked.version, scheduledEnd: booked.scheduledEnd, durationMinutes: booked.durationMinutes, notes: "Call first" });
+    expect(edited).toMatchObject({ durationMinutes, scheduledEndUtc: booked.scheduledEndUtc, notes: "Call first" });
+    // An end outside that hour is written down as ever.
+    expect((await save({ durationMinutes: 240 })).scheduledEnd).toMatch(/T0[45]:/);
+  });
+});
+
 /** A Monday far enough ahead that none of its slots is past. */
 const MONDAY = "2030-07-22";
 
@@ -112,7 +156,7 @@ describe("an edit that leaves the type out", () => {
       status: "scheduled",
       appointmentType: "diagnosis",
     });
-    const { appointmentType: _type, ...rest } = saved;
+    const { appointmentType: _type, scheduledEnd: _end, ...rest } = saved;
     const moved = await mutate(service, "serviceAppointments.upsertServiceAppointment", {
       ...rest,
       id: saved.publicId,

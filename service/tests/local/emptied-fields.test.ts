@@ -16,7 +16,8 @@ async function filledFile() {
   const stock = await mutate(service, "vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Audi", model: "A3" });
   const rental = await mutate(service, "vehicles.upsertVehicle", { ownership: "rental_fleet", make: "Kia", model: "Rio" });
   const item = await mutate(service, "inventory.upsertInventoryItem", { sku: "P-1", name: "Part", costPrice: 1 });
-  return { service, customer: customer.publicId, supplier: supplier.id, owned: owned.publicId, stock: stock.publicId, rental: rental.publicId, item: item.id };
+  const wash = await mutate(service, "catalog.upsertCatalogItem", { customName: "Wash", itemType: "service", manualTemplate: { templateName: "Wash" } });
+  return { service, wash: wash.id, customer: customer.publicId, supplier: supplier.id, owned: owned.publicId, stock: stock.publicId, rental: rental.publicId, item: item.id };
 }
 type File = Awaited<ReturnType<typeof filledFile>>;
 
@@ -61,7 +62,7 @@ const FORMS: Array<[save: RpcName, read: RpcName, needs: (file: File) => Fields,
   ["customers.upsertCustomer", "customers.getCustomer", () => ({ fullName: "Bo", country: "GRC" }), {
     email: "b@example.com", phone: "+302101234567", taxId: "123", address: "Street 1", city: "Athens", postalCode: "10431", companyName: "Bo Ltd", notes: "Note", creditLimit: 5,
   }],
-  ["quotes.upsertQuote", "quotes.getQuote", () => ({ issueDate: "2026-12-01", items: [] }), { validUntil: "2026-12-31", notes: "Note" }],
+  ["quotes.upsertQuote", "quotes.getQuote", (file) => ({ issueDate: "2026-12-01", items: [{ catalogItemId: file.wash, quantity: 1 }] }), { validUntil: "2026-12-31", notes: "Note" }],
 ];
 
 /** The window always sends these, null for none; left out, they stay. */
@@ -88,14 +89,14 @@ describe("a field the person empties", () => {
 
   it("empties a calendar event's end, place, texts and colour", async () => {
     const { service } = await filledFile();
-    const optional = { endAt: "2026-12-01T11:00", description: "Text", location: "Office", color: "#112233" };
+    const optional = { endAt: "2026-12-01T11:00:00.000Z", description: "Text", location: "Office", color: "#112233" };
     const added = await mutate(service, "calendar.upsertCalendarEvent", { title: "Meeting", startAt: "2026-12-01T10:00", ...optional });
     const event = async () =>
       (await call(service, "calendar.listCalendarPageData", { from: "2026-11-30", to: "2026-12-02" })).events.find((one: { title: string }) => one.title === "Meeting");
-    const { endAt, ...shown } = optional;
-    expect(await event()).toMatchObject({ ...shown, end: expect.stringContaining(endAt) });
+    const { endAt: end, ...shown } = optional;
+    expect(await event()).toMatchObject({ ...shown, end });
 
-    await mutate(service, "calendar.upsertCalendarEvent", { id: added.recordId, title: "Meeting", startAt: "2026-12-01T10:00", expectedVersion: added.version });
+    await mutate(service, "calendar.upsertCalendarEvent", { id: added.id, title: "Meeting", startAt: "2026-12-01T10:00", expectedVersion: added.version });
 
     const after = await event();
     expect([after.end, after.description, after.location]).toEqual([undefined, undefined, undefined]);

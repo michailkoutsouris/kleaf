@@ -6,11 +6,13 @@
 import { assertStatusChange } from "../lib/status-change";
 import { and, eq, isNull } from "drizzle-orm";
 
-import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
+import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { toOptionalPhone, toOptionalString } from "../lib/normalize";
 import { HttpError, RpcError } from "../lib/rpc-error";
 import {
+  APPOINTMENT_MINUTES,
+  appointmentMinutes,
   closedBetween,
   DEFAULT_APPOINTMENT_MINUTES,
   DAY_MINUTES,
@@ -26,7 +28,7 @@ import {
   type Booking,
   type ScheduleSettings,
 } from "../../../src/shared/schedule";
-import { addDays, appointmentUtcRange, DATE_RE, MINUTE_MS, zonedDateTimeToUtc } from "../../../src/shared/business-dates";
+import { addDays, appointmentUtcRange, DATE_RE, dateTimeInTimeZone, MINUTE_MS, zonedDateTimeToUtc } from "../../../src/shared/business-dates";
 import { roundMoney } from "../../../src/shared/rounding";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
@@ -40,7 +42,7 @@ import {
   UPCOMING_APPOINTMENT_STATUSES,
   type AppointmentStatus,
 } from "../../../src/shared/vocabularies";
-import { customers, personnel, productsServices, repairOrders, serviceAppointments, vehicles, createStamp } from "../local/schema";
+import { customers, personnel, productsServices, serviceAppointments, vehicles, createStamp } from "../local/schema";
 import { optionalLocation, resolveLocation } from "./locations";
 import { createRepairOrder } from "./repairOrders";
 import { listAvailability } from "./staffAvailability";
@@ -58,6 +60,8 @@ const buildResponse = (r: Appointment) => ({
   scheduledStartUtc: r.scheduledStartUtc?.toISOString() ?? null,
   scheduledEndUtc: r.scheduledEndUtc?.toISOString() ?? null,
 });
+
+const minutesBetween = (start: Date, end: Date) => Math.round((end.getTime() - start.getTime()) / MINUTE_MS);
 
 const getPersonnel = (db: Db, pid: string) => findLive(db, personnel, pid);
 async function getService(db: Db, pid: string) {
@@ -115,6 +119,9 @@ const getServiceAppointment = defineHandler("serviceAppointments.getServiceAppoi
   return buildResponse(r);
 });
 
+/** The longest period one search for free times covers: a quarter. */
+const SLOT_DAYS_MAX = 92;
+
 /**
  * A staff member's free slots on the internal schedule, day by day from
  * `from` (today by default) through `to`: their working hours (on the
@@ -131,18 +138,17 @@ const getAvailableSlots = defineHandler("serviceAppointments.getAvailableSlots",
   if (args.serviceId) {
     const topic = await getService(db, args.serviceId);
     if (!topic) throw recordNotFound("product_service");
-    if (
-      !staffOffersTopic(staff, topic.publicId) ||
-      (topic.locationId && staff.locationId && topic.locationId !== staff.locationId)
-    ) {
-      return { durationMinutes: null, days: [] };
+    if (!staffOffersTopic(staff, topic.publicId)) throw new HttpError(409, "This staff member cannot perform the appointment topic.");
+    if (topic.locationId && staff.locationId && topic.locationId !== staff.locationId) {
+      throw new HttpError(409, "This staff member works at another location than this service");
     }
     duration ??= topicForStaff({ id: topic.publicId, appointmentDurationMinutes: topic.appointmentDurationMinutes }, staff).durationMinutes;
   }
   const durationMinutes = roundedServiceDuration(duration ?? schedule.slotMinutes, schedule);
   const from = typeof args.from === "string" ? args.from : session.today;
-  const to = typeof args.to === "string" && args.to >= from ? args.to : addDays(from, 13);
-  const last = to < addDays(from, 92) ? to : addDays(from, 92); // at most a quarter at once
+  const last = typeof args.to === "string" ? args.to : addDays(from, 13);
+  if (last < from) throw new HttpError(400, "End date must be on or after the start date");
+  if (last > addDays(from, SLOT_DAYS_MAX)) throw new HttpError(400, "Free times are given for at most {{days}} days at once", { days: SLOT_DAYS_MAX });
   const existing = (await staffAppointments(db, staff.publicId)).filter(
     (appointment) =>
       appointment.publicId !== args.excludeAppointmentId &&
@@ -205,20 +211,34 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
         customerId = vehicle.customerId;
       }
 
+      // The service as this staff member does it, with their own length and price: what the free times were found for.
+      // One with no length of its own leaves the appointment the length it had.
+      const topic = service
+        ? topicForStaff(
+            { id: service.publicId, appointmentDurationMinutes: service.appointmentDurationMinutes ?? existing?.durationMinutes, defaultPrice: service.defaultPrice },
+            assignedPerson ?? undefined,
+          )
+        : null;
       const scheduledStart: string = args.scheduledStart;
-      const durationMinutes =
-        args.durationMinutes ??
-        service?.appointmentDurationMinutes ??
-        existing?.durationMinutes ??
-        DEFAULT_APPOINTMENT_MINUTES;
-      // Appointment times are wall-clock times in the one business time zone.
+      const sentEnd = toOptionalString(args.scheduledEnd);
+      // With the same service an edit that sends no length keeps the one it had.
+      const hadMinutes = existing?.scheduledStartUtc && existing.scheduledEndUtc && existing.serviceId === (service?.publicId ?? null)
+        ? minutesBetween(existing.scheduledStartUtc, existing.scheduledEndUtc)
+        : undefined;
+      // Appointment times are wall-clock times in the one business time zone. An end that is sent decides the length.
       const utcRange = appointmentUtcRange({
         scheduledStart,
-        scheduledEnd: toOptionalString(args.scheduledEnd),
-        durationMinutes,
+        scheduledEnd: sentEnd,
+        durationMinutes:
+          args.durationMinutes ?? hadMinutes ?? topic?.durationMinutes ?? existing?.durationMinutes ?? DEFAULT_APPOINTMENT_MINUTES,
         timeZone: session.timeZone,
       });
       if (!utcRange) throw new HttpError(400, "Invalid appointment date/time");
+      const lengthMinutes = minutesBetween(utcRange.start, utcRange.end);
+      // Where the clocks go back, one hour's times come twice and are read as one of the two. An end in the other
+      // one is not written down, for it would move with the next edit: the minutes say it.
+      const workedOutEnd = dateTimeInTimeZone(session.timeZone, utcRange.end);
+      const endReadsBack = zonedDateTimeToUtc(workedOutEnd, session.timeZone)?.getTime() === utcRange.end.getTime();
       const publicId = existing
         ? existing.publicId
         : args.id
@@ -239,7 +259,7 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
           person: assignedPerson,
           status,
           scheduledStart,
-          durationMinutes: Math.round((utcRange.end.getTime() - utcRange.start.getTime()) / MINUTE_MS),
+          durationMinutes: lengthMinutes,
         });
         assertStaffSlotFree(db, {
           publicId,
@@ -253,7 +273,7 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
       const providedLocationId =
         await optionalLocation(db, args.locationId);
       const { currency } = await readSettings(db);
-      const rawTotalPrice = args.totalPrice ?? service?.defaultPrice ?? null;
+      const rawTotalPrice = args.totalPrice ?? topic?.price ?? null;
       const payload = {
         vehicleId: vehicleWasProvided ? vehicle?.publicId ?? null : existing?.vehicleId ?? null,
         customerId,
@@ -262,11 +282,11 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
         customerEmail: selectedCustomer?.email ?? toOptionalString(args.customerEmail),
         personnelId: assignedPerson?.publicId ?? null,
         serviceId: service?.publicId ?? null,
-        durationMinutes,
+        durationMinutes: appointmentMinutes(lengthMinutes) ?? APPOINTMENT_MINUTES.min,
         totalPrice: rawTotalPrice == null ? null : roundMoney(rawTotalPrice, currency),
         source,
         scheduledStart,
-        scheduledEnd: toOptionalString(args.scheduledEnd),
+        scheduledEnd: sentEnd ?? (endReadsBack ? workedOutEnd : null),
         scheduledStartUtc: utcRange.start,
         scheduledEndUtc: utcRange.end,
         bayLabel: toOptionalString(args.bayLabel),
@@ -326,7 +346,7 @@ const updateServiceAppointmentStatus = defineHandler("serviceAppointments.update
           person: assignedPerson,
           status,
           scheduledStart: existing.scheduledStart,
-          durationMinutes: Math.round((existing.scheduledEndUtc.getTime() - existing.scheduledStartUtc.getTime()) / MINUTE_MS),
+          durationMinutes: minutesBetween(existing.scheduledStartUtc, existing.scheduledEndUtc),
         });
         assertStaffSlotFree(tx, {
           publicId: existing.publicId,
@@ -371,11 +391,7 @@ const convertAppointmentToRepairOrder = defineHandler("serviceAppointments.conve
         throw new HttpError(409, "Only an upcoming appointment can be converted to a repair order");
       }
       const vehicle = await findLive(tx, vehicles, existing.vehicleId);
-      // The window proposes the new order's id; a taken one gets a fresh id instead.
-      const proposed = safeNormalizePublicId(args.repairOrderId);
-      const repairOrderPublicId = proposed && !(await findByPublicId(tx, repairOrders, proposed))
-        ? proposed
-        : allocatePublicId(tx, "repairOrders");
+      const repairOrderPublicId = allocatePublicId(tx, "repairOrders");
       await createRepairOrder({ db: tx, session, args }, {
         publicId: repairOrderPublicId,
         vehicle,

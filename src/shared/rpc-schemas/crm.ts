@@ -1,4 +1,4 @@
-import { calendarDate, deleteArgs, emailArg, idArg, money, mutationBase, notesText, optionalIdArg, phoneArg, shortText, z } from "./common";
+import { calendarDate, deleteArgs, emailArg, epochMs, idArg, money, mutationBase, notesText, optionalIdArg, phoneArg, shortText, z } from "./common";
 import { LEAD_SOURCES, LEAD_STAGES, LOGGED_LEAD_ACTIVITY_KINDS } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
 import { LEAD_MAX, NOTES_MAX } from "../field-limits";
@@ -37,7 +37,7 @@ export const crmSchemas = {
       leadId: idArg,
       kind: z.enum(LOGGED_LEAD_ACTIVITY_KINDS),
       body: z.string().trim().min(1, "Say what happened.").max(NOTES_MAX),
-      happenedAt: z.number().optional().nullable(),
+      happenedAt: epochMs.optional().nullable(),
     }),
   "crm.convertLead": z.object({ ...mutationBase, id: idArg }),
   "crm.deleteLead": deleteArgs,

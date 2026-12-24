@@ -1,7 +1,7 @@
 // Types and bounds only; the handler keeps its own catalog-item availability
 // checks, price/discount/line-total validation, quantity clamping, and stock-
 // availability errors.
-import { calendarDate, deleteArgs, discountWithinLine, lineQuantity, linePrice, lineText, money, mutationBase, notesText, optionalIdArg, taxGroupId, pickedId, z } from "./common";
+import { calendarDate, deleteArgs, discountWithinLine, lineQuantity, linePrice, lineText, money, mutationBase, notesText, optionalIdArg, taxGroupId, z } from "./common";
 import { MONEY_MAX } from "../currency";
 import { PAYMENT_STATUSES, PAYMENT_METHODS } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
@@ -14,11 +14,17 @@ export const SALE_LINE_REFUSED = {
   discountAmount: "Discount must be zero or positive",
 };
 
+/** A line sells a catalog item; only a stored line that has none (a rental's, a vehicle's) may go on without one. */
+export const lineSellsAnItem: [(line: { id?: string | null; catalogItemId?: string | null }) => boolean, { message: string; path: string[] }] = [
+  (line) => Boolean(line.catalogItemId || line.id),
+  { message: "Select a catalog item", path: ["catalogItemId"] },
+];
+
 // A line left without a quantity sells one, without a price at the catalog price.
 export const saleItem = z
   .object({
     id: optionalIdArg,
-    catalogItemId: pickedId("Select a catalog item"),
+    catalogItemId: optionalIdArg.describe("string (needed, but for a stored line that has none)"),
     quantity: lineQuantity.optional().nullable(),
     unitPrice: linePrice.optional().nullable(),
     discountAmount: z.number({ invalid_type_error: SALE_LINE_REFUSED.discountAmount }).min(0, SALE_LINE_REFUSED.discountAmount).max(MONEY_MAX).optional().nullable(),
@@ -31,11 +37,8 @@ export const saleItem = z
       .max(500)
       .optional()
       .nullable(),
-    // Idempotency hints for stock impact/movement rows.
-    stockImpactId: optionalIdArg,
-    stockMovementId: optionalIdArg,
-    stockReversalMovementId: optionalIdArg,
   })
+  .refine(...lineSellsAnItem)
   .refine(...discountWithinLine);
 
 const upsertCustomerSale = z

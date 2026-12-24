@@ -122,7 +122,11 @@ const InventoryPage = () => {
                 variant: "warning",
                 actions: [toastLinks.inventory()],
               }
-            : { title: t("Nothing to replenish"), description: t("No items are below their reorder point."), variant: "info" },
+            : {
+                title: t("Nothing to replenish"),
+                description: t(result.alreadyOrdered.length > 0 ? "Low-stock items are already on order." : "No items are below their reorder point."),
+                variant: "info",
+              },
         );
       } else {
         toast({
@@ -130,6 +134,7 @@ const InventoryPage = () => {
           description: [
             t("{{count}} drafts", { count: result.ordersCreated }),
             result.skipped.length > 0 ? t("{{count}} skipped (no supplier)", { count: result.skipped.length }) : null,
+            result.alreadyOrdered.length > 0 ? t("{{count}} already on order", { count: result.alreadyOrdered.length }) : null,
           ]
             .filter(Boolean)
             .join(" · "),

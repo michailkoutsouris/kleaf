@@ -3,13 +3,10 @@
 // hides. The operations are the local service's RPCs, so an agent's call is validated,
 // classified and recorded in History like the window's. Fail closed: an unknown name is refused.
 import { toSnakeCase } from "drizzle-orm/casing";
-import { z } from "zod";
 
-import { AGENT_AREAS, type AgentArea } from "../../../src/shared/agent-access";
-import { rpcEntry, type RpcName } from "../../../src/shared/rpc-catalogue";
-import { rpcSchemas } from "../../../src/shared/rpc-schemas";
-
-export { AGENT_AREAS };
+import type { AgentArea } from "../../../src/shared/agent-access";
+import type { NotAllowedDetails } from "../../../src/shared/errors";
+import { rpcEntry } from "../../../src/shared/rpc-catalogue";
 
 export interface OperationPolicy {
   area: AgentArea;
@@ -28,21 +25,6 @@ export function operationPolicy(name: string): OperationPolicy | null {
   return { area, kind: found.entry.kind === "write" ? "change" : "read", moneyOnly: found.entry.money === true };
 }
 
-/** The arguments `operation` takes from an agent: its schema without the catalogue's `windowOnly` ones. */
-export function agentSchema(operation: string): z.ZodTypeAny {
-  const schema = rpcSchemas[operation as RpcName];
-  const windowOnly = rpcEntry(operation)?.entry.windowOnly;
-  if (!windowOnly?.length) return schema;
-  // The shared schemas come from the window's copy of zod, so it is read by shape, not instanceof; unwrap .refine()/.transform().
-  let inner: unknown = schema;
-  while (inner && typeof inner === "object" && "_def" in inner && (inner as { _def: { schema?: unknown } })._def.schema) {
-    inner = (inner as { _def: { schema: unknown } })._def.schema;
-  }
-  const object = inner as z.AnyZodObject;
-  if (typeof object?.omit !== "function") throw new Error(`${operation}: windowOnly needs an object schema`);
-  return object.omit(Object.fromEntries(windowOnly.map((name) => [name, true])));
-}
-
 /** A grant's switches, as agent_grants stores them. */
 export interface AgentPermissions {
   canRead: boolean;
@@ -52,11 +34,12 @@ export interface AgentPermissions {
 }
 
 /** Why `grant` may not call the operation with this policy, or null when it may. */
-export function refusal(grant: AgentPermissions, policy: OperationPolicy): string | null {
-  if (!grant.areas.includes(policy.area)) return `This agent's grant does not include the ${policy.area} area.`;
-  if (policy.kind === "read" && !grant.canRead) return "This agent's grant does not allow reading records.";
-  if (policy.kind === "change" && !grant.canChange) return "This agent's grant does not allow adding or changing records.";
-  if (policy.moneyOnly && !grant.canSeePrices) return "This agent's grant does not allow seeing prices.";
+export function refusal(grant: AgentPermissions, policy: OperationPolicy): { message: string; details: NotAllowedDetails } | null {
+  const no = (what: string, details: NotAllowedDetails) => ({ message: `This agent's grant does not ${what}.`, details });
+  if (!grant.areas.includes(policy.area)) return no(`include the ${policy.area} area`, { why: "area_off", area: policy.area });
+  if (policy.kind === "read" && !grant.canRead) return no("allow reading records", { why: "reading_off" });
+  if (policy.kind === "change" && !grant.canChange) return no("allow adding or changing records", { why: "changing_off" });
+  if (policy.moneyOnly && !grant.canSeePrices) return no("allow seeing prices", { why: "prices_off", whole: true });
   return null;
 }
 
@@ -91,6 +74,9 @@ export function withoutMoney(value: unknown): unknown {
   );
 }
 
+/** Whether `value` holds anything See prices hides, at any depth. */
+export const hasHidden = (value: unknown): boolean => moneyFieldIn(value) !== null;
+
 /** The first field in `value` that See prices hides, at any depth, as a path. */
 export function moneyFieldIn(value: unknown, path = ""): string | null {
   if (Array.isArray(value)) return value.map((inner, index) => moneyFieldIn(inner, `${path}[${index}]`)).find(Boolean) ?? null;
@@ -102,94 +88,4 @@ export function moneyFieldIn(value: unknown, path = ""): string | null {
     if (deeper) return deeper;
   }
   return null;
-}
-
-/**
- * `value` with every list cut to `cap` rows, and whether any was cut. A record's `id` is its
- * public id, the one every operation takes: some reads return the row's internal key there.
- */
-export function capRows(value: unknown, cap: number): { value: unknown; truncated: boolean } {
-  let truncated = false;
-  const walk = (inner: unknown): unknown => {
-    if (Array.isArray(inner)) {
-      if (inner.length > cap) truncated = true;
-      return inner.slice(0, cap).map(walk);
-    }
-    if (!inner || typeof inner !== "object") return inner;
-    const record = Object.fromEntries(
-      Object.entries(inner).map(([name, deeper]) => [name, walk(deeper)]),
-    );
-    if (typeof record.publicId === "string") record.id = record.publicId;
-    return record;
-  };
-  return { value: walk(value), truncated };
-}
-
-/** Fields the local service fills in itself: an agent does not send them. */
-const SERVICE_FIELDS = new Set(["clientMutationId"]);
-
-/**
- * An operation's arguments in words an agent can follow, from its zod schema: a field ending in
- * "?" may be left out. The schema itself still validates the call.
- * shortcut: zod's own description walked by hand, three levels deep; reach for a JSON Schema
- * converter if agents start guessing at nested shapes.
- */
-export function describeArguments(schema: z.ZodTypeAny, depth = 0, seesPrices = true): unknown {
-  const def = (schema as unknown as { _def: Record<string, any> })._def;
-  switch (def.typeName) {
-    case "ZodOptional":
-    case "ZodNullable":
-    case "ZodDefault":
-    case "ZodCatch":
-      return describeArguments(def.innerType, depth, seesPrices);
-    case "ZodEffects":
-      return describeArguments(def.schema, depth, seesPrices);
-    case "ZodObject": {
-      if (depth > 2) return "object";
-      const shape = def.shape() as Record<string, z.ZodTypeAny>;
-      return Object.fromEntries(
-        Object.entries(shape)
-          .filter(([name]) => !SERVICE_FIELDS.has(name))
-          .map(([name, field]) => [name, field, describeArguments(field, depth + 1, seesPrices)] as const)
-          .filter(([name, , described]) => seesPrices || !isHidden(name, described === "number" ? 0 : null))
-          .map(([name, field, described]) => [field.isOptional() ? `${name}?` : name, described]),
-      );
-    }
-    case "ZodArray":
-      return [describeArguments(def.type, depth + 1, seesPrices)];
-    case "ZodEnum":
-      return (def.values as string[]).join(" | ");
-    case "ZodLiteral":
-      return JSON.stringify(def.value);
-    case "ZodUnion":
-      return [...new Set((def.options as z.ZodTypeAny[]).map((option) => JSON.stringify(describeArguments(option, depth + 1, seesPrices))))]
-        .map((text) => JSON.parse(text) as unknown)
-        .map((option) => (typeof option === "string" ? option : JSON.stringify(option)))
-        .join(" | ");
-    case "ZodString":
-      return "string";
-    case "ZodNumber":
-      return "number";
-    case "ZodBoolean":
-      return "boolean";
-    case "ZodRecord":
-      return "object";
-    default:
-      return "any";
-  }
-}
-
-/**
- * The arguments of an operation that See prices hides: its `own` fields, and whether a list or
- * an object inside it has any (`inner`). Most saves replace the whole record, so an agent that
- * cannot see these must not edit a record with them unless they are kept for it.
- */
-export function moneyArguments(schema: z.ZodTypeAny): { own: string[]; inner: boolean } {
-  const all = describeArguments(schema);
-  const shown = describeArguments(schema, 0, false);
-  if (!all || typeof all !== "object" || Array.isArray(all)) return { own: [], inner: false };
-  const kept = shown as Record<string, unknown>;
-  const own = Object.keys(all).filter((name) => !(name in kept));
-  const inner = Object.entries(all).some(([name, described]) => name in kept && JSON.stringify(described) !== JSON.stringify(kept[name]));
-  return { own: own.map((name) => name.replace(/\?$/, "")), inner };
 }

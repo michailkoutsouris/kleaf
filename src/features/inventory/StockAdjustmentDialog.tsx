@@ -107,6 +107,16 @@ const StockAdjustmentDialog = ({
 
     const serials = parseSerials(serialsText);
     const lots = lotsFromRows(lotRows);
+    // A tracked item set to the stock it has moves nothing, as a count that matches, so it can name no units either.
+    const unchanged = Boolean(trackingMode) && delta === 0;
+    if (unchanged && trackingMode === "serial" && serials.length) {
+      form.refuse({ quantity: t("Give {{count}} serial numbers ({{given}} given)", { count: 0, given: serials.length }) });
+      return;
+    }
+    if (unchanged && trackingMode === "lot" && lots.length) {
+      form.refuse({ quantity: t("Lot allocations must total {{quantity}} ({{total}} given)", { quantity: 0, total: lots.reduce((sum, lot) => sum + lot.quantity, 0) }) });
+      return;
+    }
 
     await save(
       async (atVersion) => {
@@ -114,7 +124,8 @@ const StockAdjustmentDialog = ({
         // "Set to" is a count: the service works out the difference from the stock it holds, on the version this
         // dialog opened at, so a move saved meanwhile refuses it instead of being undone.
         const newStock =
-          asCount
+          unchanged ? item.currentStock
+          : asCount
             ? (await reconcileInventoryStockCount(target, qty, { notes: data.notes ?? undefined })).currentStock
             : (
                 await createStockMovement(item.id, {

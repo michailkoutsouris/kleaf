@@ -1,4 +1,5 @@
 import { interpolate, type TranslationParams } from "../../../src/shared/i18n-core";
+import { InvalidPublicId } from "../../../src/shared/public-ids";
 import type { ErrorBody, ErrorCode, ErrorDetails } from "../../../src/shared/errors";
 
 export type RpcErrorArgs<C extends ErrorCode = ErrorCode> = {
@@ -66,12 +67,13 @@ export function isRpcError(value: unknown): value is RpcError {
 }
 
 /**
- * Any failure as an RpcError: an RpcError as it is, anything else as
- * INTERNAL_ERROR with the one user-facing wording (the window translates it),
- * its cause logged as "<where> failed".
+ * Any failure as an RpcError: an RpcError as it is, an argument that is no id
+ * as a refusal of it, anything else as INTERNAL_ERROR with the one user-facing
+ * wording (the window translates it), its cause logged as "<where> failed".
  */
 export function toRpcError(error: unknown, where: string): RpcError {
   if (isRpcError(error)) return error;
+  if (error instanceof InvalidPublicId) return new HttpError(400, '"{{id}}" is not an id', { id: error.value });
   console.error(`${where} failed:`, error);
   return new RpcError({ status: 500, code: "INTERNAL_ERROR", message: "Something went wrong. Please try again.", cause: error });
 }

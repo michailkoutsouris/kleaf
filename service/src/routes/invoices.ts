@@ -22,8 +22,9 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { buildCustomerSnapshot, businessDocumentLanguage, calculateTotals, moneyOrZero, saleDocumentLines, taxedLine, type LineSnapshot } from "../local/documents";
 import { runMutation } from "../local/mutations";
-import { customers, customerSaleItems, customerSales, invoices, repairOrders, vehicles, type Customer, type Invoice, rentalAgreements, vehicleSalesListings, createStamp } from "../local/schema";
+import { customers, customerSales, invoices, repairOrders, vehicles, type Customer, type Invoice, rentalAgreements, vehicleSalesListings, createStamp } from "../local/schema";
 import { findProfile } from "./businessProfile";
+import { loadSaleLines } from "./customerSales";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { chargedDays, returnRental } from "./rentalAgreements";
 import { invoiceRepairOrder, listLineItems, repairLineUnit, type RepairOrderItem } from "./repairOrders";
@@ -83,18 +84,20 @@ async function loadSale(db: Db, salePublicId: string, expectedVersion: number | 
   const sale = await findLive(db, customerSales, salePublicId);
   if (!sale) throw recordNotFound("customer_sale");
   assertVersion(sale, expectedVersion);
-  const items = (await db.select().from(customerSaleItems)
-    .where(and(eq(customerSaleItems.customerSaleId, sale.publicId))))
-    .filter((item) => item.deletedAt == null);
+  const items = await loadSaleLines(db, sale.publicId);
   const customer: Customer | null = await findLive(db, customers, sale.customerId);
   return { sale, items, customer };
 }
 
-/** The one line of the sale a vehicle sale or a rental recorded, with its taxes, and the sale's amount. */
-async function recordedSaleLine(db: Db, salePublicId: string | null, language: Language) {
-  const { sale, items } = await loadSale(db, String(salePublicId), undefined);
-  const [line] = saleDocumentLines(sale, items, language);
-  return { line, amount: sale.amount ?? line.grossAmount };
+/**
+ * What the document of a vehicle sale or a rental takes from the sale it recorded, as that sale stands now: a
+ * corrected one has another customer, date, payment, price or more lines. `own` words the vehicle's line, the one
+ * of no catalog item.
+ */
+async function recordedSale(db: Db, salePublicId: string | null, language: Language, own: (line: LineSnapshot) => Partial<LineSnapshot>) {
+  const { sale, items, customer } = await loadSale(db, String(salePublicId), undefined);
+  const lineItems = saleDocumentLines(sale, items, language).map((line, index) => (items[index]!.productServiceId ? line : { ...line, ...own(line) }));
+  return { customer, lineItems, issueDate: sale.saleDate, paymentMethod: sale.paymentMethod, totalOverride: sale.amount ?? undefined };
 }
 
 interface BuildArgs {
@@ -388,7 +391,6 @@ const createRepairOrderInvoice = sourceInvoice(
     const issueDate = normalizeDate(args.issueDate ?? source.repairOrder.closedAt ?? undefined, session.today);
     const repairOrder = await invoiceRepairOrder({ db: tx, session, args }, {
       ro: source.repairOrder, items: source.items, customerId: source.customer.publicId, paymentMethod, saleDate: issueDate,
-      stockMovements: args.stockMovements,
     });
     const lines = source.items.map((item) => repairLine(item, language));
     return {
@@ -430,25 +432,24 @@ const createVehicleSaleInvoice = sourceInvoice(
         soldPrice: args.soldPrice, soldAt: normalizeDate(args.soldAt ?? args.issueDate, session.today),
       });
     }
-    const customer = listing.soldToCustomerId ? await findLive(tx, customers, listing.soldToCustomerId) : null;
-    const sold = await recordedSaleLine(tx, listing.customerSaleId, language);
     const w = documentWording(language).source;
+    const listingId = listing.publicId;
+    const sold = await recordedSale(tx, listing.customerSaleId, language, () => ({
+      id: listingId, description: vehicleHeadline(vehicle) || vehicle.licensePlate || w.vehicle, unit: "vehicle" satisfies UnitCode,
+      notes: vehicle.vin ? `${w.vin}: ${vehicle.vin}` : undefined,
+    }));
     return {
+      ...sold,
       sourceId: listing.publicId, salePublicId: listing.customerSaleId,
-      documentKind: args.kind ?? saleDocumentKind(customer),
-      issueDate: args.issueDate ?? listing.soldAt ?? undefined, paymentMethod,
-      customer,
-      lineItems: [{
-        ...sold.line, id: listing.publicId, description: vehicleHeadline(vehicle) || vehicle.licensePlate || w.vehicle, quantity: 1, unit: "vehicle" satisfies UnitCode,
-        unitPrice: listing.soldPrice ?? 0, notes: vehicle.vin ? `${w.vin}: ${vehicle.vin}` : undefined,
-      }],
+      documentKind: args.kind ?? saleDocumentKind(sold.customer),
+      issueDate: args.issueDate ?? sold.issueDate, paymentMethod: args.paymentMethod ?? sold.paymentMethod,
       sourceMetadata: [
         ...detail("listingId", listing.publicId),
         ...detail("vehicle", vehicleHeadline(vehicle)),
         ...detail("vin", vehicle.vin),
         ...detail("plate", vehicle.licensePlate),
       ],
-      notes: args.notes ?? listing.description ?? undefined, totalOverride: sold.amount,
+      notes: args.notes ?? listing.description ?? undefined,
     };
   },
 );
@@ -475,24 +476,27 @@ const createVehicleRentalInvoice = sourceInvoice(
         finalAmount: args.finalAmount ?? undefined, damageNotes: args.damageNotes,
       });
     }
+    const { publicId: rentalId, currency, damageNotes } = rental;
     const rentalDays = chargedDays(rental);
-    const rented = await recordedSaleLine(tx, rental.customerSaleId, language);
-    // The day rate as agreed, unless a final amount replaced days times rate on return.
     const dailyRate = rental.dailyRate ?? 0;
-    const unitPrice = roundMoney(rentalDays * dailyRate, rental.currency) === rented.line.unitPrice ? dailyRate : moneyOrZero(rented.line.unitPrice / rentalDays, rental.currency);
     const w = documentWording(language).source;
+    const rented = await recordedSale(tx, rental.customerSaleId, language, ({ quantity, unitPrice }) => {
+      const charged = roundMoney(quantity * unitPrice, currency);
+      return {
+        id: rentalId, description: `${w.rental} · ${vehicleHeadline(vehicle) || vehicle?.licensePlate || w.vehicle}`,
+        quantity: rentalDays, unit: "day" satisfies UnitCode,
+        // The day rate as agreed, unless a final amount replaced days times rate on return, or a correction of the sale did.
+        unitPrice: roundMoney(rentalDays * dailyRate, currency) === charged ? dailyRate : moneyOrZero(charged / rentalDays, currency),
+        notes: damageNotes ?? undefined,
+      };
+    });
     const timeZone = session.timeZone;
     const returnedAt = rental.actualReturnAt ?? rental.expectedReturnAt;
     return {
+      ...rented,
       sourceId: rental.publicId, salePublicId: rental.customerSaleId,
-      documentKind: args.kind ?? saleDocumentKind(customer),
-      issueDate: args.issueDate ?? normalizeDate(rental.actualReturnAt ?? undefined, session.today),
-      paymentMethod, customer,
-      lineItems: [{
-        ...rented.line, id: rental.publicId, description: `${w.rental} · ${vehicleHeadline(vehicle) || vehicle?.licensePlate || w.vehicle}`,
-        quantity: rentalDays, unit: "day" satisfies UnitCode,
-        unitPrice, notes: rental.damageNotes ?? undefined,
-      }],
+      documentKind: args.kind ?? saleDocumentKind(rented.customer),
+      issueDate: args.issueDate ?? rented.issueDate, paymentMethod: args.paymentMethod ?? rented.paymentMethod,
       sourceMetadata: [
         ...detail("rentalId", rental.publicId),
         ...detail("vehicle", vehicleHeadline(vehicle)),
@@ -501,7 +505,7 @@ const createVehicleRentalInvoice = sourceInvoice(
         ...detail("pickupMileage", rental.pickupMileage == null ? null : String(rental.pickupMileage)),
         ...detail("returnMileage", rental.returnMileage == null ? null : String(rental.returnMileage)),
       ],
-      notes: args.notes ?? rental.notes ?? undefined, totalOverride: rented.amount,
+      notes: args.notes ?? rental.notes ?? undefined,
     };
   },
 );

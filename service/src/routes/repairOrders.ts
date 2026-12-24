@@ -7,6 +7,7 @@ import { and, eq, isNull } from "drizzle-orm";
 
 import { lineAmount, spreadDiscount } from "../../../src/shared/tax-engine";
 import { roundMoney } from "../../../src/shared/rounding";
+import { orderLineDiscounts } from "../../../src/shared/sale-lines";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 
@@ -17,7 +18,7 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { assertStockAvailable, moveStock } from "../local/stock";
-import { customers, inventoryItems, inventoryStockMovements, personnel, productsServices, repairOrderItems, repairOrders, vehicles, createStamp } from "../local/schema";
+import { customers, inventoryItems, personnel, productsServices, repairOrderItems, repairOrders, vehicles, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { followCheckIn } from "./checkInLog";
 import { optionalLocation, resolveLocation } from "./locations";
@@ -26,7 +27,7 @@ import { resolveCustomerPrices } from "./priceLists";
 import { applyTrackedDecrease, itemTrackingMode } from "../local/stock";
 import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx, withId, recordNotFound, asEntered } from "../local/entity-store";
+import { assertOwnLines, assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx, withId, recordNotFound, asEntered } from "../local/entity-store";
 import { DEFAULT_UNIT, type UnitCode } from "../../../src/shared/units";
 
 export type RepairOrder = typeof repairOrders.$inferSelect;
@@ -70,6 +71,7 @@ async function replaceLineItems(db: Db, args: {
 }) {
   const { tax: taxSettings } = await readSettings(db);
   const { currency } = args;
+  await assertOwnLines(db, repairOrderItems, repairOrderItems.repairOrderId, args.roPublicId, args.items.map((item) => item.id));
   const { prices } = await resolveCustomerPrices(
     db,
     args.customer?.publicId,
@@ -91,10 +93,13 @@ async function replaceLineItems(db: Db, args: {
       .set({ deletedAt: args.now, version: NEXT_VERSION, updatedAt: args.now })
       .where(eq(repairOrderItems.id, row.id));
   }
-  const unitPrices = args.items.map((item, index) => {
-    const resolved = item.unitPrice ?? prices[index]?.unitPrice ?? 0;
-    return roundMoney(Number(resolved), currency);
-  });
+  const parts = await Promise.all(
+    args.items.map((item) => (item.lineType === "part" && item.inventoryItemId ? findLive(db, inventoryItems, String(item.inventoryItemId)) : null)),
+  );
+  // A line sent without a price takes the customer's for a catalog item, the selling price for a part.
+  const unitPrices = args.items.map((item, index) =>
+    roundMoney(Number(item.unitPrice ?? (item.lineType === "part" ? parts[index]?.sellingPrice : prices[index]?.unitPrice) ?? 0), currency),
+  );
   const amounts = args.items.map((item, index) =>
     lineAmount(Number(item.quantity ?? 0), unitPrices[index]!, Number(item.discountAmount ?? 0), currency),
   );
@@ -104,9 +109,7 @@ async function replaceLineItems(db: Db, args: {
       ? await findLive(db, productsServices, String(item.productServiceId))
       : null;
     if (item.lineType === "labor" && item.productServiceId && !product) throw recordNotFound("product_service");
-    const inv = item.lineType === "part" && item.inventoryItemId
-      ? await findLive(db, inventoryItems, String(item.inventoryItemId))
-      : null;
+    const inv = parts[index] ?? null;
     if (item.lineType === "part" && item.inventoryItemId && !inv) throw recordNotFound("inventory_item");
 
     // A line with no words of its own stays blank: the window and documents word it.
@@ -141,10 +144,8 @@ async function replaceLineItems(db: Db, args: {
         version: NEXT_VERSION, updatedAt: args.now,
       }).where(eq(repairOrderItems.id, found.id));
     } else {
-      const claimed = await findByPublicId(db, repairOrderItems, publicId);
-      if (claimed && claimed.repairOrderId !== args.roPublicId) throw new HttpError(409, "Repair order item ID collision");
       await db.insert(repairOrderItems).values({
-publicId, repairOrderId: args.roPublicId, ...createStamp(args.now), ...payload,
+        publicId, repairOrderId: args.roPublicId, ...createStamp(args.now), ...payload,
       });
     }
   }
@@ -168,19 +169,14 @@ async function recalculateTotals(db: Db, ro: RepairOrder, discountAmount: number
 /**
  * Takes the order's part lines out of stock: one `out` movement per part not
  * yet consumed (serials picked FIFO, lots FEFO), marking each line consumed so
- * it is never taken twice. A requested movement id already stored for this
- * order marks its line consumed and writes nothing.
+ * it is never taken twice.
  */
-async function consumePartStock(db: Db, args: {
-  ro: RepairOrder; now: number;
-  stockMovements?: Array<{ repairOrderItemId: string; movementId: string }> | null;
-}) {
+async function consumePartStock(db: Db, args: { ro: RepairOrder; now: number }) {
   const items = (await listLineItems(db, args.ro.publicId)).sort(
     (left, right) =>
       (left.inventoryItemId ?? "").localeCompare(right.inventoryItemId ?? "") ||
       left.publicId.localeCompare(right.publicId),
   );
-  const movementByItem = new Map((args.stockMovements ?? []).map((m) => [normalizePublicId(m.repairOrderItemId), m.movementId]));
   const markConsumed = (item: RepairOrderItem) =>
     db.update(repairOrderItems)
       .set({ consumedFromStock: true, version: NEXT_VERSION, updatedAt: args.now })
@@ -188,17 +184,6 @@ async function consumePartStock(db: Db, args: {
   for (const item of items) {
     if (item.lineType !== "part" || !item.inventoryItemId) continue;
     if (item.consumedFromStock) continue;
-    const requestedMovementId = movementByItem.get(item.publicId);
-    if (requestedMovementId) {
-      const existingMovement = await findByPublicId(db, inventoryStockMovements, requestedMovementId);
-      if (existingMovement && existingMovement.deletedAt == null) {
-        if (existingMovement.referenceType !== "repair_order" || existingMovement.referenceId !== args.ro.publicId) {
-          throw new HttpError(409, "Repair order stock movement ID collision");
-        }
-        await markConsumed(item);
-        continue;
-      }
-    }
     const inv = await findLive(db, inventoryItems, item.inventoryItemId);
     if (!inv) continue;
     if (inv.trackStock === false) {
@@ -221,7 +206,6 @@ async function consumePartStock(db: Db, args: {
     await moveStock(db, inv, {
       movementType: "out",
       delta: -quantity,
-      movementId: requestedMovementId ? normalizePublicId(requestedMovementId) : undefined,
       unitCost: inv.costPrice ?? 0,
       referenceType: "repair_order",
       referenceId: args.ro.publicId,
@@ -235,18 +219,22 @@ async function consumePartStock(db: Db, args: {
 /** A repair line's unit: labour in hours, anything else the default unit. The sale and the document both use it. */
 export const repairLineUnit = (item: Pick<RepairOrderItem, "lineType">): UnitCode => (item.lineType === "labor" ? "hour" : DEFAULT_UNIT);
 
-/** The customer sale an invoiced repair order records: one line per order line with its taxes, the order's total as the amount. */
+/**
+ * The customer sale an invoiced repair order records: one line per order line with its taxes and its share of the
+ * order's discount, the order's total as the amount.
+ */
 async function insertRepairOrderSale(ctx: HistoryCtx, a: {
   ro: RepairOrder; customerId: string; saleDate: string; paymentMethod: PaymentMethod; items: RepairOrderItem[];
 }) {
+  const discounts = orderLineDiscounts(a.items, a.ro.discountAmount, a.ro.currency);
   return recordSale(ctx, {
     customerId: a.customerId, saleDate: a.saleDate, amount: a.ro.totalAmount ?? 0, currency: a.ro.currency,
     paymentMethod: a.paymentMethod, source: { type: "repair_order", id: a.ro.publicId },
-    lines: a.items.map((item) => ({
+    lines: a.items.map((item, index) => ({
       productServiceId: item.productServiceId,
       quantity: item.quantity ?? 0,
       unitPrice: item.unitPrice ?? 0,
-      discountAmount: item.discountAmount ?? 0,
+      discountAmount: discounts[index]!,
       lineTotal: item.lineTotal,
       taxGroupId: item.taxGroupId,
       netAmount: item.netAmount,
@@ -268,13 +256,12 @@ async function insertRepairOrderSale(ctx: HistoryCtx, a: {
  */
 export async function invoiceRepairOrder(ctx: HistoryCtx, a: {
   ro: RepairOrder; items: RepairOrderItem[]; customerId: string; paymentMethod: PaymentMethod; saleDate: string;
-  stockMovements?: Array<{ repairOrderItemId: string; movementId: string }> | null;
 }): Promise<RepairOrder> {
   const { db } = ctx;
   const { ro } = a;
   if (ro.status === "invoiced" && ro.customerSaleId) return ro;
   if (OPEN_REPAIR_ORDER_STATUSES.includes(ro.status as RepairOrderStatus)) {
-    await consumePartStock(db, { ro, now: Date.now(), stockMovements: a.stockMovements });
+    await consumePartStock(db, { ro, now: Date.now() });
   } else if (ro.status !== "completed" && ro.status !== "invoiced") {
     throw new HttpError(409, "Only an open or completed repair order can be invoiced");
   }
@@ -427,7 +414,7 @@ const completeRepairOrder = defineHandler("repairOrders.completeRepairOrder", as
     if (!OPEN_REPAIR_ORDER_STATUSES.includes(existing.status as RepairOrderStatus)) {
       throw new HttpError(409, "Only an open repair order can be completed");
     }
-    await consumePartStock(tx, { ro: existing, now: Date.now(), stockMovements: args.stockMovements });
+    await consumePartStock(tx, { ro: existing, now: Date.now() });
     const completed = await updateVersioned(tx, repairOrders, existing, expectedVersion, { status: "completed", closedAt: session.today });
     await followOrderCheckIn(tx, completed);
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "repair_order", before: existing, after: completed });
