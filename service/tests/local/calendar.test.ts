@@ -89,6 +89,12 @@ describe("an event's times", () => {
     expect(await titles("2026-07-05", "2026-07-05")).toEqual(["Fair"]);
     // An all-day event ends on the day after its last.
     expect(await titles("2026-07-06", "2026-07-07")).toEqual([]);
+    // Nor is one that ends at midnight on the day that starts then; one that only starts then is.
+    await write(service, "calendar.upsertCalendarEvent", { title: "Dinner", startAt: "2026-07-07T20:00", endAt: "2026-07-08T00:00" });
+    await write(service, "calendar.upsertCalendarEvent", { title: "Alarm", startAt: "2026-07-09T00:00", endAt: "2026-07-09T00:00" });
+    expect(await titles("2026-07-07", "2026-07-07")).toEqual(["Dinner"]);
+    expect(await titles("2026-07-08", "2026-07-08")).toEqual([]);
+    expect(await titles("2026-07-09", "2026-07-09")).toEqual(["Alarm"]);
     // Moments, as the window's month asks, are taken as they are.
     expect(await titles("2026-07-01T21:00:00.000Z", "2026-07-02T21:00:00.000Z")).toEqual(["Early"]);
   });

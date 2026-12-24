@@ -109,11 +109,14 @@ function periodOf(from: string | null | undefined, to: string | null | undefined
 }
 /** The first and last day an event is on, by the business's clock. */
 function eventDays(event: CalendarEventProjection, timeZone: string): { first: string; last: string } {
-  const dayOf = (value: string) => (event.allDay || !/T.*(Z|[+-]\d{2}:\d{2})$/.test(value) ? value.slice(0, 10) : dateInTimeZone(timeZone, new Date(value)));
+  const dayOf = (value: string, msBefore = 0) =>
+    event.allDay || !/T.*(Z|[+-]\d{2}:\d{2})$/.test(value) ? value.slice(0, 10) : dateInTimeZone(timeZone, new Date(new Date(value).getTime() - msBefore));
   const first = dayOf(event.start);
-  if (!event.end || dayOf(event.end) <= first) return { first, last: first };
+  // A timed event that ends at midnight is not on the day that starts then.
+  const end = event.end ? dayOf(event.end, 1) : first;
+  if (end <= first) return { first, last: first };
   // An all-day event ends on the day after its last; a guest still leaves on the day a stay ends.
-  return { first, last: event.allDay && event.recordTable !== "bookings" ? addDays(dayOf(event.end), -1) : dayOf(event.end) };
+  return { first, last: event.allDay && event.recordTable !== "bookings" ? addDays(end, -1) : end };
 }
 function isInPeriod(event: CalendarEventProjection, { timeZone, fromMs, toMs, fromDay, toDay }: Period) {
   const startMs = dateMs(event.start);
