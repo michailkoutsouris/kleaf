@@ -206,6 +206,10 @@ export const WAYS_OUT: Record<string, { reason: string; next: string; retry?: Ag
     reason: "An order takes in what it ordered and no more.",
     next: "Read the order: a line still waits for quantityOrdered less quantityReceived. If more came, tell the person, and add the rest with inventory.createStockMovement if they keep it.",
   },
+  'Already received of "{{item}}": {{received}}. The line cannot be removed or order less': {
+    reason: "Goods that came in stay on the order they came in on.",
+    next: "Read the order, and keep that line with its itemId and at least its quantityReceived. If the rest is not coming, set quantityOrdered to quantityReceived.",
+  },
   "This purchase order requires approval first": {
     reason: "The order is over the amount the business wants approved.",
     next:

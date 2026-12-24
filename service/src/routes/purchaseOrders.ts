@@ -238,6 +238,23 @@ function sameAmounts(order: Order, lines: OrderItem[], args: Record<string, any>
   });
 }
 
+/** Refuses an edit that takes a line with received goods off the order, gives it another item, or orders less than came in. */
+async function assertKeepsReceived(db: Db, existing: OrderItem[], items: Array<Record<string, any>>) {
+  const sent = new Map(items.filter((item) => item.id).map((item) => [normalizePublicId(String(item.id)), item]));
+  for (const line of existing) {
+    const received = line.quantityReceived ?? 0;
+    const next = sent.get(line.publicId);
+    if (received <= 0 || (!next && line.deletedAt != null)) continue;
+    if (next && normalizePublicId(String(next.itemId)) === line.inventoryItemId && qty(next.quantityOrdered, 0) >= received) continue;
+    const item = await findByPublicId(db, inventoryItems, line.inventoryItemId);
+    throw new HttpError(409, 'Already received of "{{item}}": {{received}}. The line cannot be removed or order less', { received, item: item?.name ?? line.inventoryItemId });
+  }
+}
+
+/** Whether nothing the order asks for is still to come. */
+const allReceived = async (db: Db, orderId: string) =>
+  (await liveOrderItems(db, orderId)).every((item) => (item.quantityReceived ?? 0) >= (item.quantityOrdered ?? 0));
+
 /**
  * Rewrites the order's lines. Each runs through the tax engine: its group is
  * the line's, else the inventory item's, else the business default; its price
@@ -252,6 +269,7 @@ async function replaceOrderItems(
   // Deleted lines too: a line sent again is restored, not duplicated.
   const existing = await db.select().from(purchaseOrderItems)
     .where(eq(purchaseOrderItems.purchaseOrderId, order.publicId));
+  await assertKeepsReceived(db, existing, items);
   const existingByPublic = new Map(existing.map((i) => [i.publicId, i]));
   const incoming = new Set(
     items.map((i) => (i.id ? normalizePublicId(String(i.id)) : null)).filter(Boolean) as string[],
@@ -571,6 +589,11 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
         set.subtotal = totals.subtotal;
         set.taxAmount = totals.taxAmount;
         set.totalAmount = money(totals.total + shippingCost - discountAmount, currency, 0);
+        // Lowered to what came in, a partly received order waits for nothing more: it is received.
+        if (existing.status === "partial" && (set.status ?? "partial") === "partial" && (await allReceived(tx, existing.publicId))) {
+          set.status = "received";
+          set.receivedDate = session.today;
+        }
       } else if (set.totalAmount === undefined && (args.shippingCost !== undefined || args.discountAmount !== undefined)) {
         const baseSubtotal = set.subtotal ?? existing.subtotal ?? 0;
         const baseTax = set.taxAmount ?? existing.taxAmount ?? 0;
@@ -763,7 +786,7 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
         });
       }
 
-      const isComplete = (await liveOrderItems(tx, order.publicId)).every((item) => (item.quantityReceived ?? 0) >= (item.quantityOrdered ?? 0));
+      const isComplete = await allReceived(tx, order.publicId);
       const nextStatus = isComplete ? "received" : "partial";
       await updateVersioned(tx, purchaseOrders, order, expectedVersion, {
         status: nextStatus,

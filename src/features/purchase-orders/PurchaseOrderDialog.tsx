@@ -59,7 +59,7 @@ import { roundMoney, QUANTITY_INPUT } from "@/shared/rounding";
 import { maxLengths } from "@/lib/validation";
 import { purchaseOrderSchema } from "./form-schemas";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
-import { businessToday, formatMoney } from "@/lib/formats";
+import { businessToday, formatMoney, formatNumber } from "@/lib/formats";
 import { ErrorState, EmptyLine } from "@/components/ui/state";
 import { Figure, Code } from "@/components/ui/figure";
 import {
@@ -418,7 +418,8 @@ const PurchaseOrderDialog = ({
                           >
                             <SlidersHorizontalIcon />
                           </Button>
-                          {!isReadOnly && (
+                          {/* What came in stays on the order. */}
+                          {!isReadOnly && !item.quantityReceived && (
                             <Button
                               type="button"
                               variant="danger"
@@ -436,6 +437,7 @@ const PurchaseOrderDialog = ({
                         <Code className="min-w-0 truncate">{item.sku}</Code>
                         {/* What the line is taxed with shows without opening it. */}
                         <span className="flex shrink-0 items-baseline gap-1.5">
+                          {item.quantityReceived ? <span>{labelValue(t("Received"), formatNumber(item.quantityReceived))} ·</span> : null}
                           <span>{groupLabel(item.taxGroupId || itemTaxGroup(item.itemId) || taxSettings.defaultTaxGroup || null)} ·</span>
                           <span>{t("Tax")}</span>
                           <Figure>{formatCurrency(taxedLines[index].tax)}</Figure>

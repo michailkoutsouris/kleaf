@@ -2640,6 +2640,7 @@ export const en: Record<string, string> = {
   "At least one receipt item is required": "At least one receipt item is required",
   "Order line {{line}} appears more than once": "Order line {{line}} appears more than once",
   "Order line {{line}} cannot receive more than was ordered": "Order line {{line}} cannot receive more than was ordered",
+  "Already received of \"{{item}}\": {{received}}. The line cannot be removed or order less": "Already received of \"{{item}}\": {{received}}. The line cannot be removed or order less",
   "This record is closed and cannot be edited": "This record is closed and cannot be edited",
   "Accepted quotes cannot be deleted": "Accepted quotes cannot be deleted",
   "A quote cannot expire before its issue date": "A quote cannot expire before its issue date",

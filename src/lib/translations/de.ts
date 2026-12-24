@@ -2640,6 +2640,7 @@ export const de: Record<string, string> = {
   "At least one receipt item is required": "Mindestens ein Eingangsartikel ist erforderlich",
   "Order line {{line}} appears more than once": "Bestellzeile {{line}} kommt mehr als einmal vor",
   "Order line {{line}} cannot receive more than was ordered": "Für Bestellzeile {{line}} kann nicht mehr eingehen als bestellt",
+  "Already received of \"{{item}}\": {{received}}. The line cannot be removed or order less": "Von „{{item}}“ bereits eingegangen: {{received}}. Die Zeile kann nicht entfernt und die Menge nicht darunter gesenkt werden",
   "This record is closed and cannot be edited": "Dieser Datensatz ist abgeschlossen und kann nicht bearbeitet werden",
   "Accepted quotes cannot be deleted": "Angenommene Angebote können nicht gelöscht werden",
   "A quote cannot expire before its issue date": "Ein Angebot kann nicht vor seinem Ausstellungsdatum ablaufen",

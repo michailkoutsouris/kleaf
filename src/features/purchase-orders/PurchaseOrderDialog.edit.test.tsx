@@ -9,7 +9,10 @@ import PurchaseOrderDialog from "./PurchaseOrderDialog";
 import type { PurchaseOrder } from "./purchase-orders-storage";
 import { queryClient, refreshAfterChange, rpcQueryKey } from "@/lib/query-client";
 import { renderInApp } from "@/test/render";
-import { serveRpc, type RpcFixture } from "@/test/service";
+import { refusal, serveRpc, type RpcFixture } from "@/test/service";
+
+const toast = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
 type FullOrder = NonNullable<RpcFixture<"purchaseOrders.getPurchaseOrder">>;
 
@@ -89,6 +92,28 @@ describe("editing a purchase order", () => {
     expect(quantity).toHaveValue(9);
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await saved()).toMatchObject({ expectedVersion: 2, items: [{ quantityOrdered: 9 }] });
+  });
+
+  it("keeps a line that received goods on the order, and says why it can't order less", async () => {
+    const user = userEvent.setup();
+    const [kettle] = orderAt(2, 7).items!;
+    held = { ...orderAt(2, 7), status: "partial", items: [{ ...kettle, quantityReceived: 4 }, { ...kettle, id: "POI-2", itemId: "ITM-2", itemName: "Toaster", sku: "T-1" }] };
+    const message = 'Already received of "Kettle": 4. The line cannot be removed or order less';
+    service = serveRpc({
+      "purchaseOrders.getPurchaseOrder": () => held,
+      "purchaseOrders.upsertPurchaseOrder": () => refusal("HTTP_ERROR", message, 409, { key: 'Already received of "{{item}}": {{received}}. The line cannot be removed or order less', params: { item: "Kettle", received: 4 } }) as never,
+    });
+    renderInApp(<MemoryRouter><PurchaseOrderDialog open onClose={vi.fn()} order={held as PurchaseOrder} /></MemoryRouter>, { business: { currency: "EUR" } });
+
+    expect(await screen.findByText(/^Received: 4/)).toBeInTheDocument();
+    // Only the toaster, still to come, can go.
+    expect(screen.getAllByRole("button", { name: "Remove item" })).toHaveLength(1);
+    const [quantity] = screen.getAllByLabelText(/^Quantity/, { selector: "input" });
+    await user.clear(quantity);
+    await user.type(quantity, "3");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: message, variant: "destructive" })));
+    expect(quantity).toHaveValue(3);
   });
 
   it("saves at the version its own payment change left", async () => {

@@ -221,6 +221,44 @@ describe("receiving", () => {
   });
 });
 
+describe("editing a partly received order", () => {
+  /** An order of 5 bolts with 4 received, and 2 nuts still to come. */
+  async function partlyReceived() {
+    const file = await procurementFile();
+    const { service, supplier, item } = file;
+    const nut = await mutate(service, "inventory.upsertInventoryItem", { sku: "SKU2", name: "Nut", currentStock: 0 });
+    const order = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
+      supplierId: supplier.id, status: "ordered", items: [{ itemId: item.id, quantityOrdered: 5, unitPrice: 10 }, { itemId: nut.id, quantityOrdered: 2, unitPrice: 1 }],
+    });
+    const [bolts, nuts] = order.items;
+    const version = () => versionOf(service, "purchaseOrders.getPurchaseOrder", order.id);
+    await mutate(service, "purchaseOrders.receivePurchaseOrder", { id: order.id, expectedVersion: await version(), items: [{ orderItemId: bolts.id, quantityReceived: 4 }] });
+    const edit = async (items: unknown[]) => mutate(service, "purchaseOrders.upsertPurchaseOrder", { id: order.id, expectedVersion: await version(), items });
+    return { ...file, nut, order, edit, bolts: { id: bolts.id, itemId: item.id, quantityOrdered: 5, unitPrice: 10 }, nuts: { id: nuts.id, itemId: nut.id, quantityOrdered: 2, unitPrice: 1 } };
+  }
+
+  it("keeps what came in: its line is not removed, given another item or ordered for less", async () => {
+    const { service, order, nut, edit, bolts, nuts } = await partlyReceived();
+    const before = await call(service, "purchaseOrders.getPurchaseOrder", { id: order.id });
+    for (const items of [[nuts], [{ ...bolts, itemId: nut.id }, nuts], [{ ...bolts, quantityOrdered: 3 }, nuts]]) {
+      await expect(edit(items)).rejects.toMatchObject({ status: 409, message: 'Already received of "Bolt": 4. The line cannot be removed or order less', params: { received: 4, item: "Bolt" } });
+    }
+    expect(await call(service, "purchaseOrders.getPurchaseOrder", { id: order.id })).toEqual(before);
+  });
+
+  // Regression: such an order stayed partial for good, with nothing left to receive and only a cancel to end it.
+  it("ends it once nothing is still to come: it is received, and History leaves it so", async () => {
+    const { service, item, order, edit, bolts, nuts } = await partlyReceived();
+    expect(await edit([{ ...bolts, quantityOrdered: 4 }, nuts])).toMatchObject({ status: "partial" });
+    const done = await edit([{ ...bolts, quantityOrdered: 4 }]);
+    expect(done).toMatchObject({ status: "received", receivedDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), items: [{ quantityOrdered: 4, quantityReceived: 4 }] });
+    expect(await stockOf(service, item.id)).toBe(14);
+    const { entries } = await call(service, "activity.list");
+    const edited = entries.find((entry: any) => entry.entityId === order.id);
+    expect(await call(service, "activity.reverseAnalyze", { id: edited.id })).toMatchObject({ canReverse: false, blockers: [{ label: "Received stock" }] });
+  });
+});
+
 // No role-denial cases (an editor setting the threshold or approving): a
 // business file has no roles.
 describe("approval", () => {

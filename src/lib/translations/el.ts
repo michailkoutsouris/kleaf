@@ -2639,6 +2639,7 @@ export const el: Record<string, string> = {
   "At least one receipt item is required": "Απαιτείται τουλάχιστον ένα είδος παραλαβής",
   "Order line {{line}} appears more than once": "Η γραμμή παραγγελίας {{line}} εμφανίζεται πάνω από μία φορά",
   "Order line {{line}} cannot receive more than was ordered": "Η γραμμή παραγγελίας {{line}} δεν μπορεί να παραλάβει περισσότερα από όσα παραγγέλθηκαν",
+  "Already received of \"{{item}}\": {{received}}. The line cannot be removed or order less": "Έχουν ήδη παραληφθεί από «{{item}}»: {{received}}. Η γραμμή δεν μπορεί να αφαιρεθεί ούτε να ζητά λιγότερα",
   "This record is closed and cannot be edited": "Η εγγραφή είναι κλειστή και δεν επεξεργάζεται",
   "Accepted quotes cannot be deleted": "Οι αποδεκτές προσφορές δεν διαγράφονται",
   "A quote cannot expire before its issue date": "Μια προσφορά δεν μπορεί να λήγει πριν από την ημερομηνία έκδοσής της",
