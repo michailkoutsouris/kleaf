@@ -232,3 +232,10 @@ describe("businessNow", () => {
     }
   });
 });
+
+describe("a stored moment in a date-time field", () => {
+  it("reads one with seconds, a day alone as its midnight, and none as empty", async () => {
+    const { dateTimeValueOf } = await formatsOn("en-GB");
+    expect(["2026-12-24T18:30:00", "2026-12-24", "", null].map(dateTimeValueOf)).toEqual(["2026-12-24T18:30", "2026-12-24T00:00", "", ""]);
+  });
+});
