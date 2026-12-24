@@ -32,11 +32,6 @@ const createRepairOrderInvoice = z
   .object({
     ...createBase,
     paymentMethod,
-    stockMovements: z
-      .array(z.object({ repairOrderItemId: idArg, movementId: idArg }))
-      .max(1000)
-      .optional()
-      .nullable(),
   });
 
 const createVehicleSaleInvoice = z

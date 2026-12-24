@@ -31,10 +31,6 @@ export const saleItem = z
       .max(500)
       .optional()
       .nullable(),
-    // Idempotency hints for stock impact/movement rows.
-    stockImpactId: optionalIdArg,
-    stockMovementId: optionalIdArg,
-    stockReversalMovementId: optionalIdArg,
   })
   .refine(...discountWithinLine);
 

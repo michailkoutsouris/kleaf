@@ -2644,7 +2644,6 @@ export const en: Record<string, string> = {
   "Date is required": "Date is required",
   "Completed rentals cannot be deleted": "Completed rentals cannot be deleted",
   "Repair order item ID collision": "Repair order item ID collision",
-  "Repair order stock movement ID collision": "Repair order stock movement ID collision",
   "Invoiced repair orders cannot be deleted": "Invoiced repair orders cannot be deleted",
   "Only an open repair order can be completed": "Only an open repair order can be completed",
   "Only an open or completed repair order can be invoiced": "Only an open or completed repair order can be invoiced",

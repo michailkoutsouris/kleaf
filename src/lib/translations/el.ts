@@ -2643,7 +2643,6 @@ export const el: Record<string, string> = {
   "Date is required": "Απαιτείται ημερομηνία",
   "Completed rentals cannot be deleted": "Οι ολοκληρωμένες μισθώσεις δεν διαγράφονται",
   "Repair order item ID collision": "Το αναγνωριστικό γραμμής εντολής επισκευής χρησιμοποιείται ήδη",
-  "Repair order stock movement ID collision": "Το αναγνωριστικό κίνησης αποθέματος της εντολής επισκευής χρησιμοποιείται ήδη",
   "Invoiced repair orders cannot be deleted": "Οι τιμολογημένες εντολές επισκευής δεν διαγράφονται",
   "Only an open repair order can be completed": "Ολοκληρώνεται μόνο μια ανοιχτή εντολή επισκευής",
   "Only an open or completed repair order can be invoiced": "Τιμολογείται μόνο μια ανοιχτή ή ολοκληρωμένη εντολή επισκευής",

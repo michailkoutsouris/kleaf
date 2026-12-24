@@ -2644,7 +2644,6 @@ export const fr: Record<string, string> = {
   "Date is required": "La date est obligatoire",
   "Completed rentals cannot be deleted": "Les locations terminées ne peuvent pas être supprimées",
   "Repair order item ID collision": "L'identifiant de ligne de l'ordre de réparation est déjà utilisé",
-  "Repair order stock movement ID collision": "L'identifiant de mouvement de stock de l'ordre de réparation est déjà utilisé",
   "Invoiced repair orders cannot be deleted": "Les ordres de réparation facturés ne peuvent pas être supprimés",
   "Only an open repair order can be completed": "Seul un ordre de réparation ouvert peut être terminé",
   "Only an open or completed repair order can be invoiced": "Seul un ordre de réparation ouvert ou terminé peut être facturé",

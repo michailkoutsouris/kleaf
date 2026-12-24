@@ -17,7 +17,7 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { assertStockAvailable, moveStock } from "../local/stock";
-import { customers, inventoryItems, inventoryStockMovements, personnel, productsServices, repairOrderItems, repairOrders, vehicles, createStamp } from "../local/schema";
+import { customers, inventoryItems, personnel, productsServices, repairOrderItems, repairOrders, vehicles, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { followCheckIn } from "./checkInLog";
 import { optionalLocation, resolveLocation } from "./locations";
@@ -168,19 +168,14 @@ async function recalculateTotals(db: Db, ro: RepairOrder, discountAmount: number
 /**
  * Takes the order's part lines out of stock: one `out` movement per part not
  * yet consumed (serials picked FIFO, lots FEFO), marking each line consumed so
- * it is never taken twice. A requested movement id already stored for this
- * order marks its line consumed and writes nothing.
+ * it is never taken twice.
  */
-async function consumePartStock(db: Db, args: {
-  ro: RepairOrder; now: number;
-  stockMovements?: Array<{ repairOrderItemId: string; movementId: string }> | null;
-}) {
+async function consumePartStock(db: Db, args: { ro: RepairOrder; now: number }) {
   const items = (await listLineItems(db, args.ro.publicId)).sort(
     (left, right) =>
       (left.inventoryItemId ?? "").localeCompare(right.inventoryItemId ?? "") ||
       left.publicId.localeCompare(right.publicId),
   );
-  const movementByItem = new Map((args.stockMovements ?? []).map((m) => [normalizePublicId(m.repairOrderItemId), m.movementId]));
   const markConsumed = (item: RepairOrderItem) =>
     db.update(repairOrderItems)
       .set({ consumedFromStock: true, version: NEXT_VERSION, updatedAt: args.now })
@@ -188,17 +183,6 @@ async function consumePartStock(db: Db, args: {
   for (const item of items) {
     if (item.lineType !== "part" || !item.inventoryItemId) continue;
     if (item.consumedFromStock) continue;
-    const requestedMovementId = movementByItem.get(item.publicId);
-    if (requestedMovementId) {
-      const existingMovement = await findByPublicId(db, inventoryStockMovements, requestedMovementId);
-      if (existingMovement && existingMovement.deletedAt == null) {
-        if (existingMovement.referenceType !== "repair_order" || existingMovement.referenceId !== args.ro.publicId) {
-          throw new HttpError(409, "Repair order stock movement ID collision");
-        }
-        await markConsumed(item);
-        continue;
-      }
-    }
     const inv = await findLive(db, inventoryItems, item.inventoryItemId);
     if (!inv) continue;
     if (inv.trackStock === false) {
@@ -221,7 +205,6 @@ async function consumePartStock(db: Db, args: {
     await moveStock(db, inv, {
       movementType: "out",
       delta: -quantity,
-      movementId: requestedMovementId ? normalizePublicId(requestedMovementId) : undefined,
       unitCost: inv.costPrice ?? 0,
       referenceType: "repair_order",
       referenceId: args.ro.publicId,
@@ -268,13 +251,12 @@ async function insertRepairOrderSale(ctx: HistoryCtx, a: {
  */
 export async function invoiceRepairOrder(ctx: HistoryCtx, a: {
   ro: RepairOrder; items: RepairOrderItem[]; customerId: string; paymentMethod: PaymentMethod; saleDate: string;
-  stockMovements?: Array<{ repairOrderItemId: string; movementId: string }> | null;
 }): Promise<RepairOrder> {
   const { db } = ctx;
   const { ro } = a;
   if (ro.status === "invoiced" && ro.customerSaleId) return ro;
   if (OPEN_REPAIR_ORDER_STATUSES.includes(ro.status as RepairOrderStatus)) {
-    await consumePartStock(db, { ro, now: Date.now(), stockMovements: a.stockMovements });
+    await consumePartStock(db, { ro, now: Date.now() });
   } else if (ro.status !== "completed" && ro.status !== "invoiced") {
     throw new HttpError(409, "Only an open or completed repair order can be invoiced");
   }
@@ -427,7 +409,7 @@ const completeRepairOrder = defineHandler("repairOrders.completeRepairOrder", as
     if (!OPEN_REPAIR_ORDER_STATUSES.includes(existing.status as RepairOrderStatus)) {
       throw new HttpError(409, "Only an open repair order can be completed");
     }
-    await consumePartStock(tx, { ro: existing, now: Date.now(), stockMovements: args.stockMovements });
+    await consumePartStock(tx, { ro: existing, now: Date.now() });
     const completed = await updateVersioned(tx, repairOrders, existing, expectedVersion, { status: "completed", closedAt: session.today });
     await followOrderCheckIn(tx, completed);
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "repair_order", before: existing, after: completed });

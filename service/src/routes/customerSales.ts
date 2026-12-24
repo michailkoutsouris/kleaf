@@ -162,9 +162,6 @@ export async function recordSale(ctx: HistoryCtx, sale: {
 
 interface PreparedItem {
   requestedItemId?: string;
-  requestedStockImpactId?: string;
-  requestedStockMovementId?: string;
-  requestedStockReversalMovementId?: string;
   catalog: Product;
   quantity: number;
   unitPrice: number;
@@ -215,9 +212,6 @@ async function prepareSaleItems(
     });
     items.push({
       requestedItemId: raw.id,
-      requestedStockImpactId: raw.stockImpactId,
-      requestedStockMovementId: raw.stockMovementId,
-      requestedStockReversalMovementId: raw.stockReversalMovementId,
       catalog,
       quantity,
       unitPrice,
@@ -391,9 +385,6 @@ async function takeStock(db: Db, salePublicId: string, lines: Array<SaleItem & {
       product: line.prepared.catalog,
       notes: line.notes ?? undefined,
       detail: line.prepared.detail,
-      stockImpactId: line.prepared.requestedStockImpactId,
-      stockMovementId: line.prepared.requestedStockMovementId,
-      stockReversalMovementId: line.prepared.requestedStockReversalMovementId,
     })),
   );
   await assertCustomerSaleStockAvailability(db, impacts);

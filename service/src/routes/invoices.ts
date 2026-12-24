@@ -388,7 +388,6 @@ const createRepairOrderInvoice = sourceInvoice(
     const issueDate = normalizeDate(args.issueDate ?? source.repairOrder.closedAt ?? undefined, session.today);
     const repairOrder = await invoiceRepairOrder({ db: tx, session, args }, {
       ro: source.repairOrder, items: source.items, customerId: source.customer.publicId, paymentMethod, saleDate: issueDate,
-      stockMovements: args.stockMovements,
     });
     const lines = source.items.map((item) => repairLine(item, language));
     return {
