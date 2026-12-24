@@ -68,7 +68,8 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
 
   // Its estimate on paper, in the business's language; approving the order keeps the day and the total the customer accepted.
   const orderRow = page.getByRole("row").filter({ hasText: "ABX-1234" });
-  await orderRow.getByRole("button", { name: "Print repair order" }).click();
+  await orderRow.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: /^Print repair order/ }).click();
   dialog = page.getByRole("dialog", { name: "Print repair order" });
   await expect(dialog.getByRole("article", { name: `Εκτίμηση επισκευής ${order.id}` })).toContainText("Toyota Corolla");
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
@@ -85,7 +86,8 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   await expect.poll(stock).toBe(19);
   expect((await rpc(page, "checkInLog.listEntries"))[0].checkedOutAt).toEqual(expect.any(Number));
   // A finished order prints as the workshop's job card, with no price on it.
-  await orderRow.getByRole("button", { name: "Print repair order" }).click();
+  await orderRow.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: /^Print repair order/ }).click();
   const card = page.getByRole("dialog", { name: "Print repair order" }).getByRole("article", { name: `Κάρτα εργασίας ${order.id}` });
   await expect(card).toContainText("Brake Pad");
   await expect(card).not.toContainText("€");

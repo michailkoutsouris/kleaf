@@ -81,9 +81,11 @@ export function DataTableToolbar<TData>({
 }: DataTableToolbarProps<TData>) {
   const isFiltered = table.getState().columnFilters.length > 0;
 
+  // The table keeps its identity when its columns change (options that arrive with the rows, another language).
+  const allColumns = table.getAllColumns();
   const columns = React.useMemo(
-    () => table.getAllColumns().filter((column) => column.getCanFilter()),
-    [table],
+    () => allColumns.filter((column) => column.getCanFilter()),
+    [allColumns],
   );
 
   const textColumn = React.useMemo(
@@ -743,15 +745,10 @@ function FilterClearButton({ label, onClick }: { label: string; onClick: () => v
 }
 
 function DataTableViewOptions<TData>({ table }: { table: Table<TData> }) {
+  const allColumns = table.getAllColumns();
   const columns = React.useMemo(
-    () =>
-      table
-        .getAllColumns()
-        .filter(
-          (column) =>
-            typeof column.accessorFn !== "undefined" && column.getCanHide(),
-        ),
-    [table],
+    () => allColumns.filter((column) => typeof column.accessorFn !== "undefined" && column.getCanHide()),
+    [allColumns],
   );
 
   if (columns.length === 0) return null;

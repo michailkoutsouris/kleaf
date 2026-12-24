@@ -125,17 +125,23 @@ describe("RepairOrdersTable", () => {
     service.answer({
       "customers.getCustomer": { id: "CUS-1", fullName: "Eleni Vlachou" },
       "businessProfile.getBusinessProfile": { companyName: "Kleaf Workshop" },
-      "personnel.listPersonnel": [{ id: "PER-1", fullName: "Nikos Doe" }],
+      "personnel.listPersonnel": [{ id: "PER-1", fullName: "Nikolaos Doe", preferredName: "Nikos" }],
       "locations.listLocations": [{ id: "LOC-1", name: "Garage" }],
+      "repairOrders.listJobHours": [{ id: "JHR-1", repairOrderId: "ROR-WORK", personnelId: "PER-1", personName: "Nikolaos Doe", date: "2026-12-23", hours: 2.5, notes: "Front axle" }],
       "settings.getSettings": { documentValidity: { requiresCertifiedChannel: true, notice: { text: { en: "NOT A TAX DOCUMENT" }, on: true } } },
     });
     const order = (publicId: string, status: string) => ({ ...repairOrder, id: publicId, publicId, status, customerId: "CUS-1", technicianId: "PER-1", locationId: "LOC-1", currency: "EUR" }) as RepairOrderRecord;
     const orders = [order("ROR-ESTIMATE", "estimate"), order("ROR-WORK", "in_progress"), order("ROR-DONE", "invoiced"), order("ROR-CANCELLED", "cancelled")];
     renderInApp(<RepairOrdersTable related repairOrders={orders} vehicles={[vehicle]} onEdit={vi.fn()} />, { business: { currency: "EUR", documentLanguage: "en" } as never });
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
-    const print = async (id: string) => user.click(within(screen.getByRole("row", { name: new RegExp(id) })).getByRole("button", { name: "Print repair order" }));
+    const menu = async (id: string) => {
+      await user.click(within(screen.getByRole("row", { name: new RegExp(id) })).getByRole("button", { name: "More actions" }));
+      return screen.findByRole("menuitem", { name: /^Print repair order/ });
+    };
+    const print = async (id: string) => user.click(await menu(id));
     const close = () => user.click(screen.getByRole("button", { name: "Close" }));
-    expect(screen.getAllByRole("button", { name: "Print repair order" })).toHaveLength(3);
+    expect(await menu("ROR-CANCELLED")).toHaveAttribute("aria-disabled", "true");
+    await user.keyboard("{Escape}");
 
     await print("ROR-ESTIMATE");
     const sheet = await screen.findByRole("article", { name: "Repair estimate ROR-ESTIMATE" });
@@ -151,8 +157,10 @@ describe("RepairOrdersTable", () => {
 
     await print("ROR-WORK");
     const card = await screen.findByRole("article", { name: "Job card ROR-WORK" });
-    for (const text of ["Oil filter", "Nikos Doe", "Garage", "Hours worked"]) expect(card).toHaveTextContent(text);
+    for (const text of ["Oil filter", "Technician Nikos", "Garage", "Hours worked", "23/12/2026 · Front axle", "2.5"]) expect(card).toHaveTextContent(text);
     expect(card).not.toHaveTextContent("€");
+    // Who worked on it reads as the technician does, not as a second person.
+    expect(card).not.toHaveTextContent("Nikolaos");
     expect(screen.getByRole("combobox", { name: "What to print" })).toHaveTextContent("Job card");
     await close();
 

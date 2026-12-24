@@ -118,6 +118,7 @@ describe("over the sample business", () => {
     const staff = await firstOf("personnel.listPersonnel");
     const recurring = await firstOf("recurringExpenses.listRecurringExpenses");
     const recurringSale = await firstOf("recurringSales.listRecurringSales");
+    const order = await firstOf("repairOrders.listRepairOrders");
     const { events } = await tool(tokens.seeing, "read_records", "calendar.listCalendarPageData");
     // Reads that need more than an id.
     const ARGS: Record<string, Record<string, unknown>> = {
@@ -133,6 +134,7 @@ describe("over the sample business", () => {
       "productSuppliers.listSupplierProducts": { supplierId: supplier.id },
       "recurringExpenses.getRecurringExpense": { id: recurring.id },
       "recurringSales.getRecurringSale": { id: recurringSale.id },
+      "repairOrders.getRepairOrder": { id: order.id },
       "shifts.listShifts": { from: "2026-01-01", to: "2027-12-31" },
       "staffAvailability.listOverlappingAppointments": { everyone: true, kind: "off", startDate: "2020-01-01", endDate: "2040-12-31", allDay: true },
       "tracking.listLots": { itemId: item.id },

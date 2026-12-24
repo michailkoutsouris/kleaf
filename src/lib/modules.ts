@@ -211,6 +211,7 @@ export const MODULES = {
     tabs: [
       { id: "vehicles", label: "Vehicles" },
       { id: "repair-orders", label: "Repair orders" },
+      { id: "job-hours", label: "Job hours" },
       { id: "appointments", label: "Appointments" },
       { id: "rentals", label: "Rentals" },
       { id: "listings", label: "Sales listings" },

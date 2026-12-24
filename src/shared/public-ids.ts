@@ -42,6 +42,7 @@ export const PUBLIC_ID_PREFIXES = {
   vehicles: "VEH",
   repairOrders: "ROR",
   repairOrderItems: "ROI",
+  jobHours: "JHR",
   serviceAppointments: "APT",
   vehicleSalesListings: "VSL",
   rentalAgreements: "RNT",

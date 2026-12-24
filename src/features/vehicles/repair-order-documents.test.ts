@@ -78,9 +78,9 @@ describe("a repair order as an estimate", () => {
 
 describe("a repair order as the workshop's job card", () => {
   const order = { ...ORDER, status: "in_progress", complaint: "Squeaks when braking", diagnosis: "Pads worn", recommendation: "Discs next time" } as RepairOrderRecord;
-  const card = jobCard({ ...PAPER, order }, { technician: "Nikos", location: "Garage" });
+  const card = jobCard({ ...PAPER, order }, { technician: "Nikos", location: "Garage", hours: [{ personName: "Eleni", date: "2026-12-21", hours: 1.5, notes: "Front axle" }, { personName: "Nikos", date: "2026-12-20", hours: 2, notes: null }] });
 
-  it("lists what is wrong before the work, with a blank column for the hours, and no price", () => {
+  it("lists what is wrong before the work, with a blank column for the hours and the ones recorded, and no price", () => {
     expect(card).toMatchObject({
       title: "Job card ROR-7F3K2M9Q",
       fileName: "Job card ROR-7F3K2M9Q.pdf",
@@ -104,12 +104,15 @@ describe("a repair order as the workshop's job card", () => {
       { name: "Brake service", notes: [], quantity: "1", amounts: [""] },
       { name: "Brake pad", notes: [], quantity: "2", amounts: [""] },
       { name: "Repair work", notes: [], quantity: "1", amounts: [""] },
+      // What is recorded already, under the lines.
+      { name: "Eleni", notes: ["21/12/2026 · Front axle"], quantity: "", amounts: ["1.5"] },
+      { name: "Nikos", notes: ["20/12/2026"], quantity: "", amounts: ["2"] },
     ]);
     expect(JSON.stringify(card)).not.toMatch(/€|EUR|\d[.,]\d\d\b(?!\d)|VAT|Discount/);
   });
 
   it("is worded in the chosen language and leaves out what the order does not say", () => {
-    const greek = jobCard({ ...PAPER, language: "el", customer: null }, {});
+    const greek = jobCard({ ...PAPER, language: "el", customer: null }, { hours: [] });
     expect(greek).toMatchObject({ title: "Κάρτα εργασίας ROR-7F3K2M9Q", columns: { item: "Περιγραφή", quantity: "Ποσ.", amounts: ["Ώρες\nεργασίας"] }, details: [] });
     expect(greek.parties[0]).toMatchObject({ title: "Πελάτης", name: "Πελάτης λιανικής", lines: [] });
     expect(greek.lines.map((one) => one.name)).toEqual(["Brake service", "Brake pad", "Εργασία επισκευής"]);
@@ -129,7 +132,7 @@ describe("either paper of a repair order", () => {
       items: [ORDER.items[0]!, { ...ORDER.items[1]!, notes: text(lineNotes) }, ORDER.items[2]!],
     } as RepairOrderRecord;
     for (const [paper, said] of [
-      [jobCard({ ...PAPER, order }, {}), [...complaint, ...diagnosis, ...recommendation, ...lineNotes, ...notes]],
+      [jobCard({ ...PAPER, order }, { hours: [] }), [...complaint, ...diagnosis, ...recommendation, ...lineNotes, ...notes]],
       [repairEstimate({ ...PAPER, order }, MADE), [...lineNotes, ...notes, "€75.89"]],
     ] as const) {
       const printed = new Set(readPdf(new Uint8Array(await (await renderDocumentPdf(paper)).arrayBuffer())).text.split(/\s+/));

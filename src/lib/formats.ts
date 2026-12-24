@@ -253,6 +253,9 @@ export function formatFileSize(bytes: number): string {
     : formatNumber(kilobytes / 1024, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 }, currentLanguage());
 }
 
+/** Worked hours as a figure, parts of an hour included, in the interface language: "7.5h". */
+export const formatHours = (hours: number): string => formatNumber(hours, { style: "unit", unit: "hour", unitDisplay: "narrow" }, currentLanguage());
+
 const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["year", 365 * DAY_MS],
   ["month", 30 * DAY_MS],

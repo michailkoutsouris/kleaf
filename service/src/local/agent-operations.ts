@@ -421,11 +421,23 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
     example: { id: "ROR-00000001", expectedVersion: 3 },
   },
   "repairOrders.getRepairOrder": { summary: "One repair order with its lines." },
+  "repairOrders.listJobHours": {
+    summary: "The hours staff worked on repair orders, newest first: who, which day, which order.",
+    note: "The time spent, not what is billed: that is the quantity of the order's labor lines. All arguments are optional. Shifts are apart, in shifts.listShifts.",
+    also: "time spent labour labor worked timesheet",
+    example: { from: "2026-12-01", to: "2026-12-31" },
+  },
   "repairOrders.listRepairOrders": { summary: "Repair orders with their lines, status and totals." },
   "repairOrders.updateRepairOrderStatus": {
     summary: "Move a repair order to another status.",
     note: `${approves} Sent again on an order that is approved already, it records their yes to the total it comes to now. completed is reached with repairOrders.completeRepairOrder; invoicing is the person's.`,
     example: { id: "ROR-00000001", status: "in_progress", expectedVersion: 1 },
+  },
+  "repairOrders.upsertJobHours": {
+    summary: "Record the hours one staff member worked on a repair order in one day, or replace an entry.",
+    note: `hours is a number: 1.5 is an hour and a half. It changes no price, tax or stock, bills nothing and is not a shift. An invoiced order takes hours too, a cancelled one does not. ${replaces}`,
+    also: "time spent labour labor worked timesheet",
+    example: { repairOrderId: "ROR-00000001", personnelId: "PER-00000001", date: "2026-12-24", hours: 1.5 },
   },
   "repairOrders.upsertRepairOrder": {
     summary: "Add or replace a repair order.",

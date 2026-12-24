@@ -18,9 +18,9 @@ import { SettingsPanel } from "@/components/ui/settings-panel";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
 import { useBusiness, useSettings } from "@/context/BusinessContext";
-import { WEEKDAY_DAY, addLocalDays, businessToday, businessTodayDate, formatDate, formatDuration, formatNumber, startOfLocalWeek, toDateValue } from "@/lib/formats";
+import { WEEKDAY_DAY, addLocalDays, businessToday, businessTodayDate, formatDate, formatDuration, formatHours, startOfLocalWeek, toDateValue } from "@/lib/formats";
 import { businessDayHours, readScheduleSettings, SHIFT_BREAK_MINUTES } from "@/shared/schedule";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { clashList } from "@/lib/double-bookings";
@@ -66,9 +66,6 @@ export function ShiftsSection({
   const { timeZone } = useBusiness();
   const { data: settings } = useSettings();
   const uid = useId();
-  // The unit is a word, so it follows the interface language, as Settings > Idle period does.
-  const language = useLanguage();
-  const hours = (value: number) => formatNumber(value, { style: "unit", unit: "hour", unitDisplay: "narrow" }, language);
   const [anchor, setAnchor] = useState(() => businessTodayDate(timeZone));
   const range = weekOf(anchor);
   const { data, isPending, error, refetch } = useRpcQuery(api.shifts.listShifts, {
@@ -201,7 +198,7 @@ export function ShiftsSection({
                     {shift.startTime}–{shift.endTime}
                     {shift.breakMinutes ? ` (−${formatDuration(shift.breakMinutes, "short")})` : ""}
                   </span>
-                  <Figure className="w-14 text-right text-figure">{hours(shift.hours)}</Figure>
+                  <Figure className="w-14 text-right text-figure">{formatHours(shift.hours)}</Figure>
                   <DataTableRowActions>
                     <IconActionButton
                       type="button"
@@ -236,7 +233,7 @@ export function ShiftsSection({
             </InsetList>
             <p className="flex justify-between border-t border-border bg-fill-sunken px-4 py-2 text-control font-medium">
               <span>{t("Week total")}</span>
-              <Figure>{hours(totalHours)}</Figure>
+              <Figure>{formatHours(totalHours)}</Figure>
             </p>
           </>
         )}

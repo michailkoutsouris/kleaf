@@ -37,6 +37,7 @@ import { staffAvailabilityHandlers } from "./staffAvailability";
 import { crmHandlers } from "./crm";
 import { rentalAgreementHandlers } from "./rentalAgreements";
 import { repairOrderHandlers } from "./repairOrders";
+import { jobHoursHandlers } from "./jobHours";
 import { vehicleSalesListingHandlers } from "./vehicleSalesListings";
 import { settingsHandlers } from "./settings";
 import { supplierHandlers } from "./suppliers";
@@ -80,6 +81,7 @@ export const localRpcHandlers = {
   ...registerClosureHandlers,
   ...vehicleHandlers,
   ...repairOrderHandlers,
+  ...jobHoursHandlers,
   ...vehicleSalesListingHandlers,
   ...rentalAgreementHandlers,
   ...checkInLogHandlers,

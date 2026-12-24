@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/state";
 import { useBusiness, useSettings } from "@/context/BusinessContext";
-import { staffDisplay } from "@/features/personnel/personnel-ui";
+import { staffNames } from "@/features/personnel/personnel-ui";
 import { businessToday } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -35,17 +35,19 @@ export function RepairOrderPrintDialog({ order, vehicle, onClose }: { order: Rep
   const customer = useRpcQuery(api.customers.getCustomer, { id: order.customerId ?? "" }, { enabled: Boolean(order.customerId) });
   const staff = useRpcQuery(api.personnel.listPersonnel, {});
   const locations = useRpcQuery(api.locations.listLocations, {});
-  const reads = [settings, profile, staff, locations, ...(order.customerId ? [customer] : [])];
+  const hours = useRpcQuery(api.repairOrders.listJobHours, { repairOrderId: order.publicId });
+  const reads = [settings, profile, staff, locations, hours, ...(order.customerId ? [customer] : [])];
   const paper = { order, vehicle, customer: customer.data, language, locale: documentLocale };
-  const technician = staff.data?.find((person) => person.id === order.technicianId);
+  const names = staffNames(staff.data ?? [], language);
   const ready = reads.every((read) => read.data !== undefined);
   const document = !ready
     ? undefined
     : kind === "estimate"
       ? repairEstimate(paper, { profile: profile.data, notice: documentNotice(settings.data?.documentValidity), today: businessToday(timeZone) })
       : jobCard(paper, {
-          technician: technician && staffDisplay(technician, language).name,
+          technician: names.get(order.technicianId ?? ""),
           location: locations.data?.find((location) => location.id === order.locationId)?.name,
+          hours: (hours.data ?? []).map((one) => ({ ...one, personName: names.get(one.personnelId) ?? one.personName })),
         });
 
   return (

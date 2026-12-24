@@ -301,6 +301,18 @@ describe("the shop's days", () => {
     expect(await refused(shift("2026-12-30", "09:00", "17:00", "Maria"), "shifts.upsertShift")).toMatchObject({ code: "RECORD_NOT_FOUND", message: "Personnel not found" });
   });
 
+  it("say when hours on a job are dated ahead", async () => {
+    const { change, tokens } = await shop();
+    const { result: maria } = await change("personnel.upsertPersonnel", { firstName: "Maria", lastName: "Papadaki", employmentType: "full_time", employmentStatus: "active" });
+    const { result: van } = await change("vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Fiat", model: "Ducato", licensePlate: "ABC-1234" });
+    const { result: order } = await change("repairOrders.upsertRepairOrder", { vehicleId: van.id, openedAt: "2026-12-24" });
+    const work = (date: string, token?: string) => change("repairOrders.upsertJobHours", { repairOrderId: order.id, personnelId: maria.id, date, hours: 2 }, {}, token);
+    expect((await work("2026-12-24")).notes).toBeUndefined();
+    for (const token of [tokens.seeing, tokens.adding]) {
+      expect(noted(await work("2027-12-24", token))).toContain("The hours are dated in the future (2027-12-24).");
+    }
+  });
+
   it("say when the register does not add up with the day's sales", async () => {
     const { service, change, wash } = await shop();
     const [{ id: locationId }] = (await service.dispatch("locations.listLocations", {}, "desktop")) as Array<{ id: string }>;

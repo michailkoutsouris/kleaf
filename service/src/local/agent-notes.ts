@@ -320,6 +320,7 @@ const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<
         "What the customer accepted is still an earlier total. If they said yes to this one, send approved with repairOrders.updateRepairOrderStatus.",
     );
   },
+  "repairOrders.upsertJobHours": ({ saved, now }) => said(saved.date > now.slice(0, 10) && `The hours are dated in the future (${saved.date}).`),
   "repairOrders.completeRepairOrder": ({ saved }) =>
     said(
       saved.items.some((line) => line.lineType === "part" && line.inventoryItemId) &&

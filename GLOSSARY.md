@@ -57,8 +57,12 @@ A repair order printed for its customer to accept, under the order's own code. M
 _Avoid_: quote (that is an offer of catalog items, which becomes a sale)
 
 **Job card**  
-A repair order printed for the workshop: the vehicle, what is wrong, what to do, and a blank column for the hours worked. It shows no prices and is not handed to the customer.  
+A repair order printed for the workshop: the vehicle, what is wrong, what to do, a blank column for the hours worked and the job hours recorded so far. It shows no prices and is not handed to the customer.  
 _Avoid_: work order
+
+**Job hours**  
+The hours a staff member worked on a repair order in one day. They say how long a job took; the hours it bills are on the order's labour lines.  
+_Avoid_: shift (that is a working day), billed hours
 
 **Rental agreement**  
 A rental-fleet vehicle rented to a customer by the day, from pickup to return. Closing it on the vehicle's return (or invoicing it) records its sale once and completes it.  

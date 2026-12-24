@@ -1,12 +1,12 @@
 // Types and bounds only; the handler keeps its own errors
 // (vehicle/customer/product/inventory lookup, invoiced-state guards, stock
 // checks) and status-value semantics.
-import { calendarDate, deleteArgs, discountWithinLine, idArg, lineQuantity, lineText, mutationBase, notesText, optionalIdArg, taxGroupId, pickedId, linePrice, z } from "./common";
+import { calendarDate, deleteArgs, discountWithinLine, idArg, inOrder, lineQuantity, lineText, mutationBase, notesText, optionalIdArg, taxGroupId, pickedId, linePrice, z } from "./common";
 import { MONEY_MAX } from "../currency";
 import { MILEAGE_MAX } from "../field-limits";
 import { REPAIR_ORDER_LINE_TYPES, REPAIR_ORDER_STATUSES } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
-import { REPAIR_ORDER_MAX, TRACKING_CODE_MAX } from "../field-limits";
+import { JOB_HOURS, REPAIR_ORDER_MAX, TRACKING_CODE_MAX } from "../field-limits";
 
 /** An order's most lines. */
 export const REPAIR_ORDER_LINES_MAX = 200;
@@ -72,4 +72,18 @@ export const repairOrdersSchemas = {
   "repairOrders.updateRepairOrderStatus": z
     .object({ ...mutationBase, id: idArg, status: z.enum(REPAIR_ORDER_STATUSES.values) }),
   "repairOrders.completeRepairOrder": z.object({ ...mutationBase, id: idArg }),
+  "repairOrders.listJobHours": z
+    .object({ repairOrderId: optionalIdArg, personnelId: optionalIdArg, from: calendarDate.optional().nullable(), to: calendarDate.optional().nullable() })
+    .refine(...inOrder("from", "to", "End date must be on or after the start date")),
+  "repairOrders.upsertJobHours": z
+    .object({
+      ...mutationBase,
+      id: optionalIdArg,
+      repairOrderId: pickedId("Repair order is required"),
+      personnelId: pickedId("A person is required"),
+      date: calendarDate,
+      hours: z.number().min(JOB_HOURS.min, "Hours must be greater than 0").max(JOB_HOURS.max, "A day has 24 hours at most"),
+      notes: notesText.optional().nullable(),
+    }),
+  "repairOrders.deleteJobHours": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

@@ -91,6 +91,13 @@ export async function completeRepairOrder(id: string, version: number) {
 }
 
 
+/** What a staff member worked on a repair order in one day (JHR-), as repairOrders.listJobHours returns it. */
+export type JobHoursRecord = RpcResult<"repairOrders.listJobHours">[number];
+
+export const saveJobHours = (payload: RpcArgs<"repairOrders.upsertJobHours">) => rpcMutation(api.repairOrders.upsertJobHours, payload);
+
+export const deleteJobHours = (id: string, options: { cascade?: boolean } = {}) => rpcMutation(api.repairOrders.deleteJobHours, { id, ...options });
+
 /** A vehicle in or out of the yard (VCI-), as checkInLog.listEntries returns it. */
 export type CheckInEntry = RpcResult<"checkInLog.listEntries">[number];
 

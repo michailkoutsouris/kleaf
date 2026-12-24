@@ -13,7 +13,7 @@ import { formatPhoneDisplayValue } from "@/shared/phone";
 import { roundMoney } from "@/shared/rounding";
 import { orderLineDiscounts } from "@/shared/sale-lines";
 import { vehicleHeadline } from "@/shared/vehicle-label";
-import type { RepairOrderRecord, VehicleRecord } from "./vehicles-storage";
+import type { JobHoursRecord, RepairOrderRecord, VehicleRecord } from "./vehicles-storage";
 
 type Line = RepairOrderRecord["items"][number];
 
@@ -91,11 +91,14 @@ export function repairEstimate(
 }
 
 /**
- * The order as the workshop's own job card: what is wrong and what to do, with a blank column for
- * the hours, and no price anywhere. It is no business document: no issuer, no notice, and its email
+ * The order as the workshop's own job card: what is wrong and what to do, with a blank column to
+ * write the hours in and the ones already recorded under it, and no price anywhere. It is no business document: no issuer, no notice, and its email
  * draft is addressed to nobody.
  */
-export function jobCard(paper: RepairPaper, { technician, location }: { technician?: string; location?: string }): SheetDocument {
+export function jobCard(
+  paper: RepairPaper,
+  { technician, location, hours }: { technician?: string; location?: string; hours: ReadonlyArray<Pick<JobHoursRecord, "personName" | "date" | "hours" | "notes">> },
+): SheetDocument {
   const { order, customer, language, locale } = paper;
   const wording = documentWording(language);
   const { labels, source, template, jobCard: card } = wording;
@@ -121,9 +124,14 @@ export function jobCard(paper: RepairPaper, { technician, location }: { technici
       ...texts.map(([name, text]) => ({ name, notes: [text] })),
       ...order.items.map((item) => {
         const { name, notes } = lineWords(item, wording);
-        // The hours are written in by hand; recorded ones would print here.
         return { name, notes: notes ? [notes] : [], quantity: formatDocumentNumber(item.quantity, locale), amounts: [""] };
       }),
+      ...hours.map((one) => ({
+        name: one.personName || "—",
+        notes: [joined([formatDocumentDate(one.date, locale), one.notes], " · ")],
+        quantity: "",
+        amounts: [formatDocumentNumber(one.hours, locale)],
+      })),
     ],
     details: presentRows([
       [card.technician, technician],

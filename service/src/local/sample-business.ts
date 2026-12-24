@@ -409,6 +409,8 @@ export async function generateSampleBusiness(service: LocalService, path: string
   const done = await write("repairOrders.upsertRepairOrder", { vehicleId: owned[0].id, customerId: customers[0].publicId, technicianId: mechanic.publicId, status: "in_progress", items: repairLines() });
   const completed = await write("repairOrders.completeRepairOrder", { id: done.id, expectedVersion: done.version });
   await write("invoices.createRepairOrderInvoice", { id: done.id, expectedVersion: completed.version, paymentMethod: "card", issueDate: day(0) });
+  await write("repairOrders.upsertJobHours", { repairOrderId: done.id, personnelId: mechanic.publicId, date: day(0), hours: 1.5, notes: "Διάγνωση και αποσυναρμολόγηση" });
+  await write("repairOrders.upsertJobHours", { repairOrderId: done.id, personnelId: otherMechanic.publicId, date: day(0), hours: 0.75 });
   await write("repairOrders.upsertRepairOrder", { vehicleId: owned[1].id, customerId: customers[1].publicId, technicianId: otherMechanic.publicId, status: "in_progress", items: repairLines() });
   const convertedOrder = (await read("repairOrders.getRepairOrder", { id: converted.repairOrderPublicId }))!;
   await write("repairOrders.upsertRepairOrder", { id: convertedOrder.id, expectedVersion: convertedOrder.version, vehicleId: owned[1].id, customerId: customers[1].publicId, technicianId: convertedOrder.technicianId, status: "draft", items: repairLines() });

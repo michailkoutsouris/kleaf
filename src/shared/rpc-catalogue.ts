@@ -390,10 +390,13 @@ export const RPC_CATALOGUE = {
     area: "workshop",
     rpcs: {
       completeRepairOrder: WRITE,
+      deleteJobHours: { kind: "write", agent: false },
       deleteRepairOrder: { kind: "write", agent: false },
       getRepairOrder: READ,
+      listJobHours: READ,
       listRepairOrders: READ,
       updateRepairOrderStatus: WRITE,
+      upsertJobHours: { kind: "write", getter: "listJobHours" },
       upsertRepairOrder: { kind: "write", getter: "getRepairOrder" },
     },
   },
