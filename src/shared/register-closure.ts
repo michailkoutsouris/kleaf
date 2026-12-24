@@ -41,7 +41,7 @@ export interface ClosureWarning {
 export const cashMismatch = (warnings: readonly ClosureWarning[]): number =>
   warnings.reduce((sum, w) => (w.type === "cash_total_mismatch" ? sum + Math.abs(w.variance) : sum), 0);
 
-/** The day's recorded sales for the whole business (what the service calls expected). */
+/** The day's recorded cash and card sales for the whole business (what the service calls expected); bank transfers and other payments never pass through a register. */
 export interface ExpectedDaySales {
   totalSales: number;
   cashSales: number;
@@ -70,7 +70,7 @@ export function computeClosureWarnings(
   const epsilon = moneyStep(currency);
   const expectedTotalSales = roundMoney(expected.totalSales, currency);
   const expectedCashSales = roundMoney(expected.cashSales, currency);
-  const expectedCardSales = roundMoney(expectedTotalSales - expectedCashSales, currency);
+  const expectedCardSales = roundMoney(expected.cardSales, currency);
   const warnings: ClosureWarning[] = [];
 
   if (!reconcilesBusinessWide(locationCount, otherClosuresOnDate.length + 1)) {

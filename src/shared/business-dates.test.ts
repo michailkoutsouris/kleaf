@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, addMonths, appointmentUtcRange, calendarWeek, daysBetween, dateInTimeZone, isCalendarDate, startOfDayInTimeZone, zonedDateTimeToUtc } from "./business-dates";
+import { addDays, addMonths, appointmentUtcRange, calendarWeek, daysBetween, dateInTimeZone, isCalendarDate, rentalDays, startOfDayInTimeZone, zonedDateTimeToUtc } from "./business-dates";
 import { daysOpen } from "./balances";
 
 describe("zonedDateTimeToUtc", () => {
@@ -71,6 +71,17 @@ describe("isCalendarDate", () => {
     expect(isCalendarDate("2026-03-29T10:00")).toBe(false);
     expect(isCalendarDate(20260329)).toBe(false);
     expect(isCalendarDate(undefined)).toBe(false);
+  });
+});
+
+describe("rentalDays", () => {
+  // Regression: the count read the times in the computer's zone, so a night the clocks went back made 25 hours and an extra day.
+  it("counts started days whatever the computer's daylight-saving changes, at least one", () => {
+    expect(rentalDays("2026-10-24T10:00", "2026-10-26T10:00")).toBe(2);
+    expect(rentalDays("2026-03-28T10:00", "2026-03-30T10:00")).toBe(2);
+    expect(rentalDays("2026-06-01T10:00", "2026-06-03T10:01")).toBe(3);
+    expect(rentalDays("2026-06-01", "2026-06-04")).toBe(3);
+    expect(rentalDays("2026-06-01T10:00", "2026-06-01T09:00")).toBe(1);
   });
 });
 

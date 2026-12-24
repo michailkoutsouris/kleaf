@@ -58,9 +58,11 @@ function buildRegisterClosureViews(
     const key = dayKey(date, currencyOf(sale, businessCurrency));
     const e = salesByDay.get(key) ?? { totalSales: 0, cashSales: 0, cardSales: 0 };
     const amount = sale.amount ?? 0;
-    e.totalSales += amount;
+    // The register takes cash and card: a bank transfer or another payment never passes through it.
     if (sale.paymentMethod === "cash") e.cashSales += amount;
-    else e.cardSales += amount;
+    else if (sale.paymentMethod === "card") e.cardSales += amount;
+    else continue;
+    e.totalSales += amount;
     salesByDay.set(key, e);
   }
   const salesOn = (date: string, currency: string | null) =>
@@ -71,7 +73,7 @@ function buildRegisterClosureViews(
     inCurrency(sales, businessCurrency, businessCurrency).flatMap((sale) => (sale.deletedAt == null && sale.saleDate ? [sale.saleDate] : [])),
   );
   const suggestions = [...saleDates]
-    .filter((date) => !closureDates.has(date))
+    .filter((date) => !closureDates.has(date) && salesByDay.has(dayKey(date, businessCurrency)))
     .map((date) => ({ date, ...salesOn(date, businessCurrency) }))
     .map((s) => ({
       date: s.date,
@@ -86,7 +88,7 @@ function buildRegisterClosureViews(
     const recorded = salesOn(closure.date, closureCurrency);
     const expectedTotalSales = roundMoney(recorded.totalSales, closureCurrency);
     const expectedCashSales = roundMoney(recorded.cashSales, closureCurrency);
-    const expectedCardSales = roundMoney(expectedTotalSales - expectedCashSales, closureCurrency);
+    const expectedCardSales = roundMoney(recorded.cardSales, closureCurrency);
     const totalSales = closure.totalSales ?? 0;
     const cashSales = closure.cashSales ?? 0;
     const cardSales = closure.cardSales ?? 0;

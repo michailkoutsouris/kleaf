@@ -32,9 +32,9 @@ export const refusal = <C extends ErrorCode>(
   extra: Partial<Omit<ErrorBodyFor<C>, "code" | "message" | "status">> = {},
 ) => Response.json({ code, message, ...extra }, { status });
 
-/** The service refuses an edit that names no version (findForUpsert), so a window that forgets it fails its test too. */
+/** The service refuses an edit, or a source closed by its document, that names no version, so a window that forgets it fails its test too. */
 const editsWithoutVersion = (name: RpcName, args: Record<string, unknown>) =>
-  /\.(upsert|save)/.test(name) && Boolean(args.id) && args.expectedVersion == null;
+  /\.(upsert|save|create(RepairOrder|Vehicle\w+)Invoice)/.test(name) && Boolean(args.id) && args.expectedVersion == null;
 
 const nameOf = (url: unknown) => String(url).replace(/^\/api\/rpc\//, "") as RpcName;
 

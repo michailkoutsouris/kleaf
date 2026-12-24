@@ -34,7 +34,7 @@ import { sellListing } from "./vehicleSalesListings";
 import { vehicleHeadline } from "../../../src/shared/vehicle-label";
 import { roundMoney } from "../../../src/shared/rounding";
 import { dateInTimeZone, isCalendarDate } from "../../../src/shared/business-dates";
-import { assertVersion, findByPublicId, findLive, recordNotFound, requireRecord, softDelete, updateVersioned, withId, type RecordKind } from "../local/entity-store";
+import { assertVersion, findByPublicId, findLive, recordNotFound, requireRecord, softDelete, updateVersioned, versionConflict, withId, type RecordKind } from "../local/entity-store";
 import { DEFAULT_UNIT, type UnitCode } from "../../../src/shared/units";
 import { formatAddress } from "../../../src/shared/address";
 
@@ -347,6 +347,16 @@ const createCustomerSaleInvoice = sourceInvoice(
   },
 );
 
+/**
+ * Invoicing a repair order, listing or rental that is not closed yet closes it,
+ * so it takes the version the source was read at, like any change; a document
+ * of one already closed changes nothing on it.
+ */
+function assertSourceVersion(source: { publicId: string; version: number; deletedAt: number | null; customerSaleId: string | null }, expectedVersion: number | undefined) {
+  if (!source.customerSaleId && expectedVersion == null) throw versionConflict(source);
+  assertVersion(source, expectedVersion);
+}
+
 /** A live repair order with its live lines, vehicle and customer, or 404. */
 async function loadRepairOrderSource(db: Db, publicId: string) {
   const ro = await findLive(db, repairOrders, publicId);
@@ -372,7 +382,7 @@ const createRepairOrderInvoice = sourceInvoice(
   "repair_order",
   async ({ tx, session, args, id, expectedVersion, language }) => {
     const source = await loadRepairOrderSource(tx, id);
-    assertVersion(source.repairOrder, expectedVersion);
+    assertSourceVersion(source.repairOrder, expectedVersion);
     if (!source.customer) throw new HttpError(409, "Repair order must have a customer to invoice");
     const paymentMethod = (args.paymentMethod ?? SOURCE_PAYMENT_METHOD.vehicle_repair_order) as PaymentMethod;
     const issueDate = normalizeDate(args.issueDate ?? source.repairOrder.closedAt ?? undefined, session.today);
@@ -407,7 +417,7 @@ const createVehicleSaleInvoice = sourceInvoice(
   async ({ tx, session, args, id, expectedVersion, language }) => {
     let listing = await findByPublicId(tx, vehicleSalesListings, id);
     if (!listing || listing.deletedAt != null) throw recordNotFound("vehicle_sales_listing");
-    assertVersion(listing, expectedVersion);
+    assertSourceVersion(listing, expectedVersion);
     const vehicle = await findLive(tx, vehicles, listing.vehicleId);
     if (!vehicle) throw recordNotFound("vehicle");
     const paymentMethod = (args.paymentMethod ?? SOURCE_PAYMENT_METHOD.vehicle_sale_listing) as PaymentMethod;
@@ -451,7 +461,7 @@ const createVehicleRentalInvoice = sourceInvoice(
   async ({ tx, session, args, id, expectedVersion, language }) => {
     let rental = await findByPublicId(tx, rentalAgreements, id);
     if (!rental || rental.deletedAt != null) throw recordNotFound("rental_agreement");
-    assertVersion(rental, expectedVersion);
+    assertSourceVersion(rental, expectedVersion);
     const vehicle = await findLive(tx, vehicles, rental.vehicleId);
     if (!vehicle) throw recordNotFound("vehicle");
     const customer = rental.customerId ? await findLive(tx, customers, rental.customerId) : null;

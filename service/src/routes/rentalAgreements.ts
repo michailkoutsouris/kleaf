@@ -23,17 +23,12 @@ import { updateVehicleFrom } from "./vehicles";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { vehicleHeadline } from "../../../src/shared/vehicle-label";
 import { roundMoney } from "../../../src/shared/rounding";
-import { DAY_MS, isCalendarDate, zonedDateTimeToUtc } from "../../../src/shared/business-dates";
+import { rentalDays } from "../../../src/shared/business-dates";
 import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, withId, recordNotFound } from "../local/entity-store";
 
 export type Rental = typeof rentalAgreements.$inferSelect;
 type Vehicle = typeof vehicles.$inferSelect;
 type Customer = typeof customers.$inferSelect;
-
-
-/** A wall-clock date or date-time as if it were UTC, so a day is always 24 hours (no daylight-saving change in between). */
-const wallClockMs = (value: string) =>
-  zonedDateTimeToUtc(isCalendarDate(value) ? `${value}T00:00` : value, "UTC")?.getTime() ?? Number.NaN;
 
 /** Every status write of a rental runs this: its check-in entry is open while the vehicle is out. */
 const followRentalCheckIn = async (db: Db, rental: Rental, vehicle?: Vehicle | null) =>
@@ -45,18 +40,9 @@ const followRentalCheckIn = async (db: Db, rental: Rental, vehicle?: Vehicle | n
     vehicle: vehicle !== undefined ? vehicle : await findLive(db, vehicles, rental.vehicleId),
   });
 
-/** Days between pickup and return, rounded up; at least 1. */
-export function dayCount(pickup: string, expectedReturn: string) {
-  const start = wallClockMs(pickup);
-  const end = wallClockMs(expectedReturn);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 1;
-  return Math.max(1, Math.ceil((end - start) / DAY_MS));
-}
-
 /** The days a rental is charged for: pickup to its actual return (a late return pays its extra days), else the expected one. */
 export const chargedDays = (rental: Pick<Rental, "pickupAt" | "expectedReturnAt" | "actualReturnAt">) =>
-  dayCount(rental.pickupAt, rental.actualReturnAt ?? rental.expectedReturnAt);
-
+  rentalDays(rental.pickupAt, rental.actualReturnAt ?? rental.expectedReturnAt);
 
 /**
  * A rental's taxes on `amount` (its days times the daily rate, or its final
@@ -145,7 +131,7 @@ const upsertRentalAgreement = defineHandler("rentalAgreements.upsertRentalAgreem
     if (args.agreementStatus != null) assertStatusChange(RENTAL_MACHINE, currentStatus, args.agreementStatus, "rental");
     // An edit that leaves the tax group out keeps the rental's.
     const taxGroupId = args.taxGroupId !== undefined ? await requireTaxGroup(tx, args.taxGroupId) : existing?.taxGroupId ?? null;
-    const taxes = rentalTotals(await rentalTaxes(tx, dayCount(pickupAt, expectedReturnAt) * dailyRate, taxGroupId, customer, currency), taxGroupId);
+    const taxes = rentalTotals(await rentalTaxes(tx, rentalDays(pickupAt, expectedReturnAt) * dailyRate, taxGroupId, customer, currency), taxGroupId);
     const now = Date.now();
     const payload = {
       vehicleId: vehicle.publicId,

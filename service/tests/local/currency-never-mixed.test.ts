@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { call, mutate, freshBusinessFile, inspect, PASSPHRASE, changeSettings, addLocation } from "./helpers";
+import { call, mutate, freshBusinessFile, inspect, PASSPHRASE, changeSettings, addLocation, invoiceSource } from "./helpers";
 
 const currencyOf = async (service: LocalService) => (await call(service, "settings.getSettings")).currency;
 
@@ -336,14 +336,14 @@ describe("a record of a sale, repair, rental or register closure", () => {
     const customer = await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Jane", country: "GBR" });
     const car = await mutate(service, "vehicles.upsertVehicle", { ownership: "dealer_stock", make: "VW", model: "Golf" });
     const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: car.id, listingStatus: "available" });
-    const draft = await mutate(service, "invoices.createVehicleSaleInvoice", {
+    const draft = await invoiceSource(service, "invoices.createVehicleSaleInvoice", {
       id: listing.id, soldToCustomerId: customer.publicId, soldPrice: 9000, soldAt: "2026-06-10", draft: true,
     });
     expect(draft.currency).toBe("GBP");
     await mutate(service, "invoices.deleteInvoice", { id: draft.id });
     await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
 
-    const again = await mutate(service, "invoices.createVehicleSaleInvoice", { id: listing.id, draft: true, expectedVersion: (await call(service, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id })).version });
+    const again = await invoiceSource(service, "invoices.createVehicleSaleInvoice", { id: listing.id, draft: true });
     expect(again.currency).toBe("GBP");
   });
 });

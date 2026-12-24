@@ -114,7 +114,7 @@ describe("/operations/register-closure", () => {
     for (const [title, amount] of [
       ["Total cash sales", 200],
       ["Total declared sales", 300],
-      ["Total card/bank sales", 100],
+      ["Total card sales", 100],
       ["Total cash mismatch", 12],
     ] as const) {
       expect(await screen.findByRole("button", { name: title })).toHaveAccessibleDescription(

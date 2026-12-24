@@ -227,19 +227,28 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
       const status = args.status ?? existing?.status ?? DEFAULT_APPOINTMENT_STATUS;
       assertStatusChange(APPOINTMENT_MACHINE, existing?.status ?? null, status, "appointment");
       const source = toOptionalString(args.source) ?? existing?.source ?? "internal";
-      await assertStaffNotClosed(db, await readSchedule(db), {
-        person: assignedPerson,
-        status,
-        scheduledStart,
-        durationMinutes: Math.round((utcRange.end.getTime() - utcRange.start.getTime()) / MINUTE_MS),
-      });
-      assertStaffSlotFree(db, {
-        publicId,
-        personnelId: assignedPerson?.publicId ?? null,
-        status,
-        startMs: utcRange.start.getTime(),
-        endMs: utcRange.end.getTime(),
-      });
+      // An edit that keeps its staff member and time keeps the slot it already holds, also under time off recorded over it since.
+      const keepsSlot =
+        existing != null &&
+        !FREEING_APPOINTMENT_STATUSES.includes(existing.status) &&
+        existing.personnelId === (assignedPerson?.publicId ?? null) &&
+        existing.scheduledStartUtc?.getTime() === utcRange.start.getTime() &&
+        existing.scheduledEndUtc?.getTime() === utcRange.end.getTime();
+      if (!keepsSlot) {
+        await assertStaffNotClosed(db, await readSchedule(db), {
+          person: assignedPerson,
+          status,
+          scheduledStart,
+          durationMinutes: Math.round((utcRange.end.getTime() - utcRange.start.getTime()) / MINUTE_MS),
+        });
+        assertStaffSlotFree(db, {
+          publicId,
+          personnelId: assignedPerson?.publicId ?? null,
+          status,
+          startMs: utcRange.start.getTime(),
+          endMs: utcRange.end.getTime(),
+        });
+      }
       const now = Date.now();
       const providedLocationId =
         await optionalLocation(db, args.locationId);
@@ -310,7 +319,8 @@ const updateServiceAppointmentStatus = defineHandler("serviceAppointments.update
       }
       assertStatusChange(APPOINTMENT_MACHINE, existing.status, status, "appointment");
       // Reopening a cancelled or no-show appointment takes its slot back, if it is still free and staff are not closed.
-      if (existing.scheduledStartUtc && existing.scheduledEndUtc) {
+      // Any other change keeps a slot it already holds, also under time off recorded over it since.
+      if (FREEING_APPOINTMENT_STATUSES.includes(existing.status) && existing.scheduledStartUtc && existing.scheduledEndUtc) {
         const assignedPerson = existing.personnelId ? await findLive(tx, personnel, existing.personnelId) : null;
         await assertStaffNotClosed(tx, await readSchedule(tx), {
           person: assignedPerson,

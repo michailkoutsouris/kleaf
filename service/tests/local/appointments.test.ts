@@ -358,6 +358,32 @@ describe("a staff member's availability on the internal schedule", () => {
   });
 });
 
+describe("an appointment under time off recorded over it", () => {
+  it("can still be edited and completed, but not moved to another time inside the time off", async () => {
+    const { service, staffId } = await scheduleFile();
+    const booked = await book(service, staffId, "09:00", "10:00");
+    await mutate(service, "staffAvailability.upsertStaffAvailability", { personnelIds: [staffId], kind: "off", startDate: MONDAY, endDate: MONDAY, allDay: true });
+
+    const noted = await book(service, staffId, "09:00", "10:00", { id: booked.publicId, expectedVersion: booked.version, notes: "Came in anyway" });
+    expect(noted.notes).toBe("Came in anyway");
+    await expect(book(service, staffId, "10:00", "11:00", { id: booked.publicId, expectedVersion: noted.version })).rejects.toMatchObject({ status: 409 });
+    const done = await mutate(service, "serviceAppointments.updateServiceAppointmentStatus", { id: booked.publicId, expectedVersion: noted.version, status: "completed" });
+    expect(done.status).toBe("completed");
+  });
+
+  it("does not take its time back once cancelled", async () => {
+    const { service, staffId } = await scheduleFile();
+    const booked = await book(service, staffId, "09:00", "10:00");
+    const cancelled = await mutate(service, "serviceAppointments.updateServiceAppointmentStatus", { id: booked.publicId, expectedVersion: booked.version, status: "cancelled" });
+    await mutate(service, "staffAvailability.upsertStaffAvailability", { personnelIds: [staffId], kind: "off", startDate: MONDAY, endDate: MONDAY, allDay: true });
+
+    await expect(
+      mutate(service, "serviceAppointments.updateServiceAppointmentStatus", { id: booked.publicId, expectedVersion: cancelled.version, status: "scheduled" }),
+    ).rejects.toMatchObject({ status: 409 });
+    await expect(book(service, staffId, "09:00", "10:00", { id: booked.publicId, expectedVersion: cancelled.version })).rejects.toMatchObject({ status: 409 });
+  });
+});
+
 describe("double booking a staff member", () => {
   it("saves one of two overlapping appointments from two windows and refuses the other clearly, losing no write", async () => {
     const { service, path, staffId } = await scheduleFile();

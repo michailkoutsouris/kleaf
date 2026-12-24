@@ -64,12 +64,6 @@ interface RegisterClosuresTableProps {
 const warningCount = (count: number) => t("{{count}} warnings", { count });
 
 
-const getExpectedCardBankSales = (
-  totalSales: number,
-  expectedCashSales: number,
-  currency?: string | null,
-) => roundMoney(totalSales - expectedCashSales, currency);
-
 const formatDateDisplay = (stored: string) => {
   const date = parseDateValue(dateValueOf(stored));
   return date ? formatDate(date) : stored;
@@ -121,7 +115,7 @@ const RegisterClosuresTable = ({
         closingCash: roundMoney(baseRegisterAmount + suggestion.cashSales, currencyCode),
         expectedTotalSales: suggestion.totalSales,
         expectedCashSales: suggestion.cashSales,
-        expectedCardSales: getExpectedCardBankSales(suggestion.totalSales, suggestion.cashSales, currencyCode),
+        expectedCardSales: suggestion.cardSales,
         warnings: [],
         locationId: null,
         currency: currencyCode,
@@ -168,9 +162,6 @@ const RegisterClosuresTable = ({
   const columns = useDisplayMemo<ColumnDef<ClosureRow>[]>(() => {
     const mismatched = (closure: RegisterClosureRecord, type: string) =>
       closure.warnings.some((warning) => warning.type === type);
-    const expectedCard = (closure: RegisterClosureRecord) =>
-      closure.expectedCardSales ??
-      getExpectedCardBankSales(closure.expectedTotalSales, closure.expectedCashSales, closure.currency);
 
     /**
      * A declared amount, one line. Off what the sales recorded, it takes the
@@ -262,8 +253,8 @@ const RegisterClosuresTable = ({
       },
       declared("totalSales", t("Total (Z)"), (c) => c.totalSales, (c) => c.expectedTotalSales, "sales_total_mismatch"),
       counterpart("expectedTotalSales", t("Expected total sales"), (c) => c.expectedTotalSales),
-      declared("cardSales", t("Card/bank"), (c) => c.cardSales, expectedCard, "card_sales_mismatch"),
-      counterpart("expectedCardSales", t("Expected card/bank sales"), expectedCard),
+      declared("cardSales", t("Card"), (c) => c.cardSales, (c) => c.expectedCardSales, "card_sales_mismatch"),
+      counterpart("expectedCardSales", t("Expected card sales"), (c) => c.expectedCardSales),
       declared("cashSales", t("Cash"), (c) => c.cashSales, (c) => c.expectedCashSales),
       counterpart("expectedCashSales", t("Expected cash sales"), (c) => c.expectedCashSales),
       counterpart("openingCash", t("Opening cash"), (c) => c.openingCash || 0),
