@@ -6,6 +6,16 @@ import { RpcError } from "../lib/rpc-error";
 /** The one message for a business file (or its key envelope) from a newer version. */
 export const TOO_NEW_MESSAGE = "This business file was made by a newer version of kleaf. Update kleaf to open it.";
 
+/** A business file in an earlier version's format, which this one has no upgrade for. */
+export const businessFileTooOld = (details?: { schemaVersion: number }) =>
+  new RpcError({
+    status: 422,
+    code: "BUSINESS_FILE_TOO_OLD",
+    message:
+      "This business file was made by an earlier version of kleaf, in a format this version can't open. Open it with the version that made it.",
+    details,
+  });
+
 /** A business file whose database or key envelope can't be read: its backup is the way back. */
 export const businessFileDamaged = (cause?: unknown) =>
   new RpcError({

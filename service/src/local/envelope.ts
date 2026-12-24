@@ -9,7 +9,7 @@
 import { argon2id } from "hash-wasm";
 
 import { RpcError } from "../lib/rpc-error";
-import { businessFileDamaged, TOO_NEW_MESSAGE } from "./file-errors";
+import { businessFileDamaged, businessFileTooOld, TOO_NEW_MESSAGE } from "./file-errors";
 
 export type Argon2Params = {
   memoryKiB: number;
@@ -51,8 +51,10 @@ export type PassphraseSlot = WrappedKey & { kdf: "argon2id" } & Argon2Params;
 export type RecoverySlot = WrappedKey & { kdf: "hkdf-sha256" };
 export type KeyringSlot = WrappedKey & { kdf: "hkdf-sha256" };
 
+const FORMAT = "kleaf-key-envelope";
+
 export type KeyEnvelope = {
-  format: "kleaf-key-envelope";
+  format: typeof FORMAT;
   version: 1;
   fileId: string;
   slots: { passphrase: PassphraseSlot; recovery: RecoverySlot; keyring?: KeyringSlot };
@@ -195,7 +197,7 @@ export async function createEnvelope(
   const fileId = crypto.randomUUID();
   const { slot: recovery, recoveryKey } = await newRecoverySlot(fileId, dataKey, recoverySecret);
   const envelope: KeyEnvelope = {
-    format: "kleaf-key-envelope",
+    format: FORMAT,
     version: 1,
     fileId,
     slots: { passphrase: await passphraseSlot(fileId, dataKey, passphrase, argon2), recovery },
@@ -268,8 +270,10 @@ export function parseEnvelope(text: string): KeyEnvelope {
   } catch {
     // reported below
   }
-  if (parsed?.format !== "kleaf-key-envelope" || !parsed.slots?.passphrase || !parsed.slots.recovery) {
-    throw businessFileDamaged();
+  if (!parsed?.slots?.passphrase || !parsed.slots.recovery) throw businessFileDamaged();
+  if (parsed.format !== FORMAT) {
+    // A whole envelope under another name is one from before the app was called kleaf (1.0.3 and earlier), not a damaged one.
+    throw String(parsed.format).endsWith("-key-envelope") ? businessFileTooOld() : businessFileDamaged();
   }
   if (parsed.version !== 1) {
     throw new RpcError({
