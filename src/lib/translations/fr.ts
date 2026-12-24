@@ -2217,7 +2217,6 @@ export const fr: Record<string, string> = {
   "Expected cash takings": "Encaissements en espèces attendus",
   "Say what happened.": "Indiquez ce qui s'est passé.",
   "Classification": "Classification",
-  "Production": "Production",
   "Changes here are saved right away.": "Les modifications faites ici sont enregistrées immédiatement.",
   "Choose the file": "Choisir le fichier",
   "Match the columns": "Associer les colonnes",
@@ -2753,4 +2752,10 @@ export const fr: Record<string, string> = {
   "{{paid}} is already paid, which is more than the total of {{total}}. Lower or remove a payment first": "{{paid}} sont déjà payés, soit plus que le total de {{total}}. Réduisez ou supprimez d’abord un paiement",
   "Nothing is owed on this record any more": "Plus rien n’est dû pour cet enregistrement",
   "This order is cancelled, so nothing more is paid for it": "Cette commande est annulée, plus rien n’est payé pour elle",
+  "Stock item": "Article en stock",
+  "No stock item": "Aucun article en stock",
+  "From stock": "Depuis le stock",
+  "Each one sold takes one of it out of stock. On a repair order, add the stock item itself as a part. With none, sales of this product leave stock as it is.": "Chaque unité vendue en retire une du stock. Sur un ordre de réparation, ajoutez l’article en stock lui-même comme pièce. Sans article, les ventes de ce produit ne changent pas le stock.",
+  "Only a product that is not made in house is sold from a stock item": "Seul un produit qui n’est pas fabriqué en interne est vendu depuis un article en stock",
+  "Catalog item sold from it": "Article du catalogue vendu à partir de lui",
 };

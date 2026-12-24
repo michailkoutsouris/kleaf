@@ -391,16 +391,35 @@ function equalLines(existingItems: SaleItem[], a: SaleFields) {
 const pickKey = (detail: TrackingDetail) =>
   JSON.stringify([[...(detail.serials ?? [])].sort(), (detail.lots ?? []).map((l) => `${l.lotNumber}:${l.quantity}`).sort()]);
 
+const lineIdOf = (item: PreparedItem) => (item.requestedItemId ? normalizePublicId(item.requestedItemId) : undefined);
+
+/** Whether a line that chose serials or lots already holds exactly those; one that chose none leaves what it holds. */
+function samePick(item: PreparedItem, impacts: CustomerSaleItemStockImpact[]) {
+  if (!item.detail) return true;
+  const held = mergeTrackingDetails(impacts.filter((i) => i.customerSaleItemId === lineIdOf(item)).map((i) => i.trackingDetail));
+  return pickKey(held) === pickKey(mergeTrackingDetails([item.detail]));
+}
+
 /** Whether every line that chose serials or lots already holds exactly those. */
 async function samePicks(db: Db, salePublicId: string, items: PreparedItem[]) {
-  const picking = items.filter((item) => item.detail);
-  if (picking.length === 0) return true;
+  if (!items.some((item) => item.detail)) return true;
   const impacts = await loadCustomerSaleStockImpacts(db, salePublicId);
-  return picking.every((item) => {
-    const lineId = item.requestedItemId ? normalizePublicId(item.requestedItemId) : undefined;
-    const held = mergeTrackingDetails(impacts.filter((i) => i.customerSaleItemId === lineId).map((i) => i.trackingDetail));
-    return pickKey(held) === pickKey(mergeTrackingDetails([item.detail]));
-  });
+  return items.every((item) => samePick(item, impacts));
+}
+
+/**
+ * The stored lines an edit leaves selling the same goods. They keep the stock they took, or took
+ * none of: what their product takes today (a stock item linked since, another recipe) is for new sales.
+ */
+async function linesOfSameGoods(db: Db, salePublicId: string, lines: SaleItem[], items: PreparedItem[]) {
+  const impacts = await loadCustomerSaleStockImpacts(db, salePublicId);
+  const byId = new Map(lines.map((line) => [line.publicId, line]));
+  return new Set(
+    items.flatMap((item) => {
+      const line = byId.get(lineIdOf(item) ?? "");
+      return line && line.productServiceId === item.sells.productServiceId && (line.quantity ?? 0) === item.quantity && samePick(item, impacts) ? [line.publicId] : [];
+    }),
+  );
 }
 
 // What a History snapshot carries besides the sale row, so an undo can restore
@@ -458,8 +477,8 @@ async function takeStock(db: Db, salePublicId: string, lines: Array<SaleItem & {
 }
 
 /** Gives back the stock the sale's current impacts took and retires them. */
-async function returnStock(db: Db, salePublicId: string) {
-  const impacts = await loadCustomerSaleStockImpacts(db, salePublicId);
+async function returnStock(db: Db, salePublicId: string, except: ReadonlySet<string> = new Set()) {
+  const impacts = (await loadCustomerSaleStockImpacts(db, salePublicId)).filter((impact) => !except.has(impact.customerSaleItemId));
   if (impacts.length === 0) return;
   await applyCustomerSaleStockImpacts(db, { salePublicId, impacts, reverse: true });
   await deleteCustomerSaleStockImpacts(db, impacts);
@@ -566,8 +585,9 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
   movePayments(tx, record, { from: current.saleDate, to: fields.saleDate, method: corrects ? fields.paymentMethod : undefined });
   if (fields.paid !== current.paidAmount) bringPaidTo(tx, record, fields.paid, { paidOn: session.today, paymentMethod: fields.paymentMethod });
 
-  // Stock: give back what the sale took, then take what the edited lines need.
-  if (!sameLines) await returnStock(tx, current.publicId);
+  // Stock: give back what the changed and removed lines took, then take what the changed and new ones need.
+  const kept = await linesOfSameGoods(tx, current.publicId, currentItems, fields.items);
+  await returnStock(tx, current.publicId, kept);
   const updated = await updateVersioned(tx, customerSales, current, expectedVersion, {
     customerId: fields.customerId ?? null,
     saleDate: fields.saleDate,
@@ -578,7 +598,8 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
   });
   if (!sameLines) {
     await retireSaleItems(tx, currentItems);
-    await takeStock(tx, current.publicId, await createSaleItems(tx, current.publicId, fields.items), session.today);
+    const saved = await createSaleItems(tx, current.publicId, fields.items);
+    await takeStock(tx, current.publicId, saved.filter((line) => !kept.has(line.publicId)), session.today);
   }
   await logEntityActivity(
     { db: tx, session, args },

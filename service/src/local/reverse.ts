@@ -13,7 +13,7 @@ import { eq, sql, type SQL, type SQLChunk } from "drizzle-orm";
 
 import { ENTITY_TYPES, isEntityType, SNAPSHOT_META_FIELDS, type EntityType, type ImportEntityType } from "../../../src/shared/entity-types";
 import { descriptorFor, ENTITY_REGISTRY, ownedBy, refersTo, type EntityDescriptor, type EntityRef } from "./activity";
-import { guardWhereSql } from "./deleteGuard";
+import { guardWhereSql, relink } from "./deleteGuard";
 import { allocatePublicId } from "../lib/publicIds";
 import { applyCustomerDelta } from "../routes/customerSales";
 import { invertTrackedDetail, itemTrackingMode, mergeTrackingDetails, type TrackingDetail } from "./stock";
@@ -703,6 +703,7 @@ function applyInverse(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescript
     }
   } else if (entry.action === "delete") {
     undelete(tx, desc, entityBefore, now);
+    if (Array.isArray(entry.before?.unlinked)) relink(tx, entry.entity_id!, entry.before.unlinked, now);
   }
 }
 

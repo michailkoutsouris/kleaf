@@ -496,6 +496,12 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     table: "products_services",
     reversible: true,
     label: (r) => firstOf(r.customName, r.name, r.templateName, r.publicId),
+    // The stock item it is sold from may be gone by the time an undo brings the link back.
+    recheck: (db, row) =>
+      db.run(sql`
+        UPDATE products_services SET inventory_item_id = NULL
+        WHERE public_id = ${row.public_id} AND inventory_item_id IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM inventory_items WHERE public_id = products_services.inventory_item_id AND deleted_at IS NULL)`),
     blockRefs: [
       { table: "customer_sale_items", column: "product_service_id", label: "Sale line" },
       { table: "repair_order_items", column: "product_service_id", label: "Repair line" },
@@ -632,6 +638,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
       { table: "purchase_order_items", column: "inventory_item_id", label: "Order line" },
       { table: "repair_order_items", column: "inventory_item_id", label: "Repair line" },
       { table: "product_inventory_components", column: "inventory_item_id", label: "Product component" },
+      { table: "products_services", column: "inventory_item_id", label: "Catalog item sold from it" },
       { table: "inventory_serials", column: "inventory_item_id", label: "Serial register entry" },
       { table: "inventory_lots", column: "inventory_item_id", label: "Lot register entry" },
       { table: "inventory_stock_count_items", column: "inventory_item_id", label: "Stock count" },
@@ -649,6 +656,14 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
           table: "product_inventory_components",
           where: "inventory_item_id = $1 AND deleted_at IS NULL",
           cascade: { op: "delete" },
+        },
+        {
+          key: "sold_as",
+          label: "Catalog item sold from it",
+          kind: "cascade",
+          table: "products_services",
+          where: "inventory_item_id = $1 AND deleted_at IS NULL",
+          cascade: { op: "unlink", columns: ["inventory_item_id"] },
         },
         {
           key: "open_po_items",

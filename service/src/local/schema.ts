@@ -633,6 +633,8 @@ export const productsServices = sqliteTable(
     unitLabel: text(), // a unit code ("pcs", "hour", …) the UI shows in its language
     locationId: text(), // LOC- publicId; mandatory on create
     isMadeInHouse: bool(),
+    // The stock item (ITM-) an ordinary product is sold from, one of it for each one sold; none: its sales take no stock.
+    inventoryItemId: text(),
     isActive: bool(),
     isAppointmentTopic: bool(),
     appointmentDurationMinutes: integer(),
@@ -644,6 +646,7 @@ export const productsServices = sqliteTable(
   (t) => [
     uniqueIndex("ps_public").on(t.publicId),
     index("ps_template").on(t.templateId),
+    index("ps_inventory_item").on(t.inventoryItemId),
     locationReference("ps_location_fk", t),
   ],
 );

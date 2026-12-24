@@ -15,6 +15,13 @@
       "when": 1798099216206,
       "tag": "0001_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798113604504,
+      "tag": "0002_stock_link",
+      "breakpoints": true
     }
   ]
 }

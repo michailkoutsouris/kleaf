@@ -214,6 +214,7 @@ const ProductsServicesPage = () => {
     const bundle = item.compositionType === "bundle";
     return [
       item.compositionType === "inventory_components" ? t("Made in house") : null,
+      item.compositionType === "linked_inventory" ? t("From stock") : null,
       suppliers > 0 ? t("{{count}} suppliers", { count: suppliers }) : null,
       components > 0 ? t(bundle ? "{{count}} bundle items" : "{{count}} components", { count: components }) : null,
     ].filter((label): label is string => Boolean(label));
