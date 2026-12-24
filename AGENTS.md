@@ -411,7 +411,15 @@ later browser view are thin adapters over it. Its interface is
   one `.kleaf-backup` file: magic, format version, the passphrase and
   recovery slots (never a device slot), a `VACUUM INTO` snapshot taken on the
   read connection (still encrypted with the data key, integrity-checked,
-  written under a temporary name, flushed, renamed) and a SHA-256. Closing a
+  written under a temporary name, flushed, renamed) and a SHA-256. A backup is
+  written, checked and restored a piece at a time, never whole in memory:
+  photos and PDFs can make it larger than that. Backups run one after another
+  (`inTurn`), so two asked for at once never share a name or a partial file.
+  `lock()` settles only once the backups and locks begun before it have, so
+  quitting cuts none short (the records are closed off at once all the same).
+  The copy of the database a backup is made from waits in a temporary folder
+  that names the process that made it; the next backup removes the ones whose
+  process is gone (a crash, a power cut). Closing a
   business file (`lock()`, so also quit and idle lock: the last moment the
   data key is held) writes the day's automatic backup when a folder is chosen
   and the day has none, the last attempt failed or a call committed a change
@@ -420,8 +428,12 @@ later browser view are thin adapters over it. Its interface is
   folder keeps one a day holding everything entered before the close; only the
   14 newest automatic backups this file wrote are kept. Restore refuses
   `NOT_A_BACKUP`, `BACKUP_VERSION_UNSUPPORTED`, `BACKUP_DAMAGED` (checksum or
-  integrity check) and wrong secrets before creating anything, and always
-  writes a new business file into a new or empty folder.
+  integrity check, or no business file in it) and wrong secrets before
+  creating anything, and always
+  writes a new business file into a new or empty folder. `openBackup` keeps the
+  one file open from the check to the end of the copy, and the copy is hashed
+  again as it is written: a backup pruned or replaced meanwhile is restored as it
+  was checked, or refused.
 - Key lifecycle, each rewrapping one slot of the key envelope and never the
   database: `changePassphrase(current, newPassphrase)` (`current` is
   `{ passphrase }` or `{ recoveryKey }`); `reissueRecoveryKey(passphrase)`
@@ -435,7 +447,8 @@ later browser view are thin adapters over it. Its interface is
   atomically and keeps every slot it does not rewrap.
 - Infrastructure helpers, each defined once (`service/src/lib/`):
   `writeFileAtomic` (`state-file.ts`: a hidden `.<name>.partial` beside the
-  file, flushed, renamed over it, then a best-effort flush of the folder) for
+  file, flushed, renamed over it, then a best-effort flush of the folder; it
+  takes a text, or pieces it writes as they come) for
   the key envelope, backups and every JSON state file; `createJsonFile` (same
   file) for small JSON state files (`backups.json`, the desktop's
   `desktop-settings.json` and `keyring.json`): `{}` only when the file does
@@ -687,6 +700,29 @@ which every UI adapter answers with the bytes (`files.getFile`, `no-store`).
 A picture change (`replaceAvatar`, entity-store.ts) is listed in History as an
 entry that cannot be undone (`activity_log.reversible` false): the replaced
 file is gone.
+
+**A record's files** (`routes/files.ts`, `files.listRecordFiles`,
+`addRecordFile`, `deleteRecordFile`; closed to agents like the rest of the
+module) are photos and PDFs on a customer, supplier, vehicle, repair order,
+purchase order, expense or rental. Each has a `record_files` row (the record's
+id, whose prefix names its kind, the file's name, type and size) beside its bytes in
+`files`, under the same id, so a list never reads the bytes. The window makes
+a photo smaller before it sends it (`src/lib/record-files.ts`: a JPEG of 1600
+pixels on the long side; the original is not kept), a PDF goes as it is up to
+10 MB (`RECORD_FILE_MAX`), and the service takes nothing else, by type and by
+first bytes. Adding or deleting one leaves the record's version alone, so an
+edit open beside it still saves. Deleting a file is for good, bytes included:
+its History entries (`record_file`, under the record's id, never the bytes)
+have no undo, and `activity.list` leaves them out for an agent, since they hold
+the file's name. Deleting the record keeps its files for the undo that brings it
+back, and it takes no more meanwhile; undoing a record's creation waits
+until its files are deleted (`RECORD_FILES` in the `blockRefs` of each kind),
+since nobody could reach them after it, but only while the record is live
+(`whileLive`): a deleted one's creation, or the import that made it, can be
+undone, and undoing its deletion still brings the files back. A new kind that
+holds files goes into the schema's `recordId`, `HOLDERS` and its `blockRefs`. Tests:
+`service/tests/local/record-files.test.ts`, `src/lib/record-files.test.ts`,
+`src/components/files/RecordFiles.test.tsx`, `desktop/e2e/record-files.spec.ts`.
 
 **Imports** (the Import button on Customers, Suppliers & Orders' suppliers
 tab, Products & Services and Inventory; one generic wizard, `ImportDialog`).
@@ -1897,7 +1933,9 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   one reply shape, `ServiceReply` = the result or a `ServiceRefusal`
   (`served()` in `desktop/reply.ts` tells them apart). `desktop/service-client.ts`
   starts the process and sends requests; `desktop/session.ts` owns the open
-  business file (open, create, unlock, lock everywhere, backup failures);
+  business file (open, create, unlock, lock everywhere, backup failures, and
+  `closeToQuit`: quitting waits for the lock and its backup, at most
+  `QUIT_LIMIT_MS`, so a drive that never answers can't keep kleaf running);
   `desktop/windows.ts` the windows and the menu; `desktop/main.ts` only wires
   them together at start-up. The passphrase floor `MIN_PASSPHRASE_LENGTH`
   (`src/shared/passphrase.ts`) is enforced by the window, main and the service
@@ -2231,6 +2269,7 @@ it.** Canonical homes:
 | A document's lines, read-only (quote detail, a sale's expanded row, purchase order and bill lines) | `DocumentLines` (`components/documents/DocumentLines.tsx`); `lineName` (`src/shared/document-wording.ts`) | ONE list: Item, Quantity (Ordered/Received/Remaining with `columns.received`), Unit price (`cost`: Unit cost), Discount and Tax by `columns`, Line total; `expanded` gives the list-table look inside a `DataTableExpandedPanel`. A line's name is `lineName([name, notes], wording, repairWork)` on both sides: the first text that is not blank, else "Repair work" for a repair order's work, else "Item"; never `name ?? notes ?? …` |
 | Purchase order and bill detail | `useOrderDetail`, `OrderHistory`, `OrderLines` (`features/purchase-orders/order-detail.tsx`) | the detail dialogs share the full-record read, the change history and the lines; the order's actions come from the table's `actionOptionsFor`. A bill saves only its header (`saveBill(BillHeader)`); its payments are recorded on their own |
 | Payments of a sale, order or expense | `PaymentsDialog`, `paymentsSidecarAction`, `PaymentsButton`, `PaymentList`, `LoweredPaymentsWarning` (`features/payments/`) | a record is handed over as a `PaidRecord` (`paidSale`, `paidBill`); a dialog that stays open beside it reads `usePaidRecord`, for the sums and the version each payment left |
+| A record's photos and PDFs | `FilesSection`, `filesSidecarAction`, `FilesButton` (`components/files/RecordFiles.tsx`) | `FilesSection` on a detail page, before its notes; `filesSidecarAction(id)` among a record dialog's `quickAdd` (nothing for a record not saved yet); `FilesButton` on the row of a closed record, whose dialog no longer opens. Pictures carry `data-amount`, so discreet mode blurs them |
 | Lots and serials typed in | `LotRows` and `SerialsField` (`features/inventory/LotRows.tsx`); `parseSerials` (`features/inventory/tracking-entry.ts`) | lot rows (number, quantity, optional expiry; `expiry` wherever lots come in, receiving included) wherever lots are picked or entered, sent with `lotsFromRows`; serials in `SerialsField` (one per line, `hint` for a line that may be left empty) in every tracked-stock dialog, read with `parseSerials` |
 | Sale and quote line pricing | `useLinePricing` (`features/customers/use-line-pricing.ts`) | each line's taxes (line, else customer, else item group; the price oracle says whether the price includes tax), the rounded totals, and the customer's own price on an item or quantity change. A failed price lookup shows a toast. A new sale starts on an empty line, never a guessed item; line errors are keyed by a stable row key |
 | Supplier links and "one row carries the flag" | `SupplierLinksEditor` + `useSupplierLinkChoices`, `supplierLinkRows`, `linksToSave` (`features/suppliers/SupplierLinkCard.tsx`); `chooseOnly`, `removeKeepingChoice` (`lib/single-choice.ts`) | one link shape for inventory items and catalog entries alike: the fields and bounds are `supplierLinkFields` (`src/shared/rpc-schemas/common.ts`, flag `isPrimary`, `SUPPLIER_LINK_MAX` in `field-limits.ts`), which both RPCs spread, so the card takes a link without mapping. An item's links are edited in its form and saved WITH the item, on create and edit, for inventory and catalog items alike (`suppliers` on `inventory.upsertInventoryItem` and `catalog.upsertCatalogItem`: sent, they replace the item's; left out, they stay), so Cancel discards them; rows are keyed by a stable `key`, never the index. The catalogue marks the catalog save's `suppliers` `windowOnly`: agents are never offered it, so an agent that cannot see prices still edits catalog items. Preferred supplier and primary contact go through the helpers, which never change state in place |

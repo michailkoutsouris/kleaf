@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { CalendarBlankIcon, ClipboardTextIcon, ShoppingCartIcon, SparkleIcon } from "@/components/ui/phosphor-icons";
 
+import { FilesSection } from "@/components/files/RecordFiles";
 import { RecordDetailShell } from "@/components/RecordDetailShell";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import CustomerDialog from "./CustomerDialog";
@@ -230,6 +231,8 @@ const CustomerDetailPage = () => {
                 country={customer.country}
               />
             </section>
+
+            <FilesSection recordId={customer.id} />
 
             <NotesPageSection notes={customer.notes} />
           </>

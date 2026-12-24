@@ -106,6 +106,19 @@ describe("durations", () => {
   });
 });
 
+describe("file sizes", () => {
+  it("read in kilobytes, then in megabytes, in the interface language", async () => {
+    const { formatFileSize } = await formatsOn("en-US");
+    const { setLanguage } = await import("@/lib/i18n");
+
+    setLanguage("en");
+    expect([3, 312_000, 1024 ** 2 - 1, 10 * 1024 ** 2, 4_400_000].map(formatFileSize)).toEqual(["1 kB", "305 kB", "1 MB", "10 MB", "4.2 MB"]);
+    setLanguage("fr");
+    expect(formatFileSize(4_400_000)).toMatch(/^4,2\sMo$/);
+    setLanguage("en");
+  });
+});
+
 describe("country names", () => {
   it("come from the platform in the interface language, whatever the format locale", async () => {
     const { countryName } = await formatsOn("en-US");

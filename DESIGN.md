@@ -918,6 +918,7 @@ Checklist:
    controls appear only when the list is longer than a page) under a `PageSection` title, facts as `FactList` in a `Card`
    with a `CardTitle`, two cards across below a 1280px window and three from
    there, so a value (an email) is never cut in a 1024px window. No icon, watermark or tint per fact row.
+   A record that holds photos and PDFs lists them in a `FilesSection`, before its notes.
 6. Loading is `DetailSkeleton` (the default once `breadcrumbs` is passed); a
    missing record is a `ZeroState` in the content with a button back to the list.
 

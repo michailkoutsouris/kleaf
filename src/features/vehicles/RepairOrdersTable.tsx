@@ -8,6 +8,7 @@ import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { CheckCircleIcon, InvoiceIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import { FilesButton } from "@/components/files/RecordFiles";
 import { relatedListPreset } from "@/components/ui/data-table/related";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
@@ -189,7 +190,9 @@ const RepairOrdersTable = ({
                   <CheckCircleIcon />
                 </IconActionButton>
               ) : null}
-              {!closed ? (
+              {closed ? (
+                <FilesButton recordId={order.publicId} />
+              ) : (
                 <IconActionButton
                   aria-label={t("Send for invoicing")}
                   onClick={() => sendForInvoicing(order)}
@@ -197,7 +200,7 @@ const RepairOrdersTable = ({
                 >
                   <InvoiceIcon />
                 </IconActionButton>
-              ) : null}
+              )}
               <IconActionButton aria-label={t(RECORD_WORDING.repair_order.edit)} onClick={() => onEdit(order)} disabled={closed}>
                 <PencilIcon />
               </IconActionButton>

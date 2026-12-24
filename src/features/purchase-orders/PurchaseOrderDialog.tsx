@@ -7,6 +7,7 @@ import { useSupplierPicker } from "@/features/suppliers/supplier-picker";
 import { inventoryPickerItem } from "@/features/inventory/inventory-picker";
 import { inventoryItemQuickAdd } from "@/features/inventory/inventory-quick-add";
 import { LoweredPaymentsWarning, paidAtTotal } from "@/features/payments/LoweredPayments";
+import { filesSidecarAction } from "@/components/files/RecordFiles";
 import { paymentsSidecarAction } from "@/features/payments/PaymentsDialog";
 import { usePaidRecord } from "@/features/payments/payments-storage";
 import { billFromOrder, paidBill } from "./OrderPayment";
@@ -287,6 +288,7 @@ const PurchaseOrderDialog = ({
   const paid = usePaidRecord(fullOrder ? paidBill(billFromOrder(fullOrder)) : null);
   const sidecarActions: SidecarAction[] = [
     ...paymentsSidecarAction(paid),
+    ...filesSidecarAction(fullOrder?.id),
     supplier.quickAdd,
     inventoryItemQuickAdd(handleInventoryItemCreated),
     location.quickAdd,

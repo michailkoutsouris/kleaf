@@ -174,7 +174,10 @@ export const RPC_CATALOGUE = {
   files: {
     area: null,
     rpcs: {
+      addRecordFile: WRITE,
+      deleteRecordFile: WRITE,
       getFile: READ,
+      listRecordFiles: READ,
     },
   },
   fiscalDocuments: {

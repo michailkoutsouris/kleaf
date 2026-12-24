@@ -1,10 +1,15 @@
 import Database from "better-sqlite3";
-import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
 import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { ARGON2_FLOOR } from "../../src/local/envelope";
+import { openBackup, TEMP_FOLDER } from "../../src/local/backup";
+import { openConnection } from "../../src/local/database";
+import { ARGON2_FLOOR, parseEnvelope, unwrapWithPassphrase } from "../../src/local/envelope";
 import { BUSINESS_FILE } from "../../../src/shared/business-file";
 import { createLocalService } from "../../src/local/service";
 import { fingerprint, freshBusinessFile, inspect, PASSPHRASE, SETUP, tempFolder, saveCustomer, readEnvelope } from "./helpers";
@@ -104,6 +109,51 @@ describe("backup and restore", () => {
   });
 });
 
+/** Whether `work` holds more than `limit` bytes of file contents at once: buffers a garbage collection leaves. */
+async function holdsMoreThan(limit: number, work: () => Promise<unknown>) {
+  setFlagsFromString("--expose-gc");
+  const collect = runInNewContext("gc") as () => void;
+  collect();
+  const before = process.memoryUsage().arrayBuffers;
+  const held = () => process.memoryUsage().arrayBuffers - before > limit;
+  let more = false;
+  const watch = setInterval(() => {
+    if (more || !held()) return;
+    collect();
+    more = held();
+  }, 1);
+  try {
+    await work();
+  } finally {
+    clearInterval(watch);
+  }
+  return more;
+}
+
+describe("a business file full of photos", () => {
+  it("is backed up and restored a piece at a time, never whole in memory", async () => {
+    const MB = 1024 * 1024;
+    const { service, path } = await freshBusinessFile();
+    const db = await inspect(path, { writable: true });
+    const checksums: string[] = [];
+    for (let i = 0; i < 16; i++) {
+      const bytes = randomBytes(4 * MB);
+      checksums.push(sha256(bytes));
+      db.run("INSERT INTO files (id, created_at, mime_type, data) VALUES (?, 0, 'image/jpeg', ?)", `PHOTO-${String(i).padStart(2, "0")}`, bytes);
+    }
+    db.close();
+    await service.setBackupFolder(await tempFolder());
+
+    let backup!: Awaited<ReturnType<typeof service.backUp>>;
+    expect(await holdsMoreThan(16 * MB, async () => (backup = await service.backUp()))).toBe(false);
+    const restored = join(await tempFolder(), "Restored.kleaf");
+    expect(await holdsMoreThan(16 * MB, () => service.restore(backup.path!, { passphrase: PASSPHRASE }, restored))).toBe(false);
+
+    const copy = await inspect(restored);
+    expect(copy.all("SELECT id FROM files ORDER BY id").map(({ id }) => sha256(copy.all("SELECT data FROM files WHERE id = ?", id)[0].data))).toEqual(checksums);
+  });
+});
+
 describe("a backup file", () => {
   it("is one file with a format version, the passphrase and recovery slots, no device slot and a checksum", async () => {
     const { service, path } = await businessWithRecords();
@@ -150,6 +200,64 @@ describe("a backup file", () => {
   });
 });
 
+/** `work` once, when a restore has checked the backup and unwrapped its key, before it copies the database. */
+function beforeTheCopy(work: () => Promise<unknown>) {
+  fsHooks.rm = (path) => {
+    if (!path.endsWith(".restoring")) return undefined;
+    fsHooks.rm = null;
+    return work().then(() => undefined);
+  };
+  onTestFinished(() => void (fsHooks.rm = null));
+}
+
+describe("a backup that changes while it is restored", () => {
+  it("is restored whole when a lock prunes it meanwhile", async () => {
+    const { service, path, ids, folder } = await businessWithRecords();
+    const today = await service.lock();
+    await service.unlock({ passphrase: PASSPHRASE });
+    await saveCustomer(service, "Saved After The Backup");
+
+    // The idle lock comes: its automatic backup replaces the day's, the one being restored.
+    let atLock: Awaited<ReturnType<Service["lock"]>> = null;
+    beforeTheCopy(async () => (atLock = await service.lock()));
+    const restored = join(await tempFolder(), "Restored.kleaf");
+    await service.restore(today!.path!, { passphrase: PASSPHRASE }, restored);
+
+    expect(atLock).toMatchObject({ ok: true, automatic: true });
+    expect(await readdir(folder)).toEqual([basename(atLock!.path!)]);
+    expect(service.status()).toMatchObject({ path: restored, locked: false });
+    expect((await listCustomers(service)).map((c) => c.publicId).sort()).toEqual([...ids].sort());
+    await service.lock();
+    expect((await dump(path)).customers).toHaveLength(3);
+  });
+
+  it("is refused when its bytes are no longer the checked ones, however few are left", async () => {
+    const { service, path } = await businessWithRecords();
+    const { path: backup } = await service.backUp();
+    const bytes = await readFile(backup!);
+    const oneByte = Buffer.from(bytes);
+    oneByte[bytes.length - 5000]! ^= 0xff;
+    const target = await tempFolder();
+    for (const [name, left] of Object.entries({ "one byte": oneByte, half: bytes.subarray(0, bytes.length / 2), short: "short", empty: "" })) {
+      await writeFile(backup!, bytes);
+      beforeTheCopy(() => writeFile(backup!, left));
+      await expect(service.restore(backup!, { passphrase: PASSPHRASE }, join(target, "Restored.kleaf")), name).rejects.toMatchObject({ code: "BACKUP_DAMAGED" });
+      expect(fsHooks.rm, name).toBeNull(); // the backup did change
+      expect(await readdir(target), name).toEqual([]);
+      expect(service.status(), name).toMatchObject({ path, locked: false });
+    }
+  });
+});
+
+describe("a backup whose drive goes while it is copied", () => {
+  it("is refused as one that can't be read", async () => {
+    const { service } = await businessWithRecords();
+    const backup = await openBackup((await service.backUp()).path!);
+    await backup.close(); // every read fails from here on
+    await expect(backup.copyDatabase(join(await tempFolder(), "copy.db"))).rejects.toMatchObject({ code: "BACKUP_NOT_FOUND" });
+  });
+});
+
 describe("restore refuses a bad backup", () => {
   /** A copy of `bytes` with `change` applied, its checksum recomputed unless `keepChecksum`. */
   function craft(bytes: Buffer, change: (copy: Buffer) => void, { keepChecksum = false } = {}) {
@@ -168,8 +276,18 @@ describe("restore refuses a bad backup", () => {
     const { headerEnd } = layout(bytes);
     const crafted = await tempFolder();
     const target = await tempFolder();
+    // A sound database under the business file's own key, with no business file in it.
+    const blank = join(crafted, "blank.db");
+    const { raw } = openConnection(blank, await unwrapWithPassphrase(parseEnvelope(JSON.stringify(await readEnvelope(path))), PASSPHRASE));
+    raw.exec("CREATE TABLE things (id text)");
+    raw.close();
 
     const cases = [
+      {
+        name: "no business file",
+        bytes: craft(Buffer.concat([bytes.subarray(0, headerEnd), await readFile(blank), Buffer.alloc(32)]), () => undefined),
+        error: { code: "BACKUP_DAMAGED" },
+      },
       {
         name: "newer format",
         bytes: craft(bytes, (b) => b.writeUInt32BE(2, 13)),
@@ -333,6 +451,78 @@ describe("an interrupted backup", () => {
     fsHooks.rename = null;
     expect(await readdir(folder)).toEqual([to.slice(folder.length + 1)]);
     expect(service.status().backup?.last).toMatchObject({ ok: false, automatic: false });
+  });
+});
+
+/** The folders this process's backups keep their copy of the database in. */
+const copies = async () => (await readdir(TEMP_FOLDER)).filter((name) => name.startsWith(`kleaf-backup-${process.pid}-`));
+
+describe("backups asked for at once", () => {
+  it("are written one after another, each whole under its own name", async () => {
+    const at = new Date(2026, 10, 2, 10, 0, 0);
+    const { service, path } = await freshBusinessFile({ now: () => at });
+    const db = await inspect(path, { writable: true });
+    db.run("INSERT INTO files (id, created_at, mime_type, data) VALUES ('ATT-1', 0, 'image/jpeg', ?)", randomBytes(4 << 20));
+    db.close();
+    const folder = await tempFolder();
+    await service.setBackupFolder(folder);
+
+    await Promise.all([service.backUp(), service.backUp(), service.backUp()]);
+    const name = "Test business 2026-11-02 100000";
+    expect((await readdir(folder)).sort()).toEqual([`${name} (2).kleaf-backup`, `${name} (3).kleaf-backup`, `${name}.kleaf-backup`]);
+    for (const backup of await readdir(folder)) await (await openBackup(join(folder, backup))).close(); // each passes its checksum
+  });
+});
+
+describe("a backup under way when the business file is locked", () => {
+  it("is finished first, whoever locks, and leaves nothing behind", async () => {
+    const { service, folder } = await businessWithRecords();
+    await service.lock(); // the day's automatic backup: the next lock owes none
+    await service.unlock({ passphrase: PASSPHRASE });
+    const [automatic] = await readdir(folder);
+
+    const actual = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+    let release!: () => void;
+    const reachedRename = new Promise<void>((reached) => {
+      fsHooks.rename = async (from, to) => {
+        if (!to.endsWith(".kleaf-backup")) return actual.rename(from, to);
+        reached();
+        await new Promise<void>((resolve) => (release = resolve));
+        return actual.rename(from, to);
+      };
+    });
+    onTestFinished(() => void (fsHooks.rename = null));
+    const backup = service.backUp();
+    await reachedRename;
+    expect(await copies()).toHaveLength(1);
+
+    // The idle lock, then quitting, which ends the process once its own lock has settled.
+    const settled: string[] = [];
+    const locks = ["idle", "quit"].map((who) => service.lock().then(() => settled.push(who)));
+    expect(service.status().locked).toBe(true); // the records are closed off at once
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(settled).toEqual([]);
+    release();
+    await Promise.all(locks);
+    expect((await readdir(folder)).sort()).toEqual([automatic, basename((await backup).path!)].sort());
+    expect(await copies()).toEqual([]);
+  });
+});
+
+describe("a backup cut short by a crash", () => {
+  it("leaves a copy that the next backup removes, and only that", async () => {
+    const { service } = await businessWithRecords();
+    const { pid: ended } = spawnSync(process.execPath, ["-e", ""]);
+    const old = `kleaf-backup-${ended}-aB3dE6`;
+    // Another kleaf still at its backup, and a folder a person made.
+    const others = [`kleaf-backup-${process.ppid}-aB3dE6`, `kleaf-backup-${ended}`];
+    for (const name of [old, ...others]) {
+      await mkdir(join(TEMP_FOLDER, name));
+      onTestFinished(() => rm(join(TEMP_FOLDER, name), { recursive: true, force: true }));
+      await writeFile(join(TEMP_FOLDER, name, "snapshot.db"), "a copy");
+    }
+    await service.backUp();
+    expect((await readdir(TEMP_FOLDER)).filter((name) => [old, ...others].includes(name)).sort()).toEqual([...others].sort());
   });
 });
 

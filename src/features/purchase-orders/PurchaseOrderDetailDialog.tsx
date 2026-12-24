@@ -1,5 +1,6 @@
 import { EmptyLine } from "@/components/ui/state";
 import { PaymentList } from "@/features/payments/PaymentList";
+import { filesSidecarAction } from "@/components/files/RecordFiles";
 import { paymentsSidecarAction } from "@/features/payments/PaymentsDialog";
 import { usePaidRecord } from "@/features/payments/payments-storage";
 import { billFromOrder, paidBill } from "./OrderPayment";
@@ -74,6 +75,7 @@ export function PurchaseOrderDetailDialog({
         ]
       : []),
     ...paymentsSidecarAction(paid),
+    ...filesSidecarAction(view.id),
   ];
 
   return (

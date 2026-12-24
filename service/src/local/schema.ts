@@ -1839,8 +1839,9 @@ export const businessProfile = sqliteTable(
 export type BusinessProfile = typeof businessProfile.$inferSelect;
 
 /**
- * Uploaded files (today: customer and supplier avatars), kept as rows so they
- * are encrypted with the records that point at them (`avatarKey` holds the id).
+ * Uploaded files (customer and supplier avatars, a record's photos and PDFs),
+ * kept as rows so they are encrypted with the records that point at them (an
+ * avatar's id is in `avatarKey`, a record's file has its `record_files` row).
  */
 export const files = sqliteTable(
   "files",
@@ -1850,6 +1851,29 @@ export const files = sqliteTable(
     mimeType: text().notNull(),
     data: blob({ mode: "buffer" }).notNull(),
   },
+);
+
+/**
+ * The photos and PDFs on a record (routes/files.ts): what each is, beside its
+ * bytes in `files` under the same id, so a list never reads through the bytes.
+ * The record is named by its public id, whose prefix says its kind. No soft
+ * delete: a file is deleted for good, and one whose record is deleted stays for
+ * the undo that brings the record back.
+ */
+export const recordFiles = sqliteTable(
+  "record_files",
+  {
+    id: text().primaryKey(),
+    createdAt: integer().notNull(),
+    recordId: text().notNull(),
+    name: text().notNull(),
+    mimeType: text().notNull(),
+    size: integer().notNull(),
+  },
+  (t) => [
+    index("record_files_record").on(t.recordId),
+    foreignKey({ columns: [t.id], foreignColumns: [files.id] }),
+  ],
 );
 
 export const activityLog = sqliteTable(

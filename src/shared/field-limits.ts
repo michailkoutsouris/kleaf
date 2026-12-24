@@ -185,6 +185,10 @@ export const REPORT_NAME_MAX = 200;
 /** A recurring expense's name. */
 export const RECURRING_EXPENSE_NAME_MAX = 500;
 
+/** What a record's file may be: a photo the window made smaller, or a PDF as it is. */
+export const RECORD_FILE_TYPES = ["image/jpeg", "application/pdf"] as const;
+export const RECORD_FILE_MAX = { name: 255, megabytes: 10 } as const;
+
 /** The image types an avatar may be stored as. */
 export const AVATAR_MIME_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 export type AvatarMimeType = (typeof AVATAR_MIME_TYPES)[number];

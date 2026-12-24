@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { readBackup } from "../../src/local/backup";
+import { openBackup } from "../../src/local/backup";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { createLocalService } from "../../src/local/service";
 import { freshBusinessFile, PASSPHRASE, tempFolder, saveCustomer, customerNames, readEnvelope } from "./helpers";
@@ -128,7 +128,9 @@ describe("backups and the keyring slot", () => {
 
     const backup = await service.backUp();
     const bytes = await readFile(backup.path!);
-    expect(Object.keys((await readBackup(backup.path!)).envelope.slots).sort()).toEqual(["passphrase", "recovery"]);
+    const { envelope, close } = await openBackup(backup.path!);
+    await close();
+    expect(Object.keys(envelope.slots).sort()).toEqual(["passphrase", "recovery"]);
     expect(bytes.includes(slot.wrappedKey)).toBe(false);
     expect(bytes.includes(slot.salt)).toBe(false);
 

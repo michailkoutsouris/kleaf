@@ -3,6 +3,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { useParams } from "react-router-dom";
 import { CalendarBlankIcon, ClipboardTextIcon, CoinsIcon, PencilIcon, ShoppingCartIcon } from "@/components/ui/phosphor-icons";
 
+import { FilesSection } from "@/components/files/RecordFiles";
 import { RecordDetailShell } from "@/components/RecordDetailShell";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import SupplierDialog from "./SupplierDialog";
@@ -345,6 +346,8 @@ const SupplierDetailPage = () => {
                 loading={productsQueryData === undefined}
               />
             </PageSection>
+
+            <FilesSection recordId={supplier.id} />
 
             <NotesPageSection notes={supplier.notes} />
           </>

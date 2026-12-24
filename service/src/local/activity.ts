@@ -99,6 +99,8 @@ export interface EntityRef {
    * order or rental keeps its entry.
    */
   undoOnly?: true;
+  /** A blockRef that no longer blocks once the entity is deleted: undoing its creation then changes nothing for the row. */
+  whileLive?: true;
 }
 
 export interface EntityDescriptor {
@@ -183,6 +185,14 @@ const toSnakeRow = (
 /** A second live register closure for one date and location, refused by the save and by History undo alike. */
 export const closureDateTaken = () => new HttpError(409, "A register closure already exists for this date and location");
 
+/**
+ * A record's photos and PDFs (routes/files.ts). Deleting the record leaves them for the undo that
+ * brings it back; undoing its creation would leave them where nobody can reach them, for good, so
+ * the owner deletes them first. A deleted record's don't count: its page is gone, and undoing its
+ * deletion still brings them back.
+ */
+const RECORD_FILES: EntityRef = { table: "record_files", column: "record_id", label: "File", whileLive: true };
+
 export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
   customer: {
     type: "customer",
@@ -199,6 +209,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
       { table: "leads", column: "customer_id", label: "Lead" },
       { table: "quotes", column: "customer_id", label: "Quote" },
       { table: "vehicle_check_ins", column: "customer_id", label: "Check-in entry" },
+      RECORD_FILES,
     ],
     cascadeRefs: [],
     deleteBlockers: [
@@ -245,6 +256,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
       { table: "vehicle_sales_listings", column: "vehicle_id", label: "Vehicle sale" },
       { table: "rental_agreements", column: "vehicle_id", label: "Rental" },
       { table: "vehicle_check_ins", column: "vehicle_id", label: "Check-in entry" },
+      RECORD_FILES,
     ],
     cascadeRefs: [],
     deleteBlockers: [
@@ -293,6 +305,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
       { table: "inventory_item_suppliers", column: "supplier_id", label: "Item link" },
       { table: "product_service_suppliers", column: "supplier_id", label: "Catalog product link" },
       { table: "recurring_expenses", column: "supplier_id", label: "Recurring expense" },
+      RECORD_FILES,
     ],
     cascadeRefs: [{ table: "inventory_supplier_contacts", column: "supplier_id" }],
     deleteBlockers: [
@@ -600,7 +613,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     // Its automatic check-in entry goes and comes back with it.
     reversible: true,
     label: (r) => firstOf(r.title, r.publicId),
-    blockRefs: [],
+    blockRefs: [RECORD_FILES],
     cascadeRefs: [{ table: "vehicle_check_ins", column: "related_id", undoOnly: true }],
     // An undone status change moves its check-in entry with it.
     recheck: (db, row) =>
@@ -809,6 +822,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     label: (r) => firstOf(r.publicId),
     blockRefs: [
       { table: "purchase_order_receipts", column: "purchase_order_id", label: "Receipt" },
+      RECORD_FILES,
     ],
     cascadeRefs: [
       { table: "purchase_order_items", column: "purchase_order_id" },
@@ -856,6 +870,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
         label: "Consumed part",
         where: '"consumed_from_stock" = true',
       },
+      RECORD_FILES,
     ],
     cascadeRefs: [
       { table: "repair_order_items", column: "repair_order_id" },
@@ -1030,7 +1045,7 @@ export const descriptorFor = (entityType: string): EntityDescriptor | undefined 
 const activityLabel = (entityType: EntityType, row: Record<string, any> | null | undefined): string => {
   if (!row) return "";
   const d = ENTITY_REGISTRY[entityType];
-  return (d ? d.label(row) : firstOf(row.publicId)) || str(row.publicId);
+  return (d ? d.label(row) : firstOf(row.name)) || str(row.publicId);
 };
 
 // History on a business file. There are no users, so each entry records its

@@ -6,6 +6,7 @@
 // all in-memory UI state, so each comes back on the unlock screen.
 import type { BrowserWindow } from "electron";
 
+import { MINUTE_MS } from "../src/shared/business-dates";
 import { BUSINESS_FILE_EXTENSION, withBusinessFileExtension } from "../src/shared/business-file";
 import type { BusinessFileStatus } from "../src/shared/desktop-contract";
 import { messageText } from "../src/shared/errors";
@@ -18,6 +19,13 @@ import type { DesktopSettings } from "./settings";
 import type { UpdateError } from "./updates";
 import { broadcast, closeOthers, loadStart, reloadAll } from "./windows";
 import type { Translate } from "../src/shared/i18n-core";
+
+/**
+ * How long quitting waits for the lock, which lets the backup under way finish.
+ * Long enough for a large business file and a slow drive; a drive that stopped
+ * answering must not keep kleaf running. The records are safe either way.
+ */
+const QUIT_LIMIT_MS = 10 * MINUTE_MS;
 
 export function createSession({
   call,
@@ -173,7 +181,7 @@ export function createSession({
       return null;
     },
 
-    /** Before quitting: locks, so the database closes cleanly after any running write. */
-    close,
+    /** Before quitting: locks, so the database closes cleanly after any running write and backup. Always settles. */
+    closeToQuit: () => Promise.race([close(), new Promise<void>((settle) => setTimeout(settle, QUIT_LIMIT_MS))]),
   };
 }

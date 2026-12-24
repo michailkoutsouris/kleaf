@@ -45,6 +45,8 @@ export const ENTITY_TYPES = {
   vehicle_sales_listing: { label: "Vehicle listing", link: "listings" },
   vehicle_check_in: { label: "Check-in entry", link: "checkInLog" },
   register_closure: { label: "Register closure", link: "registerClosures" },
+  // A photo or PDF on a record; its entries carry the record's id, so its history lists them.
+  record_file: { label: "File" },
   settings: { label: "Settings" },
   business_profile: { label: "Business profile", link: "businessProfile" },
   personnel: { label: "Personnel", link: "personnel" },

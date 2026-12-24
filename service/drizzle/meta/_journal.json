@@ -50,6 +50,13 @@
       "when": 1798131549949,
       "tag": "0006_bill_due_dates",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798131550650,
+      "tag": "0007_record_files",
+      "breakpoints": true
     }
   ]
 }

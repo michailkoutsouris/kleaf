@@ -99,6 +99,7 @@ export { MonitorIcon } from "@phosphor-icons/react/dist/csr/Monitor";
 export { MoonIcon } from "@phosphor-icons/react/dist/csr/Moon";
 export { NotePencilIcon } from "@phosphor-icons/react/dist/csr/NotePencil";
 export { PackageIcon } from "@phosphor-icons/react/dist/csr/Package";
+export { PaperclipIcon } from "@phosphor-icons/react/dist/csr/Paperclip";
 export { PaperPlaneRightIcon } from "@phosphor-icons/react/dist/csr/PaperPlaneRight";
 export { PauseCircleIcon } from "@phosphor-icons/react/dist/csr/PauseCircle";
 export { PencilIcon } from "@phosphor-icons/react/dist/csr/Pencil";

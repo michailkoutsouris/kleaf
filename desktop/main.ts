@@ -295,7 +295,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.on("window-all-closed", () => app.quit());
 
-  // Lock before quitting so the database closes cleanly after any running write.
+  // Lock before quitting so the database closes cleanly after any running write and backup.
   app.on("before-quit", (event) => {
     // Preferences such as the interface language live in localStorage, which
     // Chromium writes to disk lazily: a choice made just before quitting is kept.
@@ -303,6 +303,6 @@ if (!app.requestSingleInstanceLock()) {
     if (quitting || !service.running()) return;
     event.preventDefault();
     quitting = true;
-    void businessFile.close().finally(() => app.quit());
+    void businessFile.closeToQuit().finally(() => app.quit());
   });
 }

@@ -146,7 +146,6 @@ export const versionConflict = (row: Versioned | null, expectedVersion?: number)
 const UNLOGGED_RECORDS = {
   saved_report: "Report",
   agent_grant: "Agent grant",
-  file: "File",
   purchase_order_item: "Order line",
   catalog_template: "Template",
 } as const;
