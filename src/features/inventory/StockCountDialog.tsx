@@ -2,7 +2,7 @@ import { useState, type FormEvent, useId } from "react";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
 import { NumberInput } from "@/components/ui/input";
-import { Field, FieldError, FieldLabel, NotesSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldWarning, NotesSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { StockFigures } from "./StockFigures";
 import { reconcileInventoryStockCount, type InventoryItem } from "./inventory-storage";
 import { toast } from "@/lib/toast";
@@ -12,12 +12,15 @@ import { formatQuantity, formatSignedQuantity, formatUnitLabel } from "@/lib/uni
 import { itemTitle } from "./inventory-ui";
 import { CheckIcon } from "@/components/ui/phosphor-icons";
 import { useSave } from "@/hooks/use-save";
-import { QUANTITY_INPUT } from "@/shared/rounding";
+import { QUANTITY, QUANTITY_INPUT } from "@/shared/rounding";
+import { useScanGuard } from "./use-scan-guard";
 
 interface StockCountDialogProps {
   open: boolean;
   onClose: () => void;
   item: InventoryItem | null;
+  /** Whether what was typed is an item's barcode and could be no count. */
+  isBarcode: (typed: string) => boolean;
   onSaved?: () => void;
 }
 
@@ -26,18 +29,29 @@ const StockCountDialog = ({
   open,
   onClose,
   item,
+  isBarcode,
   onSaved,
 }: StockCountDialogProps) => {
   const uid = useId();
   const fields = useFieldRegistry();
   const [countedQuantity, setCountedQuantity] = useState("");
   const [notes, setNotes] = useState("");
+  // The next item, or this one again, scanned while the count is being typed.
+  const [scanned, setScanned] = useState(false);
+  const scanGuard = useScanGuard({
+    isBarcode,
+    onScan: (before) => {
+      setCountedQuantity(before);
+      setScanned(true);
+    },
+  });
   const { saving: isSubmitting, save, conflictDialog } = useSave();
 
   useFormFill(open, [item], () => {
     if (!item) return;
     setCountedQuantity(String(item.currentStock ?? 0));
     setNotes("");
+    setScanned(false);
   });
 
   const handleOpenChange = (isOpen: boolean) => {
@@ -52,7 +66,8 @@ const StockCountDialog = ({
   const parsedCount = Number.parseFloat(countedQuantity);
   const countedValue = Number.isFinite(parsedCount) ? parsedCount : 0;
   const variance = item ? countedValue - (item.currentStock ?? 0) : 0;
-  const isInvalid = !Number.isFinite(parsedCount) || parsedCount < 0;
+  const isTooLarge = parsedCount > QUANTITY.max;
+  const isInvalid = !Number.isFinite(parsedCount) || parsedCount < 0 || isTooLarge;
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -127,7 +142,11 @@ const StockCountDialog = ({
                   {...QUANTITY_INPUT}
                   min={0}
                   value={countedQuantity}
-                  onChange={(event) => setCountedQuantity(event.target.value)}
+                  onChange={(event) => {
+                    setCountedQuantity(event.target.value);
+                    setScanned(false);
+                  }}
+                  {...scanGuard}
                   aria-required="true"
                   aria-invalid={isInvalid ? true : undefined}
                   aria-describedby={isInvalid ? `${uid}-countedQuantity-error` : undefined}
@@ -137,8 +156,13 @@ const StockCountDialog = ({
                 </span>
               </div>
               {isInvalid ? (
-                <FieldError id={`${uid}-countedQuantity-error`}>{t("Counted quantity must be zero or greater")}</FieldError>
+                <FieldError id={`${uid}-countedQuantity-error`}>
+                  {t(isTooLarge ? "Quantity is too large" : "Counted quantity must be zero or greater")}
+                </FieldError>
               ) : null}
+              <div role="status" className="contents">
+                {scanned ? <FieldWarning>{t("A barcode is not a quantity, so this scan was left out. Type the quantity and save it before you scan the next item.")}</FieldWarning> : null}
+              </div>
             </Field>
 
             <NotesSection value={notes} onChange={setNotes} />

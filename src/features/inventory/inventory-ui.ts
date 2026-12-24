@@ -57,6 +57,10 @@ export const stockLevel = (item: { currentStock: number; lowStock?: boolean | nu
 /** How a dialog names the item it acts on: "Brake pads (BP-1)". */
 export const itemTitle = (item: { name: string; sku: string }) => `${item.name} (${item.sku})`;
 
+/** Why an item tracked by serial or lot is not counted, in the words of the service's refusal. */
+export const trackedNotCounted = (item: { name: string }) =>
+  t('"{{item}}" is serial/lot-tracked: adjust it with a stock movement carrying serial/lot detail, not a count', { item: item.name });
+
 /** The order categories list in, on the page and in every picker: their sort order, then by name. */
 export const compareCategories = (left: InventoryCategory, right: InventoryCategory): number =>
   (left.sortOrder ?? 0) - (right.sortOrder ?? 0) || left.name.localeCompare(right.name);

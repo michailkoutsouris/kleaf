@@ -330,6 +330,10 @@ const InventoryItemDialog = ({
                   id={`${uid}-barcode`}
                   value={barcode}
                   onChange={(e) => setBarcode(e.target.value)}
+                  onKeyDown={(e) => {
+                    // A scanner ends the code with Enter, which would save the item half filled in.
+                    if (e.key === "Enter") e.preventDefault();
+                  }}
                   placeholder={t("Enter barcode")}
                   maxLength={MAX.barcode}
                   className="flex-1"

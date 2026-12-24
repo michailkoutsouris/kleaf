@@ -3,7 +3,7 @@
 import { formatMoney } from "@/lib/formats";
 import type { StoreCatalogItem } from "./catalog-storage";
 
-type CatalogRow = Pick<StoreCatalogItem, "id" | "customName" | "categoryLabel" | "defaultPrice" | "isActive">;
+type CatalogRow = Pick<StoreCatalogItem, "id" | "customName" | "categoryLabel" | "defaultPrice" | "isActive" | "barcode">;
 
 /** Whether a new line has anything to pick: inactive items only stay on lines that already hold them. */
 export const hasPickableCatalogItems = (items: readonly Pick<CatalogRow, "isActive">[]) =>
@@ -13,6 +13,7 @@ export const hasPickableCatalogItems = (items: readonly Pick<CatalogRow, "isActi
 export const catalogPickerItem = (item: CatalogRow, currency: string | null | undefined) => ({
   id: item.id,
   name: item.customName || item.id,
+  barcode: item.barcode,
   details: [item.categoryLabel, typeof item.defaultPrice === "number" && formatMoney(item.defaultPrice, currency)],
   inactive: item.isActive === false,
 });

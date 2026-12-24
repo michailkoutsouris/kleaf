@@ -120,13 +120,11 @@ describe("reconciling a stock count", () => {
     ).rejects.toMatchObject({ status: 409 });
   });
 
-  it("refuses a negative count", async () => {
+  // More than an item's stock can be is a barcode, or a slip.
+  it.each([-1, 100_000_000])("refuses a count of %d", async (countedQuantity) => {
     const { service, bolt } = await countFile();
-    await expect(
-      mutate(service, "inventory.reconcileStockCount", {
-        items: [{ itemId: bolt.id, countedQuantity: -1 }],
-      }),
-    ).rejects.toMatchObject({ status: 400 });
+    await expect(mutate(service, "inventory.reconcileStockCount", { items: [{ itemId: bolt.id, countedQuantity }] })).rejects.toMatchObject({ status: 400 });
+    expect(await stockOf(service, bolt.id)).toBe(15);
   });
 });
 

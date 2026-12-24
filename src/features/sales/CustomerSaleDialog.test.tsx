@@ -461,6 +461,112 @@ describe("CustomerSaleDialog taxes", () => {
   });
 });
 
+describe("CustomerSaleDialog by scan", () => {
+  const product = (id: string, customName: string, barcode: string | null, defaultPrice: number, isActive = true) =>
+    ({ id, customName, barcode, defaultPrice, isActive, categoryCode: "", categoryLabel: "", unitLabel: "pcs" });
+  const scan = async (user: ReturnType<typeof userEvent.setup>, code: string) =>
+    user.type(await screen.findByRole("textbox", { name: "Scan or type a barcode" }), `${code}{Enter}`);
+  const lines = () =>
+    screen.getAllByRole("combobox", { name: /Catalog item/ }).map((picker, index) => [
+      picker.textContent,
+      (screen.getAllByRole("spinbutton", { name: /Quantity/ })[index] as HTMLInputElement).value,
+      (screen.getAllByLabelText(/^Unit price/)[index] as HTMLInputElement).value,
+    ]);
+
+  beforeEach(() => {
+    setCustomers([]);
+    catalog = [product("PSV-AAAA1111", "Olive Oil", "5201234567890", 16), product("PSV-BBBB1111", "Vinegar", "4006381333931", 3), product("PSV-CCCC1111", "Old oil", "96385074", 9, false)];
+  });
+
+  it("puts a product on the empty line, then adds one for each scan of it, and saves only when asked", async () => {
+    const user = userEvent.setup();
+    render(<CustomerSaleDialog open onClose={vi.fn()} />);
+    await scan(user, "5201234567890");
+    await scan(user, "4006381333931");
+    await scan(user, "5201234567890");
+    expect(lines()).toEqual([["Olive Oil", "2", "16"], ["Vinegar", "1", "3"]]);
+    // An inactive product is offered to no new line, by a pick or a scan.
+    await scan(user, "96385074");
+    expect(toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Barcode not found" }));
+    expect(lines()).toHaveLength(2);
+    expect(saleWrites()).toEqual([]);
+
+    await user.click(screen.getByRole("button", { name: /record a sale/i }));
+    await waitFor(() => expect(saleWrites()).toEqual([expect.objectContaining({ items: [expect.objectContaining({ catalogItemId: "PSV-AAAA1111", quantity: 2 }), expect.objectContaining({ catalogItemId: "PSV-BBBB1111", quantity: 1 })] })]));
+  });
+
+  // Regression: the scan put the line back to one, without a word.
+  it("keeps the quantity and the note typed on the empty line, and asks the customer's price for that quantity", async () => {
+    const user = userEvent.setup();
+    setCustomers([{ id: "CUS-TRADE001", fullName: "Trade buyer" }]);
+    service.answer({
+      "priceLists.getResolvedPrices": ({ customerId, lines: asked = [] }) => ({
+        prices: asked.map((line) => ({ unitPrice: customerId && line.quantity === 5 ? 12 : 16, source: "tier", pricesIncludeTax: true })),
+      }),
+    });
+    render(<CustomerSaleDialog open onClose={vi.fn()} />);
+    await user.click(await screen.findByRole("combobox", { name: "Customer" }));
+    await user.click(await screen.findByRole("option", { name: "Trade buyer" }));
+    const quantity = await screen.findByRole("spinbutton", { name: /Quantity/ });
+    await user.clear(quantity);
+    await user.type(quantity, "5");
+    await user.click(screen.getByRole("button", { name: "Tax group and note" }));
+    await user.type(screen.getByRole("textbox", { name: "Item notes" }), "Gift wrap");
+    await scan(user, "5201234567890");
+    await waitFor(() => expect(lines()).toEqual([["Olive Oil", "5", "12"]]));
+    expect(screen.getByRole("textbox", { name: "Item notes" })).toHaveValue("Gift wrap");
+    await scan(user, "5201234567890");
+    await waitFor(() => expect(lines()).toEqual([["Olive Oil", "6", "16"]]));
+  });
+
+  it("takes away what a refused save said about the line it fills", async () => {
+    const user = userEvent.setup();
+    render(<CustomerSaleDialog open onClose={vi.fn()} />);
+    await screen.findByRole("textbox", { name: "Scan or type a barcode" });
+    await user.click(screen.getByRole("button", { name: /record a sale/i }));
+    expect(await screen.findByText("Select a catalog item")).toBeInTheDocument();
+    await scan(user, "5201234567890");
+    expect(screen.queryByText("Select a catalog item")).not.toBeInTheDocument();
+  });
+
+  // Regression (the quick add): a line that sells a vehicle has no catalog item, and was taken for an empty one.
+  it("leaves the line of a rented vehicle alone and adds its own", async () => {
+    const user = userEvent.setup();
+    const sale = saleFixture({
+      id: "SAL-RENT1111", date: "2026-03-03", amount: 124, currency: "EUR", netAmount: 100, taxAmount: 24, sourceType: "rental_agreement", sourceId: "RNT-AAAA1111",
+      items: [{ id: "SLI-RENT1111", catalogItemId: "", name: "Fiat 500, 2 days", quantity: 1, unitPrice: 100, lineTotal: 124, netAmount: 100, taxAmount: 24 }],
+    });
+    render(<CustomerSaleDialog open onClose={vi.fn()} sale={sale} />);
+    await scan(user, "5201234567890");
+    expect(lines()).toEqual([["Fiat 500, 2 days", "1", "100"], ["Olive Oil", "1", "16"]]);
+  });
+
+  it("gives the customer's price to the scanned product's line, for the quantity it is at when the answer comes", async () => {
+    const user = userEvent.setup();
+    setCustomers([{ id: "CUS-TRADE001", fullName: "Trade buyer" }]);
+    // The customer's price of one line, held back until the test lets it go.
+    const answers: Array<{ quantity?: number; give: (unitPrice: number) => void }> = [];
+    service.answer({
+      "priceLists.getResolvedPrices": ({ customerId, lines: asked = [] }) =>
+        customerId && asked.length === 1 && asked[0]!.catalogItemId === "PSV-AAAA1111" && !answers.some((one) => one.quantity === asked[0]!.quantity)
+          ? new Promise((resolve) => answers.push({ quantity: asked[0]!.quantity, give: (unitPrice) => resolve({ prices: [{ unitPrice, source: "tier", pricesIncludeTax: true }] }) }))
+          : { prices: [] },
+    });
+    render(<CustomerSaleDialog open onClose={vi.fn()} />);
+    await user.click(await screen.findByRole("combobox", { name: "Customer" }));
+    await user.click(await screen.findByRole("option", { name: "Trade buyer" }));
+    await scan(user, "5201234567890");
+    await scan(user, "5201234567890");
+    await waitFor(() => expect(answers.map((one) => one.quantity)).toEqual([1, 2]));
+    // The later answer first: the price for one piece no longer fits the line.
+    answers[1]!.give(12);
+    await waitFor(() => expect(lines()).toEqual([["Olive Oil", "2", "12"]]));
+    answers[0]!.give(14);
+    await scan(user, "4006381333931");
+    expect(lines()).toEqual([["Olive Oil", "2", "12"], ["Vinegar", "1", "3"]]);
+  });
+});
+
 describe("CustomerSaleDialog credit warning", () => {
   it("asks the service with the edited sale excluded and displays only its verdict", async () => {
     const user = userEvent.setup();

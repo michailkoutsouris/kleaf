@@ -263,7 +263,7 @@ export const AGENT_TOOLS: AgentToolDef[] = [
     name: "search_catalog",
     title: "Search the catalog",
     description:
-      "Search the business's catalog of products, services and bundles by name or classification. " +
+      "Search the business's catalog of products, services and bundles by name, classification or barcode. " +
       "Returns each item's id, name, type, unit, classification and whether it is active. Prices are not included.",
     query: "Words to look for. Leave empty to list items.",
     rpc: "catalog.listCatalogItems",

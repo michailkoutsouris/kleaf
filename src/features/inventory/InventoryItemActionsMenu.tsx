@@ -3,6 +3,7 @@ import { ArrowsLeftRightIcon, BarcodeIcon, ClipboardTextIcon, TrashIcon } from "
 import { t } from "@/lib/i18n";
 import { RECORD_WORDING } from "@/lib/record-wording";
 import type { InventoryItem } from "./inventory-storage";
+import { trackedNotCounted } from "./inventory-ui";
 
 interface InventoryItemActionsMenuProps {
   item: InventoryItem;
@@ -32,6 +33,8 @@ export function InventoryItemActionsMenu({
       tone: "neutral",
       title: t("Count stock"),
       description: t("Enter what is on the shelf; the recorded stock is set to the count."),
+      enabled: !item.trackingMode,
+      reason: trackedNotCounted(item),
       run: onCountStock,
     },
     {

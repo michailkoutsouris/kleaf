@@ -9,6 +9,8 @@ interface ProductPickerItem {
   name: string;
   /** SKU or code: first under the name, and searched like the name. */
   code?: string | null;
+  /** Searched but not shown, so a scan into the search finds it. */
+  barcode?: string | null;
   /** More facts under the name (unit, stock, price), in this order; empty ones are skipped. */
   details?: Array<string | null | undefined | false>;
   /** An inactive item: never offered for a new pick, but still shown (marked) where it is already picked. */
@@ -31,6 +33,8 @@ export function ProductPicker({ items, placeholder, ...props }: ProductPickerPro
         value: item.id,
         label: item.name,
         description: [item.code, ...(item.details ?? []), item.inactive && t("Inactive")].filter(Boolean).join(" · ") || undefined,
+        // A search is any part of a word: with a 0 in front it also finds the code a scanner read with one more.
+        keywords: item.barcode ? [`0${item.barcode}`] : undefined,
       })),
     [items, value],
   );

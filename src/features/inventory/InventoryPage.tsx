@@ -20,9 +20,11 @@ import StockMovementsTable from "./StockMovementsTable";
 import StockAdjustmentDialog from "./StockAdjustmentDialog";
 import StockCountDialog from "./StockCountDialog";
 import { CountDueTable } from "./CountDueTable";
+import { ScanField } from "./ScanField";
+import { sameBarcode } from "./barcode";
 import StockTransferDialog from "./StockTransferDialog";
 import { TrackingDialog } from "./TrackingDialog";
-import { compareCategories, stockLevel } from "./inventory-ui";
+import { compareCategories, stockLevel, trackedNotCounted } from "./inventory-ui";
 import { createReplenishmentDraft } from "@/features/purchase-orders/purchase-orders-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -100,8 +102,20 @@ const InventoryPage = () => {
 
   const handleCountDueItem = (itemId: string) => {
     const item = items.find((candidate) => candidate.id === itemId);
-    if (item) countDialog.openEdit(item);
+    if (!item) return;
+    if (!item.trackingMode) return countDialog.openEdit(item);
+    // Said at the scan, not once the shelf is counted and the service refuses it.
+    toast({
+      title: t("Couldn't count the item"),
+      description: trackedNotCounted(item),
+      variant: "destructive",
+      actions: [{ label: "Adjust stock", onClick: () => adjustDialog.openEdit(item) }],
+    });
   };
+
+  const scanItems = useMemo(() => items.map((item) => ({ ...item, detail: item.sku })), [items]);
+  // A letter, or the 8 digits of a short EAN: fewer digits may well be a count.
+  const isBarcode = (typed: string) => /\p{L}|\d{8}/u.test(typed) && items.some((item) => sameBarcode(item.barcode, typed));
 
   // A link to one item's lots (Needs attention's expiring lots) opens them.
   useLinkedRecord("inventory", items, (item) => item.id, trackingDialog.openEdit);
@@ -289,6 +303,13 @@ const InventoryPage = () => {
           </TabsContent>
 
           <TabsContent value="counts-due">
+            {/* It counts any item, due or not. */}
+            <ScanField
+              className="max-w-sm"
+              items={scanItems}
+              onScan={handleCountDueItem}
+              notFound={(code) => t("No stock item has the barcode {{code}}.", { code })}
+            />
             <CountDueTable onCount={handleCountDueItem} />
           </TabsContent>
         </ModuleTabs>
@@ -312,6 +333,7 @@ const InventoryPage = () => {
         open={countDialog.open}
         onClose={countDialog.close}
         item={countDialog.record ?? null}
+        isBarcode={isBarcode}
       />
 
       <TrackingDialog

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { queryClient } from "@/lib/query-client";
@@ -85,6 +86,19 @@ describe("InventoryItemDialog", () => {
     await waitFor(() => expect(saved()).toHaveLength(1));
     expect(saved()[0]).toMatchObject({ name: "Olive oil 1 l" });
     expect(saved()[0].currentStock).toBeUndefined();
+  });
+
+  // Regression: a scanner ends the code with Enter, which saved the item.
+  it("takes a barcode scanned into its field without saving the item", async () => {
+    const saved = serve(itemFixture);
+    render(<InventoryItemDialog open onClose={vi.fn()} item={itemFixture} />, { wrapper });
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Supplier" })).toHaveTextContent("Acme Supplies"));
+    const user = userEvent.setup();
+    await user.type(screen.getByRole("textbox", { name: "Barcode" }), "5201234567890{Enter}");
+    expect(saved()).toEqual([]);
+    // Enter still saves from another field, now with the barcode.
+    await user.type(screen.getByRole("textbox", { name: /^Item name/ }), "{Enter}");
+    await waitFor(() => expect(saved()).toEqual([expect.objectContaining({ barcode: "5201234567890" })]));
   });
 
   it("preserves public string ids when saving", async () => {

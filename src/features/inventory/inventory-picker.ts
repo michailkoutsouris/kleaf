@@ -5,7 +5,7 @@ import { labelValue, t } from "@/lib/i18n";
 import { formatUnitLabel } from "@/lib/unit-options";
 import type { InventoryItem } from "./inventory-storage";
 
-type InventoryRow = Pick<InventoryItem, "id" | "name" | "sku" | "unit" | "currentStock" | "status">;
+type InventoryRow = Pick<InventoryItem, "id" | "name" | "sku" | "barcode" | "unit" | "currentStock" | "status">;
 
 /**
  * An inventory item in the ProductPicker: its SKU, unit, stock and `price`
@@ -17,6 +17,7 @@ export const inventoryPickerItem = (item: InventoryRow, price: number | null | u
   id: item.id,
   name: item.name,
   code: item.sku,
+  barcode: item.barcode,
   details: [
     formatUnitLabel(item.unit),
     typeof item.currentStock === "number" && labelValue(t("Stock"), formatNumber(item.currentStock)),

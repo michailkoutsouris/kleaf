@@ -93,8 +93,8 @@ const stockCountItem = z
   .object({
     itemId: idArg,
     expectedVersion: z.number().int().positive().optional(),
-    // Handler enforces finite/>= 0 with its own 400; the DB insert needs both.
-    countedQuantity: quantity,
+    // Handler enforces >= 0 with its own 400. More than a stock can be is a barcode scanned as the count.
+    countedQuantity: quantity.max(QUANTITY.max, "Quantity is too large"),
     notes: notesText.optional().nullable(),
   });
 

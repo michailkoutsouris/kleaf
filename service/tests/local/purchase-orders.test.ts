@@ -17,6 +17,16 @@ async function procurementFile() {
 }
 
 describe("purchase orders", () => {
+  it("name each line's barcode, which a receipt's scan looks for", async () => {
+    const { service, supplier, item } = await procurementFile();
+    const nut = await mutate(service, "inventory.upsertInventoryItem", { sku: "SKU2", name: "Nut", barcode: "5201234567890" });
+    const order = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
+      supplierId: supplier.id, items: [{ itemId: item.id, quantityOrdered: 1, unitPrice: 1 }, { itemId: nut.id, quantityOrdered: 1, unitPrice: 1 }],
+    });
+    const { items } = await call(service, "purchaseOrders.getPurchaseOrder", { id: order.id });
+    expect(items.map((line: { sku: string; barcode?: string }) => [line.sku, line.barcode])).toEqual([["SKU1", undefined], ["SKU2", "5201234567890"]]);
+  });
+
   it("create, receive in part and in full, cancel, delete a draft, and keep header-only bills", async () => {
     const { service, location, supplier, item } = await procurementFile();
     // A line's tax comes from its tax group (#45), here the business default.
