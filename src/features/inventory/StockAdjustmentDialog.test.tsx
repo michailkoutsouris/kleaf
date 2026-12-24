@@ -88,4 +88,19 @@ describe("StockAdjustmentDialog", () => {
     );
     expect(service.sent("inventory.reconcileStockCount")).toEqual([]);
   });
+
+  // Regression: it sent a movement of 0, which the service refuses.
+  it("changes nothing for a tracked item set to the stock it has, and refuses units named for it", async () => {
+    render(<StockAdjustmentDialog open onClose={vi.fn()} item={{ ...item, trackingMode: "serial" }} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Set to" }));
+    fireEvent.change(screen.getByLabelText(/^New stock level/), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText(/^Serial numbers/), { target: { value: "SN-9" } });
+    fireEvent.click(screen.getByRole("button", { name: "Adjust stock" }));
+    expect(await screen.findByText("Give 0 serial numbers (1 given)")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/^Serial numbers/), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Adjust stock" }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: "Stock adjusted. New stock: 3 Pieces" })));
+    expect(service.fetch).not.toHaveBeenCalled();
+  });
 });
