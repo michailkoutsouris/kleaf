@@ -10,10 +10,12 @@ import { inventorySupplierProfileSchema } from "@/features/suppliers/form-schema
 describe("validation messages", () => {
   // Every message a form can show is a translation key, so all six languages carry it;
   // forms (each feature's form-schemas.ts) pick their fields from the argument schemas, so those messages count too.
+  // What `.describe` says is for agents, which read English.
   it("are all keys of the translation files", () => {
     const schemas = readdirSync("src/shared/rpc-schemas").map((file) => `src/shared/rpc-schemas/${file}`);
     const forms = readdirSync("src/features").map((feature) => `src/features/${feature}/form-schemas.ts`).filter((file) => existsSync(file));
-    const source = ["src/lib/validation.ts", "src/shared/country-presets.ts", ...schemas, ...forms].map((file) => readFileSync(file, "utf8")).join("\n");
+    const source = ["src/lib/validation.ts", "src/shared/country-presets.ts", ...schemas, ...forms].map((file) => readFileSync(file, "utf8")).join("\n")
+      .replace(/\.describe\((?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\)/g, "");
     const messages = [...source.matchAll(/"((?:[^"\\]|\\.)*)"/g)]
       .map(([, text]) => JSON.parse(`"${text}"`) as string)
       .filter((text) => /^[A-Z].* /.test(text));
