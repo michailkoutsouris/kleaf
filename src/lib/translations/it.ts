@@ -2829,4 +2829,12 @@ export const it: Record<string, string> = {
   "Services have no goods in them, so all they bring in is profit.": "I servizi non contengono merce, quindi tutto ciò che rendono è utile.",
   "Expenses are shown as you typed them.": "Le spese sono mostrate come le ha digitate.",
   "Net sales in other currencies, not in these figures": "Vendite nette in altre valute, escluse da queste cifre",
+  "This vehicle is rented out at that time: {{rentals}}.": "Questo veicolo è noleggiato in quel periodo: {{rentals}}.",
+  "This vehicle is late and still out on rental: {{rentals}}.": "Questo veicolo è in ritardo e ancora a noleggio: {{rentals}}.",
+  "This vehicle has an open repair order: {{orders}}.": "Questo veicolo ha un ordine di riparazione aperto: {{orders}}.",
+  "This vehicle has another appointment at that time: {{appointments}}.": "Questo veicolo ha un altro appuntamento a quell'ora: {{appointments}}.",
+  "{{resource}} is already taken at that time: {{appointments}}.": "«{{resource}}» è già occupato a quell'ora: {{appointments}}.",
+  "{{property}} is already booked on these nights: {{stays}}.": "«{{property}}» è già prenotato in queste notti: {{stays}}.",
+  "These nights are already booked: {{stays}}. With more than one place, give each stay its listing name.": "Queste notti sono già prenotate: {{stays}}. Se ha più alloggi, indichi per ogni soggiorno il nome dell'annuncio.",
+  "{{person}} already has a shift at that time: {{shifts}}.": "{{person}} ha già un turno a quell'ora: {{shifts}}.",
 };

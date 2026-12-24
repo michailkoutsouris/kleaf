@@ -4,7 +4,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input, NumberInput } from "@/components/ui/input";
 import { CountryPicker } from "@/components/ui/country-picker";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldWarning, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { MoneyInput } from "@/components/ui/money-input";
 import {
@@ -17,8 +17,12 @@ import {
 import { BOOKING_PLATFORM, BOOKING_STATUS } from "./booking-ui";
 import { DEFAULT_BOOKING_PLATFORM, DEFAULT_BOOKING_STATUS, type BookingPlatform, type BookingStatus } from "@/shared/vocabularies";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
-import { businessToday, dateValueOf, NUMERIC_DATE, parseDateValue } from "@/lib/formats";
+import { businessToday, dateValueOf, formatDate, NUMERIC_DATE, parseDateValue } from "@/lib/formats";
+import { clashList } from "@/lib/double-bookings";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
 import { stayNights } from "@/shared/business-dates";
+import { stayClashes } from "@/shared/double-bookings";
 import { saveBooking, type Booking, updateBooking } from "./bookings-storage";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
@@ -123,6 +127,13 @@ const BookingDialog = ({
 
   // The nights follow the dates, as the service counts them.
   const nights = parseDateValue(checkInDate) && parseDateValue(checkOutDate) ? String(stayNights(checkInDate, checkOutDate)) : "";
+
+  // Not read while it saves: the stay just saved would show as a clash with itself.
+  const { data: bookings } = useRpcQuery(api.bookings.listBookings, {}, { enabled: open && !saving });
+  const taken = stayClashes({ id: booking?.id, bookingStatus, propertyName, checkInDate, checkOutDate }, bookings ?? []);
+  const stays = clashList(taken, (stay) => `${stay.guestName || stay.id} (${formatDate(stay.checkInDate)} – ${formatDate(stay.checkOutDate)})`);
+  const clashId = `${uid}-clash`;
+  const clash = taken.length > 0 ? clashId : undefined;
 
   const handleSave = async () => {
     const data = form.check(bookingSchema, {
@@ -285,6 +296,7 @@ const BookingDialog = ({
                   form.clear("checkInDate");
                 }}
                 displayFormat={NUMERIC_DATE}
+                aria-describedby={clash}
               />
 
               <DatePickerField
@@ -298,9 +310,17 @@ const BookingDialog = ({
                   form.clear("checkOutDate");
                 }}
                 displayFormat={NUMERIC_DATE}
+                aria-describedby={clash}
               />
 
             </FieldRow>
+            {clash ? (
+              <FieldWarning id={clashId} role="status">
+                {propertyName.trim()
+                  ? t("{{property}} is already booked on these nights: {{stays}}.", { property: propertyName.trim(), stays })
+                  : t("These nights are already booked: {{stays}}. With more than one place, give each stay its listing name.", { stays })}
+              </FieldWarning>
+            ) : null}
 
             <FieldRow>
               <Field>

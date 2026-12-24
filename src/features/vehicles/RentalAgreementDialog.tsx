@@ -1,7 +1,7 @@
 import { useState, useId } from "react";
 
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
-import { Field, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, FieldWarning, NotesSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
@@ -18,12 +18,16 @@ import { EntityPicker } from "@/components/ui/entity-picker";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { useVehiclePicker } from "./vehicle-picker";
+import { vehicleClashText } from "./vehicle-clashes";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { rentalClashes } from "@/shared/double-bookings";
 import {
   RENTAL_PAYMENT_STATUS,
   RENTAL_STATUS,
 } from "./vehicle-ui";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessTodayDate, dateTimeValueOf, numberOrUndefined, toDateValue } from "@/lib/formats";
+import { businessToday, businessTodayDate, dateTimeValueOf, numberOrUndefined, toDateValue } from "@/lib/formats";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import {
   DEFAULT_RENTAL_PAYMENT_STATUS,
@@ -90,6 +94,18 @@ const RentalAgreementDialog = ({ open, onClose, rental, onSaved }: RentalAgreeme
     },
   });
   const allCustomers = customer.records;
+
+  // Not read while it saves: the rental just saved would show as a clash with itself.
+  const reads = { enabled: open && !submitting };
+  const { data: rentals } = useRpcQuery(api.rentalAgreements.listRentalAgreements, {}, reads);
+  const { data: orders } = useRpcQuery(api.repairOrders.listRepairOrders, {}, reads);
+  const today = businessToday(timeZone);
+  const clash = vehicleClashText(
+    rentalClashes({ publicId: rental?.publicId, vehicleId, agreementStatus, pickupAt, expectedReturnAt }, { rentals: rentals ?? [], orders: orders ?? [] }, today),
+    allCustomers,
+    today,
+  );
+  const clashId = `${uid}-rental-clash`;
 
   useFormFill(open, [rental], () => {
     form.reset();
@@ -228,7 +244,13 @@ const RentalAgreementDialog = ({ open, onClose, rental, onSaved }: RentalAgreeme
 
         <FieldSection title={t("Schedule")}>
           <FieldRow>
-            <DateTimePickerField label={t("Pickup")} required value={pickupAt} onChange={setPickupAt} />
+            <DateTimePickerField
+              label={t("Pickup")}
+              required
+              value={pickupAt}
+              onChange={setPickupAt}
+              aria-describedby={clash ? clashId : undefined}
+            />
             <DateTimePickerField
               id={`${uid}-rental-return-time`}
               name="expectedReturnAt"
@@ -240,8 +262,10 @@ const RentalAgreementDialog = ({ open, onClose, rental, onSaved }: RentalAgreeme
                 setExpectedReturnAt(value);
                 form.clear("expectedReturnAt");
               }}
+              aria-describedby={clash ? clashId : undefined}
             />
           </FieldRow>
+          {clash ? <FieldWarning id={clashId} role="status">{clash}</FieldWarning> : null}
           <Field className="max-w-[50%]">
             <FieldLabel htmlFor={`${uid}-rental-pickup-mileage`}>{t("Pickup mileage")}</FieldLabel>
             <NumberInput

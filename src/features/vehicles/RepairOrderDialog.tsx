@@ -9,6 +9,7 @@ import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { useLinePricing } from "@/features/customers/use-line-pricing";
 import { useStaffPicker } from "@/features/personnel/staff-picker";
 import { useVehiclePicker } from "./vehicle-picker";
+import { vehicleClashText } from "./vehicle-clashes";
 import { inventoryPickerItem } from "@/features/inventory/inventory-picker";
 import { inventoryItemQuickAdd } from "@/features/inventory/inventory-quick-add";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ import {
   FieldRow,
   FieldSection,
   FieldToggle,
+  FieldWarning,
   NotesSection,
   useFormFill,
 } from "@/components/ui/field";
@@ -62,6 +64,7 @@ import { ProductPicker } from "@/components/ui/product-picker";
 import { REPAIR_ORDER_STATUS, REPAIR_ORDER_LINE_TYPE } from "./vehicle-ui";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatMoney, useDisplayMemo } from "@/lib/formats";
+import { repairOrderClashes } from "@/shared/double-bookings";
 import { lineAmount, lineTaxGroupId, spreadDiscount } from "@/shared/tax-engine";
 import { roundMoney, QUANTITY_INPUT } from "@/shared/rounding";
 import { useSave } from "@/hooks/use-save";
@@ -191,6 +194,19 @@ const RepairOrderDialog = ({
   const allVehicles = vehicle.records;
   const allCustomers = customer.records;
   const technician = useStaffPicker({ value: technicianId, onChange: setTechnicianId });
+
+  // Not read while it saves: the order just saved would show as a clash with itself.
+  const reads = { enabled: open && !submitting };
+  const { data: rentals } = useRpcQuery(api.rentalAgreements.listRentalAgreements, {}, reads);
+  const { data: orders } = useRpcQuery(api.repairOrders.listRepairOrders, {}, reads);
+  const today = businessToday(timeZone);
+  const clash = vehicleClashText(
+    repairOrderClashes({ publicId: repairOrder?.publicId, vehicleId, status, openedAt }, { rentals: rentals ?? [], orders: orders ?? [] }, today),
+    allCustomers,
+    today,
+  );
+  const clashId = `${uid}-repair-order-clash`;
+
   // With none picked the service takes the vehicle's location.
   const location = useLocationPicker({
     value: locationId,
@@ -455,9 +471,11 @@ const RepairOrderDialog = ({
               label={t("Vehicle")}
               required
               error={form.errors.vehicleId}
+              aria-describedby={clash ? clashId : undefined}
             />
             <EntityPicker {...customer.picker} id={`${uid}-repair-order-customer`} label={t("Customer")} clearable />
           </FieldRow>
+          {clash ? <FieldWarning id={clashId} role="status">{clash}</FieldWarning> : null}
           <FieldRow columns={3}>
             <Field>
               <FieldLabel htmlFor={`${uid}-repair-order-status`} required>

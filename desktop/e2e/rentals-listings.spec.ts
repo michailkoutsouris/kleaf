@@ -52,6 +52,14 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   // Check-in opens only once the rental becomes active, not while reserved.
   expect(await rpc(page, "checkInLog.listEntries")).toEqual([]);
 
+  // A second rental of it on the same days: the dialog says who has it, before anything is saved.
+  await page.getByRole("button", { name: "Add rental" }).first().click();
+  dialog = page.getByRole("dialog", { name: "Add rental" });
+  await pickOption(page, dialog, "Pick a vehicle", /Fiat 500/);
+  await expect(dialog.getByText(/^This vehicle is rented out at that time: Acme Ltd \(/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+
   // Picked up, then returned and invoiced: the rental opens check-in when active, closes and checks out on return.
   const rentalRow = page.getByRole("row").filter({ hasText: "KHO-5678" });
   await moveStatus(page, rentalRow, "Active");

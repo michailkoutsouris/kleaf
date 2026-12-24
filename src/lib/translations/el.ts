@@ -2828,4 +2828,12 @@ export const el: Record<string, string> = {
   "Services have no goods in them, so all they bring in is profit.": "Οι υπηρεσίες δεν περιέχουν είδη, οπότε όλα τους τα έσοδα είναι κέρδος.",
   "Expenses are shown as you typed them.": "Τα έξοδα εμφανίζονται όπως τα πληκτρολογήσατε.",
   "Net sales in other currencies, not in these figures": "Καθαρές πωλήσεις σε άλλα νομίσματα, εκτός αυτών των ποσών",
+  "This vehicle is rented out at that time: {{rentals}}.": "Αυτό το όχημα είναι ενοικιασμένο εκείνο το διάστημα: {{rentals}}.",
+  "This vehicle is late and still out on rental: {{rentals}}.": "Αυτό το όχημα έχει καθυστερήσει και είναι ακόμη σε ενοικίαση: {{rentals}}.",
+  "This vehicle has an open repair order: {{orders}}.": "Αυτό το όχημα έχει ανοιχτή εντολή επισκευής: {{orders}}.",
+  "This vehicle has another appointment at that time: {{appointments}}.": "Αυτό το όχημα έχει άλλο ραντεβού εκείνη την ώρα: {{appointments}}.",
+  "{{resource}} is already taken at that time: {{appointments}}.": "Το «{{resource}}» είναι ήδη δεσμευμένο εκείνη την ώρα: {{appointments}}.",
+  "{{property}} is already booked on these nights: {{stays}}.": "Το «{{property}}» είναι ήδη κλεισμένο αυτές τις νύχτες: {{stays}}.",
+  "These nights are already booked: {{stays}}. With more than one place, give each stay its listing name.": "Αυτές οι νύχτες είναι ήδη κλεισμένες: {{stays}}. Αν έχετε περισσότερα από ένα καταλύματα, συμπληρώστε σε κάθε διαμονή το όνομα καταχώρησης.",
+  "{{person}} already has a shift at that time: {{shifts}}.": "Υπάρχει ήδη βάρδια για {{person}} εκείνη την ώρα: {{shifts}}.",
 };

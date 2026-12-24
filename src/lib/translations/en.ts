@@ -2829,4 +2829,12 @@ export const en: Record<string, string> = {
   "Services have no goods in them, so all they bring in is profit.": "Services have no goods in them, so all they bring in is profit.",
   "Expenses are shown as you typed them.": "Expenses are shown as you typed them.",
   "Net sales in other currencies, not in these figures": "Net sales in other currencies, not in these figures",
+  "This vehicle is rented out at that time: {{rentals}}.": "This vehicle is rented out at that time: {{rentals}}.",
+  "This vehicle is late and still out on rental: {{rentals}}.": "This vehicle is late and still out on rental: {{rentals}}.",
+  "This vehicle has an open repair order: {{orders}}.": "This vehicle has an open repair order: {{orders}}.",
+  "This vehicle has another appointment at that time: {{appointments}}.": "This vehicle has another appointment at that time: {{appointments}}.",
+  "{{resource}} is already taken at that time: {{appointments}}.": "{{resource}} is already taken at that time: {{appointments}}.",
+  "{{property}} is already booked on these nights: {{stays}}.": "{{property}} is already booked on these nights: {{stays}}.",
+  "These nights are already booked: {{stays}}. With more than one place, give each stay its listing name.": "These nights are already booked: {{stays}}. With more than one place, give each stay its listing name.",
+  "{{person}} already has a shift at that time: {{shifts}}.": "{{person}} already has a shift at that time: {{shifts}}.",
 };

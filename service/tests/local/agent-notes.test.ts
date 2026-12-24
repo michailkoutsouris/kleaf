@@ -249,6 +249,26 @@ describe("a rental and a vehicle for sale", () => {
     expect(twin.id).not.toBe(van.id);
     await service.lock();
   });
+
+  it("say when the vehicle is out on one today or is in for repair, whichever is saved second", async () => {
+    const { change, customer, vehicle } = await fleet();
+    const van = await vehicle("rental_fleet", "ABC-1234");
+    const rent = (pickupAt: string, expectedReturnAt: string, more: Record<string, unknown> = {}) =>
+      change("rentalAgreements.upsertRentalAgreement", { vehicleId: van.id, customerId: customer.id, pickupAt, expectedReturnAt, dailyRate: 40, ...more });
+    const repair = (openedAt: string, input: Record<string, unknown> = {}) => change("repairOrders.upsertRepairOrder", { vehicleId: van.id, openedAt }, input);
+
+    // Late, so it is not there to be rented out again today; tomorrow it may be.
+    const { result: late } = await rent("2026-12-10T10:00", "2026-12-20T10:00", { agreementStatus: "active" });
+    const out = `${late.id} (2026-12-10T10:00 to 2026-12-24, late and still out)`;
+    expect(noted(await rent("2026-12-24T18:00", "2026-12-26T18:00", { agreementStatus: "cancelled" }))).toBe("");
+    const { result: next, ...answer } = await rent("2026-12-24T18:00", "2026-12-26T18:00");
+    expect(noted(answer)).toContain(`already rented for some of these days: ${out}. Tell the person.`);
+
+    const { result: order, ...opened } = await repair("2026-12-24");
+    expect(noted(opened)).toBe(`The vehicle is out on rental the day the order was opened: ${next.id} (2026-12-24T18:00 to 2026-12-26T18:00); ${out}. Tell the person.`);
+    expect(noted(await repair("2027-01-08", { check: true }))).toContain(`The vehicle already has an open repair order: ${order.id} (opened 2026-12-24). Tell the person.`);
+    expect(noted(await rent("2027-02-01", "2027-02-04"))).toBe(`The vehicle has an open repair order: ${order.id} (opened 2026-12-24). Tell the person.`);
+  });
 });
 
 describe("the shop's days", () => {

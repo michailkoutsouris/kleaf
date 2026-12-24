@@ -396,7 +396,7 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   },
   "rentalAgreements.upsertRentalAgreement": {
     summary: "Add or replace a rental of a fleet vehicle.",
-    note: `kleaf does not refuse two rentals of a vehicle on the same days: read the answer's notes. ${replaces}`,
+    note: `kleaf does not refuse a vehicle that is rented on the same days or in for repair: read the answer's notes. ${replaces}`,
     also: "car hire",
     example: { vehicleId: "VEH-00000001", customerId: "CUS-00000001", pickupAt: "2026-12-28", expectedReturnAt: "2027-01-02", dailyRate: 40 },
   },
@@ -413,7 +413,7 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   },
   "repairOrders.upsertRepairOrder": {
     summary: "Add or replace a repair order.",
-    note: `A labor line names a productServiceId, a part line an inventoryItemId, a misc line only a description. ${replaces}`,
+    note: `A labor line names a productServiceId, a part line an inventoryItemId, a misc line only a description. kleaf does not refuse a vehicle that is out on rental or has an open order already: read the answer's notes. ${replaces}`,
     example: {
       vehicleId: "VEH-00000001",
       customerId: "CUS-00000001",

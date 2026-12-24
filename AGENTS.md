@@ -1603,6 +1603,27 @@ pickup to return and a listing's acquired, listed and sold dates. Tests:
 `calendar.test.ts` and
 `desktop/e2e/rentals-listings.spec.ts`.
 
+**Double bookings** (`src/shared/double-bookings.ts`) are told, never refused
+(a staff member's appointments apart, which `assertStaffSlotFree` refuses): two
+rentals of one vehicle, a rental of a vehicle with an open repair order (it
+holds its vehicle from the day it was opened, with no known end) and an order
+for one that is out on rental or has an open order already, two stays on the same
+nights in one place (two with no place named are in the same one), two shifts of
+one person, and two appointments at once for one vehicle or in one bay
+(`bayLabel` by `searchKey`, at one location), or for a vehicle out on rental.
+One may start as the other ends, to the minute where both have an hour; a rental
+that is late and still out counts through the end of today. The rules answer with
+the records, and each side words its own: the rental, repair order, stay, shift
+and appointment dialogs in a `FieldWarning` as the dates are picked
+(`clashList` in `src/lib/double-bookings.ts`, `vehicleClashText` in
+`src/features/vehicles/vehicle-clashes.ts`), an agent in the notes of its change
+(`agent-notes.ts`; an appointment's say nothing of the vehicle, the bay or its rentals). A
+dialog reads the lists only while it is open and not saving, or the record just
+saved would show as a clash with itself. A status menu and a drag on the
+schedule show no warning. Tests: `src/shared/double-bookings.test.ts`,
+`src/features/vehicles/vehicle-clashes.test.tsx`, a case in each of the other
+dialogs' tests and in `agent-notes.test.ts`.
+
 **Agent access** (spec stories 125-137, ADR-0005). An AI agent the person runs
 reads the open business file through the local connector, never through
 anything in the product itself:

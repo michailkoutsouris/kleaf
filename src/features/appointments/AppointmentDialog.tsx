@@ -4,9 +4,10 @@ import { useLocationPicker } from "@/features/locations/location-picker";
 import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { useStaffPicker } from "@/features/personnel/staff-picker";
 import { useVehiclePicker } from "@/features/vehicles/vehicle-picker";
+import { vehicleClashText } from "@/features/vehicles/vehicle-clashes";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
-import { Field, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, FieldWarning, NotesSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
@@ -14,8 +15,12 @@ import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from
 import { EntityPicker } from "@/components/ui/entity-picker";
 import {
   businessNow,
+  businessToday,
+  formatDate,
   formatDuration,
   parseDateTimeValue,
+  RECORD_DATE_TIME,
+  TIME,
   toDateTimeValue,
   toDateValue,
   useDisplayMemo,
@@ -42,6 +47,8 @@ import { useBusiness } from "@/context/BusinessContext";
 import type { Language } from "@/shared/i18n-core";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import { clashList } from "@/lib/double-bookings";
+import { appointmentClashes } from "@/shared/double-bookings";
 import { customerDisplayName } from "@/shared/customer-name";
 import {
   businessDayHours,
@@ -57,7 +64,7 @@ import {
 import { useSave } from "@/hooks/use-save";
 import { MINUTE_MS } from "@/shared/business-dates";
 import { recordSavedToast } from "@/lib/record-toasts";
-import { walkInLabel } from "@/lib/walk-in";
+import { customerOrWalkIn, walkInLabel } from "@/lib/walk-in";
 import { dialogWording } from "@/lib/record-wording";
 
 const MAX = maxLengths(serviceAppointmentSchema);
@@ -202,6 +209,37 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
     const owner = vehicle.records.find((candidate) => candidate.publicId === vehicleId)?.customerId;
     if (owner) setCustomerId(owner);
   }, [vehicleId, vehicle.records, appointment, customerId]);
+
+  // Not read while it saves: the appointment just saved would show as a clash with itself.
+  const reads = { enabled: open && !submitting };
+  const { data: appointments } = useRpcQuery(api.serviceAppointments.listServiceAppointments, {}, reads);
+  const { data: rentals } = useRpcQuery(api.rentalAgreements.listRentalAgreements, {}, reads);
+  const today = businessToday(business.timeZone);
+  const taken = appointmentClashes(
+    {
+      publicId: appointment?.publicId,
+      status,
+      vehicleId,
+      bayLabel: resource,
+      locationId: locationId || location.defaultId,
+      scheduledStart: startAt ? toDateTimeValue(startAt) : "",
+      scheduledEnd: endAt ? toDateTimeValue(endAt) : null,
+      // With no end the service takes the length of the service picked, else the one it had.
+      durationMinutes: selectedService ? selectedDuration : (appointment?.durationMinutes ?? selectedDuration),
+    },
+    { appointments: appointments ?? [], rentals: rentals ?? [] },
+    today,
+  );
+  const visit = (one: ServiceAppointmentRecord) =>
+    `${customerOrWalkIn(one.customerName)} (${formatDate(one.scheduledStart, RECORD_DATE_TIME)}${one.scheduledEnd ? ` – ${formatDate(one.scheduledEnd, TIME)}` : ""})`;
+  const clash = [
+    taken.vehicle.length > 0 && t("This vehicle has another appointment at that time: {{appointments}}.", { appointments: clashList(taken.vehicle, visit) }),
+    taken.bay.length > 0 && t("{{resource}} is already taken at that time: {{appointments}}.", { resource: resource.trim(), appointments: clashList(taken.bay, visit) }),
+    vehicleClashText(taken, customer.records, today),
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const clashId = `${uid}-clash`;
 
   const sidecarActions: SidecarAction[] = workshop
     ? [customer.quickAdd, vehicle.quickAdd, staff.quickAdd, location.quickAdd]
@@ -403,14 +441,17 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
                 setStartAt(parseDateTimeValue(value));
                 form.clear("scheduledStart");
               }}
+              aria-describedby={clash ? clashId : undefined}
             />
             <DateTimePickerField
               label={t("End time")}
               clearable
               value={endAt ? toDateTimeValue(endAt) : ""}
               onChange={(value) => setEndAt(parseDateTimeValue(value))}
+              aria-describedby={clash ? clashId : undefined}
             />
           </FieldRow>
+          {clash ? <FieldWarning id={clashId} role="status">{clash}</FieldWarning> : null}
         </FieldSection>
 
         {workshop ? (

@@ -115,4 +115,34 @@ describe("AppointmentDialog", () => {
     expect(screen.getByRole("button", { name: /start time/i })).toHaveTextContent(/jul 22, 2030 at 9:00/i);
     expect(screen.getByRole("button", { name: /end time/i })).toHaveTextContent(/pick date & time/i);
   });
+
+  it("names what its vehicle and bay already have at that time until the time moves, and never stops the save", async () => {
+    const mine = { ...diagnosis, bayLabel: "Lift 1", scheduledEnd: "2030-07-22T11:00", durationMinutes: 60 } as ServiceAppointmentRecord;
+    const other = (publicId: string, more: Partial<ServiceAppointmentRecord>) => ({ ...mine, id: publicId, publicId, scheduledStart: "2030-07-22T10:30", scheduledEnd: "2030-07-22T11:30", ...more });
+    const service = serveRpc({
+      "serviceAppointments.listServiceAppointments": [
+        mine,
+        other("APT-1", { customerName: "Ann", bayLabel: null }),
+        other("APT-2", { customerName: null, vehicleId: null, bayLabel: "lift 1" }),
+        other("APT-3", { customerName: "Elsewhere", vehicleId: null, locationId: "LOC-OTHER" }),
+      ],
+      "rentalAgreements.listRentalAgreements": [
+        { publicId: "RNT-1", vehicleId: "VEH-AAAABBBB", customerId: "CUS-1", agreementStatus: "reserved", pickupAt: "2030-07-21T10:00", expectedReturnAt: "2030-07-22T18:00" },
+      ],
+    });
+    const user = userEvent.setup();
+    render(<AppointmentDialog open onClose={vi.fn()} appointment={mine} />, { wrapper });
+
+    const warning = await screen.findByText(/^This vehicle has another appointment at that time: Ann \(Jul 22, 2030.* 10:30\sAM – 11:30\sAM\)\. Lift 1 is already taken at that time: Walk-in customer \(.*\)\. This vehicle is rented out at that time: RNT-1 \(.*\)\.$/);
+    expect(screen.getByRole("button", { name: /^Start time/ })).toHaveAccessibleDescription(expect.stringContaining(warning.textContent!));
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+    expect(await service.firstSent("serviceAppointments.upsertServiceAppointment")).toMatchObject({ id: "APT-AAAABBBB", bayLabel: "Lift 1" });
+
+    await user.click(screen.getByRole("button", { name: /^Start time/ }));
+    await user.click(screen.getByRole("button", { name: /July 23, 2030/ }));
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: /^End time/ }));
+    await user.click(screen.getByRole("button", { name: /July 23, 2030/ }));
+    await waitFor(() => expect(screen.queryByText(/at that time/)).toBeNull());
+  });
 });

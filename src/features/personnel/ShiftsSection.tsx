@@ -7,7 +7,7 @@ import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DateNavigator } from "@/components/ui/date-navigator";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { TimePickerField } from "@/components/ui/datetime-picker-field";
-import { Field, FieldHint, FieldLabel, FieldRow } from "@/components/ui/field";
+import { Field, FieldHint, FieldLabel, FieldRow, FieldWarning } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { isActiveStaff, useStaffPicker } from "./staff-picker";
@@ -23,6 +23,9 @@ import { businessDayHours, readScheduleSettings, SHIFT_BREAK_MINUTES } from "@/s
 import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import { clashList } from "@/lib/double-bookings";
+import { addDays } from "@/shared/business-dates";
+import { shiftClashes } from "@/shared/double-bookings";
 import { deleteShift, saveShift, type ShiftRecord } from "./shifts-storage";
 import type { Personnel } from "./personnel-storage";
 import { InsetList } from "@/components/ui/list";
@@ -95,6 +98,15 @@ export function ShiftsSection({
       form.clear("person");
     },
   });
+
+  // Not read while it saves: the shift just saved would show as a clash with itself. A night shift reaches into the next day.
+  const { data: near } = useRpcQuery(
+    api.shifts.listShifts,
+    { from: dialog?.date ? addDays(dialog.date, -1) : "", to: dialog?.date ? addDays(dialog.date, 1) : "", personnelId: dialog?.personnelId },
+    { enabled: Boolean(dialog?.date && dialog.personnelId) && !busy },
+  );
+  const clashes = dialog ? shiftClashes(dialog, near ?? []) : [];
+  const clash = clashes.length > 0 ? `${uid}-shift-clash` : undefined;
 
   const shiftWeek = (delta: number) => {
     const next = new Date(anchor);
@@ -268,12 +280,14 @@ export function ShiftsSection({
                   label={t("Start")}
                   value={dialog.startTime}
                   onChange={(startTime) => setDialog((d) => (d ? { ...d, startTime } : d))}
+                  aria-describedby={clash}
                 />
                 <TimePickerField
                   id={`${uid}-shift-end`}
                   label={t("End")}
                   value={dialog.endTime}
                   onChange={(endTime) => setDialog((d) => (d ? { ...d, endTime } : d))}
+                  aria-describedby={clash}
                 />
                 <Field>
                   <FieldLabel htmlFor={`${uid}-shift-break`}>{t("Break (min)")}</FieldLabel>
@@ -290,6 +304,14 @@ export function ShiftsSection({
               <FieldHint id={`${uid}-shift-hours-hint`}>
                 {t("Worked hours are computed from start/end minus the break.")}
               </FieldHint>
+              {clash ? (
+                <FieldWarning id={clash} role="status">
+                  {t("{{person}} already has a shift at that time: {{shifts}}.", {
+                    person: clashes[0].personName ?? clashes[0].personnelId,
+                    shifts: clashList(clashes, (one) => `${day(one.date)}, ${one.startTime}–${one.endTime}`),
+                  })}
+                </FieldWarning>
+              ) : null}
               <Field>
                 <FieldLabel htmlFor={`${uid}-shift-notes`}>{t("Notes")}</FieldLabel>
                 <Input
