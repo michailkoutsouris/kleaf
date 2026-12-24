@@ -746,9 +746,11 @@ test("a receipt, a delivery note and a credit note are each saved as a PDF, prin
       const drafted = join(space.dir, `${number} attachment.pdf`);
       await answerSaveDialog(app, drafted);
       await rowAction(page, row, "Email draft");
-      await expect.poll(async () => (await readFile(drafted).catch(() => Buffer.alloc(0))).subarray(0, 5).toString()).toBe("%PDF-");
-      const { opened, revealed } = await app.evaluate(() => (globalThis as never as { shell: { opened: string[]; revealed: string[] } }).shell);
-      expect(revealed.at(-1)).toBe(drafted);
+      // The file is revealed last, after the draft is opened.
+      const shown = () => app.evaluate(() => (globalThis as never as { shell: { opened: string[]; revealed: string[] } }).shell);
+      await expect.poll(async () => (await shown()).revealed.at(-1)).toBe(drafted);
+      expect((await readFile(drafted)).subarray(0, 5).toString()).toBe("%PDF-");
+      const { opened } = await shown();
       const mailto = new URL(opened.at(-1)!);
       expect(mailto.protocol).toBe("mailto:");
       expect(mailto.pathname).toBe("maria@example.test");
