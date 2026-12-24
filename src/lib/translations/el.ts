@@ -1254,7 +1254,7 @@ export const el: Record<string, string> = {
   "Last 7 days": "Τελευταίες 7 ημέρες",
   "Last 3 months": "Τελευταίοι 3 μήνες",
   "Last 6 months": "Τελευταίοι 6 μήνες",
-  "Last year": "Τελευταίο έτος",
+  "Last year": "Πέρυσι",
   "A register closure already exists for this date and location": "Υπάρχει ήδη κλείσιμο ταμείου για αυτή την ημερομηνία και τοποθεσία",
   "Financial settings": "Οικονομικές Ρυθμίσεις",
   "Set the base register amount and the business currency": "Ορίστε το βασικό ποσό ταμείου και το νόμισμα της επιχείρησης",

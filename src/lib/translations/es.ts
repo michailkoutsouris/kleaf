@@ -1255,7 +1255,7 @@ export const es: Record<string, string> = {
   "Last 7 days": "Últimos 7 días",
   "Last 3 months": "Últimos 3 meses",
   "Last 6 months": "Últimos 6 meses",
-  "Last year": "Último año",
+  "Last year": "Año anterior",
   "A register closure already exists for this date and location": "Ya existe un cierre de caja para esta fecha y ubicación",
   "Financial settings": "Configuración financiera",
   "Set the base register amount and the business currency": "Establezca el importe base de caja y la moneda de la empresa",
