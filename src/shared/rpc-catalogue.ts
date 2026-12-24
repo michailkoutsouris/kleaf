@@ -195,6 +195,7 @@ export const RPC_CATALOGUE = {
       listInventoryItems: READ,
       listLowStockItems: READ,
       listStockCounts: READ,
+      listSupplierPrices: { kind: "read", money: true },
       listStockMovements: READ,
       reconcileStockCount: WRITE,
       transferStock: WRITE,

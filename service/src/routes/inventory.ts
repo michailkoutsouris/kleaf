@@ -13,7 +13,7 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { checkImportRows as checkRows, FieldError, importAmount, runImport, type ImportRequest } from "../local/imports";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
-import { assertStockAvailable, isLowStock, movementDelta, moveStock, recordOpeningStock } from "../local/stock";
+import { assertStockAvailable, isLowStock, movementDelta, moveStock, recordOpeningStock, supplierPrices } from "../local/stock";
 import { inventoryCategories, inventoryItems, inventoryItemSuppliers, inventoryStockCountItems, inventoryStockCounts, inventoryStockMovements, inventorySuppliers, type InventoryItem as Item, type InventoryStockMovement as Movement, createStamp } from "../local/schema";
 import { COUNT_DUE_DAYS, isActiveStatus } from "../../../src/shared/vocabularies";
 import { HttpError } from "../lib/rpc-error";
@@ -139,6 +139,7 @@ function mapMovement(m: Movement, itemPublicId?: string) {
     stockBefore: m.stockBefore ?? undefined,
     stockAfter: m.stockAfter ?? undefined,
     unitCost: m.unitCost ?? undefined,
+    costBasis: m.costBasis ?? undefined,
     referenceType: m.referenceType ?? undefined,
     referenceId: m.referenceId ?? undefined,
     batchNumber: m.batchNumber ?? undefined,
@@ -534,6 +535,9 @@ const createStockMovement = defineHandler("inventory.createStockMovement", async
   );
 });
 
+const listSupplierPrices = defineHandler("inventory.listSupplierPrices", async ({ db, args }) =>
+  [...supplierPrices(db, normalizePublicId(args.supplierId))].map(([itemId, costPrice]) => ({ itemId, costPrice })));
+
 /** Active items that track stock and sit at or below their reorder point. */
 const listLowStockItems = defineHandler("inventory.listLowStockItems", async ({ db }) => {
   const items = await liveItems(db);
@@ -589,6 +593,13 @@ const transferStock = defineHandler("inventory.transferStock", async ({ session,
         isActive: true,
       }).returning())[0]!;
       const destinationPublicId = destination.publicId;
+      if (!existingDestination) {
+        // The copy is bought from the same suppliers, at the same prices.
+        const links = await tx.select().from(inventoryItemSuppliers).where(and(eq(inventoryItemSuppliers.inventoryItemId, source.publicId), isNull(inventoryItemSuppliers.deletedAt))).orderBy(asEntered);
+        for (const { id: _link, publicId: _linkId, ...link } of links) {
+          await tx.insert(inventoryItemSuppliers).values({ ...link, publicId: allocatePublicId(tx, "inventoryItemSuppliers"), inventoryItemId: destinationPublicId, ...createStamp(now) });
+        }
+      }
       // Refused here, before the serials or lots move, when the source lacks the stock.
       assertStockAvailable(source, roundQuantity((source.currentStock ?? 0) - quantity));
       // The same serials or lots leave the source and arrive at the destination.
@@ -958,6 +969,7 @@ export const inventoryHandlers = {
   "inventory.createStockMovement": createStockMovement,
   "inventory.transferStock": transferStock,
   "inventory.listLowStockItems": listLowStockItems,
+  "inventory.listSupplierPrices": listSupplierPrices,
   "inventory.listStockCounts": listStockCounts,
   "inventory.reconcileStockCount": reconcileStockCount,
   "inventory.listCountDueItems": listCountDueItems,

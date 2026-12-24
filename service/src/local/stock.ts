@@ -32,9 +32,9 @@ import { isEnumValue } from "../../../src/shared/vocabulary";
 import { allocatePublicId } from "../lib/publicIds";
 import { HttpError } from "../lib/rpc-error";
 import type { LocalDb } from "./database";
-import { updateVersioned } from "./entity-store";
+import { asEntered, updateVersioned } from "./entity-store";
 import { NEXT_VERSION } from "./mutations";
-import { inventoryItems, inventoryLots, inventorySerials, inventoryStockMovements, createStamp, type InventoryLot, type InventorySerial } from "./schema";
+import { inventoryItems, inventoryItemSuppliers, inventoryLots, inventorySerials, inventoryStockMovements, createStamp, type InventoryLot, type InventorySerial } from "./schema";
 
 type StockItem = {
   name?: string | null;
@@ -83,6 +83,8 @@ type Movement = {
   movementType: StockMovementType;
   movementId?: string;
   unitCost?: number | null;
+  /** `net` when `unitCost` is a delivery's real price without tax; else it is the item's typed cost. */
+  costBasis?: "net" | null;
   referenceType: StockReferenceType;
   referenceId: string | null;
   notes?: string | null;
@@ -101,6 +103,7 @@ async function insertMovement(tx: LocalDb, itemPublicId: string, stockBefore: nu
     stockBefore,
     stockAfter,
     unitCost: m.unitCost ?? null,
+    costBasis: m.costBasis ?? null,
     referenceType: m.referenceType,
     referenceId: m.referenceId,
     batchNumber: m.batchNumber ?? null,
@@ -134,6 +137,24 @@ export async function moveStock(tx: LocalDb, item: InventoryItem, m: Movement & 
  */
 export const recordOpeningStock = (tx: LocalDb, item: Pick<InventoryItem, "publicId" | "currentStock">, m: Movement) =>
   insertMovement(tx, item.publicId, 0, item.currentStock ?? 0, m);
+
+/** A supplier's live links to items, or to one, as they were entered. */
+const supplierLinks = (db: LocalDb, supplierId: string, itemId?: string) =>
+  db.select().from(inventoryItemSuppliers)
+    .where(and(eq(inventoryItemSuppliers.supplierId, supplierId), itemId ? eq(inventoryItemSuppliers.inventoryItemId, itemId) : undefined, isNull(inventoryItemSuppliers.deletedAt)))
+    .orderBy(asEntered).all();
+
+/** The link that keeps what a supplier charges for an item: the first, where they have two (a piece and a box). */
+export const supplierLink = (db: LocalDb, supplierId: string, itemId: string) => supplierLinks(db, supplierId, itemId)[0];
+
+/** What a supplier charges for each item they deliver, by the item's id: their link's price, which every delivery renews. */
+export function supplierPrices(db: LocalDb, supplierId: string) {
+  const prices = new Map<string, number>();
+  for (const { inventoryItemId, costPrice } of supplierLinks(db, supplierId)) {
+    if (costPrice && !prices.has(inventoryItemId)) prices.set(inventoryItemId, costPrice);
+  }
+  return prices;
+}
 
 export type { TrackingMode };
 

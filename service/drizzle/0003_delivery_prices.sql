@@ -1,0 +1,1 @@
+ALTER TABLE `inventory_stock_movements` ADD `cost_basis` text;

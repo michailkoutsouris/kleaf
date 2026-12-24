@@ -24,6 +24,20 @@ const MOVEMENT_FIXTURES = [
 const serve = (movements: InventoryStockMovement[] = MOVEMENT_FIXTURES) => serveRpc({ "inventory.listStockMovements": movements });
 
 describe("StockMovementsTable", () => {
+  it("shows what each delivery cost, and nothing where the cost is not known", async () => {
+    serve([
+      { ...MOVEMENT_FIXTURES[0]!, unitCost: 5.5, costBasis: "net" },
+      { ...MOVEMENT_FIXTURES[0]!, id: "MOV-CCCCDDDD", unitCost: 0 },
+      { ...MOVEMENT_FIXTURES[0]!, id: "MOV-EEEEFFFF", unitCost: 0.0075, costBasis: "net" },
+    ]);
+    renderInApp(<StockMovementsTable />, { business: { currency: "EUR" } });
+
+    expect(await screen.findByText(/5[.,]50/)).toBeInTheDocument();
+    expect(screen.getByText(/0[.,]0075/)).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Unit cost" })).toBeInTheDocument();
+    expect(screen.queryByText(/0[.,]00(?!\d)/)).not.toBeInTheDocument();
+  });
+
   it("shows a movement's note in its own column, with no control to reveal it", async () => {
     serve();
     renderInApp(<StockMovementsTable />);

@@ -12,7 +12,12 @@ import { serveRpc } from "@/test/service";
 // The local service: one supplier, the `served` inventory items, and no tax groups or locations.
 let served: InventoryItem[] = [];
 beforeEach(() => {
-  serveRpc({ "suppliers.listSuppliers": () => [supplier], "inventory.listInventoryItems": () => served });
+  serveRpc({
+    "suppliers.listSuppliers": () => [supplier, otherSupplier],
+    "inventory.listInventoryItems": () => served,
+    // Each supplier charges their own price for the capsules, whose usual cost is 3.
+    "inventory.listSupplierPrices": ({ supplierId }: { supplierId: string }) => [{ itemId: "ITM-B", costPrice: supplierId === supplier.id ? 2.5 : 2.8 }],
+  });
 });
 
 const greekItems: InventoryItem[] = [
@@ -73,6 +78,8 @@ const supplier: InventorySupplier = {
   status: "active",
 } as unknown as InventorySupplier;
 
+const otherSupplier = { ...supplier, id: "SUP-OTHER", name: "Ionian Parts" };
+
 const renderDialog = (items: InventoryItem[] = greekItems) => {
   served = items;
   // The currency picker reads the route.
@@ -124,6 +131,38 @@ describe("PurchaseOrderDialog inventory item picker", () => {
     await openPicker(user);
     expect(screen.queryByRole("option", { name: /Κάψουλες καφέ/ })).not.toBeInTheDocument();
     expect(screen.getAllByRole("option")).toHaveLength(2);
+  });
+
+  it("starts a line at the chosen supplier's own price, follows a change of supplier, and keeps a price that was typed", async () => {
+    const user = userEvent.setup();
+    renderDialog();
+    const choose = async (name: string) => {
+      await user.click(await screen.findByRole("combobox", { name: /Supplier/ }));
+      await user.click(await screen.findByRole("option", { name: new RegExp(name) }));
+    };
+    await openPicker(user);
+    await user.click(screen.getByRole("option", { name: /Κάψουλες καφέ/ }));
+    const price = () => screen.getByLabelText(/Unit cost/);
+    expect(price()).toHaveDisplayValue("3");
+    await choose("mike");
+    await waitFor(() => expect(price()).toHaveDisplayValue("2.5"));
+    await choose("Ionian Parts");
+    await waitFor(() => expect(price()).toHaveDisplayValue("2.8"));
+    await user.clear(price());
+    await user.type(price(), "2.6");
+    await choose("mike");
+    expect(price()).toHaveDisplayValue("2.6");
+  });
+
+  it("offers no price of the business's currency in an order in another one", async () => {
+    const user = userEvent.setup();
+    renderDialog();
+    await user.click(await screen.findByRole("combobox", { name: /Currency/ }));
+    await user.click(await screen.findByRole("option", { name: /USD/ }));
+    await openPicker(user);
+    expect(screen.getByRole("option", { name: /Κάψουλες καφέ/ })).not.toHaveTextContent("$");
+    await user.click(screen.getByRole("option", { name: /Κάψουλες καφέ/ }));
+    expect(screen.getByLabelText(/Unit cost/)).toHaveDisplayValue("");
   });
 
   it("shows an empty state when the search matches no items", async () => {
