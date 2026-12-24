@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 
 import { STAFF_AVAILABILITY_KIND } from "./appointment-ui";
-import { staffDisplay } from "@/features/personnel/personnel-ui";
+import { staffNames } from "@/features/personnel/personnel-ui";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { InsetList, ListRow } from "@/components/ui/list";
 import { CalendarXIcon, PencilIcon } from "@/components/ui/phosphor-icons";
@@ -41,10 +41,7 @@ function entrySummary(entry: StaffAvailabilityRecord) {
 /** The staff availability entries (for some staff or everyone), each opened in ClosureDialog. */
 export function StaffClosuresSettings({ personnel, availability, onAdd, onEdit }: Props) {
   const language = useLanguage();
-  const nameById = useMemo(
-    () => new Map(personnel.map((person) => [person.id, staffDisplay(person, language).name])),
-    [personnel, language],
-  );
+  const nameById = useMemo(() => staffNames(personnel, language), [personnel, language]);
 
   return (
     <SettingsSection

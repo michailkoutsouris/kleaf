@@ -343,6 +343,9 @@ export const repairOrders = sqliteTable(
     locationId: text(), // LOC- publicId; mandatory on create
     openedAt: text(),
     closedAt: text(),
+    // The day the customer accepted the estimate and what it came to then (acceptanceAfter); none while they have not.
+    acceptedAt: text(),
+    acceptedTotal: money(),
     mileageAtService: real(),
     complaint: text(),
     diagnosis: text(),
@@ -398,6 +401,33 @@ export const repairOrderItems = sqliteTable(
     index("roi_ps").on(t.productServiceId),
   ],
 );
+
+/**
+ * Hours a staff member worked on a repair order on one day (JHR-): the time spent, apart from the
+ * hours the order's labour lines bill and from the shifts the accountant reads.
+ */
+export const jobHours = sqliteTable(
+  "job_hours",
+  {
+    id: pk(),
+    ...timestamps(),
+    publicId: text().notNull(), // JHR-XXXXXXXX
+    ...rowState(),
+    repairOrderId: text().notNull(), // ROR- publicId
+    personnelId: text().notNull(), // PER- publicId
+    date: text().notNull(), // YYYY-MM-DD
+    hours: real().notNull(), // 2dp
+    notes: text(),
+  },
+  (t) => [
+    uniqueIndex("job_hours_public").on(t.publicId),
+    index("job_hours_order").on(t.repairOrderId),
+    index("job_hours_person").on(t.personnelId, t.date),
+    index("job_hours_date").on(t.date),
+  ],
+);
+
+export type JobHours = typeof jobHours.$inferSelect;
 
 /**
  * The vehicle check-in log: a vehicle's arrival and departure. Entries open

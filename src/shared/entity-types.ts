@@ -41,6 +41,7 @@ export const ENTITY_TYPES = {
   recurring_expense: { label: "Recurring expense", link: "expenses" },
   service_appointment: { label: "Appointment", link: "appointments" },
   repair_order: { label: "Repair order", link: "repairOrders" },
+  job_hours: { label: "Job hours", link: "jobHours" },
   booking: { label: "Booking", link: "bookings" },
   rental_agreement: { label: "Rental", link: "rentals" },
   vehicle_sales_listing: { label: "Vehicle listing", link: "listings" },

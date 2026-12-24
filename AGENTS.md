@@ -265,7 +265,8 @@ Read before you change anything:
   so a value is never re-coerced with `Number()` or `String()` on its way to
   the screen (or anywhere else its type already says what it is). A length of
   time is `formatDuration(minutes)` (Intl unit words in the interface language,
-  whole hours as hours), never a number joined to a "minutes" key. An empty value
+  whole hours as hours), and worked hours, parts of one included, are
+  `formatHours(hours)`, never a number joined to a "minutes" key. An empty value
   is "—" in a figure, `DataTablePlaceholder` in a table and `NotRecorded` in a
   detail list.
   Formats follow the computer's locale, which the desktop shell hands over as
@@ -663,7 +664,9 @@ later browser view are thin adapters over it. Its interface is
   `blockRefs` or `cascadeRefs`: a new reference column fails it until it is
   declared. An entity whose undo is more than restoring its
   row says so on its descriptor too: `undo` (`sale`, `numbered`,
-  `compensateStock`), `recheck` (its handler's own check on the record an undo
+  `compensateStock`), `alongside` (columns an undone edit puts back though it
+  did not change them: what was accepted goes with a repair order's status),
+  `recheck` (its handler's own check on the record an undo
   brings back: an appointment's staff slot) and `unique` (an index an undo can
   break, refused with the handler's own error: a register closure's date) and
   `recurring` (it falls due again and again: its dates are undone newest first).
@@ -1219,18 +1222,24 @@ reminder) or `labels` (an item's, copies and all). One builder per kind makes
 it and also answers the list, menu and metric questions for that kind: `invoiceDocument` with
 `invoiceDisplayNumber`, `isDraftInvoice`, `isCancelledInvoice`,
 `invoiceCurrency` and `invoiceEmailDraft` (`src/features/invoicing/invoice-document.ts`),
-`quoteDocument` with `quoteDisplayNumber`, `appointmentConfirmation`,
+`quoteDocument` with `quoteDisplayNumber`, `repairEstimate` and `jobCard`
+(`src/features/vehicles/repair-order-documents.ts`), `appointmentConfirmation`,
 `reminderDocument`. One layout (`DocumentLayout`, `document-layout.tsx`)
 draws a view model through two adapters: `DocumentSheet` (HTML, the preview,
 the dialogs and the print sheet) and `DocumentPdf` / `renderDocumentPdf`
-(react-pdf), so the preview, the printout and the PDF never drift. A label is
+(react-pdf), so the preview, the printout and the PDF never drift. A line and the
+foot (`wrap={false}`) stay whole on one page; one taller than a page goes on to
+the next, in the PDF through `Whole` (`DocumentPdf.tsx`), never react-pdf's own
+`wrap={false}`, which cuts it off. A label is
 its own page (`LABEL` in `paper.ts`, `@page kleaf-label` in `documents.css`; all
 else is A4), pure black, and its bars are one SVG path on a grid of 0.25 mm, two
 dots at 203 dpi: never boxes, which the window rounds to whole pixels. Colours
 and sizes are `PAPER` / `PAPER_STYLES` (`paper.ts`, in pt; the accent is the
 light `--accent` token, `paper.test.ts` checks it); the font is Noto Sans,
-registered for PDFs once in `pdf-fonts.ts` (eslint refuses `Font` from
-`@react-pdf/renderer` anywhere else) and for the sheet in `documents.css`.
+registered for PDFs once in `pdf-fonts.ts` and for the sheet in `documents.css`.
+It has no minus sign (U+2212), so `pdf-fonts.ts` also exports the one PDF `Text`,
+which draws an en dash for it (eslint refuses `Font` and `Text` from
+`@react-pdf/renderer` anywhere else).
 `DocumentActions` (or `useDocumentActions` where a list row needs the
 actions) is the one Save PDF (a download, so the native save dialog), Email
 draft (`kleafDesktop.emailDraft`: the shell saves the PDF, opens a `mailto:`
@@ -1548,7 +1557,7 @@ English and Greek labels and ISCO code and group are read on every response
 from `src/shared/official-job-titles.ts`, never stored. A save without one
 clears it. Shift hours are computed on
 save (`computeShiftHours`). Both log to History as `personnel` and `work_shift`.
-Undoing a staff member's creation waits until no shift, appointment or repair order names them. Deleting one is refused while they have an upcoming appointment; a cascade delete takes them off open repair orders (closed ones and worked shifts keep naming them) and deletes their availability entries. The
+Undoing a staff member's creation waits until no shift, appointment, repair order or job hours name them. Deleting one is refused while they have an upcoming appointment or hours recorded on a job (set their status to Offboarded instead); a cascade delete takes them off open repair orders (closed ones and worked shifts keep naming them) and deletes their availability entries. The
 accountant export lists the period's shifts. Tests:
 `service/tests/local/staff.test.ts`, `service/tests/local/shifts.test.ts`.
 
@@ -1651,7 +1660,23 @@ order's sale and takes nothing out again. The order side is
 `invoiceRepairOrder` in `routes/repairOrders.ts`: an open order is completed on
 the way (its parts leave stock, the vehicle leaves the check-in log), a
 cancelled one is refused until it is reopened. A repeated client mutation id, or a second request,
-issues no second sale, invoice or movement. The vehicle check-in log records a
+issues no second sale, invoice or movement. **The estimate is the order
+itself**, never a quote: `RepairOrderPrintDialog` prints an open order through
+`quoteDocument` under its own name and code, with the vehicle, the validity
+notice and a line to sign, as it is saved now. Moving it to approved is the
+customer's yes: `acceptedAt` and `acceptedTotal` take the day and the order's
+total (`acceptanceAfter` in `src/shared/vocabularies.ts`, which the dialog reads
+too); draft and estimate clear them and any other status or edit keeps them, so
+the dialog warns once the order comes to more, says how to record a new yes, and
+refuses nothing. Moving it to approved again accepts the new total, on an
+approved order too (`updateRepairOrderStatus`; an edit only sends its status
+along, so it keeps the old total). An undone status takes the two along
+(`alongside`). The same dialog
+prints any order but a cancelled one as the workshop's **job card** (`jobCard`):
+complaint, diagnosis and recommendation as rows, then the lines with a column
+left blank to write the hours in and the job hours recorded so far. It shows no
+price, carries no notice and its email draft names nobody. An order opens on
+its estimate until the customer accepts it, then on the card. The vehicle check-in log records a
 vehicle's arrival and departure and never transmits anything (it replaced the
 Greek digital client registry, whose submission is deleted): while the
 automatic-entries setting is on (`settings.vehicleCheckInLog.autoEntries`,
@@ -1671,6 +1696,25 @@ with it, while deleting the order keeps the entry (the log is a register); a com
 or invoiced order is not undone. Tests: `service/tests/local/vehicles.test.ts`,
 `repair-orders.test.ts`, `check-in-log.test.ts`, `vehicle-history.test.ts`
 and `desktop/e2e/vehicles.spec.ts`.
+
+**Job hours** (`routes/jobHours.ts`; JHR-, table `job_hours`) are what each
+staff member worked on a repair order, by day: `repairOrders.listJobHours` (by
+order, person or period), `upsertJobHours`, `deleteJobHours`. They change no
+price, tax, stock or version of the order, whose labour lines say what is
+billed, and they are not shifts: never add them to the accountant's hours or to
+profit. An invoiced order takes them too, a cancelled one does not. They go
+with their deleted order and come back with it, and hold the undo of its
+creation until they are deleted; History logs them as `job_hours`. No undo
+gives hours back to a deleted staff member, whether it is of the hours, their
+order or its vehicle: it is refused until that person's deletion is undone
+(`assertWorkersOnFile`, run by both `recheck`s in `src/local/activity.ts`). An
+agent is told when it dated them ahead. Window: the Vehicles page's Job hours
+tab (`JobHoursTab`: a period, a person filter, the sum of the rows shown) and
+an order's own from its row's menu, worked against billed (`JobHoursDialog`
+with `order`), one table for both (`JobHoursTable`). A new entry is for its
+order's technician until somebody is picked. Tests:
+`service/tests/local/job-hours.test.ts`,
+`src/features/vehicles/JobHours.test.tsx` and `desktop/e2e/job-hours.spec.ts`.
 
 **Rental agreements and vehicle sales listings** (`routes/rentalAgreements.ts`,
 `routes/vehicleSalesListings.ts`; RNT-, VSL-; groundwork for spec story 107)
@@ -2319,7 +2363,7 @@ it.** Canonical homes:
 | Inset by the corner | `px-[var(--radius-lg)]` (or `mx-`), built into the primitives | Anything attached above or below a rounded bordered box (a table's toolbar, the tab bar over it, a section label, an expanded row's label) sits in from the box's edge by the box's corner radius, so it lines up with the straight part of the border instead of hanging past the curve. Built into `SectionHeader`, `DataTableToolbar`, `TabsList`, `DataTableExpandedPanel`, `FieldLabel` (as a `Field`'s own label), a control's hint/warning/error in a `Field` (index.css), `FieldSection stacked` (its title over a box, index.css: only the recipes `.kleaf-inset-list`/`.kleaf-subpanel`/`.kleaf-frame` are seen, never a box's utility classes), `SettingsRow stacked` and the page head; it is 0 with the sharp-corners preference. A section whose title sits over its content is `<FieldSection stacked>`, never `className="md:grid-cols-1"`. Never re-add it per page; a page heading that is not attached to a box stays flush, and a field row (a switch, another input) under a box is not attached to it |
 | Boxes inside a dialog or card | `.kleaf-inset-list` (a bordered list or table, rows divided by hairlines), `.kleaf-subpanel` (a boxed group of fields), `.kleaf-icon-tile` (an icon or avatar placeholder square), `.kleaf-detail-grid` (a detail page's cards) (index.css) | size, overflow and max-height at the call site |
 | Lists of rows, checkbox rows | `InsetList`, `ListRow`, `CheckboxRow`, `toggleId` (`ui/list.tsx`) | `InsetList` is the bordered list in a dialog (`bare` inside a panel or card, which frames it); `ListRow` a row of it (`leading` dot, `title`, `description`, `trailing` buttons or figures); `CheckboxRow` a checkbox and its text (`row` for a full row of an `InsetList` with the hover wash); `toggleId(ids, id, on)` adds or takes out an id once. Never a hand-built `<ul className="divide-y">` or `<label>` + `Checkbox` |
-| How a staff member reads (name, colour, official title, its codes) | `staffDisplay(person, language)` (`features/personnel/personnel-ui.ts`); `officialTitleLabel`, `officialTitleCodes` for an ESCO title record | `name` (preferred name, else full name), `color` (theirs, else the default), `title` (the Greek label in Greek, the English one otherwise), `codes` ("ESCO … · ISCO-08 …"), `subtitle` (department, else title). Every staff row, picker option, dot and column head reads it; never `preferredName \|\| fullName` or a hand-typed code line |
+| How a staff member reads (name, colour, official title, its codes) | `staffDisplay(person, language)` (`features/personnel/personnel-ui.ts`); `staffNames(staff, language)` for rows that only name them, by id; `officialTitleLabel`, `officialTitleCodes` for an ESCO title record | `name` (preferred name, else full name), `color` (theirs, else the default), `title` (the Greek label in Greek, the English one otherwise), `codes` ("ESCO … · ISCO-08 …"), `subtitle` (department, else title). Every staff row, picker option, dot and column head reads it; never `preferredName \|\| fullName` or a hand-typed code line |
 | Appointment topics and who performs them | `isBookableTopic`, `staffOffersTopic`, `topicForStaff` (`src/shared/schedule.ts`) | a bookable topic (active, a topic), whether a staff member performs it (all while their list is empty), and its duration and price for them (their override, else the topic's, else `DEFAULT_APPOINTMENT_MINUTES`); the dialog, the schedule grid, the settings and the slot engine read these. The Appointments page owns topics: which items are topics, their durations and each staff member's topics live on its tabs, nowhere else. Default times come from the schedule, never a typed clock time: a new form's hours are `businessDayHours(schedule, date)`, a start snaps to `slotMinutes` |
 | A colour of someone's own data | `ColorDot` (`ui/color-dot.tsx`); `staffDisplay(person, language).color` (`features/personnel/personnel-ui.ts`), `CUSTOM_CALENDAR_COLOR` (`features/calendar/calendar-events.ts`), `vehicleColorHex` (`features/vehicles/vehicle-data.ts`) | the dot beside a calendar's, a staff member's or a vehicle's name (also a status dot with `tone`); one size, no `size-*` override; never a bare hex fallback in a component |
 | Edges | `border-hairline` for a surface (card, panel, frame, sunken box, list, avatar), `border` for a control (input, outline button, a checkbox row) | `--hairline-w` is 1px, 0.5px on a 2x screen; a control's edge stays a full pixel. A red box is `TONE_TINT.danger` or `Alert tone="danger"`, never a hand-picked `bg-destructive/N` + `border-destructive/N` |
@@ -2553,7 +2597,7 @@ order as a bill, expenses (`kind` `expense`) by their title. Do not reintroduce 
 ## ID & identity conventions
 
 Public ID prefixes: Customers `CUS-`, items `ITM-`, POs `POR-`/`POI-`, vehicles
-`VEH-`, repair orders `ROR-`/`ROI-`, vehicle check-ins `VCI-`, appointments `APT-`, vehicle listings `VSL-`,
+`VEH-`, repair orders `ROR-`/`ROI-`, job hours `JHR-`, vehicle check-ins `VCI-`, appointments `APT-`, vehicle listings `VSL-`,
 rentals `RNT-`, invoices `INV-`, sales `SAL-`/`SLI-`, recurring expenses `REX-`, recurring sales `RSL-`, calendar `CAL-`, calendar
 sources `CLS-`, leads `LED-`, lead activities `LDA-`, agent grants `AGT-`, bookings `BKG-`, saved reports `RPT-`, locations `LOC-`. `0` is a new/unsaved sentinel, never a persisted id.
 Preserve string public IDs; don't coerce them to numbers.

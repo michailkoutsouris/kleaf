@@ -2,7 +2,7 @@
 // through (the helpers that read what was typed are in src/lib/validation.ts).
 import * as z from "zod";
 
-import { argsOf, formObject, requiredDate } from "@/lib/validation";
+import { argsOf, formObject, numberString, required, requiredDate } from "@/lib/validation";
 import { discountWithinLine } from "@/shared/rpc-schemas/common";
 import { REPAIR_ORDER_LINES_MAX, repairLineNamed, repairOrderLineItem } from "@/shared/rpc-schemas/repairOrders";
 import { returnAfterPickup } from "@/shared/rpc-schemas/rentalAgreements";
@@ -61,6 +61,12 @@ export const repairOrderSchema = repairOrderArgs
       .max(REPAIR_ORDER_LINES_MAX)
       .optional(),
   });
+
+const jobHoursArgs = argsOf("repairOrders.upsertJobHours");
+export const jobHoursSchema = jobHoursArgs.pick({ repairOrderId: true, personnelId: true, notes: true }).extend({
+  date: requiredDate(jobHoursArgs.shape.date, "Date is required"),
+  hours: numberString(required(jobHoursArgs.shape.hours.optional(), "Hours are required")),
+});
 
 const listingArgs = argsOf("vehicleSalesListings.upsertVehicleSalesListing");
 export const vehicleSalesListingSchema = listingArgs

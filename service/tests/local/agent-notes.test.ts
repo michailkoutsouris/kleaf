@@ -271,6 +271,24 @@ describe("a rental and a vehicle for sale", () => {
   });
 });
 
+describe("a repair order the customer accepted", () => {
+  it("records their yes to a new total by its own operation, which an edit's note names", async () => {
+    const { change, update, wash } = await shop();
+    const { result: van } = await change("vehicles.upsertVehicle", { ownership: "rental_fleet", make: "Fiat", model: "Ducato", licensePlate: "ABC-1234" });
+    const { result: order } = await change("repairOrders.upsertRepairOrder", { vehicleId: van.id, status: "approved", items: [{ lineType: "labor", productServiceId: wash.id, quantity: 1 }] });
+    expect(order).toMatchObject({ totalAmount: 20, acceptedTotal: 20 });
+    const more = await update("repairOrders.upsertRepairOrder", order, { items: [{ id: order.items[0].id, quantity: 2 }] });
+    expect(noted(more)).toBe("");
+
+    const edited = await update("repairOrders.upsertRepairOrder", more.result, { status: "approved" });
+    expect(edited.result).toMatchObject({ totalAmount: 40, acceptedTotal: 20 });
+    expect(noted(edited)).toContain("send approved with repairOrders.updateRepairOrderStatus");
+    const again = await change("repairOrders.updateRepairOrderStatus", { id: order.id, status: "approved", expectedVersion: edited.result.version });
+    expect(again).toMatchObject({ saved: true, result: { totalAmount: 40, acceptedTotal: 40 } });
+    expect(noted(again)).toBe("");
+  });
+});
+
 describe("the shop's days", () => {
   it("say when a shift falls on another, or on a day off", async () => {
     const { change, refused } = await shop();
@@ -281,6 +299,18 @@ describe("the shop's days", () => {
     expect((await shift("2026-12-30", "09:00", "17:00")).notes).toBeUndefined();
     expect(noted(await shift("2027-01-03", "09:00", "17:00"))).toContain("Maria Papadaki does not work on 2027-01-03."); // a Sunday
     expect(await refused(shift("2026-12-30", "09:00", "17:00", "Maria"), "shifts.upsertShift")).toMatchObject({ code: "RECORD_NOT_FOUND", message: "Personnel not found" });
+  });
+
+  it("say when hours on a job are dated ahead", async () => {
+    const { change, tokens } = await shop();
+    const { result: maria } = await change("personnel.upsertPersonnel", { firstName: "Maria", lastName: "Papadaki", employmentType: "full_time", employmentStatus: "active" });
+    const { result: van } = await change("vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Fiat", model: "Ducato", licensePlate: "ABC-1234" });
+    const { result: order } = await change("repairOrders.upsertRepairOrder", { vehicleId: van.id, openedAt: "2026-12-24" });
+    const work = (date: string, token?: string) => change("repairOrders.upsertJobHours", { repairOrderId: order.id, personnelId: maria.id, date, hours: 2 }, {}, token);
+    expect((await work("2026-12-24")).notes).toBeUndefined();
+    for (const token of [tokens.seeing, tokens.adding]) {
+      expect(noted(await work("2027-12-24", token))).toContain("The hours are dated in the future (2027-12-24).");
+    }
   });
 
   it("say when the register does not add up with the day's sales", async () => {

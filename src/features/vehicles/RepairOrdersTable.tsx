@@ -1,11 +1,14 @@
 import type { TileFilters } from "@/components/ui/data-table/tile-filters";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { JobHoursDialog } from "./JobHoursDialog";
+import { RepairOrderActionsMenu } from "./RepairOrderActionsMenu";
 import RepairOrderInvoiceDialog from "./RepairOrderInvoiceDialog";
+import { RepairOrderPrintDialog } from "./RepairOrderPrintDialog";
 import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { formatDate, formatMoney, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { CLOSED_REPAIR_ORDER_STATUSES, OPEN_REPAIR_ORDER_STATUSES, REPAIR_ORDER_MACHINE } from "@/shared/vocabularies";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
-import { CheckCircleIcon, InvoiceIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { CheckCircleIcon, InvoiceIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { FilesButton } from "@/components/files/RecordFiles";
@@ -24,7 +27,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { StatusSelect } from "@/components/ui/status-select";
 import { toastLinks } from "@/lib/toast-actions";
-import { staffDisplay } from "@/features/personnel/personnel-ui";
+import { staffNames } from "@/features/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -82,10 +85,13 @@ const RepairOrdersTable = ({
   const askDelete = remove.ask;
   const invoiceDialog = useDialogTarget<RepairOrderRecord>();
   const { openEdit: sendForInvoicing } = invoiceDialog;
+  const [printing, setPrinting] = useState<RepairOrderRecord | null>(null);
+  const hoursDialog = useDialogTarget<RepairOrderRecord>();
+  const { openEdit: openHours } = hoursDialog;
   const vehiclesByPublicId = useVehicleLookup(vehicles);
   const { data: staff } = useRpcQuery(api.personnel.listPersonnel, {});
   const technicianName = useMemo(() => {
-    const names = new Map((staff ?? []).map((person) => [person.id, staffDisplay(person, language).name]));
+    const names = staffNames(staff ?? [], language);
     return (order: RepairOrderRecord) => (order.technicianId ? names.get(order.technicianId) : undefined);
   }, [staff, language]);
 
@@ -204,21 +210,14 @@ const RepairOrdersTable = ({
               <IconActionButton aria-label={t(RECORD_WORDING.repair_order.edit)} onClick={() => onEdit(order)} disabled={closed}>
                 <PencilIcon />
               </IconActionButton>
-              <IconActionButton
-                aria-label={t(RECORD_WORDING.repair_order.delete)}
-                tone="danger"
-                onClick={() => askDelete(order)}
-                disabled={closed}
-              >
-                <TrashIcon />
-              </IconActionButton>
+              <RepairOrderActionsMenu order={order} busy={acting} onPrint={setPrinting} onHours={openHours} onDelete={askDelete} />
             </>
           );
         },
         { buttons: 4 },
       ),
     ],
-    [actingId, act, onEdit, sendForInvoicing, vehiclesByPublicId, currencyCode, optionsFor, technicianName, runStatusChange, askDelete],
+    [actingId, act, onEdit, sendForInvoicing, openHours, vehiclesByPublicId, currencyCode, optionsFor, technicianName, runStatusChange, askDelete],
   );
 
   const preset = relatedListPreset(related, VEHICLE_COLUMNS);
@@ -249,6 +248,10 @@ const RepairOrdersTable = ({
       {invoiceDialog.record ? (
         <RepairOrderInvoiceDialog open={invoiceDialog.open} onClose={invoiceDialog.close} order={invoiceDialog.record} />
       ) : null}
+      {printing ? (
+        <RepairOrderPrintDialog order={printing} vehicle={vehiclesByPublicId.get(printing.vehicleId)} onClose={() => setPrinting(null)} />
+      ) : null}
+      {hoursDialog.record ? <JobHoursDialog open={hoursDialog.open} onClose={hoursDialog.close} order={hoursDialog.record} vehicles={vehicles} /> : null}
     </>
   );
 };

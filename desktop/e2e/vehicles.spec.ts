@@ -1,7 +1,8 @@
 // Vehicles, repair orders and the vehicle check-in log in the desktop window,
 // on the business file: the owner adds a vehicle, opens a repair order for
-// it, completes and invoices it, keeps the check-in log, and History has each
-// change from the desktop app.
+// it, prints its estimate and approves it, completes it, prints its job card
+// and invoices it, keeps the check-in log, and History has each change from
+// the desktop app.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
@@ -65,11 +66,32 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   expect(order.items.map((item: { lineType: string }) => item.lineType)).toEqual(["labor", "part"]);
   expect(await rpc(page, "checkInLog.listEntries")).toMatchObject([{ vehiclePlate: "ABX-1234", relatedId: order.id, checkedOutAt: null }]);
 
-  // Completing it takes the pad out of stock and checks the car out; invoicing takes nothing again.
+  // Its estimate on paper, in the business's language; approving the order keeps the day and the total the customer accepted.
   const orderRow = page.getByRole("row").filter({ hasText: "ABX-1234" });
+  await orderRow.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: /^Print repair order/ }).click();
+  dialog = page.getByRole("dialog", { name: "Print repair order" });
+  await expect(dialog.getByRole("article", { name: `Εκτίμηση επισκευής ${order.id}` })).toContainText("Toyota Corolla");
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await orderRow.getByRole("combobox", { name: "Status" }).click();
+  await page.getByRole("option", { name: "Approved" }).click();
+  await expect.poll(async () => (await rpc(page, "repairOrders.listRepairOrders"))[0]).toMatchObject({ status: "approved", acceptedAt: order.openedAt, acceptedTotal: 60 });
+  await orderRow.getByRole("button", { name: "Edit repair order" }).click();
+  dialog = page.getByRole("dialog", { name: "Edit repair order" });
+  await expect(dialog.getByText(/^Accepted on .* for €60\.00\.$/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+
+  // Completing it takes the pad out of stock and checks the car out; invoicing takes nothing again.
   await orderRow.getByRole("button", { name: "Complete repair order" }).click();
   await expect.poll(stock).toBe(19);
   expect((await rpc(page, "checkInLog.listEntries"))[0].checkedOutAt).toEqual(expect.any(Number));
+  // A finished order prints as the workshop's job card, with no price on it.
+  await orderRow.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: /^Print repair order/ }).click();
+  const card = page.getByRole("dialog", { name: "Print repair order" }).getByRole("article", { name: `Κάρτα εργασίας ${order.id}` });
+  await expect(card).toContainText("Brake Pad");
+  await expect(card).not.toContainText("€");
+  await page.getByRole("dialog", { name: "Print repair order" }).getByRole("button", { name: "Close", exact: true }).click();
   await orderRow.getByRole("button", { name: "Send for invoicing" }).click();
   dialog = page.getByRole("dialog", { name: "Send for invoicing" });
   await holdToConfirm(dialog.getByRole("button", { name: "Hold to issue" }));
@@ -108,7 +130,7 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   const history = (await rpc(page, "activity.list")).entries as Array<{ entityType: string; action: string; changeSource: string }>;
   const changes = (type: string) => history.filter((entry) => entry.entityType === type).map((entry) => `${entry.action} ${entry.changeSource}`);
   expect(changes("vehicle")).toEqual(["create desktop"]);
-  expect(changes("repair_order")).toEqual(["update desktop", "update desktop", "create desktop"]);
+  expect(changes("repair_order")).toEqual(["update desktop", "update desktop", "update desktop", "create desktop"]);
   expect(changes("vehicle_check_in")).toEqual(["delete desktop", "update desktop", "create desktop"]);
   await goTo(page, "/operations/history");
   await expect(page.getByText("Created · Repair order", { exact: true })).toBeVisible();

@@ -26,6 +26,7 @@ export const LINK_TARGETS = [
   "businessProfile",
   // Tabs of Vehicles.
   "repairOrders",
+  "jobHours",
   "workshopAppointments",
   "rentals",
   "listings",

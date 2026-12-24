@@ -77,6 +77,7 @@ export const LISTED_IN: Record<string, RpcName> = {
   "Register closure": "registerClosures.listRegisterClosures",
   "Check-in entry": "checkInLog.listEntries",
   Shift: "shifts.listShifts",
+  "Job hours": "repairOrders.listJobHours",
   Calendar: "calendar.listCalendarPageData",
   "Calendar event": "calendar.listCalendarPageData",
   Report: "reports.listReports",

@@ -45,7 +45,7 @@ export function guardWhereSql(where: string, publicId: string): SQL {
 
 // "2 appointments, 1 vehicle". Labels are sentence-case translation keys, so mid-sentence they start lowercase.
 const countedLabels = (rows: { count: number; label: string }[]) =>
-  rows.map((b) => `${b.count} ${b.label.charAt(0).toLowerCase()}${b.label.slice(1)}${b.count === 1 ? "" : "s"}`).join(", ");
+  rows.map((b) => `${b.count} ${b.label.charAt(0).toLowerCase()}${b.label.slice(1)}${b.count === 1 || b.label.endsWith("s") ? "" : "s"}`).join(", ");
 
 /** Human 409 message for a blocked delete (fallback; the client renders the
  *  structured analysis in a dialog). */

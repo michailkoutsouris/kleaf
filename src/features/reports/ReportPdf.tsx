@@ -3,9 +3,9 @@
 // window, then downloaded. Each report is one Page — charts drawn as horizontal
 // bars using plain Views (width ∝ value), vector and robust (no canvas). A
 // single call can render several reports (one Page each) into one document.
-import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { Document, Page, StyleSheet, View } from "@react-pdf/renderer";
 
-import { DOCUMENT_FONT, renderPdfBlob } from "@/components/documents/pdf-fonts";
+import { DOCUMENT_FONT, renderPdfBlob, Text } from "@/components/documents/pdf-fonts";
 import { PAPER } from "@/components/documents/paper";
 import { downloadBlob } from "@/lib/download";
 import { formatNumber } from "@/lib/formats";

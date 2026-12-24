@@ -5,6 +5,7 @@ import { TrashIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons
 import { catalogPickerItem } from "@/features/products-services/catalog-picker";
 import { catalogQuickAdd } from "@/features/products-services/catalog-quick-add";
 import { useLocationPicker } from "@/features/locations/location-picker";
+import { useCustomers } from "@/features/customers/customer-data";
 import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { useLinePricing } from "@/features/customers/use-line-pricing";
 import { useStaffPicker } from "@/features/personnel/staff-picker";
@@ -50,7 +51,7 @@ import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import { maxLengths } from "@/lib/validation";
 import { repairOrderSchema } from "./form-schemas";
 import { statusesOutOfReach } from "@/shared/vocabulary";
-import { DEFAULT_REPAIR_ORDER_STATUS, REPAIR_ORDER_MACHINE, REPAIR_ORDER_STATUSES, type RepairOrderLineType } from "@/shared/vocabularies";
+import { acceptanceAfter, DEFAULT_REPAIR_ORDER_STATUS, REPAIR_ORDER_MACHINE, REPAIR_ORDER_STATUSES, type RepairOrderLineType } from "@/shared/vocabularies";
 import { lookupSerial } from "@/features/inventory/tracking-storage";
 import { formatSerialWarranty, SERIAL_NOT_FOUND } from "@/features/inventory/inventory-ui";
 import { Switch } from "@/components/ui/switch";
@@ -64,7 +65,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { REPAIR_ORDER_STATUS, REPAIR_ORDER_LINE_TYPE } from "./vehicle-ui";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
-import { businessToday, formatMoney, useDisplayMemo } from "@/lib/formats";
+import { businessToday, formatDate, formatMoney, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { repairOrderClashes } from "@/shared/double-bookings";
 import { lineAmount, lineTaxGroupId, spreadDiscount } from "@/shared/tax-engine";
 import { roundMoney, QUANTITY_INPUT } from "@/shared/rounding";
@@ -192,6 +193,7 @@ const RepairOrderDialog = ({
     },
   });
   const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId });
+  const { data: customers } = useCustomers();
   const allVehicles = vehicle.records;
   const allCustomers = customer.records;
   const technician = useStaffPicker({ value: technicianId, onChange: setTechnicianId });
@@ -346,6 +348,13 @@ const RepairOrderDialog = ({
     };
   })();
 
+  // What the customer accepted, unless this save records or forgets it.
+  const accepted = repairOrder?.acceptedAt && acceptanceAfter(repairOrder.status, status) === "kept" ? repairOrder : undefined;
+  // Until all that decides a line's tax is read, the total has the default tax on it.
+  const totalKnown = Boolean(customers && catalogItems && inventoryItems && pricing.ready);
+  const aboveAccepted = totalKnown && totals.total > (accepted?.acceptedTotal ?? Infinity);
+  const acceptedId = `${uid}-repair-order-accepted`;
+
   const handleProductServicePick = (index: number, publicId: string | undefined) => {
     if (!publicId) {
       updateLine(index, { productServiceId: "" });
@@ -484,7 +493,7 @@ const RepairOrderDialog = ({
                 {t("Status")}
               </FieldLabel>
               <Select value={status} onValueChange={(value) => setStatus(value as RepairOrderRecord["status"])}>
-                <SelectTrigger id={`${uid}-repair-order-status`}>
+                <SelectTrigger id={`${uid}-repair-order-status`} aria-describedby={accepted ? acceptedId : undefined}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -496,6 +505,21 @@ const RepairOrderDialog = ({
                   />
                 </SelectContent>
               </Select>
+              {accepted ? (
+                <div id={acceptedId} className="space-y-1">
+                  <FieldHint>
+                    {t("Accepted on {{date}} for {{total}}.", {
+                      date: formatDate(accepted.acceptedAt, RECORD_DATE),
+                      total: formatMoney(accepted.acceptedTotal, orderCurrency),
+                    })}
+                  </FieldHint>
+                  {aboveAccepted ? (
+                    <FieldWarning role="status">
+                      {t("The order now comes to {{total}}, more than the customer accepted. Once they accept it, save the order as Estimate, then as Approved again.", { total: formatMoney(totals.total, orderCurrency) })}
+                    </FieldWarning>
+                  ) : null}
+                </div>
+              ) : null}
             </Field>
             <DatePickerField
               label={t("Opened")}

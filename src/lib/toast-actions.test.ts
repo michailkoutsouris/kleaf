@@ -18,7 +18,7 @@ describe("resolveLink", () => {
     expect(resolveLink({ to: "listings" }).to).toBe("/operations/vehicles?tab=listings");
   });
 
-  it.each(["repairOrders", "workshopAppointments", "rentals", "listings", "checkInLog"] as const)(
+  it.each(["repairOrders", "jobHours", "workshopAppointments", "rentals", "listings", "checkInLog"] as const)(
     "opens %s on a tab Vehicles accepts",
     (to) => {
       const route = new URL(resolveLink({ to }).to, "http://app");

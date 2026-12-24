@@ -20,6 +20,7 @@ import { formatNumber, weekStartsOn } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type {
+  JobHoursRecord,
   RentalAgreementRecord,
   RepairOrderRecord,
   VehicleRecord,
@@ -29,6 +30,8 @@ import type { ServiceAppointmentRecord } from "@/features/appointments/appointme
 import VehicleDialog from "./VehicleDialog";
 import VehiclesTable from "./VehiclesTable";
 import { CheckInLogTab } from "./CheckInLogTab";
+import { JobHoursDialog } from "./JobHoursDialog";
+import { JobHoursTab } from "./JobHoursTab";
 import RepairOrderDialog from "./RepairOrderDialog";
 import RepairOrdersTable, { REPAIR_ORDER_FILTERS } from "./RepairOrdersTable";
 import AppointmentDialog from "@/features/appointments/AppointmentDialog";
@@ -74,6 +77,8 @@ const VehiclesPage = () => {
 
   const repairDialog = useDialogTarget<RepairOrderRecord>();
 
+  const hoursDialog = useDialogTarget<JobHoursRecord>();
+
   const appointmentDialog = useDialogTarget<ServiceAppointmentRecord>();
 
   const listingDialog = useDialogTarget<VehicleSalesListingRecord>();
@@ -87,6 +92,7 @@ const VehiclesPage = () => {
   const ADD_ACTIONS: Record<ModuleTabId<"vehicles">, { kind: AddKind; onClick: () => void }> = {
     vehicles: { kind: "vehicle", onClick: vehicleDialog.openNew },
     "repair-orders": { kind: "repair_order", onClick: repairDialog.openNew },
+    "job-hours": { kind: "job_hours", onClick: hoursDialog.openNew },
     appointments: { kind: "service_appointment", onClick: appointmentDialog.openNew },
     rentals: { kind: "rental_agreement", onClick: rentalDialog.openNew },
     listings: { kind: "vehicle_sales_listing", onClick: listingDialog.openNew },
@@ -186,6 +192,9 @@ const VehiclesPage = () => {
               />
             )}
           </TabsContent>
+          <TabsContent value="job-hours">
+            <JobHoursTab vehicles={vehicles} onAdd={hoursDialog.openNew} onEdit={hoursDialog.openEdit} />
+          </TabsContent>
           <TabsContent value="appointments">
             {hasResolved && appointments.length === 0 ? (
               zeroState(
@@ -248,6 +257,7 @@ const VehiclesPage = () => {
           onClose={repairDialog.close}
           repairOrder={repairDialog.record}
         />
+        <JobHoursDialog open={hoursDialog.open} onClose={hoursDialog.close} entry={hoursDialog.record} orders={repairOrders} vehicles={vehicles} />
         <AppointmentDialog
           open={appointmentDialog.open}
           onClose={appointmentDialog.close}

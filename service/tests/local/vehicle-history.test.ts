@@ -108,6 +108,41 @@ describe("repair orders in History", () => {
     expect(await call("checkInLog.listEntries")).toEqual([]);
   });
 
+  it("undoes an approval with what the customer accepted by it", async () => {
+    const { call, mutate, history, undo, vehicleId, laborId } = await garage();
+    const order = await mutate("repairOrders.upsertRepairOrder", { vehicleId, items: [{ lineType: "labor", productServiceId: laborId, quantity: 1, unitPrice: 50 }] });
+    expect(await mutate("repairOrders.updateRepairOrderStatus", { id: order.id, expectedVersion: order.version, status: "approved" })).toMatchObject({ acceptedTotal: 50 });
+    const [, approval] = await history(order.id);
+    expect(await undo(approval)).toEqual({ reversed: true });
+    expect(await call("repairOrders.getRepairOrder", { id: order.id })).toMatchObject({ status: "estimate", acceptedAt: null, acceptedTotal: null });
+  });
+
+  it("takes what the customer accepted along when an older status change is undone", async () => {
+    const { service, call, mutate, history, undo, vehicleId, laborId } = await garage();
+    const line = { lineType: "labor", productServiceId: laborId, quantity: 1, unitPrice: 50 };
+    /** Moves a new order through these statuses, then undoes its first change of status. */
+    const undone = async (first: string, ...rest: string[]) => {
+      const { id } = await mutate("repairOrders.upsertRepairOrder", { vehicleId, status: first, items: [line] });
+      const version = () => versionOf(service, "repairOrders.getRepairOrder", id);
+      for (const status of rest) {
+        // Every yes is to a total of its own.
+        if (status === "approved") await mutate("repairOrders.upsertRepairOrder", { id, expectedVersion: await version(), vehicleId, notes: "More work", items: [{ ...line, unitPrice: 80 }] });
+        await mutate("repairOrders.updateRepairOrderStatus", { id, expectedVersion: await version(), status });
+      }
+      const change = (await history(id)).find((entry: any) => entry.action === "update" && entry.before.status !== entry.after.status)!;
+      expect(await undo(change)).toEqual({ reversed: true });
+      const { status, acceptedAt, acceptedTotal } = await call("repairOrders.getRepairOrder", { id });
+      return [status, acceptedAt != null, acceptedTotal];
+    };
+    // Back to a draft or an estimate, nothing is accepted.
+    expect(await undone("draft", "estimate", "approved")).toEqual(["draft", false, null]);
+    expect(await undone("estimate", "in_progress", "approved", "awaiting_parts")).toEqual(["estimate", false, null]);
+    // Back to approved, the yes a later estimate cleared is there again, and a newer one stays.
+    expect(await undone("approved", "in_progress", "estimate")).toEqual(["approved", true, 50]);
+    expect(await undone("approved", "in_progress", "approved")).toEqual(["approved", true, 80]);
+    expect(await undone("in_progress", "awaiting_parts", "approved")).toEqual(["in_progress", true, 80]);
+  });
+
   it("records a completion, which History does not undo once it took parts out of stock, and undoes a delete", async () => {
     const { service, call, mutate, history, undo, vehicleId, partId } = await garage();
     const order = await mutate("repairOrders.upsertRepairOrder", {

@@ -205,6 +205,7 @@ describe("opening a business file from an older version", () => {
       row("purchase_orders", { public_id: `POR-${id}`, supplier_id: "", kind: "expense", order_date: "2026-11-02", total_amount: 50, payment_status: status, paid_amount: status === "paid" ? 50 : 0, currency: "EUR", ...more });
     bill("BILLPAID", "paid", { payment_reference: "TR-1" });
     bill("BILLOPEN", "unpaid");
+    row("repair_orders", { public_id: "ROR-APPROVED", vehicle_id: "VEH-GONEGONE", status: "approved", total_amount: 80, currency: "EUR" });
     row("activity_log", {
       change_source: "desktop", action: "update", entity_type: "customer_sale", entity_id: "SAL-PAIDPAID", entity_label: "SAL-PAIDPAID",
       before: JSON.stringify({ public_id: "SAL-PAIDPAID", amount: 100, payment_status: "partial", paid_amount: 60, items: [] }),
@@ -226,8 +227,10 @@ describe("opening a business file from an older version", () => {
     expect(paid("UNPAIDUN")).toEqual(["unpaid", 0, []]);
     expect(paid("FREEFREE")).toEqual(["paid", 0, []]);
     expect(await call(svc, "purchaseOrders.getPurchaseOrder", { id: "POR-BILLPAID" })).toMatchObject({ paidAmount: 50, payments: [{ date: "2026-11-02", amount: 50, paymentMethod: null, reference: "TR-1" }] });
-    // 0005: a bill of that version has no due date.
+    // A bill of that version has no due date.
     expect(await call(svc, "purchaseOrders.getPurchaseOrder", { id: "POR-BILLOPEN" })).toMatchObject({ payments: [], dueDate: null });
+    // What the customer accepted of an order approved in that version is not known.
+    expect(await call(svc, "repairOrders.getRepairOrder", { id: "ROR-APPROVED" })).toMatchObject({ status: "approved", acceptedAt: null, acceptedTotal: null });
     expect((await inspect(path)).all("SELECT deleted_at FROM payments WHERE customer_sale_id = 'SAL-GONEGONE'")).toEqual([{ deleted_at: AT + 5 }]);
 
     const [entry] = (await call(svc, "activity.list")).entries;

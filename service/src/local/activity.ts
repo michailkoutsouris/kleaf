@@ -36,6 +36,7 @@ import {
   QUOTE_MACHINE,
   RENTAL_MACHINE,
   REPAIR_ORDER_MACHINE,
+  UNACCEPTED_REPAIR_ORDER_STATUSES,
   UPCOMING_APPOINTMENT_STATUSES,
   type ActivityAction,
 } from "../../../src/shared/vocabularies";
@@ -145,6 +146,8 @@ export interface EntityDescriptor {
   undo?: "sale" | "saleReturn" | "numbered" | "compensateStock" | "sections";
   /** It falls due again and again (./recurring.ts): each change of its dates counts on from the one before, so they are undone newest first. */
   recurring?: true;
+  /** What an undone edit puts back besides the columns it changed, from its `before` and the row as it is now. */
+  alongside?: (before: Record<string, any>, after: Record<string, any> | null, row: Record<string, any>) => Record<string, unknown>;
   /** Its handler's own check or follow-up, run on the record an undo leaves live (throwing rolls the undo back). */
   recheck?: (db: LocalDb, row: Record<string, any>) => void;
   /** A unique index an undo can break (its "table.column"), refused as its handler refuses a second one. */
@@ -195,6 +198,14 @@ export const closureDateTaken = () => new HttpError(409, "A register closure alr
  * deletion still brings them back.
  */
 const RECORD_FILES: EntityRef = { table: "record_files", column: "record_id", label: "File", whileLive: true };
+
+/** Nobody with hours on a job is deleted, so an undo gives none back to someone who was: their own deletion is undone first. */
+const assertWorkersOnFile = (db: LocalDb, hours: SQL) => {
+  const gone = db.get<{ name: string }>(sql`
+    SELECT full_name AS name FROM personnel
+    WHERE deleted_at IS NOT NULL AND public_id IN (SELECT personnel_id FROM job_hours WHERE ${hours} AND deleted_at IS NULL)`);
+  if (gone) throw new HttpError(409, "This would bring back job hours of {{name}}, who was deleted: undo that deletion first", { name: gone.name });
+};
 
 export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
   customer: {
@@ -891,13 +902,24 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
         where: '"consumed_from_stock" = true',
       },
       RECORD_FILES,
+      // An undo has no undo of its own: hours worked since are deleted by hand first. A delete takes them along and gives them back.
+      { table: "job_hours", column: "repair_order_id", label: "Job hours" },
     ],
     cascadeRefs: [
       { table: "repair_order_items", column: "repair_order_id" },
+      { table: "job_hours", column: "repair_order_id" },
       { table: "vehicle_check_ins", column: "related_id", undoOnly: true },
     ],
-    // An undone status change moves its check-in entry with it.
-    recheck: (db, row) => settleCheckIn(db, { relatedEntityType: "repair_order", relatedId: row.public_id }, holdsVehicle("repair_order", row.status)),
+    // What the customer accepted follows an undone status: nothing on a draft or an estimate, and else what a later estimate cleared.
+    alongside: (before, after, row) =>
+      before.status !== after?.status && (UNACCEPTED_REPAIR_ORDER_STATUSES.includes(before.status) || row.accepted_at == null)
+        ? { accepted_at: before.accepted_at ?? null, accepted_total: before.accepted_total ?? null }
+        : {},
+    // An undone status change moves its check-in entry with it, and an undone deletion (its own or its vehicle's) brings its hours back.
+    recheck: (db, row) => {
+      settleCheckIn(db, { relatedEntityType: "repair_order", relatedId: row.public_id }, holdsVehicle("repair_order", row.status));
+      assertWorkersOnFile(db, sql`repair_order_id = ${row.public_id}`);
+    },
     selfBlock: { column: "status", machine: REPAIR_ORDER_MACHINE, label: "Completed or invoiced repair order" },
     // Whether a part was taken out of stock is never rolled back: that stays as the stock movements say.
     snapshotLines: {
@@ -918,6 +940,22 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
         taxes: line.taxes ?? null,
         notes: line.notes ?? null,
       }),
+    },
+  },
+  // Hours worked on a repair order: nothing references them.
+  job_hours: {
+    type: "job_hours",
+    table: "job_hours",
+    reversible: true,
+    label: (r) => firstOf(r.date && `${str(r.date)} ${str(r.repairOrderId)}`, r.publicId),
+    blockRefs: [],
+    cascadeRefs: [],
+    // An undo must not bring hours back on an order, or for a person, that is gone.
+    recheck: (db, row) => {
+      if (!db.get(sql`SELECT 1 FROM repair_orders WHERE public_id = ${row.repair_order_id} AND deleted_at IS NULL`)) {
+        throw new HttpError(409, "The record this undo needs is missing");
+      }
+      assertWorkersOnFile(db, sql`public_id = ${row.public_id}`);
     },
   },
   vehicle_check_in: {
@@ -982,12 +1020,15 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
       { table: "work_shifts", column: "personnel_id", label: "Shift" },
       { table: "service_appointments", column: "personnel_id", label: "Appointment" },
       { table: "repair_orders", column: "technician_id", label: "Repair order" },
+      { table: "job_hours", column: "personnel_id", label: "Job hours" },
       { table: "staff_availability", column: "personnel_public_ids", list: true, label: "Closure" },
     ],
     // Their own time off goes with them; time off shared with others stays theirs.
     cascadeRefs: [{ table: "staff_availability", column: "personnel_public_ids", list: true }],
     // Worked shifts and closed orders keep naming a deleted staff member; work still ahead does not.
+    // Someone with hours on a job is not deleted: their status is set to Offboarded instead.
     deleteBlockers: [
+      { key: "job_hours", label: "Job hours", kind: "manual", table: "job_hours", where: "personnel_id = $1 AND deleted_at IS NULL" },
       {
         key: "appointments",
         label: "Upcoming appointment",

@@ -143,6 +143,9 @@ export const VEHICLE_MAX = {
 /** What the customer reported, what was found and what is advised. */
 export const REPAIR_ORDER_MAX = { complaint: 2000, diagnosis: 2000, recommendation: 2000 } as const;
 
+/** What one entry of job hours takes: one person's hours on one order in one day, to two places. */
+export const JOB_HOURS = { min: 0.01, max: 24, decimals: 2 } as const;
+
 /** A walk-in's name, phone and email, and the bay or chair it is booked into. */
 export const APPOINTMENT_MAX = { customerName: 200, bayLabel: 60 } as const;
 

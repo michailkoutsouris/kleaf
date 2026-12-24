@@ -54,7 +54,7 @@ export function useLinePricing({
   const { currencyCode: businessCurrency } = useBusinessCurrency();
   const resolvedCurrency = currency ?? businessCurrency;
   const { settings, pricesIncludeTax, lineTaxes } = useTaxSettings();
-  const { data: pricing } = useRpcQuery(
+  const { data: pricing, isPlaceholderData } = useRpcQuery(
     api.priceLists.getResolvedPrices,
     {
       customerId: customerId || undefined,
@@ -90,6 +90,8 @@ export function useLinePricing({
   const focusedQuantity = useRef(0);
 
   return {
+    /** The price oracle has answered for this customer and these items: before that, a price is taken as the business default says. */
+    ready: pricing !== undefined && !isPlaceholderData,
     taxes,
     net: roundMoney(taxes.reduce((sum, line) => sum + line.net, 0), resolvedCurrency),
     tax: roundMoney(taxes.reduce((sum, line) => sum + line.tax, 0), resolvedCurrency),

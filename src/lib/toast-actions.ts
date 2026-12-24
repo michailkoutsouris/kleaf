@@ -39,6 +39,7 @@ const TARGETS: Record<LinkTarget, (id: string) => Resolved> = {
   about: page("About kleaf", modulePath("settings", "about")),
   businessProfile: page("Business profile", modulePath("settings")),
   repairOrders: page("Open repair orders", modulePath("vehicles", "repair-orders")),
+  jobHours: page("Open job hours", modulePath("vehicles", "job-hours")),
   workshopAppointments: page("Open appointments", modulePath("vehicles", "appointments")),
   rentals: page("Open rentals", modulePath("vehicles", "rentals")),
   listings: page("Open listings", modulePath("vehicles", "listings")),

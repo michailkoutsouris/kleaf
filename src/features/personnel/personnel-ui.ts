@@ -41,3 +41,6 @@ export function staffDisplay(person: StaffFields, language: Language) {
     subtitle: person.department || title,
   };
 }
+
+/** Every staff member's name (staffDisplay) by their id, for rows that only name them. */
+export const staffNames = (staff: readonly Personnel[], language: Language) => new Map(staff.map((person) => [person.id, staffDisplay(person, language).name]));

@@ -81,6 +81,7 @@ async function moduleRows(service: LocalService) {
     appointments: await call(service, "serviceAppointments.listServiceAppointments"),
     vehicles: await call(service, "vehicles.listVehicles"),
     repairOrders: await call(service, "repairOrders.listRepairOrders"),
+    jobHours: await call(service, "repairOrders.listJobHours"),
     checkInLog: await call(service, "checkInLog.listEntries"),
     rentals: await call(service, "rentalAgreements.listRentalAgreements"),
     vehicleSalesListings: await call(service, "vehicleSalesListings.listVehicleSalesListings"),

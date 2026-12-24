@@ -197,8 +197,8 @@ const RESTRICTED_PATHS = [
   },
   {
     name: "@react-pdf/renderer",
-    importNames: ["Font"],
-    message: "Fonts for PDFs are registered once in components/documents/pdf-fonts.ts; import DOCUMENT_FONT from there.",
+    importNames: ["Font", "Text"],
+    message: "A PDF's font and text have one home, components/documents/pdf-fonts.ts: import DOCUMENT_FONT and Text from there.",
   },
 ];
 const PHOSPHOR_IMPORTS = {

@@ -52,6 +52,18 @@ Working hours that replace the usual weekly hours on given dates: the business's
 The record of each vehicle's arrival at the premises and its departure. An open repair order, or a rental agreement while its vehicle is out, keeps an entry open on its own while automatic entries are on (the Greek preset's default); walk-ins are checked in by hand. Nothing in it is transmitted.  
 _Avoid_: client registry, digital client registry, πελατολόγιο
 
+**Repair estimate**  
+A repair order printed for its customer to accept, under the order's own code. Moving the order to Approved records the day and the total they accepted; work that comes to more afterwards is warned of, never refused.  
+_Avoid_: quote (that is an offer of catalog items, which becomes a sale)
+
+**Job card**  
+A repair order printed for the workshop: the vehicle, what is wrong, what to do, a blank column for the hours worked and the job hours recorded so far. It shows no prices and is not handed to the customer.  
+_Avoid_: work order
+
+**Job hours**  
+The hours a staff member worked on a repair order in one day. They say how long a job took; the hours it bills are on the order's labour lines.  
+_Avoid_: shift (that is a working day), billed hours
+
 **Rental agreement**  
 A rental-fleet vehicle rented to a customer by the day, from pickup to return. Closing it on the vehicle's return (or invoicing it) records its sale once and completes it.  
 _Avoid_: booking (that is an accommodation stay)

@@ -259,6 +259,7 @@ describe.each([
   { record: "a price list", rpc: "priceLists.upsertPriceList" as RpcName, create: () => ({ name: "Trade", adjustmentPercent: -5, items: [] }) },
   { record: "a lead", rpc: "crm.upsertLead" as RpcName, create: () => ({ title: "Fleet contract", source: "referral" }) },
   { record: "a shift", rpc: "shifts.upsertShift" as RpcName, create: (ctx: Ctx) => ({ personnelId: ctx.personId, date: "2026-07-06", startTime: "09:00", endTime: "17:00" }) },
+  { record: "job hours", rpc: "repairOrders.upsertJobHours" as RpcName, create: (ctx: Ctx) => ({ repairOrderId: ctx.orderId, personnelId: ctx.personId, date: "2026-07-06", hours: 2 }) },
   { record: "a supplier", rpc: "suppliers.upsertSupplier" as RpcName, create: () => ({ name: "Acme Parts" }) },
   { record: "an inventory item", rpc: "inventory.upsertInventoryItem" as RpcName, create: () => ({ sku: "BOLT-1", name: "Bolt" }) },
 ])("two windows editing $record", ({ rpc, create }) => {
@@ -272,7 +273,9 @@ describe.each([
       manualTemplate: { categoryCode: "62", categoryLabel: "IT", templateName: "Consulting" },
     });
     const person = await call("personnel.upsertPersonnel", { firstName: "Nikos", lastName: "Mastoras", employmentType: "full_time", employmentStatus: "active" });
-    const fields = create({ customerId: customer.publicId, serviceId: service1.id, personId: person.publicId });
+    const vehicle = await call("vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Fiat", model: "Panda" });
+    const order = await call("repairOrders.upsertRepairOrder", { vehicleId: vehicle.id });
+    const fields = create({ customerId: customer.publicId, serviceId: service1.id, personId: person.publicId, orderId: order.id });
 
     const created = await call(rpc, fields);
     const id = created.publicId ?? created.id;
@@ -286,4 +289,4 @@ describe.each([
   });
 });
 
-type Ctx = { customerId: string; serviceId: string; personId: string };
+type Ctx = { customerId: string; serviceId: string; personId: string; orderId: string };
