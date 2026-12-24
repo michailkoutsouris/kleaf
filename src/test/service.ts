@@ -1,6 +1,7 @@
 // The local service for a window test: `fetch` answers each `/api/rpc/<name>`
 // call from `answers`, typed by the RPC catalogue, and remembers what the window
-// sent. A call with no answer gets an empty list, which reads as "nothing yet".
+// sent. A call with no answer gets an empty list, which reads as "nothing yet",
+// and an edit that names no version is refused, as the service refuses it.
 //   const service = serveRpc({ "crm.listLeads": [lead], "crm.upsertLead": (args) => ({ ...lead, ...args }) });
 //   expect(service.sent("crm.upsertLead")).toEqual([expect.objectContaining({ title: "Fleet" })]);
 import { waitFor } from "@testing-library/react";
@@ -31,6 +32,10 @@ export const refusal = <C extends ErrorCode>(
   extra: Partial<Omit<ErrorBodyFor<C>, "code" | "message" | "status">> = {},
 ) => Response.json({ code, message, ...extra }, { status });
 
+/** The service refuses an edit, or a source closed by its document, that names no version, so a window that forgets it fails its test too. */
+const editsWithoutVersion = (name: RpcName, args: Record<string, unknown>) =>
+  /\.(upsert|save|create(RepairOrder|Vehicle\w+)Invoice)/.test(name) && Boolean(args.id) && args.expectedVersion == null;
+
 const nameOf = (url: unknown) => String(url).replace(/^\/api\/rpc\//, "") as RpcName;
 
 /** Stubs `fetch` with the local service answering `answers` (vitest unstubs it after each test). */
@@ -38,6 +43,7 @@ export function serveRpc(answers: RpcAnswers = {}) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const name = nameOf(url);
     const args = JSON.parse(String(init?.body ?? "{}")) as SentArgs<typeof name>;
+    if (editsWithoutVersion(name, args)) return refusal("VERSION_CONFLICT", "Changing a record takes the version it was read at (expectedVersion).", 409);
     const answer = answers[name] as RpcAnswer<typeof name> | undefined;
     const value = typeof answer === "function" ? await answer(args) : (answer ?? []);
     // A fixed Response answers every call: each gets a copy, since a body reads once.

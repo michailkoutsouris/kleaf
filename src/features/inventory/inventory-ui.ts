@@ -1,6 +1,11 @@
 import {
   ArrowClockwiseIcon,
   ArrowCounterClockwiseIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CalendarXIcon,
+  PackageIcon,
+  ShoppingCartIcon,
   StackMinusIcon,
   StackPlusIcon,
   WarningIcon,
@@ -19,7 +24,18 @@ export const SERIAL_STATUS = defineVocabulary(SERIAL_STATUSES.entries);
 
 // One chip per movement: its own glyph says the kind. Colour is kept for
 // what is a loss (damaged, expired); the rest are neutral.
-export const STOCK_MOVEMENT_TYPE = defineVocabulary(STOCK_MOVEMENT_TYPES.entries, { in: StackPlusIcon, out: StackMinusIcon, adjustment: ArrowClockwiseIcon, transfer_out: ArrowClockwiseIcon, transfer_in: ArrowClockwiseIcon, sale: StackMinusIcon, return: ArrowCounterClockwiseIcon, damaged: WarningIcon, expired: WarningIcon, initial: StackPlusIcon });
+export const STOCK_MOVEMENT_TYPE = defineVocabulary(STOCK_MOVEMENT_TYPES.entries, {
+  in: StackPlusIcon,
+  out: StackMinusIcon,
+  adjustment: ArrowClockwiseIcon,
+  transfer_out: ArrowRightIcon,
+  transfer_in: ArrowLeftIcon,
+  sale: ShoppingCartIcon,
+  return: ArrowCounterClockwiseIcon,
+  damaged: WarningIcon,
+  expired: CalendarXIcon,
+  initial: PackageIcon,
+});
 
 // How much of an item is left: out at zero or below, low at or under a
 // minimum above 0 (the service's lowStock flag), in otherwise. Badge, filter, export

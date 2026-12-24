@@ -351,12 +351,12 @@ const RegisterClosureDialog = ({
 
             <Field name="cardSales">
               <FieldLabel htmlFor={`${uid}-register-closure-card-sales`} required>
-                {t("Card/bank sales")}
+                {t("Card sales")}
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-register-closure-card-sales`}
                 currencyCode={closureCurrency}
-                placeholder={t("Total card/bank sales for the day")}
+                placeholder={t("Total card sales for the day")}
                 value={cardSales}
                 onChange={(e) => change("cardSales", e.target.value)}
                 aria-required="true"

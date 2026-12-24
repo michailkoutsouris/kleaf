@@ -4,7 +4,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { addCustomer, createBusinessFile, goTo, launch, setBusinessCurrency, unlock, workspace } from "./app";
+import { addCustomer, closeWithEscape, createBusinessFile, goTo, launch, setBusinessCurrency, unlock, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -40,8 +40,7 @@ async function expectFormats(locale: "de-DE" | "en-US", example: string) {
   await page.getByRole("button", { name: "Import" }).click();
   const dialog = page.getByRole("dialog", { name: "Import customers" });
   await expect(dialog).toContainText(ROW_LIMIT[locale]);
-  await page.keyboard.press("Escape");
-  await expect(dialog).toBeHidden();
+  await closeWithEscape(page, dialog);
   await goTo(page, "/operations/suppliers-orders");
   await expect(page.getByText("Pending value")).toBeVisible();
   await expect(page.getByText(ZERO_GBP[locale]).first()).toBeVisible();

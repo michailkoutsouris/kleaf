@@ -34,7 +34,6 @@ export type CalendarEventFormValues = {
   endAt?: string;
   allDay: boolean;
   color?: string;
-  notes?: string;
   /** The repeat as the form edits it (RecurrenceFields); the save normalizes it. */
   recurrence?: RecurrenceRule | null;
 };

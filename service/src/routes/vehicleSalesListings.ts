@@ -100,13 +100,13 @@ const upsertVehicleSalesListing = defineHandler("vehicleSalesListings.upsertVehi
       vehicleId: vehicle.publicId,
       acquisitionCost: args.acquisitionCost == null ? null : roundMoney(args.acquisitionCost, currency),
       acquisitionDate: toOptionalString(args.acquisitionDate),
-      acquisitionSource: args.acquisitionSource ?? undefined,
+      acquisitionSource: args.acquisitionSource ?? null,
       askingPrice: args.askingPrice == null ? null : roundMoney(args.askingPrice, currency),
       minimumPrice: args.minimumPrice == null ? null : roundMoney(args.minimumPrice, currency),
       listingStatus,
       listedAt: existing?.listedAt ?? (listingStatus === "available" ? session.today : undefined),
       description: toOptionalString(args.description),
-      featurePoints: Array.isArray(args.featurePoints) ? args.featurePoints.map(String) : undefined,
+      featurePoints: Array.isArray(args.featurePoints) ? args.featurePoints.map(String) : null,
     };
     let saved: Listing;
     if (existing) {

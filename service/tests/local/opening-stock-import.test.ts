@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect, versionOf, clientOf } from "./helpers";
+import { freshBusinessFile, inspect, clientOf } from "./helpers";
 
 function client(service: LocalService) {
   const { call, mutate } = clientOf(service);
@@ -37,6 +37,13 @@ function client(service: LocalService) {
     },
   };
 }
+
+/** An item with stock and no movement of it, as kleaf 1.0 left one whose stock was typed into the item itself. */
+const typedInStock = async (path: string, id: string, stock: number) => {
+  const file = await inspect(path, { writable: true });
+  file.run("UPDATE inventory_items SET current_stock = ? WHERE public_id = ?", stock, id);
+  file.close();
+};
 
 const count = async (path: string, table: string) => (await inspect(path)).all(`SELECT count(*) AS n FROM ${table}`)[0].n;
 
@@ -140,11 +147,10 @@ describe("opening stock import", () => {
   });
 
   it("records the opening stock of an existing item that has no stock movements yet, at its location", async () => {
-    const { service, store } = await stockFile();
+    const { service, store, path } = await stockFile();
     const { mutate, importRows, stock } = client(service);
     const saved = await mutate("inventory.upsertInventoryItem", { sku: "BOLT-1", name: "Bolt", locationId: store.publicId });
-    // Typed in by hand, without a movement.
-    await mutate("inventory.upsertInventoryItem", { id: saved.id, expectedVersion: await versionOf(service, "inventory.getInventoryItem", saved.id), sku: "BOLT-1", name: "Bolt", currentStock: 4 });
+    await typedInStock(path, saved.id, 4);
 
     await importRows({ rows: [["BOLT-1", "", "20", "STR-01"]], mapping: { sku: 0, name: 1, quantity: 2, location: 3 } });
 
@@ -222,11 +228,11 @@ describe("opening stock import", () => {
 
 describe("undoing an opening stock import from History", () => {
   it("removes its stock movements and returns every stock level to what it was before", async () => {
-    const { service } = await stockFile();
+    const { service, path } = await stockFile();
     const { call, mutate, importRows, stock } = client(service);
     const kept = await mutate("inventory.upsertInventoryItem", { sku: "KEPT-1", name: "Kept", currentStock: 2 });
     const existing = await mutate("inventory.upsertInventoryItem", { sku: "BOLT-1", name: "Bolt" });
-    await mutate("inventory.upsertInventoryItem", { id: existing.id, expectedVersion: await versionOf(service, "inventory.getInventoryItem", existing.id), sku: "BOLT-1", name: "Bolt", currentStock: 4 });
+    await typedInStock(path, existing.id, 4);
     const before = await stock();
 
     await importRows({ rows: ROWS, mapping: MAPPING });

@@ -264,7 +264,7 @@ to the start of the content.
 | Invoicing, Quotes | nothing | the seven-column tables fit the column |
 | Customers | nothing | the table fits the column |
 | CRM | the board (five stage columns) | tiles, search and filters |
-| Register Closure | nothing | the table is short numeric columns that fit |
+| Register closure | nothing | the table is short numeric columns that fit |
 | Products & Services | nothing | the tables fit the column |
 | Inventory | the items table (nine columns) and the stock movements table | tiles, tabs, toolbars; Categories and Counts due (a few columns) |
 | Suppliers & Orders | the purchase orders and expenses tables (eight columns, rows that expand) | tiles, tabs, toolbars; the supplier directory (fits) |
@@ -274,7 +274,7 @@ to the start of the content.
 | Accommodation | the bookings table (nine columns, scrolls sideways in the column) | tiles, toolbar |
 | Reports | the chart card (bar, line, area, pie or table) | saved reports, the builder controls, the summary tiles |
 | History | nothing | each entry is one line; wider would only push Reverse away from its entry |
-| Working Personnel, Locations | nothing | the tables fit the column |
+| Working personnel, Locations | nothing | the tables fit the column |
 | Settings | nothing | the narrow column |
 | A customer's, supplier's or vehicle's page | nothing | a record's tables are short and sit with its facts |
 
@@ -504,10 +504,10 @@ it opens.
   nothing behind (no icon rail): the panel takes the window's width. The
   choice is remembered on this computer. It lists every module,
   grouped (`src/lib/modules.ts`): Dashboard; Sales (Sales, Invoicing,
-  Quotes, Customers, CRM, Register Closure); Stock (Products & Services,
+  Quotes, Customers, CRM, Register closure); Stock (Products & Services,
   Inventory); Purchasing (Suppliers & Orders); Schedule (Calendar,
   Appointments); Workshop (Vehicles); Stays (Accommodation); Business
-  (Reports, History, Working Personnel, Locations). A group's heading folds
+  (Reports, History, Working personnel, Locations). A group's heading folds
   it (remembered on this computer); folded, it still shows the page you are
   on. Foot: Settings (its sections: Business, Documents and taxes, This
   computer, Security and data, About), Preferences (a popover: theme,
@@ -581,7 +581,7 @@ does.
 | Frame | `titleBarStyle: "hidden"` | `frame: false` | `frame: false` |
 | Window buttons | The traffic lights, at 16,17 (centred in the 48px bar): at the top bar's left end, in the gate's logo bar when locked | The app's own, at the top bar's right end, in the window's corner: minimise, maximise or restore, close | As Windows |
 | Room left for them | 84px before the sidebar toggle (and before the gate's logo); none in full screen | The top bar's grid gives them their column; nothing else reaches the corner | As Windows |
-| Menu | The system menu bar | The menu button before the window buttons: New Window, Open Business File…, Lock, Quit, with their shortcuts | As Windows |
+| Menu | The system menu bar | The menu button before the window buttons: New window, Open business file…, Lock, Quit, with their shortcuts | As Windows |
 | Close on hover | The OS's | Red (`#c42b1c`), white glyph | As Windows |
 
 The window buttons (`WindowControls`) are 46 by 48px, named, focusable,
@@ -734,7 +734,7 @@ of one card. Pick per metric; never pick a variant for variety alone.
   orders, VIP customers) has no switch. Days are business days: the
   business time zone decides where midnight falls. Everything a variant
   draws belongs to the view (`items`, `chart`, `change`), so a period can
-  differ: Register Closure's mismatch tile lists its closures under All
+  differ: Register closure's mismatch tile lists its closures under All
   time and draws bars per day.
 - **The picture fits the meaning.** `Sparkline` (a line with a soft area)
   for money over time; `DayBars` for counts per day (today's bar is the
@@ -754,7 +754,7 @@ of one card. Pick per metric; never pick a variant for variety alone.
   compare tiles as a signed share with an arrow, green up and red down;
   nothing when there was nothing before. Only for figures where up is good,
   and only like for like: the month so far against a whole month gets no
-  change (Dashboard's This Month shows its two bars without one).
+  change (Dashboard's This month shows its two bars without one).
 - **Opening the list.** `to` makes the whole tile one link (another page);
   `onSelect` makes it one button (the list on this page: its tab, and the
   filter the figure stands for through the table's `filterRequest` or the
@@ -777,25 +777,25 @@ of one card. Pick per metric; never pick a variant for variety alone.
 
 | Page | Tiles (variant) |
 | --- | --- |
-| Dashboard | Sales (hero), This Month (compare), Outstanding payments (breakdown: unpaid, paid bills), All time income (standard) |
-| Sales | Total Revenue (hero), Total Transactions (standard), Average Transaction (compare), Customers with Sales (progress); Tax summary: VAT collected (progress of gross), Net sales, Gross (standard) |
+| Dashboard | Sales (hero), This month (compare), Outstanding payments (breakdown: unpaid, paid bills), All time income (standard) |
+| Sales | Total revenue (hero), Total transactions (standard), Average transaction (compare), Customers with sales (progress); Tax summary: VAT collected (progress of gross), Net sales, Gross (standard) |
 | Invoicing | Invoiced this month (hero), Generated invoices (standard), Total invoiced (standard), Drafts to issue (attention) |
 | Quotes | Quotes (breakdown by status), Open (progress), Accepted (progress), Open value (standard) |
-| Customers | Total Customers, New This Month (standard), VIP Customers (progress), Avg Purchase Value (status) |
+| Customers | Total customers, New this month (standard), VIP Customers (progress), Avg purchase value (status) |
 | CRM | Open leads (progress), Pipeline value (standard), Won (breakdown: won, lost), Follow-ups due (attention) |
-| Register Closure | Total Declared Sales (hero), Total Card Sales (breakdown: card, cash), Total Cash Sales (progress of both), Total Cash Mismatch (attention, red) |
+| Register closure | Total declared sales (hero), Total card sales (breakdown: card, cash), Total cash sales (progress of both), Total cash mismatch (attention, red) |
 | Products & Services | Store catalog (breakdown: products, services), Only active, Only inactive (progress), Template library (status) |
-| Inventory | Active Items (progress), Low Stock (attention), Out of Stock (progress, red), Inventory Value (status) |
-| Suppliers & Orders | Total Suppliers (status), Active Orders (progress), Received (standard), Pending Value (standard) |
-| Appointments | Upcoming This Week (standard), Open Appointments (progress) |
-| Vehicles | All Vehicles (breakdown: rental fleet, dealer stock), Active Repair Orders (progress), Upcoming This Week (standard), Listings Available (progress) |
-| Accommodation | Total Bookings (standard), Confirmed (progress) |
+| Inventory | Active items (progress), Low stock (attention), Out of stock (progress, red), Inventory value (status) |
+| Suppliers & Orders | Total suppliers (status), Active orders (progress), Received (standard), Pending value (standard) |
+| Appointments | Upcoming this week (standard), Open appointments (progress) |
+| Vehicles | All vehicles (breakdown: rental fleet, dealer stock), Active repair orders (progress), Upcoming this week (standard), Listings available (progress) |
+| Accommodation | Total bookings (standard), Confirmed (progress) |
 | Reports | Total, Average (standard), Groups, Records (status) |
-| Working Personnel | Total Personnel (standard), Active Personnel, On Leave (progress), Ending Soon (attention) |
+| Working personnel | Total personnel (standard), Active personnel, On leave (progress), Ending soon (attention) |
 | Locations | Locations (standard), Warehouses, Stores (progress), Default location (status) |
-| Customer page | Total Spent, Avg. Purchase (standard), Customer since, Last Purchase (status) |
-| Supplier page | Open Orders (progress), Pending Value, Purchase volume (standard), Last order (status) |
-| Vehicle page | Mileage (status), Repair Orders, Appointments (standard with dots), Next Service Due (status) |
+| Customer page | Total spent, Avg. Purchase (standard), Customer since, Last purchase (status) |
+| Supplier page | Open orders (progress), Pending value, Purchase volume (standard), Last order (status) |
+| Vehicle page | Mileage (status), Repair orders, Appointments (standard with dots), Next service due (status) |
 
 ### 2. Form dialog
 
@@ -818,15 +818,15 @@ const submit = async () => {
 <FormDialogShell open={open} onClose={onClose} fields={fields} size="3xl"
   title={dialogWording("customer", !customer).title}>
   <div>
-    <FieldSection title={t("Basic Info")}>
+    <FieldSection title={t("Basic info")}>
       <Field name="fullName">
-        <FieldLabel htmlFor={`${uid}-fullName`}>{t("Full Name")} <span className="kleaf-dialog-required">*</span></FieldLabel>
+        <FieldLabel htmlFor={`${uid}-fullName`}>{t("Full name")} <span className="kleaf-dialog-required">*</span></FieldLabel>
         <Input id={`${uid}-fullName`} aria-required="true" aria-invalid={errors.fullName ? true : undefined}
                aria-describedby={errors.fullName ? `${uid}-fullName-error` : undefined} … />
         {errors.fullName && <FieldError id={`${uid}-fullName-error`}>{errors.fullName}</FieldError>}
       </Field>
     </FieldSection>
-    <FieldSection title={t("Contact Details")}>…</FieldSection>
+    <FieldSection title={t("Contact details")}>…</FieldSection>
   </div>
   <FormDialogFooter>
     <Button type="button" variant="outline" onClick={onClose}><XIcon />{t("Cancel")}</Button>
@@ -926,7 +926,7 @@ Checklist:
   <SettingsStack>
     <SettingsSection title={t("Business profile")} description=… actions={<Button>…</Button>}>
       <SettingsPanel>
-        <SettingsRow title={t("Company Name")} description=…><Input … /></SettingsRow>
+        <SettingsRow title={t("Company name")} description=…><Input … /></SettingsRow>
         <SettingsRow title=… stacked>…a wide control…</SettingsRow>
       </SettingsPanel>
     </SettingsSection>

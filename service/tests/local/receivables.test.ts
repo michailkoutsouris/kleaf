@@ -112,7 +112,7 @@ describe("receivables aging", () => {
 
 describe("the aging buckets", () => {
   // Regression: the over-90 total once left out sales 91 to 120 days old, which sat in a bucket of their own.
-  it("puts every sale older than 90 days in the 90+ bucket", () => {
+  it("puts every sale older than 90 days in the last bucket", () => {
     const sale = (saleDate: string, amount: number) => ({
       customerId: null,
       currency: null,

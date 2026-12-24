@@ -27,6 +27,8 @@ export type ReportFilter = { field: string; value: string };
 export function resolveReportLabels(
   catalog: ReportCatalog | undefined,
   config: Pick<ReportQuery, "source" | "metric" | "groupBy" | "filters" | "dateRange">,
+  /** The report's own result, once read: it names what each filter picked. */
+  result?: ReportResult,
 ): {
   sourceLabel: string;
   valueLabel: string;
@@ -53,12 +55,28 @@ export function resolveReportLabels(
   ];
   const active = (config.filters ?? []).filter((f) => f.field && f.value);
   if (active.length) {
-    const fieldLabel = (field: string) => t(source?.filters.find((f) => f.field === field)?.label ?? field);
-    meta.push({ label: t("Filters"), value: active.map((f) => labelValue(fieldLabel(f.field), f.value ?? "")).join(", ") });
+    const worded = active.map(({ field, value }) => {
+      const dimension = source?.filters.find((f) => f.field === field);
+      const picked = result?.meta.filterLabels.find((f) => f.field === field)?.label ?? String(value ?? "");
+      return labelValue(t(dimension?.label ?? field), dimensionValueLabel(dimension?.kind, picked));
+    });
+    meta.push({ label: t("Filters"), value: worded.join(", ") });
   }
   const range = config.dateRange;
   if (range?.from || range?.to) meta.push({ label: t("Date range"), value: `${range?.from || "…"} → ${range?.to || "…"}` });
   return { sourceLabel, valueLabel, groupLabel, money: !isCount && (metric?.money ?? false), isCount, meta };
+}
+
+/** What a dimension's value is called: a code's label in the window's language, or a name, date or currency as it is. */
+export const dimensionValueLabel = (kind: ReportDimensionDef["kind"] | undefined, label: string) => (kind === "enum" ? t(label) : label);
+
+/** A report's rows as the table, the charts and an export show them: each group worded, with its currency when the report has several. */
+export function reportRows(result: ReportResult): ReportResult["rows"] {
+  const mixed = result.meta.totals.length > 1;
+  return result.rows.map((row) => {
+    const group = dimensionValueLabel(result.meta.groupKind, row.label);
+    return { ...row, label: mixed && row.currency ? `${group} · ${row.currency}` : group };
+  });
 }
 
 /** A report value: an amount in its currency, or a plain number. */
@@ -70,20 +88,11 @@ export const formatReportValue = (value: number, currency: string | null, money:
  * joined ("£100.00 · US$360.10"); with no rows, zero in `emptyCurrency`.
  */
 export function reportSummary(result: ReportResult, money: boolean, emptyCurrency: string | null) {
-  const totals = result.meta.totals.length ? result.meta.totals : [{ currency: emptyCurrency, total: 0 }];
-  const join = (value: (t: { currency: string | null; total: number }) => number) =>
-    totals.map((t) => formatReportValue(value(t), money ? t.currency : null, money)).join(CURRENCY_TOTAL_SEPARATOR);
-  const rowsFor = (currency: string | null) => result.rows.filter((r) => r.currency === currency);
-  return {
-    total: join((t) => t.total),
-    average: join((t) => {
-      const groupRows = rowsFor(t.currency);
-      const average = groupRows.length ? groupRows.reduce((sum, r) => sum + r.value, 0) / groupRows.length : 0;
-      return money ? average : Math.round(average);
-    }),
-  };
+  const totals = result.meta.totals.length ? result.meta.totals : [{ currency: emptyCurrency, total: 0, average: 0 }];
+  const join = (value: (of: (typeof totals)[number]) => number) =>
+    totals.map((of) => formatReportValue(value(of), money ? of.currency : null, money)).join(CURRENCY_TOTAL_SEPARATOR);
+  return { total: join((of) => of.total), average: join((of) => of.average) };
 }
-
 
 export async function saveReport(input: {
   id?: string;

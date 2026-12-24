@@ -81,6 +81,19 @@ describe("AppointmentDialog", () => {
     expect(saved()[0]).not.toHaveProperty("customerEmail");
   });
 
+  // Regression: with no customer on record, the contact typed at the booking was saved empty.
+  it("keeps a walk-in's own name, phone and email", async () => {
+    const saved = serve();
+    const walkIn = { ...diagnosis, customerId: null, customerName: "Walk In", customerPhone: "+302101234567", customerEmail: "walk@in.example" };
+    render(<AppointmentDialog open onClose={vi.fn()} appointment={walkIn} />, { wrapper });
+
+    await userEvent.setup().click(screen.getByRole("button", { name: /save changes/i }));
+
+    await waitFor(() =>
+      expect(saved()).toEqual([expect.objectContaining({ customerName: "Walk In", customerPhone: "+302101234567", customerEmail: "walk@in.example" })]),
+    );
+  });
+
   it("keeps showing the service an appointment was booked for after it is deactivated, marked inactive", async () => {
     serveRpc({
       "catalog.listCatalogItems": () => [{ id: "PSV-AAAABBBB", customName: "Old wash", isActive: false, durationMinutes: 30 }] as never,

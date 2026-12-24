@@ -21,6 +21,7 @@ import {
   type PurchaseOrderStatus,
   type OrderSourceType,
 } from "../../../src/shared/vocabularies";
+import { hasStatus } from "../../../src/shared/vocabulary";
 import { assertStatusChange } from "../lib/status-change";
 import { toOptionalString } from "../lib/normalize";
 import { dateInTimeZone } from "../../../src/shared/business-dates";
@@ -53,6 +54,7 @@ import {
   updateVersioned,
   type HistoryCtx,
   recordNotFound,
+  asEntered,
 } from "../local/entity-store";
 import { searchKey } from "../../../src/shared/search";
 
@@ -128,6 +130,12 @@ async function mapReceipt(db: Db, receipt: Receipt, settings: BusinessSettings) 
   };
 }
 
+/** An order's lines, in the order they were entered. */
+const liveOrderItems = (db: Db, orderId: string) =>
+  db.select().from(purchaseOrderItems)
+    .where(and(eq(purchaseOrderItems.purchaseOrderId, orderId), isNull(purchaseOrderItems.deletedAt)))
+    .orderBy(asEntered);
+
 async function mapPurchaseOrder(
   db: Db,
   order: Order,
@@ -136,17 +144,10 @@ async function mapPurchaseOrder(
   const settings = opts?.settings ?? (await readSettings(db));
   const read = orderReadModel(order, settings);
   const supplier = order.supplierId ? await findLive(db, inventorySuppliers, order.supplierId) : null;
-  const allItems = (
-    await db.select().from(purchaseOrderItems)
-      .where(eq(purchaseOrderItems.purchaseOrderId, order.publicId))
-  ).filter((i) => i.deletedAt == null);
+  const allItems = await liveOrderItems(db, order.publicId);
 
   const items = opts?.includeItems
-    ? await Promise.all(
-        allItems
-          .sort((l, r) => l.publicId.localeCompare(r.publicId))
-          .map((i) => mapOrderItem(db, i)),
-      )
+    ? await Promise.all(allItems.map((i) => mapOrderItem(db, i)))
     : undefined;
 
   const receipts = opts?.includeReceipts
@@ -196,6 +197,31 @@ async function mapPurchaseOrder(
     items,
     receipts,
   };
+}
+
+/**
+ * Whether the lines and charges an edit sends are the ones the order has: a
+ * whole order sent back with a new note changes neither. A line's field left
+ * out is no change.
+ */
+function sameAmounts(order: Order, lines: OrderItem[], args: Record<string, any>, currency: string) {
+  const sameCharge = (sent: unknown, stored: number | null) => sent === undefined || money(sent ?? 0, currency, 0) === money(stored ?? 0, currency, 0);
+  const sameText = (sent: unknown, stored: string | null) => sent === undefined || toOptionalString(sent) === stored;
+  if ((order.currency ?? currency) !== currency || !sameCharge(args.shippingCost, order.shippingCost) || !sameCharge(args.discountAmount, order.discountAmount)) return false;
+  const sent: Array<Record<string, any>> = args.items ?? [];
+  if (sent.length === 0) return true;
+  const stored = new Map(lines.map((line) => [line.publicId, line]));
+  return sent.length === lines.length && sent.every((item) => {
+    const line = stored.get(normalizePublicId(String(item.id ?? "")));
+    return line !== undefined
+      && normalizePublicId(String(item.itemId)) === line.inventoryItemId
+      && qty(item.quantityOrdered, 0) === line.quantityOrdered
+      && sameCharge(item.unitPrice, line.unitPrice)
+      && (item.discountPercent == null || roundTo(finite(item.discountPercent, 0), 2) === (line.discountPercent ?? 0))
+      && (item.taxGroupId == null || item.taxGroupId === line.taxGroupId)
+      && sameText(item.description, line.description)
+      && sameText(item.notes, line.notes);
+  });
 }
 
 /**
@@ -464,6 +490,16 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
         return { result: await mapPurchaseOrder(tx, created, { includeItems: true, includeReceipts: true }) };
       }
 
+      // What was ordered and what it costs are fixed once an order is received, cancelled or closed; its header and payment can still change.
+      const fixed = kind === "order" && hasStatus(CLOSED_PURCHASE_ORDER_STATUSES, existing.status);
+      if (fixed && !sameAmounts(existing, await liveOrderItems(tx, existing.publicId), args, currency)) {
+        throw new HttpError(409, "This record is closed and cannot be edited");
+      }
+      const editsLines = hasLineItems && !fixed;
+
+      // An edit of the lines logs them, so its undo puts them back with the totals.
+      const logged = async (order: Order) => (editsLines ? { ...order, items: await liveOrderItems(tx, order.publicId) } : order);
+      const before = await logged(existing);
       const set: Record<string, any> = {};
       if (args.status != null) set.status = args.status;
       if (args.orderDate !== undefined) set.orderDate = toOptionalString(args.orderDate);
@@ -478,7 +514,7 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
         const normalized = normalizeCurrencyCode(args.currency);
         if (normalized) set.currency = normalized;
       }
-      if (args.paymentStatus !== undefined) set.paymentStatus = args.paymentStatus;
+      if (args.paymentStatus != null) set.paymentStatus = args.paymentStatus;
       if (args.paymentMethod !== undefined) {
         set.paymentMethod = args.paymentMethod ?? null;
       }
@@ -511,7 +547,7 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
         set.taxAmount = 0;
         set.totalAmount = money(subtotal + shippingCost - discountAmount, currency, 0);
       }
-      if (hasLineItems) {
+      if (editsLines) {
         const totals = await replaceOrderItems(
           tx,
           { ...existing, currency },
@@ -544,8 +580,8 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
         {
           action: "update",
           entityType: "purchase_order",
-          before: existing,
-          after: updated,
+          before,
+          after: await logged(updated),
         },
       );
       return {
@@ -663,7 +699,7 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
         return {
           result: {
             receiptId: existingReceipt.publicId,
-            orderStatus: order.status ?? "partial",
+            orderStatus: order.status,
           },
         };
       }
@@ -684,15 +720,7 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
         }
       }
 
-      const orderItems = await tx
-        .select()
-        .from(purchaseOrderItems)
-        .where(
-          and(
-            eq(purchaseOrderItems.purchaseOrderId, order.publicId),
-            isNull(purchaseOrderItems.deletedAt),
-          ),
-        );
+      const orderItems = await liveOrderItems(tx, order.publicId);
       const byPublic = new Map(orderItems.map((item) => [item.publicId, item]));
       const now = Date.now();
 
@@ -738,15 +766,7 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
         });
       }
 
-      const refreshed = await tx.select().from(purchaseOrderItems)
-        .where(
-          and(
-            eq(purchaseOrderItems.purchaseOrderId, order.publicId),
-          ),
-        );
-      const isComplete = refreshed.every(
-        (item) => item.deletedAt != null || (item.quantityReceived ?? 0) >= (item.quantityOrdered ?? 0),
-      );
+      const isComplete = (await liveOrderItems(tx, order.publicId)).every((item) => (item.quantityReceived ?? 0) >= (item.quantityOrdered ?? 0));
       const nextStatus = isComplete ? "received" : "partial";
       await updateVersioned(tx, purchaseOrders, order, expectedVersion, {
         status: nextStatus,

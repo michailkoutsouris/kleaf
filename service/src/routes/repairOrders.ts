@@ -3,7 +3,7 @@
 // order); invoicing takes nothing out again, except the parts of an order
 // invoiced without being completed. Its vehicle check-in entry follows its
 // status: open while the order is worked on (./checkInLog.ts followCheckIn).
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
 import { lineAmount, spreadDiscount } from "../../../src/shared/tax-engine";
 import { roundMoney } from "../../../src/shared/rounding";
@@ -26,7 +26,7 @@ import { resolveCustomerPrices } from "./priceLists";
 import { applyTrackedDecrease, itemTrackingMode } from "../local/stock";
 import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx, withId, recordNotFound } from "../local/entity-store";
+import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx, withId, recordNotFound, asEntered } from "../local/entity-store";
 import { DEFAULT_UNIT, type UnitCode } from "../../../src/shared/units";
 
 export type RepairOrder = typeof repairOrders.$inferSelect;
@@ -44,11 +44,7 @@ const followOrderCheckIn = async (db: Db, ro: RepairOrder, vehicle?: typeof vehi
   });
 
 export async function listLineItems(db: Db, roPublicId: string): Promise<RepairOrderItem[]> {
-  return (await db.select().from(repairOrderItems).where(and(
-    eq(repairOrderItems.repairOrderId, roPublicId),
-  )))
-    .filter((r) => r.deletedAt == null)
-    .sort((a, b) => a.createdAt - b.createdAt);
+  return db.select().from(repairOrderItems).where(and(eq(repairOrderItems.repairOrderId, roPublicId), isNull(repairOrderItems.deletedAt))).orderBy(asEntered);
 }
 
 async function buildResponse(db: Db, ro: RepairOrder) {

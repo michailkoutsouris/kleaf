@@ -21,6 +21,7 @@ import { and, desc, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { addDays, startOfDayInTimeZone } from "../../../src/shared/business-dates";
+import { LIST_MAX } from "../../../src/shared/field-limits";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
 import { customers, inventorySuppliers, personnel, savedReports, type SavedReport, createStamp } from "../local/schema";
@@ -28,13 +29,29 @@ import { roundMoney, roundTo } from "../../../src/shared/rounding";
 import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { REPORT_CHART_TYPES, VOID_PURCHASE_ORDER_STATUS, type ReportAggregation as Agg } from "../../../src/shared/vocabularies";
-import { NEGATIVE_DOCUMENT_KINDS, OFF_BOOKS_DOCUMENT_KINDS } from "../../../src/shared/business-documents";
+import {
+  INVOICE_SOURCE_TYPES,
+  PAYMENT_METHODS,
+  PAYMENT_STATUSES,
+  PURCHASE_ORDER_KINDS,
+  PURCHASE_ORDER_STATUSES,
+  RENTAL_PAYMENT_STATUSES,
+  RENTAL_STATUSES,
+  REPAIR_ORDER_STATUSES,
+  REPORT_CHART_TYPES,
+  STOCK_MOVEMENT_TYPES,
+  STOCK_REFERENCE_TYPES,
+  VOID_PURCHASE_ORDER_STATUS,
+  type ReportAggregation as Agg,
+} from "../../../src/shared/vocabularies";
+import type { EnumDefinition, EnumEntry } from "../../../src/shared/vocabulary";
+import { INVOICE_DOCUMENT_KINDS, NEGATIVE_DOCUMENT_KINDS, OFF_BOOKS_DOCUMENT_KINDS } from "../../../src/shared/business-documents";
 import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
 
 /** "text": a 'YYYY-MM-DD' date or a local date and time; "epoch-ms": a moment, bucketed in the business time zone. */
 type DateFormat = "text" | "epoch-ms";
-type DimKind = "text" | "time" | "fk-supplier" | "fk-customer" | "fk-personnel";
+/** "enum": a stored code, labelled with its vocabulary's English label, which the window words. */
+type DimKind = "text" | "enum" | "time" | "fk-supplier" | "fk-customer" | "fk-personnel";
 
 interface MetricDef {
   label: string;
@@ -47,6 +64,8 @@ interface DimDef {
   label: string;
   kind: Exclude<DimKind, "time">;
   column: string;
+  /** An "enum" dimension's codes and their labels. */
+  entries?: Readonly<Record<string, EnumEntry>>;
 }
 interface SourceDef {
   label: string;
@@ -70,6 +89,7 @@ const supplierDim = (column = "supplier_id"): DimDef => ({ label: "Supplier", ki
 const customerDim = (column = "customer_id"): DimDef => ({ label: "Customer", kind: "fk-customer", column });
 const personnelDim = (label: string, column: string): DimDef => ({ label, kind: "fk-personnel", column });
 const textDim = (label: string, column: string): DimDef => ({ label, kind: "text", column });
+const enumDim = (label: string, column: string, codes: EnumDefinition<string>): DimDef => ({ label, kind: "enum", column, entries: codes.entries });
 
 // The count metric is universal and field-independent (COUNT(*)).
 const COUNT_METRIC = "__count";
@@ -98,10 +118,10 @@ const SOURCE_REGISTRY: Record<string, SourceDef> = {
     },
     dims: {
       supplier: supplierDim(),
-      kind: textDim("Type", "kind"),
-      status: textDim("Status", "status"),
-      payment_status: textDim("Payment status", "payment_status"),
-      payment_method: textDim("Payment method", "payment_method"),
+      kind: enumDim("Type", "kind", PURCHASE_ORDER_KINDS),
+      status: enumDim("Status", "status", PURCHASE_ORDER_STATUSES),
+      payment_status: enumDim("Payment status", "payment_status", PAYMENT_STATUSES),
+      payment_method: enumDim("Payment method", "payment_method", PAYMENT_METHODS),
       currency: textDim("Currency", "currency"),
     },
   },
@@ -117,8 +137,8 @@ const SOURCE_REGISTRY: Record<string, SourceDef> = {
     },
     dims: {
       customer: customerDim(),
-      payment_method: textDim("Payment method", "payment_method"),
-      payment_status: textDim("Payment status", "payment_status"),
+      payment_method: enumDim("Payment method", "payment_method", PAYMENT_METHODS),
+      payment_status: enumDim("Payment status", "payment_status", PAYMENT_STATUSES),
     },
   },
   invoices: {
@@ -134,9 +154,9 @@ const SOURCE_REGISTRY: Record<string, SourceDef> = {
       vat: money("VAT total", booked("json_extract(totals, '$.vatAmount')")),
     },
     dims: {
-      document_kind: textDim("Document type", "document_kind"),
-      source_type: textDim("Source", "source_type"),
-      payment_method: textDim("Payment method", "payment_method"),
+      document_kind: enumDim("Document type", "document_kind", INVOICE_DOCUMENT_KINDS),
+      source_type: enumDim("Source", "source_type", INVOICE_SOURCE_TYPES),
+      payment_method: enumDim("Payment method", "payment_method", PAYMENT_METHODS),
       currency: textDim("Currency", "currency"),
     },
   },
@@ -152,7 +172,7 @@ const SOURCE_REGISTRY: Record<string, SourceDef> = {
       vat_amount: money("VAT"),
     },
     dims: {
-      status: textDim("Status", "status"),
+      status: enumDim("Status", "status", REPAIR_ORDER_STATUSES),
       customer: customerDim(),
       technician: personnelDim("Technician", "technician_id"),
     },
@@ -169,8 +189,8 @@ const SOURCE_REGISTRY: Record<string, SourceDef> = {
       deposit_amount: money("Deposit"),
     },
     dims: {
-      agreement_status: textDim("Agreement status", "agreement_status"),
-      payment_status: textDim("Payment status", "payment_status"),
+      agreement_status: enumDim("Agreement status", "agreement_status", RENTAL_STATUSES),
+      payment_status: enumDim("Payment status", "payment_status", RENTAL_PAYMENT_STATUSES),
       customer: customerDim(),
     },
   },
@@ -184,8 +204,8 @@ const SOURCE_REGISTRY: Record<string, SourceDef> = {
       unit_cost: money("Unit cost", "unit_cost", ["avg", "min", "max"]),
     },
     dims: {
-      movement_type: textDim("Movement type", "movement_type"),
-      reference_type: textDim("Reference type", "reference_type"),
+      movement_type: enumDim("Movement type", "movement_type", STOCK_MOVEMENT_TYPES),
+      reference_type: enumDim("Reference type", "reference_type", STOCK_REFERENCE_TYPES),
     },
   },
   register_closures: {
@@ -217,7 +237,8 @@ const TIME_GRANULARITIES: Array<{ field: string; label: string }> = [
   { field: "year", label: "Year" },
 ];
 const TIME_FIELDS = new Set(TIME_GRANULARITIES.map((g) => g.field));
-const DEFAULT_LIMIT = 100;
+/** The groups a report shows unless asked for another number: the largest ones, or every bucket of time. */
+const TOP_GROUPS = 100;
 
 /** A registry entry by its key: never an inherited property such as "constructor". */
 const own = <T>(record: Record<string, T>, key: unknown): T | undefined =>
@@ -247,13 +268,13 @@ function timeBucketExpr(src: SourceDef, gran: string, timeZone: string): SQL {
   }
 }
 
-/** Resolve a groupBy selector to its SQL expr + kind (for label resolution). */
-function resolveGroupBy(src: SourceDef, groupBy: unknown, timeZone: string): { expr: SQL; kind: DimKind } {
+/** Resolve a groupBy selector to its SQL expr, and its kind and codes for the labels. */
+function resolveGroupBy(src: SourceDef, groupBy: unknown, timeZone: string): { expr: SQL } & LabelledBy {
   const key = String(groupBy ?? "");
   if (TIME_FIELDS.has(key)) return { expr: timeBucketExpr(src, key, timeZone), kind: "time" };
   const dim = own(src.dims, key);
   if (!dim) throw new HttpError(400, "Unknown group-by dimension");
-  return { expr: sql.raw(dim.column), kind: dim.kind };
+  return { expr: sql.raw(dim.column), kind: dim.kind, entries: dim.entries };
 }
 
 function resolveMetric(src: SourceDef, field: unknown, agg: unknown): { expr: string; agg: Agg; money: boolean } {
@@ -272,10 +293,17 @@ const NOT_DELETED_SQL = "deleted_at IS NULL";
 const dayStartMs = (d: string, timeZone: string) => startOfDayInTimeZone(d, timeZone);
 const dayEndMs = (d: string, timeZone: string) => startOfDayInTimeZone(addDays(d, 1), timeZone) - 1;
 
-async function resolveFkLabels(db: Db, kind: DimKind, ids: string[]): Promise<Map<string, string>> {
+type LabelledBy = { kind: DimKind; entries?: DimDef["entries"] };
+
+/** What each stored value of a dimension is called: a record's name, or a code's label. A value with neither (a date, a currency) is missing. */
+async function resolveLabels(db: Db, { kind, entries }: LabelledBy, values: string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
-  const unique = [...new Set(ids.filter(Boolean))];
+  const unique = [...new Set(values.filter(Boolean))];
   if (unique.length === 0) return out;
+  for (const code of entries ? unique : []) {
+    const label = own(entries!, code)?.label;
+    if (label) out.set(code, label);
+  }
   if (kind === "fk-supplier") {
     const rows = await db
       .select({ publicId: inventorySuppliers.publicId, name: inventorySuppliers.name, legalName: inventorySuppliers.legalName })
@@ -337,7 +365,7 @@ const getFilterOptions = defineHandler("reports.getFilterOptions", async ({ db, 
       ${src.baseWhere ? sql.raw(`AND ${src.baseWhere}`) : sql``}
     ORDER BY value LIMIT 500`);
   const values = rows.map((r) => (r.value == null ? "" : String(r.value))).filter(Boolean);
-  const labels = await resolveFkLabels(db, dim.kind, values);
+  const labels = await resolveLabels(db, dim, values);
   return {
     options: values.map((value) => ({ value, label: labels.get(value) ?? value })),
   };
@@ -369,11 +397,14 @@ const getReportData = defineHandler("reports.getReportData", async ({ db, sessio
 
   // Categorical equality filters (each field must be a known dimension).
   const filters = Array.isArray(args.filters) ? args.filters : [];
+  const filterLabels: Array<{ field: string; label: string }> = [];
   for (const f of filters as Array<{ field?: unknown; value?: unknown }>) {
     const dim = own(src.dims, f?.field);
     if (!dim) throw new HttpError(400, "Unknown filter field");
     if (f.value == null || f.value === "") continue;
-    where.push(sql`${sql.raw(dim.column)} = ${String(f.value)}`);
+    const value = String(f.value);
+    where.push(sql`${sql.raw(dim.column)} = ${value}`);
+    filterLabels.push({ field: String(f.field), label: (await resolveLabels(db, dim, [value])).get(value) ?? value });
   }
 
   // Money is grouped by currency as well, so amounts in two currencies are never added together.
@@ -390,78 +421,53 @@ const getReportData = defineHandler("reports.getReportData", async ({ db, sessio
     sort === "label_desc" ? "report_dim DESC NULLS LAST" :
     sort === "value_asc" ? "report_value ASC NULLS LAST" : "report_value DESC NULLS LAST",
   );
-  const limit = args.limit ?? DEFAULT_LIMIT;
+  const limit = args.limit ?? (group.kind === "time" ? LIST_MAX.reportRows : TOP_GROUPS);
 
   // Aliases no source has as a column: SQLite resolves a GROUP BY name to a table column first.
-  type Row = { report_dim: string | number | null; report_currency: string | null; report_value: number | null; report_count: number };
-  const raw = db.all<Row>(sql`
-    SELECT ${group.expr} AS report_dim, ${currency} AS report_currency, ${value} AS report_value, COUNT(*) AS report_count
-    FROM ${sql.raw(src.table)}
-    WHERE ${sql.join(where, sql` AND `)}
-    GROUP BY report_dim, report_currency
-    ORDER BY ${orderBy}, report_currency
-    LIMIT ${limit}`);
+  type Amount = { report_currency: string | null; report_value: number | null; report_count: number };
+  type Row = Amount & { report_dim: string | number | null };
+  const measured = sql`${currency} AS report_currency, ${value} AS report_value, COUNT(*) AS report_count`;
+  const matching = sql`FROM ${sql.raw(src.table)} WHERE ${sql.join(where, sql` AND `)}`;
+  // A group where no record has the metric (rentals with no deposit) has no average, lowest or highest: it is left out, never a zero.
+  const measurable = ["avg", "min", "max"].includes(metric.agg) ? sql`HAVING report_value IS NOT NULL` : sql``;
+  const grouped = sql`SELECT ${group.expr} AS report_dim, ${measured} ${matching} GROUP BY report_dim, report_currency ${measurable}`;
+  const raw = db.all<Row>(sql`${grouped} ORDER BY ${orderBy}, report_currency LIMIT ${limit}`);
+  // What the tiles say is over every record, however many groups the rows stop at.
+  const totalRows = db.all<Amount>(sql`SELECT ${measured} ${matching} GROUP BY report_currency ${measurable} ORDER BY report_currency`);
+  const groups = db.all<Amount & { report_groups: number }>(sql`
+    SELECT report_currency, AVG(coalesce(report_value, 0)) AS report_value, COUNT(*) AS report_groups, SUM(report_count) AS report_count
+    FROM (${grouped}) GROUP BY report_currency`);
 
-  // Resolve FK dimension keys to display names in one batch.
-  const labels =
-    group.kind.startsWith("fk-")
-      ? await resolveFkLabels(db, group.kind, raw.map((r) => String(r.report_dim ?? "")))
-      : new Map<string, string>();
+  const labels = await resolveLabels(db, group, raw.map((r) => String(r.report_dim ?? "")));
 
   // Stored money is REAL, so aggregates are rounded after SQL in each row's currency: 0.10 + 0.20 is 0.30.
-  const roundMetric = (value: number, currency: string | null) =>
-    metric.agg === "count" ? roundTo(value, 0) : metric.money ? roundMoney(value, currency) : roundTo(value, 3);
-  const mixed = new Set(raw.map((r) => r.report_currency)).size > 1;
+  const roundMetric = ({ report_value: exact, report_currency: code }: Amount) =>
+    metric.agg === "count" ? roundTo(exact ?? 0, 0) : metric.money ? roundMoney(exact ?? 0, code) : roundTo(exact ?? 0, 3);
   const rows = raw.map((r) => {
     const key = r.report_dim == null ? "" : String(r.report_dim);
-    const label = key === "" ? "—" : labels.get(key) ?? key;
     return {
       key,
-      label: mixed && r.report_currency ? `${label} · ${r.report_currency}` : label,
-      value: roundMetric(r.report_value ?? 0, r.report_currency),
-      count: r.report_count ?? 0,
+      label: key === "" ? "—" : labels.get(key) ?? key,
+      value: roundMetric(r),
+      count: r.report_count,
       currency: r.report_currency,
     };
   });
-
-  const byCurrency = new Map<string | null, { sum: number; weighted: number; count: number; min: number; max: number }>();
-  for (let i = 0; i < rows.length; i += 1) {
-    const r = rows[i]!;
-    const rawValue = raw[i]?.report_value ?? 0;
-    const acc = byCurrency.get(r.currency);
-    if (!acc) {
-      byCurrency.set(r.currency, { sum: r.value, weighted: rawValue * r.count, count: r.count, min: r.value, max: r.value });
-    } else {
-      acc.sum += r.value;
-      acc.weighted += rawValue * r.count;
-      acc.count += r.count;
-      if (r.value < acc.min) acc.min = r.value;
-      if (r.value > acc.max) acc.max = r.value;
-    }
-  }
-  const totals = [...byCurrency]
-    .map(([code, acc]) => {
-      const value =
-        metric.agg === "avg"
-          ? acc.count > 0
-            ? acc.weighted / acc.count
-            : 0
-          : metric.agg === "min"
-            ? acc.min
-            : metric.agg === "max"
-              ? acc.max
-              : acc.sum;
-      return { currency: code, total: roundMetric(value, code) };
-    })
-    .sort((a, b) => (a.currency ?? "").localeCompare(b.currency ?? ""));
+  const totals = totalRows.map((r) => {
+    const perGroup = groups.find((g) => g.report_currency === r.report_currency);
+    return { currency: r.report_currency, total: roundMetric(r), average: perGroup ? roundMetric(perGroup) : 0 };
+  });
   return {
     rows,
     meta: {
       source: args.source,
       metricMoney: metric.money,
       groupKind: group.kind,
+      filterLabels,
       totals,
-      count: rows.length,
+      /** Every group and record of the report, more than `rows` when the limit cut it. */
+      count: groups.reduce((sum, g) => sum + g.report_groups, 0),
+      records: groups.reduce((sum, g) => sum + g.report_count, 0),
     },
   };
 });

@@ -7,7 +7,7 @@ import { join } from "node:path";
 
 import { pdfText } from "../../src/test/pdf-text";
 
-import { addCustomer, answerBackupFolderStep, answerOpenDialog, answerSaveDialog, appProcesses, callDesktop, clickMenu, createBusinessFile, goTo, holdToConfirm, internetSockets, ISSUER_PROFILE, launch, mutate, PASSPHRASE, rowAction, rpc, storePreference, unlock, watchApiFailures, workspace } from "./app";
+import { addCustomer, answerBackupFolderStep, answerOpenDialog, answerSaveDialog, appProcesses, callDesktop, clickMenu, closeWithEscape, createBusinessFile, goTo, holdToConfirm, internetSockets, ISSUER_PROFILE, launch, mutate, PASSPHRASE, rowAction, rpc, storePreference, unlock, watchApiFailures, workspace } from "./app";
 import { APP_ORIGIN } from "../layout.mjs";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
@@ -702,8 +702,9 @@ test("a receipt, a delivery note and a credit note are each saved as a PDF, prin
     const invoicing = page.getByRole("dialog", { name: "Send for invoicing" });
     await expect(invoicing.getByRole("combobox", { name: "Document" })).toHaveText("Receipt");
     await holdToConfirm(invoicing.getByRole("button", { name: "Hold to issue" }));
-    await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
-    await page.keyboard.press("Escape");
+    const created = page.getByRole("dialog", { name: "Invoice created" });
+    await expect(created).toBeVisible();
+    await closeWithEscape(page, created);
     await rowAction(page, sale, "Issue delivery note");
     await page.getByRole("dialog", { name: "Issue delivery note" }).getByRole("button", { name: "Issue delivery note" }).click();
     await expect(page.getByText("Delivery note issued")).toBeVisible();
@@ -745,9 +746,11 @@ test("a receipt, a delivery note and a credit note are each saved as a PDF, prin
       const drafted = join(space.dir, `${number} attachment.pdf`);
       await answerSaveDialog(app, drafted);
       await rowAction(page, row, "Email draft");
-      await expect.poll(async () => (await readFile(drafted).catch(() => Buffer.alloc(0))).subarray(0, 5).toString()).toBe("%PDF-");
-      const { opened, revealed } = await app.evaluate(() => (globalThis as never as { shell: { opened: string[]; revealed: string[] } }).shell);
-      expect(revealed.at(-1)).toBe(drafted);
+      // The file is revealed last, after the draft is opened.
+      const shown = () => app.evaluate(() => (globalThis as never as { shell: { opened: string[]; revealed: string[] } }).shell);
+      await expect.poll(async () => (await shown()).revealed.at(-1)).toBe(drafted);
+      expect((await readFile(drafted)).subarray(0, 5).toString()).toBe("%PDF-");
+      const { opened } = await shown();
       const mailto = new URL(opened.at(-1)!);
       expect(mailto.protocol).toBe("mailto:");
       expect(mailto.pathname).toBe("maria@example.test");

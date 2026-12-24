@@ -105,9 +105,9 @@ const RegisterClosureWarningDialog = ({
               return (
                 <WarningBlock
                   key="card_sales"
-                  title={t("Card/bank sales mismatch")}
+                  title={t("Card sales mismatch")}
                   description={t(
-                    "The declared card/bank sales do not match the recorded card/bank customer sales for this date.",
+                    "The declared card sales do not match the recorded card customer sales for this date.",
                   )}
                   declared={warning.declared}
                   expected={warning.expected}

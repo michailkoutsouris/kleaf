@@ -152,6 +152,31 @@ describe("a line's price", () => {
   });
 });
 
+describe("a price sent empty", () => {
+  it("takes the catalog's price, as a price left out does, on a sale and on a quote", async () => {
+    const { service, customer, consulting } = await salesFile();
+    const items = [{ catalogItemId: consulting.id, quantity: 1, unitPrice: null }];
+    await mutate(service, "customerSales.upsertCustomerSale", { customerId: customer.publicId, date: "2026-02-01", paymentMethod: "cash", items });
+    expect((await call(service, "customerSales.listCustomerSales"))[0]).toMatchObject({ amount: 50, items: [{ unitPrice: 50 }] });
+    expect(await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items })).toMatchObject({ items: [{ unitPrice: 50 }] });
+  });
+});
+
+describe("saving a sale as it already is", () => {
+  it("changes nothing: no new version, no stock movement, no History entry, and sending a new one twice is no clash", async () => {
+    const { service, customer, widget, steel } = await salesFile();
+    const args = widgetSale(widget, customer.publicId, 3);
+    await mutate(service, "customerSales.upsertCustomerSale", args);
+    const before = { moves: await movements(service, steel.id), entries: (await call(service, "activity.list")).entries.length };
+
+    await mutate(service, "customerSales.upsertCustomerSale", { ...args, expectedVersion: 1 });
+    await mutate(service, "customerSales.upsertCustomerSale", { ...args, notes: "", expectedVersion: 1 });
+
+    expect((await call(service, "customerSales.listCustomerSales"))[0].version).toBe(1);
+    expect({ moves: await movements(service, steel.id), entries: (await call(service, "activity.list")).entries.length }).toEqual(before);
+  });
+});
+
 describe("a repeated client mutation id", () => {
   it("returns the same sale and writes no second line, stock impact or stock movement", async () => {
     const { service, path, customer, widget, steel, stock } = await salesFile();
@@ -308,6 +333,34 @@ describe("History", () => {
     expect(await purchases()).toBe(30);
     expect(await call(service, "customerSales.listCustomerSales")).toEqual([
       expect.objectContaining({ amount: 30, items: [expect.objectContaining({ id: "SLI-AAAA1111", quantity: 3, lineTotal: 30 })] }),
+    ]);
+  });
+
+  it("undoes edits of the lines newest first: an older one under a newer would leave the customer's purchases wrong", async () => {
+    const { service, customer, widget, stock, purchases } = await salesFile();
+    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 3));
+    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 5, { expectedVersion: 1 }));
+    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 7, { expectedVersion: 2 }));
+    const [, older, newer] = await saleEntries(service);
+
+    expect(await undo(service, older.id)).toMatchObject({ reversed: false, blockers: [{ label: "Later change to its amounts", count: 1 }] });
+    expect(await undo(service, newer.id)).toEqual({ reversed: true });
+    expect(await undo(service, older.id)).toEqual({ reversed: true });
+    expect([await stock(), await purchases()]).toEqual([94, 30]);
+  });
+
+  it("undoing a note-only edit leaves the lines and the stock to later edits", async () => {
+    const { service, customer, widget, stock } = await salesFile();
+    const sale = (quantity: number, extra: Record<string, unknown>) => mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, quantity, extra));
+    await sale(3, {});
+    await sale(3, { notes: "Call back", expectedVersion: 1 });
+    await sale(5, { notes: "Call back", expectedVersion: 2 });
+    expect(await stock()).toBe(90);
+
+    expect(await undo(service, (await saleEntries(service))[1].id)).toEqual({ reversed: true });
+    expect(await stock()).toBe(90);
+    expect(await call(service, "customerSales.listCustomerSales")).toEqual([
+      expect.objectContaining({ amount: 50, notes: undefined, items: [expect.objectContaining({ quantity: 5, lineTotal: 50 })] }),
     ]);
   });
 

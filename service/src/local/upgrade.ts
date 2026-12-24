@@ -11,7 +11,7 @@ import type Database from "better-sqlite3";
 import { readMigrationFiles, type MigrationMeta } from "drizzle-orm/migrator";
 
 import { RpcError } from "../lib/rpc-error";
-import { businessFileDamaged, TOO_NEW_MESSAGE } from "./file-errors";
+import { businessFileDamaged, businessFileTooOld, TOO_NEW_MESSAGE } from "./file-errors";
 
 export type Migrations = MigrationMeta[];
 
@@ -50,13 +50,7 @@ export function checkBusinessFile(raw: Database.Database, migrations: Migrations
     throw businessFileDamaged(cause);
   }
   if (first !== undefined && first !== migrations[0]?.hash) {
-    throw new RpcError({
-      status: 422,
-      code: "BUSINESS_FILE_TOO_OLD",
-      message:
-        "This business file was made by an earlier version of kleaf, in a format this version can't open. Open it with the version that made it.",
-      details: { schemaVersion: from },
-    });
+    throw businessFileTooOld({ schemaVersion: from });
   }
   if (from > migrations.length) {
     throw new RpcError({

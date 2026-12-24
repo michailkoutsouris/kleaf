@@ -6,7 +6,7 @@
 // undo can restore both (../local/reverse.ts).
 import { roundMoney, roundQuantity } from "../../../src/shared/rounding";
 import { customerDisplayName, customerOtherName } from "../../../src/shared/customer-name";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { deriveCustomerSegment } from "../../../src/shared/customer-segments";
 import { lineAmount, type LineTax } from "../../../src/shared/tax-engine";
@@ -33,7 +33,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, t
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { paidAmountFor } from "../../../src/shared/balances";
 import { PAYMENT_STATUSES, type PaymentMethod, type PaymentStatus, type SaleSourceType } from "../../../src/shared/vocabularies";
-import { assertVersion, findByPublicId, findForUpsert, findLive, softDelete, updateVersioned, recordNotFound, type HistoryCtx } from "../local/entity-store";
+import { assertVersion, findByPublicId, findForUpsert, findLive, softDelete, updateVersioned, recordNotFound, asEntered, type HistoryCtx } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 
 type Product = typeof productsServices.$inferSelect;
@@ -94,7 +94,7 @@ type NewSale = {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   paidAmount: number;
-  notes?: string;
+  notes?: string | null;
   source?: SaleSource;
 };
 
@@ -174,7 +174,7 @@ interface PreparedItem {
   netAmount: number;
   taxAmount: number;
   taxes: LineTax[];
-  notes?: string;
+  notes?: string | null;
   /** The serials or lots the line chose for the tracked item it takes. */
   detail?: TrackingDetail;
 }
@@ -203,7 +203,7 @@ async function prepareSaleItems(
     if (!catalog) throw new HttpError(404, "Catalog item {{item}} is not available", { item: String(raw.catalogItemId) });
     if (catalog.isActive === false) throw new HttpError(409, 'Catalog item "{{item}}" is inactive', { item: catalog.customName });
     const quantity = saleQty(raw.quantity);
-    const unitPrice = money(raw.unitPrice, saleCurrency, catalog.defaultPrice ?? 0);
+    const unitPrice = money(raw.unitPrice ?? prices[index].unitPrice, saleCurrency, 0);
     const discountAmount = money(raw.discountAmount ?? 0, saleCurrency);
     if (discountAmount < 0) throw new HttpError(400, "Line {{line}} needs a discount of zero or more", { line: index + 1 });
     const amount = lineAmount(quantity, unitPrice, discountAmount, saleCurrency);
@@ -297,7 +297,7 @@ type SaleFields = {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   paidAmount: number;
-  notes?: string;
+  notes?: string | null;
   items: PreparedItem[];
 };
 
@@ -309,7 +309,7 @@ function isEquivalent(existing: Sale, existingItems: SaleItem[], a: SaleFields) 
     existing.paymentMethod !== a.paymentMethod ||
     existing.paymentStatus !== a.paymentStatus ||
     (existing.paidAmount ?? existing.amount ?? 0) !== a.paidAmount ||
-    (existing.notes ?? undefined) !== a.notes
+    (existing.notes ?? null) !== (a.notes ?? null)
   )
     return false;
   if (existingItems.length !== a.items.length) return false;
@@ -324,7 +324,7 @@ function isEquivalent(existing: Sale, existingItems: SaleItem[], a: SaleFields) 
       (ex.discountAmount ?? 0) === item.discountAmount &&
       ex.lineTotal === item.lineTotal &&
       (ex.taxGroupId ?? null) === item.taxGroupId &&
-      (ex.notes ?? undefined) === item.notes
+      (ex.notes ?? null) === (item.notes ?? null)
     );
   });
 }
@@ -523,8 +523,7 @@ export const listCustomerSales = defineHandler("customerSales.listCustomerSales"
   const customerId = args.customerId ? normalizePublicId(args.customerId) : null;
   const [sales, allItems, allCustomers, allImpacts] = await Promise.all([
     db.select().from(customerSales),
-    // In the order the lines were written (rowid), which is the order they were entered.
-    db.select().from(customerSaleItems).orderBy(sql`rowid`),
+    db.select().from(customerSaleItems).orderBy(asEntered),
     db.select().from(customers),
     db.select().from(customerSaleItemStockImpacts),
   ]);

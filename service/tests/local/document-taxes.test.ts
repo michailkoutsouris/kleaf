@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { call, mutate, freshBusinessFile, changeSettings, versionOf, addLocation } from "./helpers";
+import { call, mutate, freshBusinessFile, changeSettings, versionOf, addLocation, invoiceSource } from "./helpers";
 
 const code = (id: string, rate: number, extra: Record<string, unknown> = {}) => ({
   id,
@@ -119,7 +119,7 @@ async function everyDocument(b: Business, taxGroupId: string) {
     listingStatus: "available",
     taxGroupId,
   });
-  await mutate(service, "invoices.createVehicleSaleInvoice", {
+  await invoiceSource(service, "invoices.createVehicleSaleInvoice", {
     id: listing.id,
     soldToCustomerId: customerId,
     soldPrice: 100,
@@ -200,7 +200,7 @@ describe("a document raised from another", () => {
     const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId: dealerId, customerId, status: "in_progress", items });
     expect([order.subtotalAmount, order.vatAmount, order.totalAmount]).toEqual([119.99, 20.27, 140.26]);
 
-    const invoice = await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, draft: true });
+    const invoice = await invoiceSource(service, "invoices.createRepairOrderInvoice", { id: order.id, draft: true });
     const invoiced = await call(service, "repairOrders.getRepairOrder", { id: order.id });
 
     expect(invoiceTotals(invoice)).toEqual({ net: 119.99, tax: 20.27, gross: 140.26 });
@@ -231,7 +231,7 @@ describe("a document raised from another", () => {
       });
       expect({ net: order.subtotalAmount, tax: order.vatAmount, gross: order.totalAmount }).toEqual(expected);
 
-      const invoice = await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, draft: true });
+      const invoice = await invoiceSource(service, "invoices.createRepairOrderInvoice", { id: order.id, draft: true });
       const invoiced = await call(service, "repairOrders.getRepairOrder", { id: order.id });
       expect(invoiceTotals(invoice)).toEqual(expected);
       expect(invoice.totals.discountAmount).toBe(24);
@@ -249,7 +249,7 @@ describe("a document raised from another", () => {
       dailyRate: 50,
       taxGroupId: "gst-qst",
     });
-    const rentalInvoice = await mutate(service, "invoices.createVehicleRentalInvoice", { id: rental.id, actualReturnAt: "2026-06-03", draft: true });
+    const rentalInvoice = await invoiceSource(service, "invoices.createVehicleRentalInvoice", { id: rental.id, actualReturnAt: "2026-06-03", draft: true });
     expect(invoiceTotals(rentalInvoice)).toEqual({ net: 86.6, tax: 13.4, gross: 100 });
     expect(rentalInvoice.lineItems).toMatchObject([
       { quantity: 2, taxGroupId: "gst-qst", taxes: [{ code: "gst", rate: 5, amount: 4.33 }, { code: "qst", rate: 9.975, amount: 9.07 }] },
@@ -257,7 +257,7 @@ describe("a document raised from another", () => {
 
     // A listing that names no group takes the business default, as a sale line would.
     const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: dealerId, listingStatus: "available" });
-    const saleInvoice = await mutate(service, "invoices.createVehicleSaleInvoice", {
+    const saleInvoice = await invoiceSource(service, "invoices.createVehicleSaleInvoice", {
       id: listing.id,
       soldToCustomerId: customerId,
       soldPrice: 12400,

@@ -30,19 +30,22 @@ export async function createCustomerSaleInvoice(
   return saved;
 }
 
+/** Closes and invoices a repair order, at the version it was shown at (as the listing's and rental's below). */
 export async function createRepairOrderInvoice(
   id: string,
+  version: number,
   options: InvoiceDraftOptions & { paymentMethod?: PaymentMethod },
 ) {
   const saved = await rpcMutation(
     api.invoices.createRepairOrderInvoice,
-    { id, ...options },
+    { id, expectedVersion: version, ...options },
   );
   return saved;
 }
 
 export async function createVehicleSaleInvoice(
   id: string,
+  version: number,
   options: InvoiceDraftOptions & {
     soldToCustomerId?: string;
     soldPrice?: number;
@@ -54,24 +57,27 @@ export async function createVehicleSaleInvoice(
 ) {
   const saved = await rpcMutation(
     api.invoices.createVehicleSaleInvoice,
-    { id, ...options },
+    { id, expectedVersion: version, ...options },
   );
   return saved;
 }
 
 export async function createVehicleRentalInvoice(
   id: string,
+  version: number,
   options: InvoiceDraftOptions & {
     actualReturnAt?: string;
     returnMileage?: number;
+    /** Left out, the local service charges the days until the actual return at the daily rate. */
     finalAmount?: number;
-    damageNotes?: string;
+    /** Left out, the rental keeps its own; null empties them. */
+    damageNotes?: string | null;
     paymentMethod?: PaymentMethod;
   },
 ) {
   const saved = await rpcMutation(
     api.invoices.createVehicleRentalInvoice,
-    { id, ...options },
+    { id, expectedVersion: version, ...options },
   );
   return saved;
 }

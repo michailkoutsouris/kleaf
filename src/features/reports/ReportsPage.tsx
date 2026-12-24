@@ -81,7 +81,9 @@ import {
   type ReportSourceDef,
   type SavedReportRecord,
   deleteReport,
+  dimensionValueLabel,
   formatReportValue,
+  reportRows,
   reportSummary,
   resolveReportLabels,
   saveReport,
@@ -175,7 +177,7 @@ function FilterRow({
         <SelectContent>
           {options.map((o) => (
             <SelectItem key={o.value} value={o.value}>
-              {o.label}
+              {dimensionValueLabel(dims.find((d) => d.field === filter.field)?.kind, o.label)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -206,7 +208,8 @@ function ReportChart({
   // Charts draw at once for a person who asked for less motion.
   const animate = !useReducedMotion();
   const discreet = useDiscreet();
-  const data = result.rows.map((r) => ({ label: r.label, value: r.value, count: r.count, currency: r.currency }));
+  const rows = reportRows(result);
+  const data = rows.map((r) => ({ label: r.label, value: r.value, count: r.count, currency: r.currency }));
   // Each point in its own currency, as the table shows it; discreet mode hides amounts (formatMoney).
   const tooltipValue = (value: number | string, item: { payload?: unknown }) =>
     fmt(Number(value), (item.payload as { currency?: string | null } | undefined)?.currency ?? null);
@@ -227,7 +230,7 @@ function ReportChart({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {result.rows.map((r) => (
+          {rows.map((r) => (
             <TableRow key={`${r.key}:${r.currency ?? ""}`}>
               <TableCell className="font-medium">{r.label}</TableCell>
               <TableCell numeric>{fmt(r.value, r.currency)}</TableCell>
@@ -362,8 +365,8 @@ export default function ReportsPage() {
 
   // The one view of the selection (labels, money-ness, summary lines), as an export heads its file.
   const labels = useDisplayMemo(
-    () => (query ? resolveReportLabels(catalog, query) : null),
-    [catalog, query],
+    () => (query ? resolveReportLabels(catalog, query, result) : null),
+    [catalog, query, result],
   );
   const isMoney = labels?.money ?? false;
   const fmt = useCallback((v: number, currency: string | null) => formatReportValue(v, currency, isMoney), [isMoney]);
@@ -375,7 +378,7 @@ export default function ReportsPage() {
     return {
       ...reportSummary(result, isMoney, currencyCode),
       groups: result.meta.count,
-      records: result.rows.reduce((s, r) => s + r.count, 0),
+      records: result.meta.records,
     };
   }, [result, isMoney, currencyCode]);
 
@@ -640,7 +643,14 @@ export default function ReportsPage() {
                 ) : resultError && !result ? (
                   <ErrorState onRetry={() => void reloadResult()} />
                 ) : hasRows && result ? (
-                  <ReportChart chartType={state?.chartType ?? "bar"} result={result} valueLabel={valueLabel} groupLabel={groupLabel} fmt={fmt} money={isMoney} />
+                  <>
+                    <ReportChart chartType={state?.chartType ?? "bar"} result={result} valueLabel={valueLabel} groupLabel={groupLabel} fmt={fmt} money={isMoney} />
+                    {result.rows.length < result.meta.count ? (
+                      <p className="mt-3 text-sm text-muted-foreground">
+                        {t("Showing {{shown}} of {{total}}", { shown: formatNumber(result.rows.length), total: formatNumber(result.meta.count) })}
+                      </p>
+                    ) : null}
+                  </>
                 ) : (
                   <EmptyState
                     icon={<StaticModuleIcon module="reports" />}

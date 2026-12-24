@@ -50,7 +50,7 @@ function party(title: string, snapshot: PartySnapshot, labels: InvoiceRecord["la
   return {
     title,
     name: snapshot.name || "—",
-    lines: [formatAddress({ address: snapshot.address, postalCode: snapshot.postalCode, city: snapshot.city, country: snapshot.country })].filter(Boolean),
+    lines: [formatAddress({ address: snapshot.address, postalCode: snapshot.postalCode, city: snapshot.city, region: snapshot.region, country: snapshot.country })].filter(Boolean),
     details: presentRows([
       [labels.contactName, withContact && snapshot.contactName],
       [labels.taxId, snapshot.taxId],

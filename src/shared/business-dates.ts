@@ -179,6 +179,16 @@ export const daysBetween = (from: string, to: string): number =>
 /** A stay's nights, check-in to check-out: at least one, so a same-day stay counts as a night. */
 export const stayNights = (checkIn: string, checkOut: string): number => Math.max(1, daysBetween(checkIn, checkOut));
 
+/** A wall-clock date or date-time as if it were UTC, so a day is always 24 hours (no daylight-saving change in between). */
+const wallClockMs = (value: string) =>
+  zonedDateTimeToUtc(isCalendarDate(value) ? `${value}T00:00` : value, "UTC")?.getTime() ?? Number.NaN;
+
+/** The days a rental is charged for, pickup to return, rounded up: at least one. */
+export function rentalDays(pickup: string, returned: string): number {
+  const length = wallClockMs(returned) - wallClockMs(pickup);
+  return length > 0 ? Math.ceil(length / DAY_MS) : 1;
+}
+
 /**
  * The calendar week holding a date: its first day (the weekday `weekStartsOn`,
  * 0 Sunday to 6 Saturday, as Date.getDay counts) and the first day of the next.

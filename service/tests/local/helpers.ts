@@ -152,3 +152,16 @@ export async function versionOf(service: Pick<LocalService, "dispatch">, getter:
   if (!row) throw new Error(`versionOf: ${getter} found no ${id}`);
   return row.version as number;
 }
+
+const INVOICED_SOURCES = {
+  "invoices.createRepairOrderInvoice": "repairOrders.getRepairOrder",
+  "invoices.createVehicleRentalInvoice": "rentalAgreements.getRentalAgreement",
+  "invoices.createVehicleSaleInvoice": "vehicleSalesListings.getVehicleSalesListing",
+} as const satisfies Partial<Record<RpcName, RpcName>>;
+
+/** A repair order, rental or listing invoiced at its current version, as the window sends it. */
+export const invoiceSource = async (
+  service: Pick<LocalService, "dispatch">,
+  name: keyof typeof INVOICED_SOURCES,
+  args: Record<string, unknown> & { id: string },
+) => mutate(service, name, { expectedVersion: await versionOf(service, INVOICED_SOURCES[name], args.id), ...args });

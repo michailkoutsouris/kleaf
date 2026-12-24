@@ -34,8 +34,8 @@ function buildPayload(args: RpcParsedArgs<"vehicles.upsertVehicle">, ownership: 
     year: args.year ?? null,
     trim: toOptionalString(args.trim),
     bodyType: toOptionalString(args.bodyType),
-    fuelType: args.fuelType ?? undefined,
-    transmission: args.transmission ?? undefined,
+    fuelType: args.fuelType ?? null,
+    transmission: args.transmission ?? null,
     color: toOptionalString(args.color),
     engineSizeCc: args.engineSizeCc ?? null,
     enginePowerKw: args.enginePowerKw ?? null,
@@ -106,7 +106,8 @@ const deleteVehicle = defineHandler("vehicles.deleteVehicle", async ({ pool, ses
 /**
  * Changes a vehicle as a side effect of another record (a rental return sets its
  * mileage, a listing sale its owner) and lists the change in the vehicle's own
- * History. Not undone on its own: undoing the rental or the sale is the way back.
+ * History. Not undone on its own: a returned rental and a sold listing are final,
+ * so a wrong mileage or owner is corrected on the vehicle.
  */
 export async function updateVehicleFrom(ctx: HistoryCtx, vehicle: Vehicle, patch: Partial<Pick<Vehicle, "mileage" | "ownership" | "customerId">>): Promise<Vehicle> {
   const updated = await updateVersioned(ctx.db, vehicles, vehicle, undefined, patch);

@@ -74,6 +74,22 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
     save: async (version) => (await import("@/features/purchase-orders/purchase-orders-storage")).saveBill({ id: "POR-1", supplierId: "SUP-1", amount: 10, date: "2026-11-02", version }),
   },
   {
+    name: "a bill's payment",
+    rpc: "purchaseOrders.upsertPurchaseOrder",
+    save: async (version) => (await import("@/features/purchase-orders/purchase-orders-storage")).savePayment({ id: "POR-1", version }, "paid", 10),
+  },
+  {
+    name: "a product's component",
+    rpc: "productComponents.upsertProductComponent",
+    save: async (version) => (await import("@/features/products-services/catalog-storage")).addProductComponent("PSV-1", { id: "PIC-1", inventoryItemId: "ITM-1", version }),
+  },
+  {
+    name: "a bundle's item",
+    rpc: "productBundles.upsertBundleComponent",
+    save: async (version) =>
+      (await import("@/features/products-services/catalog-storage")).saveBundleComponent("PSV-1", { id: "PBC-1", childProductId: "PSV-2", quantityRequired: 1, expectedVersion: version }),
+  },
+  {
     name: "a customer",
     rpc: "customers.upsertCustomer",
     save: async (version) =>

@@ -71,7 +71,7 @@ const MarkSoldDialog = ({ open, onClose, listing }: MarkSoldDialogProps) => {
           taxGroupId: taxGroupId || null,
         });
         if (!data) return null;
-        return createVehicleSaleInvoice(listing.publicId, { ...values, ...data, taxGroupId: data.taxGroupId ?? null });
+        return createVehicleSaleInvoice(listing.publicId, listing.version, { ...values, ...data, taxGroupId: data.taxGroupId ?? null });
       }}
     >
       <FieldSection title={t("Sale")}>

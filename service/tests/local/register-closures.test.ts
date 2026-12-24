@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
+import type { PaymentMethod } from "../../../src/shared/vocabularies";
 import { call, mutate, freshBusinessFile, inspect, changeSettings, addLocation } from "./helpers";
 
 const saveClosure = (service: LocalService, args: Record<string, unknown>) =>
@@ -23,8 +24,8 @@ async function closuresFile() {
     itemType: "service",
     manualTemplate: { templateName: "Consulting" },
   });
-  /** Records a sale of `amount` on `date`, paid by cash or card. */
-  const sale = (date: string, amount: number, paymentMethod: "cash" | "card") =>
+  /** Records a sale of `amount` on `date`. */
+  const sale = (date: string, amount: number, paymentMethod: PaymentMethod) =>
     mutate(service, "customerSales.upsertCustomerSale", {
       date,
       paymentMethod,
@@ -185,6 +186,22 @@ describe("reconciling against the day's sales", () => {
     await saveClosure(service, { id: "RCL-AAAA1111", date: "2026-02-03", openingCash: 100, cashSales: 0, cardSales: 50, totalSales: 50, closingCash: 100 });
 
     expect(await listed(service)).toEqual([expect.objectContaining({ id: "RCL-AAAA1111", expectedCardSales: 50, warnings: [] })]);
+  });
+});
+
+describe("sales paid outside the register", () => {
+  it("are expected in no closure: a day with a transfer balances, and a day with nothing else suggests none", async () => {
+    const { service, sale } = await closuresFile();
+    await sale(D1, 100, "cash");
+    await sale(D1, 50, "card");
+    await sale(D1, 900, "transfer");
+    await sale(D1, 40, "other");
+    await sale(D2, 700, "transfer");
+    await saveClosure(service, { date: D1, openingCash: 0, cashSales: 100, cardSales: 50, totalSales: 150, closingCash: 100 });
+
+    const { items, suggestions } = await call(service, "registerClosures.listRegisterClosures");
+    expect(items).toEqual([expect.objectContaining({ expectedCashSales: 100, expectedCardSales: 50, expectedTotalSales: 150, warnings: [] })]);
+    expect(suggestions).toEqual([]);
   });
 });
 

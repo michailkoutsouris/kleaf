@@ -166,7 +166,7 @@ const RegisterClosurePage = () => {
             />
             <MetricTile
               variant="breakdown"
-              title={t("Total card/bank sales")}
+              title={t("Total card sales")}
               icon={CreditCardIcon}
               onSelect={() => tiles.show()}
               periods={periods(

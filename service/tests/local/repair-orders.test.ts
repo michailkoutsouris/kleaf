@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { PROFILE, VAT_24_ON_TOP } from "./document-fixture";
-import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf, refused, addLocation } from "./helpers";
+import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf, refused, addLocation, invoiceSource } from "./helpers";
 
 /**
  * A garage with a business customer, a vehicle, 20 brake pads in stock and a
@@ -96,7 +96,7 @@ describe("repair orders on the business file", () => {
     expect(stock()).toBe(18);
 
     // The owner may pick invoice or receipt on every document path, whatever the customer's type.
-    const document = await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash", kind: "invoice" });
+    const document = await invoiceSource(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash", kind: "invoice" });
     expect(document.documentKind).toBe("invoice");
     const invoiced = await call(service, "repairOrders.getRepairOrder", { id: order.id });
     expect(invoiced.status).toBe("invoiced");
@@ -110,7 +110,7 @@ describe("repair orders on the business file", () => {
     expect(sale.notes).toBeUndefined();
     expect(db.all("SELECT notes FROM inventory_stock_movements")).toEqual([{ notes: null }, { notes: null }]);
 
-    await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
+    await invoiceSource(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
     expect(count("customer_sales")).toBe(1);
 
     expect((await refused(mutate(service, "repairOrders.upsertRepairOrder", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id), vehicleId, status: "in_progress", items: [] }))).message).toMatch(/cannot be edited/);
@@ -171,7 +171,7 @@ describe("repair orders on the business file", () => {
       status: "in_progress",
       items: [{ lineType: "part", inventoryItemId: partId, quantity: 3, unitPrice: 10 }],
     });
-    await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "card" });
+    await invoiceSource(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "card" });
     expect(stock()).toBe(17);
     expect(count("customer_sales")).toBe(1);
   });
@@ -179,7 +179,7 @@ describe("repair orders on the business file", () => {
   it("its invoice records a paid sale in the order's currency, listed in History like any sale", async () => {
     const { service, db, customerId, vehicleId } = await workshop();
     const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: [{ lineType: "labor", description: "Work", quantity: 1, unitPrice: 50 }] });
-    await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
+    await invoiceSource(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
     const [sale] = await call(service, "customerSales.listCustomerSales");
     expect(sale).toMatchObject({ sourceType: "repair_order", sourceId: order.id, paymentStatus: "paid", paidAmount: sale.amount, currency: order.currency });
     expect(db.all("SELECT entity_id FROM activity_log WHERE entity_type = 'customer_sale' AND action = 'create'")).toEqual([{ entity_id: sale.id }]);
@@ -190,7 +190,7 @@ describe("repair orders on the business file", () => {
     await changeSettings(service, "settings.updateCountrySettings", { vehicleCheckInLog: { autoEntries: true } });
     const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: [] });
     expect(db.all("SELECT checked_out_at IS NULL AS open FROM vehicle_check_ins")).toEqual([{ open: 1 }]);
-    await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
+    await invoiceSource(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
     expect(db.all("SELECT checked_out_at IS NULL AS open FROM vehicle_check_ins")).toEqual([{ open: 0 }]);
   });
 
@@ -219,7 +219,7 @@ describe("repair orders on the business file", () => {
       status: "cancelled",
       items: [{ lineType: "part", inventoryItemId: partId, quantity: 3, unitPrice: 10 }],
     });
-    await expect(mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" })).rejects.toMatchObject({
+    await expect(invoiceSource(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" })).rejects.toMatchObject({
       status: 409,
       message: "Only an open or completed repair order can be invoiced",
     });
@@ -231,7 +231,7 @@ describe("repair orders on the business file", () => {
     const { service, stock, count, partsTaken, customerId, vehicleId, partId, laborId } = await workshop();
     const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: lines(laborId, partId) });
 
-    const args = { id: order.id, paymentMethod: "cash", clientMutationId: crypto.randomUUID() };
+    const args = { id: order.id, expectedVersion: order.version, paymentMethod: "cash", clientMutationId: crypto.randomUUID() };
     const invoice = await call(service, "invoices.createRepairOrderInvoice", args);
     expect(invoice.id).toMatch(/^INV-/);
     expect(invoice).toMatchObject({ documentKind: "invoice", sourceType: "vehicle_repair_order", documentNumber: "INV-00001" });
@@ -248,7 +248,7 @@ describe("repair orders on the business file", () => {
     expect(await call(service, "customers.getCustomer", { id: customerId })).toMatchObject({ totalPurchases: 86.8, totalVisits: 1 });
 
     expect(await call(service, "invoices.createRepairOrderInvoice", args)).toEqual(invoice);
-    const again = await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
+    const again = await invoiceSource(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
     expect(again.id).toBe(invoice.id);
     expect(count("invoices")).toBe(1);
     expect(count("customer_sales")).toBe(1);
@@ -263,7 +263,7 @@ describe("repair orders on the business file", () => {
     const completion = { id: order.id, expectedVersion: order.version, clientMutationId: crypto.randomUUID() };
     await call(service, "repairOrders.completeRepairOrder", completion);
     await call(service, "repairOrders.completeRepairOrder", completion);
-    await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
+    await invoiceSource(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
     expect(stock()).toBe(18);
     expect(partsTaken()).toBe(1);
   });

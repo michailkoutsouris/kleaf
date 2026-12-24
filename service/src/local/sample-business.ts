@@ -403,8 +403,8 @@ export async function generateSampleBusiness(service: LocalService, path: string
     { lineType: "part" as const, inventoryItemId: rng.pick([pads, filter, bulbs]).id, quantity: 1, unitPrice: 20 },
   ];
   const done = await write("repairOrders.upsertRepairOrder", { vehicleId: owned[0].id, customerId: customers[0].publicId, technicianId: mechanic.publicId, status: "in_progress", items: repairLines() });
-  await write("repairOrders.completeRepairOrder", { id: done.id, expectedVersion: done.version });
-  await write("invoices.createRepairOrderInvoice", { id: done.id, paymentMethod: "card", issueDate: day(0) });
+  const completed = await write("repairOrders.completeRepairOrder", { id: done.id, expectedVersion: done.version });
+  await write("invoices.createRepairOrderInvoice", { id: done.id, expectedVersion: completed.version, paymentMethod: "card", issueDate: day(0) });
   await write("repairOrders.upsertRepairOrder", { vehicleId: owned[1].id, customerId: customers[1].publicId, technicianId: otherMechanic.publicId, status: "in_progress", items: repairLines() });
   const convertedOrder = (await read("repairOrders.getRepairOrder", { id: converted.repairOrderPublicId }))!;
   await write("repairOrders.upsertRepairOrder", { id: convertedOrder.id, expectedVersion: convertedOrder.version, vehicleId: owned[1].id, customerId: customers[1].publicId, technicianId: convertedOrder.technicianId, status: "draft", items: repairLines() });
@@ -415,7 +415,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
   const closedRental = await write("rentalAgreements.upsertRentalAgreement", {
     vehicleId: fleet[0].id, customerId: customers[5].publicId, pickupAt: day(-12), expectedReturnAt: day(-8), dailyRate: 45, agreementStatus: "active",
   });
-  await write("invoices.createVehicleRentalInvoice", { id: closedRental.id, actualReturnAt: day(-8), returnMileage: (fleet[0].mileage ?? 0) + 640, paymentMethod: "card" });
+  await write("invoices.createVehicleRentalInvoice", { id: closedRental.id, expectedVersion: closedRental.version, actualReturnAt: day(-8), returnMileage: (fleet[0].mileage ?? 0) + 640, paymentMethod: "card" });
   await write("rentalAgreements.upsertRentalAgreement", {
     vehicleId: fleet[1].id, customerId: customers[6].publicId, pickupAt: day(-2), expectedReturnAt: day(3), dailyRate: 40, agreementStatus: "active",
   });
@@ -424,7 +424,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
   });
   await write("vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: forSale[0].id, listingStatus: "available", askingPrice: rng.int(80, 160) * 100 });
   const sold = await write("vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: forSale[1].id, listingStatus: "available", askingPrice: rng.int(80, 160) * 100 });
-  await write("invoices.createVehicleSaleInvoice", { id: sold.id, soldToCustomerId: customers[8].publicId, soldPrice: sold.askingPrice! - 500, soldAt: day(-5), paymentMethod: "transfer" });
+  await write("invoices.createVehicleSaleInvoice", { id: sold.id, expectedVersion: sold.version, soldToCustomerId: customers[8].publicId, soldPrice: sold.askingPrice! - 500, soldAt: day(-5), paymentMethod: "transfer" });
 
   for (let i = 0; i < 5; i++) {
     const guest = person();

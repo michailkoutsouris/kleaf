@@ -39,7 +39,6 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [billDate, setBillDate] = useState("");
-  const [latestVersion, setLatestVersion] = useState<number | undefined>(undefined);
   const { saving, save, conflictDialog } = useSave();
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const supplier = useSupplierPicker({
@@ -60,7 +59,6 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
       setName(bill.name ?? "");
       setAmount(bill.amount.toString());
       setBillDate(dateValueOf(bill.date));
-      setLatestVersion(bill.version);
       return;
     }
 
@@ -68,7 +66,6 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
     setName("");
     setAmount("");
     setBillDate(businessToday(timeZone));
-    setLatestVersion(undefined);
   });
 
   const handleSaveBill = async () => {
@@ -78,13 +75,12 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
     await save(
       async (atVersion) => {
         await saveBill({
-          ...(bill ? { id: bill.id, version: atVersion ?? latestVersion ?? bill.version } : {}),
+          ...(bill ? { id: bill.id, version: atVersion ?? payment.bill?.version ?? bill.version } : {}),
           supplierId,
           name: name.trim() || undefined,
           amount: roundMoney(data.amount, billCurrency),
           date: data.date,
           kind: bill?.kind,
-          orderStatus: bill?.orderStatus,
         });
         recordSavedToast("purchase_order", { isNew: !bill, name: name.trim() || null, recordKind: "expense", link: { to: "expenses" } });
       },
@@ -96,12 +92,9 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
     );
   };
 
-  const payment = usePaymentActions(bill ?? null, ({ version }) => {
-    if (version != null) setLatestVersion(version);
-  });
+  const payment = usePaymentActions(bill ?? null);
   const sidecarActions: SidecarAction[] = [
-    // Payment is a menu on its own button — offered only for an already-saved bill.
-    ...(bill ? [paymentSidecarAction(bill, payment)] : []),
+    ...paymentSidecarAction(payment),
     supplier.quickAdd,
   ];
 

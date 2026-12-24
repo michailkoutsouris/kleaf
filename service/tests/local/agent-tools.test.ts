@@ -119,8 +119,8 @@ describe("a grant's switches", () => {
       vehicleId: fleet.id, customerId: buyer.publicId, pickupAt: "2026-06-01", expectedReturnAt: "2026-06-04", dailyRate: 50, agreementStatus: "active",
     });
     const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: dealer.id, listingStatus: "available", askingPrice: 15000 });
-    const close = { id: rental.id, actualReturnAt: "2026-06-05", returnMileage: 12345, paymentMethod: "card", draft: true };
-    const sell = { id: listing.id, soldToCustomerId: buyer.publicId, soldPrice: 14000, soldAt: "2026-06-10", paymentMethod: "transfer", draft: true };
+    const close = { id: rental.id, expectedVersion: rental.version, actualReturnAt: "2026-06-05", returnMileage: 12345, paymentMethod: "card", draft: true };
+    const sell = { id: listing.id, expectedVersion: listing.version, soldToCustomerId: buyer.publicId, soldPrice: 14000, soldAt: "2026-06-10", paymentMethod: "transfer", draft: true };
     const { id, token } = await grantToken(service);
 
     await update(service, id, { areas: ["workshop"], canChange: false, canSeePrices: true });

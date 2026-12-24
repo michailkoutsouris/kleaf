@@ -34,7 +34,7 @@ const RepairOrderInvoiceDialog = ({ open, onClose, order }: RepairOrderInvoiceDi
     }
     onConfirm={(values) => {
       if (!order) throw new Error(t("Repair order not found"));
-      return createRepairOrderInvoice(order.publicId, values);
+      return createRepairOrderInvoice(order.publicId, order.version, values);
     }}
   />
 );

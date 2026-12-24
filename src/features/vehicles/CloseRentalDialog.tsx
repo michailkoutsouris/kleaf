@@ -4,12 +4,12 @@ import { useId, useState } from "react";
 
 import InvoiceDraftDialog from "@/features/invoicing/InvoiceDraftDialog";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
-import { Field, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
+import { Field, FieldHint, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
 import { NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessToday, numberOrUndefined } from "@/lib/formats";
+import { businessToday, formatMoney, numberOrUndefined } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { createVehicleRentalInvoice } from "@/features/invoicing/invoices-storage";
 import { maxLengths } from "@/lib/validation";
@@ -17,6 +17,7 @@ import { rentalAgreementCloseSchema } from "./form-schemas";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import type { RentalAgreementRecord } from "./vehicles-storage";
 import { SOURCE_PAYMENT_METHOD } from "@/shared/business-documents";
+import { rentalDays } from "@/shared/business-dates";
 import { RENTAL_DEFAULT_TIME } from "@/shared/calendar";
 
 const MAX = maxLengths(rentalAgreementCloseSchema);
@@ -40,9 +41,12 @@ const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) =>
   useFormFill(open, [rental], () => {
     setActualReturnAt(`${businessToday(timeZone)}T${RENTAL_DEFAULT_TIME}`);
     setReturnMileage("");
-    setFinalAmount(typeof rental?.totalAmount === "number" ? String(rental.totalAmount) : "");
+    // The total stored at pickup is for the expected return: a late return would be charged too little.
+    setFinalAmount("");
     setDamageNotes(rental?.damageNotes ?? "");
   });
+
+  const daysAmount = rental && actualReturnAt ? rentalDays(rental.pickupAt, actualReturnAt) * (rental.dailyRate ?? 0) : 0;
 
   return (
     <InvoiceDraftDialog
@@ -61,7 +65,8 @@ const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) =>
           damageNotes: damageNotes.trim() || undefined,
         });
         if (!data) return null;
-        return createVehicleRentalInvoice(rental.publicId, { ...values, ...data });
+        // Left out, the rental would keep the notes emptied here.
+        return createVehicleRentalInvoice(rental.publicId, rental.version, { ...values, ...data, damageNotes: data.damageNotes ?? null });
       }}
     >
       <FieldSection title={t("Return")}>
@@ -80,9 +85,15 @@ const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) =>
             <FieldLabel htmlFor={`${uid}-amount`}>{t("Total amount")}</FieldLabel>
             <MoneyInput
               id={`${uid}-amount`}
+              currencyCode={rental?.currency}
               value={finalAmount}
               onChange={(event) => setFinalAmount(event.target.value)}
             />
+            <FieldHint>
+              {t("Leave empty to charge the days until the return at the daily rate: {{amount}}", {
+                amount: formatMoney(daysAmount, rental?.currency),
+              })}
+            </FieldHint>
           </Field>
         </FieldRow>
         <Field>

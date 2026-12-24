@@ -1,4 +1,5 @@
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { SidecarLayoutReset } from "@/components/ui/dialog-sidecar";
 import { ArrowClockwiseIcon, CheckIcon } from "@/components/ui/phosphor-icons";
 import { labelValue, t } from "@/lib/i18n";
 import { refreshAfterChange } from "@/lib/query-client";
@@ -32,6 +33,8 @@ export function VersionConflictDialog({
   };
 
   return (
+    // A form in a quick-add pane renders this too: there it is still a confirmation of its own, not a pane.
+    <SidecarLayoutReset>
     <ConfirmDialog
       open={Boolean(conflict)}
       onClose={onClose}
@@ -54,5 +57,6 @@ export function VersionConflictDialog({
         </p>
       ) : null}
     </ConfirmDialog>
+    </SidecarLayoutReset>
   );
 }

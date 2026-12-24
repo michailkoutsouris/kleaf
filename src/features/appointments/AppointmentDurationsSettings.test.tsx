@@ -11,6 +11,7 @@ vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) })
 
 const oilChange = {
   id: "PSV-1",
+  version: 1,
   customName: "Oil change",
   categoryLabel: "Service",
   isActive: true,

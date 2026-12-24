@@ -98,17 +98,18 @@ export async function readBackup(file: string): Promise<{ envelope: KeyEnvelope;
   const bytes = await readFile(file).catch((cause) => {
     throw new RpcError({ status: 404, code: "BACKUP_NOT_FOUND", message: "The backup file can't be read.", cause });
   });
-  if (bytes.length < PREFIX_BYTES + HASH_BYTES || !bytes.subarray(0, MAGIC.length).equals(MAGIC)) {
-    throw new RpcError({ status: 422, code: "NOT_A_BACKUP", message: "This file is not a kleaf backup." });
-  }
-  const version = bytes.readUInt32BE(MAGIC.length);
-  if (version !== BACKUP_FORMAT_VERSION) {
-    throw new RpcError({
+  const unsupported = () =>
+    new RpcError({
       status: 422,
       code: "BACKUP_VERSION_UNSUPPORTED",
       message: "This backup was made in a format this version of kleaf can't read.",
     });
+  if (bytes.length < PREFIX_BYTES + HASH_BYTES || !bytes.subarray(0, MAGIC.length).equals(MAGIC)) {
+    // A backup under another name is one from before the app was called kleaf (1.0.3 and earlier).
+    if (/^[A-Z]+-BACKUP\n/.test(bytes.subarray(0, 32).toString("latin1"))) throw unsupported();
+    throw new RpcError({ status: 422, code: "NOT_A_BACKUP", message: "This file is not a kleaf backup." });
   }
+  if (bytes.readUInt32BE(MAGIC.length) !== BACKUP_FORMAT_VERSION) throw unsupported();
   const end = bytes.length - HASH_BYTES;
   const hash = createHash("sha256").update(bytes.subarray(0, end)).digest();
   if (!hash.equals(bytes.subarray(end))) throw damaged();

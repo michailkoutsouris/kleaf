@@ -654,16 +654,17 @@ export const DEFAULT_BOOKING_STATUS: BookingStatus = "confirmed";
 export const FREEING_BOOKING_STATUSES: readonly BookingStatus[] = ["cancelled"];
 
 /**
- * How long an open sale has been due, by days since its sale date: each bucket
- * holds the ages from its `from` up to the next bucket's. The last one is
- * everything over 90 days. Every bucket past the first is overdue: the
- * Receivables page highlights them and Needs attention counts them.
+ * How late an open sale is, by its overdueAge (./balances.ts): a sale is due 30
+ * days after its date unless its invoice says otherwise, so an age of 31 is one
+ * day overdue. Each bucket holds the ages from its `from` up to the next
+ * bucket's. Every bucket past the first is overdue: the Receivables page
+ * highlights them and Needs attention counts them.
  */
 export const AGING_BUCKETS = [
   { id: "current", from: 0, label: "Current", overdue: false },
-  { id: "d30", from: 31, label: "31–60 days", overdue: true },
-  { id: "d60", from: 61, label: "61–90 days", overdue: true },
-  { id: "d90", from: 91, label: "90+ days", overdue: true },
+  { id: "d30", from: 31, label: "1–30 days overdue", overdue: true },
+  { id: "d60", from: 61, label: "31–60 days overdue", overdue: true },
+  { id: "d90", from: 91, label: "61+ days overdue", overdue: true },
 ] as const;
 export type AgingBucket = (typeof AGING_BUCKETS)[number]["id"];
 /** The overdue buckets: 31 days and more. */
@@ -680,8 +681,17 @@ export type SaleSourceType = "quote" | "repair_order" | "rental_agreement" | "ve
 export type OrderSourceType = "auto_replenishment";
 
 /** What a stock movement came from (its reference_type), and so a tracked unit (its source_type). */
-export const STOCK_REFERENCE_TYPES = ["manual", "purchase_order", "customer_sale", "repair_order", "stock_count", "import", "transfer", "reversal"] as const;
-export type StockReferenceType = (typeof STOCK_REFERENCE_TYPES)[number];
+export const STOCK_REFERENCE_TYPES = defineEnum({
+  manual: { label: "Manual" },
+  purchase_order: { label: "Purchase order" },
+  customer_sale: { label: "Customer sale" },
+  repair_order: { label: "Repair order" },
+  stock_count: { label: "Stock count" },
+  import: { label: "Import" },
+  transfer: { label: "Internal transfer" },
+  reversal: { label: "History reversal" },
+});
+export type StockReferenceType = EnumValue<typeof STOCK_REFERENCE_TYPES>;
 
 /**
  * Every stored source a record's note can word (lib/record-source.ts): the
@@ -691,13 +701,15 @@ export type StockReferenceType = (typeof STOCK_REFERENCE_TYPES)[number];
 export type RecordSourceType = SaleSourceType | OrderSourceType | StockReferenceType | "customer_sale_reversal" | "initial_stock";
 
 /** What an invoice record was issued from. */
-export type InvoiceSourceType =
-  | "customer_sale"
-  | "vehicle_repair_order"
-  | "vehicle_sale_listing"
-  | "vehicle_rental"
-  | "invoice_credit"
-  | "customer_sale_delivery";
+export const INVOICE_SOURCE_TYPES = defineEnum({
+  customer_sale: { label: "Customer sale" },
+  vehicle_repair_order: { label: "Repair order" },
+  vehicle_sale_listing: { label: "Vehicle sale" },
+  vehicle_rental: { label: "Rental" },
+  invoice_credit: { label: "Credit note" },
+  customer_sale_delivery: { label: "Delivery note" },
+});
+export type InvoiceSourceType = EnumValue<typeof INVOICE_SOURCE_TYPES>;
 
 /** How a recorded fiscal document was issued outside the app. */
 export const FISCAL_DOCUMENT_CHANNELS = defineEnum({

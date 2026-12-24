@@ -34,7 +34,7 @@ const bookingResponse = (r: Booking) => ({
 
 function toOptionalAlpha3Country(value: unknown) {
   const next = toOptionalString(value);
-  if (!next) return undefined;
+  if (!next) return null;
   const normalized = normalizeCountryToAlpha3(next);
   if (!normalized) throw new HttpError(400, "Guest country is invalid");
   return normalized;
@@ -72,9 +72,9 @@ function buildPayload(args: RpcParsedArgs<"bookings.upsertBooking">, businessCou
     // With no host earnings given, the host earns the total.
     netAmount: args.netAmount ?? args.totalPrice ?? 0,
     touristTax: args.touristTax ?? 0,
-    guestServiceFee: args.guestServiceFee ?? undefined,
-    hostServiceFee: args.hostServiceFee ?? undefined,
-    grossRevenue: args.grossRevenue ?? undefined,
+    guestServiceFee: args.guestServiceFee ?? null,
+    hostServiceFee: args.hostServiceFee ?? null,
+    grossRevenue: args.grossRevenue ?? null,
     bookingStatus: args.bookingStatus ?? undefined,
     bookingDate: toOptionalString(args.bookingDate),
   };
@@ -102,9 +102,9 @@ const upsertBooking = defineHandler("bookings.upsertBooking", async ({ pool, ses
       totalPrice: roundMoney(payload.totalPrice, currency),
       netAmount: roundMoney(payload.netAmount, currency),
       touristTax: roundMoney(payload.touristTax, currency),
-      guestServiceFee: payload.guestServiceFee == null ? payload.guestServiceFee : roundMoney(payload.guestServiceFee, currency),
-      hostServiceFee: payload.hostServiceFee == null ? payload.hostServiceFee : roundMoney(payload.hostServiceFee, currency),
-      grossRevenue: payload.grossRevenue == null ? payload.grossRevenue : roundMoney(payload.grossRevenue, currency),
+      guestServiceFee: payload.guestServiceFee == null ? null : roundMoney(payload.guestServiceFee, currency),
+      hostServiceFee: payload.hostServiceFee == null ? null : roundMoney(payload.hostServiceFee, currency),
+      grossRevenue: payload.grossRevenue == null ? null : roundMoney(payload.grossRevenue, currency),
     };
     // So does its platform; a new one saved without one is direct, the platform it then reads as.
     const platform = payload.platform ?? existing?.platform ?? DEFAULT_BOOKING_PLATFORM;

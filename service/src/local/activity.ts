@@ -39,7 +39,7 @@ import {
   UPCOMING_APPOINTMENT_STATUSES,
   type ActivityAction,
 } from "../../../src/shared/vocabularies";
-import { actionStatuses } from "../../../src/shared/vocabulary";
+import { actionStatuses, type StatusMachine } from "../../../src/shared/vocabulary";
 import type { LocalSession } from "../routes/types";
 import type { LocalDb } from "./database";
 import { activityLog } from "./schema";
@@ -67,6 +67,8 @@ interface BlockerRule {
 // into the SQL as literals. Each is a status condition only: the rule adds
 // `deleted_at IS NULL` itself.
 const inList = (values: readonly string[]) => `(${values.map((value) => `'${value}'`).join(",")})`;
+/** An order with some of its goods in: receiving the rest needs its supplier and its items, so the owner receives or cancels it first. */
+const PO_PARTIAL = "kind = 'order' AND status = 'partial'";
 const PO_UNRECEIVED = `kind = 'order' AND status IN ${inList(UNRECEIVED_PURCHASE_ORDER_STATUSES)}`;
 const RO_OPEN = `status IN ${inList(OPEN_REPAIR_ORDER_STATUSES)}`;
 const APPOINTMENT_UPCOMING = `status IN ${inList(UPCOMING_APPOINTMENT_STATUSES)}`;
@@ -108,11 +110,13 @@ export interface EntityDescriptor {
   /** How the reversal engine finds the row: by public_id (default) or by the
    *  singleton row (settings has no publicId). */
   lookup?: "publicId" | "singleton";
-  /** Block reversal when the entity's own column holds one of these values
-   *  (e.g. a received PO, an invoiced RO). For update entries it only blocks
-   *  when the entry itself changed that column into/out of a blocked value. */
-  /** The record's own status that History can't undo past: the statuses a dedicated action reached (its machine's actionStatuses). */
-  selfBlock?: { column: string; blockedValues: readonly string[]; label: string };
+  /**
+   * The record's own status, which History can't undo past once a dedicated
+   * action reached it (a received order, an invoiced repair order): stock moved
+   * or a sale was made. `stands` is true while that lasts, whatever the status
+   * says since. ./reverse.ts's selfBlockerFor says which entries it blocks.
+   */
+  selfBlock?: { column: string; machine: StatusMachine<string>; label: string; stands?: (publicId: string) => SQL };
   /** Dependents that block deleting the entity, cascade or manual (./deleteGuard.ts). */
   deleteBlockers?: BlockerRule[];
   /**
@@ -322,6 +326,13 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
           where: `supplier_id = $1 AND deleted_at IS NULL AND ${PO_UNRECEIVED}`,
           cascade: { op: "delete" },
         },
+        {
+          key: "partial_pos",
+          label: "Partly received purchase order",
+          kind: "manual",
+          table: "purchase_orders",
+          where: `supplier_id = $1 AND deleted_at IS NULL AND ${PO_PARTIAL}`,
+        },
         // Each expense it posts names the supplier, so the owner moves or ends it first.
         {
           key: "recurring_expenses",
@@ -444,7 +455,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     blockRefs: [{ table: "customer_sales", column: "source_id", where: "source_type = 'quote'", label: "Sale" }],
     cascadeRefs: [{ table: "quote_items", column: "quote_id" }],
     replacedChildren: { table: "quote_items", column: "quote_id" },
-    selfBlock: { column: "status", blockedValues: actionStatuses(QUOTE_MACHINE), label: "Accepted quote" },
+    selfBlock: { column: "status", machine: QUOTE_MACHINE, label: "Accepted quote" },
   },
   price_list: {
     type: "price_list",
@@ -572,7 +583,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     label: (r) => firstOf(r.title, r.publicId),
     blockRefs: [],
     cascadeRefs: [],
-    selfBlock: { column: "listing_status", blockedValues: actionStatuses(LISTING_MACHINE), label: "Sold vehicle sales listing" },
+    selfBlock: { column: "listing_status", machine: LISTING_MACHINE, label: "Sold vehicle sales listing" },
   },
   rental_agreement: {
     type: "rental_agreement",
@@ -586,7 +597,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     // An undone status change moves its check-in entry with it.
     recheck: (db, row) =>
       settleCheckIn(db, { relatedEntityType: "rental_agreement", relatedId: row.public_id }, holdsVehicle("rental_agreement", row.agreement_status)),
-    selfBlock: { column: "agreement_status", blockedValues: actionStatuses(RENTAL_MACHINE), label: "Completed rental agreement" },
+    selfBlock: { column: "agreement_status", machine: RENTAL_MACHINE, label: "Completed rental agreement" },
   },
   booking: {
     type: "booking",
@@ -646,6 +657,13 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
           table: "purchase_order_items",
           where: `inventory_item_id = $1 AND deleted_at IS NULL AND purchase_order_id IN (SELECT public_id FROM purchase_orders WHERE deleted_at IS NULL AND ${PO_UNRECEIVED})`,
           cascade: { op: "delete" },
+        },
+        {
+          key: "partial_po_items",
+          label: "Partly received purchase order",
+          kind: "manual",
+          table: "purchase_order_items",
+          where: `inventory_item_id = $1 AND deleted_at IS NULL AND purchase_order_id IN (SELECT public_id FROM purchase_orders WHERE deleted_at IS NULL AND ${PO_PARTIAL})`,
         },
         {
           key: "serials",
@@ -734,7 +752,31 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
       { table: "purchase_order_receipts", column: "purchase_order_id", label: "Receipt" },
     ],
     cascadeRefs: [{ table: "purchase_order_items", column: "purchase_order_id" }],
-    selfBlock: { column: "status", blockedValues: actionStatuses(PURCHASE_ORDER_MACHINE), label: "Received stock" },
+    selfBlock: {
+      column: "status",
+      machine: PURCHASE_ORDER_MACHINE,
+      label: "Received stock",
+      stands: (publicId) =>
+        sql`EXISTS (SELECT 1 FROM purchase_order_items WHERE purchase_order_id = ${publicId} AND deleted_at IS NULL AND quantity_received > 0)`,
+    },
+    // What a line has received is never rolled back: that stays as the receipts say.
+    snapshotLines: {
+      table: "purchase_order_items",
+      parentColumn: "purchase_order_id",
+      values: (line) => ({
+        inventory_item_id: line.inventoryItemId,
+        description: line.description ?? null,
+        quantity_ordered: line.quantityOrdered,
+        unit_price: line.unitPrice ?? 0,
+        discount_percent: line.discountPercent ?? 0,
+        line_total: line.lineTotal,
+        tax_group_id: line.taxGroupId ?? null,
+        net_amount: line.netAmount,
+        tax_amount: line.taxAmount,
+        taxes: line.taxes ?? null,
+        notes: line.notes ?? null,
+      }),
+    },
   },
   repair_order: {
     type: "repair_order",
@@ -759,7 +801,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     ],
     // An undone status change moves its check-in entry with it.
     recheck: (db, row) => settleCheckIn(db, { relatedEntityType: "repair_order", relatedId: row.public_id }, holdsVehicle("repair_order", row.status)),
-    selfBlock: { column: "status", blockedValues: actionStatuses(REPAIR_ORDER_MACHINE), label: "Completed or invoiced repair order" },
+    selfBlock: { column: "status", machine: REPAIR_ORDER_MACHINE, label: "Completed or invoiced repair order" },
     // Whether a part was taken out of stock is never rolled back: that stays as the stock movements say.
     snapshotLines: {
       table: "repair_order_items",

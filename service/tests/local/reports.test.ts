@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { startOfDayInTimeZone } from "../../../src/shared/business-dates";
+import { addDays, startOfDayInTimeZone } from "../../../src/shared/business-dates";
 import { en } from "../../../src/lib/translations/en";
 import { call, freshBusinessFile, inspect, changeSettings } from "./helpers";
 
@@ -71,6 +71,8 @@ describe("the aggregation", () => {
 
     const filtered = await report(service, { ...SUM_TOTAL, groupBy: "month", filters: [{ field: "supplier", value: "SUP-AAAA1111" }] });
     expect(values(filtered)).toEqual({ "2026-05": 100, "2026-06": 200 });
+    // What each filter picked, by its name.
+    expect(filtered.meta.filterLabels).toEqual([{ field: "supplier", label: "Acme Ltd" }]);
 
     const june = { dateRange: { from: "2026-06-01", to: "2026-06-30" } };
     expect(values(await report(service, { ...SUM_TOTAL, groupBy: "supplier", ...june }))).toEqual({
@@ -291,11 +293,60 @@ describe("money totals", () => {
     expect(values(await report(service, { ...sum, groupBy: "month" }))).toEqual({ "2026-04": 0.3, "2026-05": 3.3 });
     const all = await report(service, { ...sum, groupBy: "payment_method" });
     expect(values(all)).toEqual({ cash: 3.6 });
-    expect(all.meta.totals).toEqual([{ currency: "EUR", total: 3.6 }]);
+    expect(all.meta.totals).toEqual([{ currency: "EUR", total: 3.6, average: 3.6 }]);
     expect(values(await report(service, { source: "customer_sales", metric: { field: "amount", agg: "avg" }, groupBy: "month" }))).toEqual({
       "2026-04": 0.15,
       "2026-05": 1.65,
     });
+  });
+});
+
+describe("averages, lowest and highest", () => {
+  it("are over the records that have the metric, never a zero for the ones without it", async () => {
+    const { service, path } = await freshBusinessFile();
+    const db = await inspect(path, { writable: true });
+    db.run(`INSERT INTO vehicles (id, created_at, updated_at, public_id, ownership, make, model) VALUES (?, 0, 0, 'VEH-AAAA1111', 'rental_fleet', 'Fiat', 'Panda')`, crypto.randomUUID());
+    const rental = (n: number, status: string, pickup: string, deposit: number | null) =>
+      db.run(
+        `INSERT INTO rental_agreements (id, created_at, updated_at, public_id, vehicle_id, agreement_status, payment_status, pickup_at, expected_return_at, daily_rate, total_amount, deposit_amount)
+         VALUES (?, 0, 0, ?, 'VEH-AAAA1111', ?, 'unpaid', ?, ?, 10, 10, ?)`,
+        crypto.randomUUID(), `RNT-A000000${n}`, status, pickup, pickup, deposit,
+      );
+    rental(1, "completed", "2026-01-10T09:00", 100);
+    rental(2, "completed", "2026-02-10T09:00", 400);
+    rental(3, "completed", "2026-03-10T09:00", null);
+    rental(4, "cancelled", "2026-04-10T09:00", null);
+    const deposits = (agg: string) => report(service, { source: "rental_agreements", metric: { field: "deposit_amount", agg }, groupBy: "agreement_status" });
+
+    const average = await deposits("avg");
+    expect(average.rows.map((r: any) => [r.key, r.label, r.value])).toEqual([["completed", "Completed", 250]]);
+    expect(average.meta.totals).toEqual([{ currency: "EUR", total: 250, average: 250 }]);
+    expect((await deposits("min")).meta.totals[0].total).toBe(100);
+    expect((await deposits("max")).meta.totals[0].total).toBe(400);
+    // A sum of nothing is nothing.
+    expect(values(await deposits("sum"))).toEqual({ completed: 500, cancelled: 0 });
+  });
+});
+
+describe("a report with more groups than it shows", () => {
+  it("still totals every record, and says how many groups there are", async () => {
+    const { service, path } = await freshBusinessFile();
+    const db = await inspect(path, { writable: true });
+    for (let n = 0; n < 120; n += 1) {
+      const customer = `CUS-A${String(n).padStart(7, "0")}`;
+      db.run(`INSERT INTO customers (id, created_at, updated_at, public_id, full_name) VALUES (?, 0, 0, ?, ?)`, crypto.randomUUID(), customer, `Customer ${n}`);
+      db.run(
+        `INSERT INTO customer_sales (id, created_at, updated_at, public_id, customer_id, sale_date, amount, payment_method) VALUES (?, 0, 0, ?, ?, ?, 10, 'cash')`,
+        crypto.randomUUID(), `SAL-A${String(n).padStart(7, "0")}`, customer, addDays("2026-01-01", n),
+      );
+    }
+    const sum = { source: "customer_sales", metric: { field: "amount", agg: "sum" } };
+
+    const byCustomer = await report(service, { ...sum, groupBy: "customer" });
+    expect(byCustomer.rows).toHaveLength(100);
+    expect(byCustomer.meta).toMatchObject({ count: 120, records: 120, totals: [{ currency: "EUR", total: 1200, average: 10 }] });
+    // Time has no largest buckets to stop at: every day shows.
+    expect((await report(service, { ...sum, groupBy: "day" })).rows).toHaveLength(120);
   });
 });
 
@@ -355,7 +406,7 @@ describe("the catalog and filter options", () => {
     const exp = schema.sources.find((s: any) => s.key === "expenses");
     expect(exp.metrics).toContainEqual({ field: "total_amount", label: "Amount", aggs: ["sum", "avg", "min", "max"], money: true });
     expect(exp.dimensions).toContainEqual({ field: "month", label: "Month", kind: "time" });
-    expect(exp.dimensions).toContainEqual({ field: "kind", label: "Type", kind: "text" });
+    expect(exp.dimensions).toContainEqual({ field: "kind", label: "Type", kind: "enum" });
     expect(exp.filters).toContainEqual({ field: "supplier", label: "Supplier", kind: "fk-supplier" });
     for (const source of schema.sources) {
       for (const entry of [...source.metrics, ...source.dimensions, ...source.filters]) {
@@ -368,7 +419,7 @@ describe("the catalog and filter options", () => {
     expect(labels.filter((label: string) => !(label in en))).toEqual([]);
 
     const status = await call(service, "reports.getFilterOptions", { source: "expenses", field: "status" });
-    expect(status).toEqual({ options: [{ value: "draft", label: "draft" }, { value: "received", label: "received" }] });
+    expect(status).toEqual({ options: [{ value: "draft", label: "Draft" }, { value: "received", label: "Received" }] });
     const suppliers = await call(service, "reports.getFilterOptions", { source: "expenses", field: "supplier" });
     expect(suppliers).toEqual({
       options: [

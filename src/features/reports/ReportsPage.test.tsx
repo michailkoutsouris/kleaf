@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 
 import ReportsPage from "./ReportsPage";
+import { setLanguage, t } from "@/lib/i18n";
 import { queryClient } from "@/lib/query-client";
 import type { RpcName } from "@/lib/rpc-api";
+import { el } from "@/lib/translations/el";
 import { renderPage as renderInShell } from "@/test/render";
 import { serveRpc, type RpcFixture } from "@/test/service";
 
@@ -22,11 +24,11 @@ const CATALOG: RpcFixture<"reports.getReportSchema"> = {
       dimensions: [
         { field: "month", label: "Month", kind: "time" },
         { field: "supplier", label: "Supplier", kind: "fk-supplier" },
-        { field: "status", label: "Status", kind: "text" },
+        { field: "status", label: "Status", kind: "enum" },
       ],
       filters: [
         { field: "supplier", label: "Supplier", kind: "fk-supplier" },
-        { field: "status", label: "Status", kind: "text" },
+        { field: "status", label: "Status", kind: "enum" },
       ],
       hasDate: true,
     },
@@ -40,7 +42,7 @@ const RESULT: RpcFixture<"reports.getReportData"> = {
     { key: "2026-05", label: "2026-05", value: 100, count: 1, currency: "EUR" },
     { key: "2026-06", label: "2026-06", value: 250, count: 2, currency: "EUR" },
   ],
-  meta: { source: "expenses", metricMoney: true, groupKind: "time", totals: [{ currency: "EUR", total: 350 }], count: 2 },
+  meta: { source: "expenses", metricMoney: true, groupKind: "time", filterLabels: [], totals: [{ currency: "EUR", total: 350, average: 175 }], count: 2, records: 3 },
 };
 
 // The report as the page first builds it from the catalog.
@@ -108,7 +110,7 @@ describe("/operations/reports", () => {
   });
 
   it("shows the empty state when the aggregation returns no rows", async () => {
-    result = { rows: [], meta: { source: "expenses", metricMoney: true, groupKind: "time", totals: [], count: 0 } };
+    result = { rows: [], meta: { source: "expenses", metricMoney: true, groupKind: "time", filterLabels: [], totals: [], count: 0, records: 0 } };
     await renderReport();
     expect(await screen.findByText("No data for this report")).toBeInTheDocument();
   });
@@ -124,19 +126,21 @@ describe("/operations/reports", () => {
   it("shows one total per currency, never a sum of two currencies", async () => {
     result = {
       rows: [
-        { key: "2026-05", label: "2026-05 · USD", value: 300, count: 1, currency: "USD" },
-        { key: "2026-06", label: "2026-06 · EUR", value: 100, count: 1, currency: "EUR" },
-        { key: "2026-06", label: "2026-06 · USD", value: 60.1, count: 1, currency: "USD" },
+        { key: "2026-05", label: "2026-05", value: 300, count: 1, currency: "USD" },
+        { key: "2026-06", label: "2026-06", value: 100, count: 1, currency: "EUR" },
+        { key: "2026-06", label: "2026-06", value: 60.1, count: 1, currency: "USD" },
       ],
       meta: {
         source: "invoices",
         metricMoney: true,
         groupKind: "time",
+        filterLabels: [],
         totals: [
-          { currency: "EUR", total: 100 },
-          { currency: "USD", total: 360.1 },
+          { currency: "EUR", total: 100, average: 100 },
+          { currency: "USD", total: 360.1, average: 180.05 },
         ],
         count: 3,
+        records: 3,
       },
     };
     await renderReport();
@@ -144,6 +148,38 @@ describe("/operations/reports", () => {
     expect(await screen.findByText(/^€100\.00 · (US)?\$360\.10$/)).toBeInTheDocument(); // the total
     expect(screen.getByText(/^€100\.00 · (US)?\$180\.05$/)).toBeInTheDocument(); // the average per group
     expect(document.body.textContent).not.toMatch(/460[.,]10/);
+  });
+
+  it("words stored codes in the window's language: the groups, a filter's choices and what the filter picked", async () => {
+    setLanguage("el");
+    saved = [{
+      publicId: "RPT-AAAA1111", name: "Spend by status", createdAt: 1, updatedAt: 1, version: 1,
+      config: { ...DEFAULT_QUERY, groupBy: "status", chartType: "table", filters: [{ field: "supplier", value: "SUP-AAAA1111" }, { field: "status", value: "received" }] },
+    }];
+    result = {
+      rows: [
+        { key: "received", label: "Received", value: 300, count: 2, currency: "EUR" },
+        { key: "received", label: "Received", value: 20, count: 1, currency: "USD" },
+      ],
+      meta: {
+        source: "expenses",
+        metricMoney: true,
+        groupKind: "enum",
+        filterLabels: [{ field: "supplier", label: "Acme Ltd" }, { field: "status", label: "Received" }],
+        totals: [{ currency: "EUR", total: 300, average: 300 }, { currency: "USD", total: 20, average: 20 }],
+        count: 120,
+        records: 3,
+      },
+    };
+    await renderReport();
+    fireEvent.click(await screen.findByText("Spend by status"));
+
+    const word = el["Received"]!;
+    expect(await screen.findByRole("cell", { name: `${word} · EUR` })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: `${word} · USD` })).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/received|SUP-AAAA1111/i);
+    // More groups than the report shows: it says so.
+    expect(screen.getByText(t("Showing {{shown}} of {{total}}", { shown: "2", total: "120" }))).toBeInTheDocument();
   });
 
   it("saves the report it shows, and deletes a saved one by its id", async () => {

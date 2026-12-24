@@ -34,6 +34,10 @@ const expenseRecurrence = (value: unknown): RecurrenceRule | undefined => {
   return rest;
 };
 
+/** Whether a rule has nothing left to post: its count reached, or its next date past its last. */
+const hasEnded = (rule: RecurrenceRule, postedCount: number, nextDueDate: string) =>
+  (rule.count != null && postedCount >= rule.count) || (rule.until != null && nextDueDate > rule.until);
+
 function mapRecurring(row: Recurring) {
   return {
     id: row.publicId,
@@ -74,10 +78,15 @@ const upsertRecurringExpense = defineHandler("recurringExpenses.upsertRecurringE
       const existing = requestedId ? await findForUpsert(tx, recurringExpenses, requestedId, expectedVersion) : null;
       const publicId = existing?.publicId ?? requestedId ?? allocatePublicId(tx, "recurringExpenses");
       const recurrence = requestedRecurrence ?? existing?.recurrence ?? DEFAULT_RECURRING_EXPENSE_RECURRENCE;
-      const scheduleChanged =
+      // Another date or period starts the count again from the date given; another end keeps both (a 31st stays a 31st).
+      const restarts =
         !existing ||
         args.nextDueDate !== existing.nextDueDate ||
-        JSON.stringify(recurrence) !== JSON.stringify(existing.recurrence);
+        recurrence.frequency !== existing.recurrence.frequency ||
+        recurrence.interval !== existing.recurrence.interval;
+      const postedCount = restarts ? 0 : existing.postedCount;
+      const endChanged = existing != null && (recurrence.count !== existing.recurrence.count || recurrence.until !== existing.recurrence.until);
+      const isActive = restarts || endChanged ? !hasEnded(recurrence, postedCount, args.nextDueDate) : existing.isActive;
       const requestedSupplierId = toOptionalString(args.supplierId);
       const supplier = requestedSupplierId ? await findLive(tx, inventorySuppliers, requestedSupplierId) : null;
       if (requestedSupplierId && !supplier) throw recordNotFound("inventory_supplier");
@@ -87,10 +96,10 @@ const upsertRecurringExpense = defineHandler("recurringExpenses.upsertRecurringE
         supplierId: supplier?.publicId ?? null,
         amount: money(args.amount, currency),
         recurrence,
-        firstDueDate: scheduleChanged ? args.nextDueDate : existing.firstDueDate,
-        postedCount: scheduleChanged ? 0 : existing.postedCount,
+        firstDueDate: restarts ? args.nextDueDate : existing.firstDueDate,
+        postedCount,
         nextDueDate: args.nextDueDate, // a calendar date: its schema refuses any other
-        isActive: args.isActive === undefined ? (existing?.isActive ?? true) : Boolean(args.isActive),
+        isActive: args.isActive === undefined ? isActive : Boolean(args.isActive),
         notes: toOptionalString(args.notes) ?? null,
       };
       const now = Date.now();
@@ -132,13 +141,10 @@ const generateRecurringExpenseBill = defineHandler("recurringExpenses.generateRe
       });
       const nextCount = rec.postedCount + 1;
       const nextDueDate = nthRecurrenceDate(rec.recurrence, rec.firstDueDate, nextCount);
-      const ended =
-        (rec.recurrence.count != null && nextCount >= rec.recurrence.count) ||
-        (rec.recurrence.until != null && nextDueDate > rec.recurrence.until);
       const advanced = await updateVersioned(tx, recurringExpenses, rec, expectedVersion, {
         nextDueDate,
         postedCount: nextCount,
-        ...(ended ? { isActive: false } : {}),
+        ...(hasEnded(rec.recurrence, nextCount, nextDueDate) ? { isActive: false } : {}),
       });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "recurring_expense", before: rec, after: advanced });
       return { result: { billId: bill.publicId, generatedForDate: billDate } };

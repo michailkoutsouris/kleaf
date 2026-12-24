@@ -33,6 +33,13 @@ const CURRENCY_BY_CODE = new Map(
   CURRENCY_LIST.map((currency) => [currency.code.toUpperCase(), currency] as const),
 );
 
+/**
+ * ISO 4217's decimals where the package has others. Not asked of the platform:
+ * Electron's Intl writes HUF and COP in whole units, whose cents people keep.
+ */
+const ISO_DECIMALS: Readonly<Record<string, number>> = {
+  BYN: 2, CVE: 2, IRR: 2, KPW: 2, LAK: 2, LBP: 2, MGA: 2, MKD: 2, MMK: 2, MRO: 2, SLL: 2, STD: 2, UGX: 0,
+};
 
 export function getAllCurrencies() {
   return CURRENCY_LIST;
@@ -54,7 +61,10 @@ export function getCurrencyData(value: string | null | undefined) {
 }
 
 /** A currency's minor-unit decimals (0 for JPY, 3 for KWD/BHD); two when none or unknown. */
-export const currencyDecimals = (value?: string | null): number => getCurrencyData(value)?.decimals ?? 2;
+export const currencyDecimals = (value?: string | null): number => {
+  const currency = getCurrencyData(value);
+  return (currency && ISO_DECIMALS[currency.code]) ?? currency?.decimals ?? 2;
+};
 
 /** The symbol shown in a money input, or "" when there is no currency. */
 export function getCurrencyInputSuffix(value: string | null | undefined) {

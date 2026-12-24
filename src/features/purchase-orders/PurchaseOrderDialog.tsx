@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, useMemo, useId } from "react";
+import { useState, useMemo, useId } from "react";
 import { useLineRows } from "@/hooks/use-line-rows";
+import { useOpenedRecord } from "@/hooks/use-opened-record";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useSupplierPicker } from "@/features/suppliers/supplier-picker";
@@ -29,6 +30,7 @@ import {
   FieldRow,
   FieldSection,
   NotesSection,
+  useFormFill,
 } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
@@ -61,11 +63,7 @@ import { businessToday, formatMoney } from "@/lib/formats";
 import { ErrorState, EmptyLine } from "@/components/ui/state";
 import { Figure, Code } from "@/components/ui/figure";
 import {
-  DEFAULT_BILL_PAYMENT_STATUS,
-  DEFAULT_PURCHASE_ORDER_STATUS,
   CLOSED_PURCHASE_ORDER_STATUSES,
-  type PaymentStatus,
-  type PurchaseOrderStatus,
 } from "@/shared/vocabularies";
 import { useSave } from "@/hooks/use-save";
 import { percentLineAmount } from "@/shared/tax-engine";
@@ -81,7 +79,6 @@ interface PurchaseOrderDialogProps {
   open: boolean;
   onClose: () => void;
   order?: PurchaseOrder;
-  onSaved?: () => void;
 }
 
 /** A line on the form: what is saved, plus what the row shows. */
@@ -104,7 +101,6 @@ const PurchaseOrderDialog = ({
   open,
   onClose,
   order,
-  onSaved,
 }: PurchaseOrderDialogProps) => {
   const { timeZone } = useBusiness();
   const uid = useId();
@@ -116,14 +112,13 @@ const PurchaseOrderDialog = ({
   const { saving: isLoading, save, conflictDialog } = useSave();
   // An order being edited shows its skeleton until its saved values are in the
   // form, so the fields never mount on the previous record's (or empty) state.
+  // Its status and payment are never edited here: each has its own menu.
   const orderQuery = useRpcQuery(
     api.purchaseOrders.getPurchaseOrder,
     { id: order?.id ?? "" },
     { enabled: open && Boolean(order) },
   );
-  const fullOrder = order ? orderQuery.data : undefined;
-  const loadFailed = Boolean(order) && (orderQuery.isError || orderQuery.data === null);
-  const isFetchingOrder = Boolean(order) && !fullOrder && !loadFailed;
+  const { record: fullOrder, failed: loadFailed, loading: isFetchingOrder } = useOpenedRecord(open, order?.id, orderQuery);
 
   const [supplierId, setSupplierId] = useState<string>("");
   const supplier = useSupplierPicker({
@@ -139,16 +134,9 @@ const PurchaseOrderDialog = ({
     businessToday(timeZone)
   );
   const [expectedDate, setExpectedDate] = useState<string>("");
-  // Order status is never edited here — new orders start as "draft" and change
-  // state only through the actions dialog. We keep the current value so an edit
-  // save preserves it.
-  const [status, setStatus] = useState<PurchaseOrderStatus>(DEFAULT_PURCHASE_ORDER_STATUS);
   const [currency, setCurrency] = useState<string | null>(null);
   const [shippingCost, setShippingCost] = useState<string>("0");
   const [discountAmount, setDiscountAmount] = useState<string>("0");
-  // Preserved across saves; payment is managed via "Manage payment".
-  const [paymentStatus, setPaymentStatus] =
-    useState<PaymentStatus>(DEFAULT_BILL_PAYMENT_STATUS);
   const [notes, setNotes] = useState<string>("");
   const [internalNotes, setInternalNotes] = useState<string>("");
   const [locationId, setLocationId] = useState<string>("");
@@ -158,56 +146,21 @@ const PurchaseOrderDialog = ({
 
   const isEditing = !!order;
   const isReadOnly =
-    order && CLOSED_PURCHASE_ORDER_STATUSES.includes(order.status);
-  // Keep track of which order was filled so background refetches (e.g. sidecar payment) never wipe unsaved edits.
-  const filledFor = useRef<string | null>(null);
-  const [latestVersion, setLatestVersion] = useState<number | undefined>(undefined);
+    order && CLOSED_PURCHASE_ORDER_STATUSES.includes((fullOrder ?? order).status);
 
-  useEffect(() => {
-    if (!open) {
-      filledFor.current = null;
-      return;
-    }
-    if (!order) {
-      if (filledFor.current === "__new__") return;
-      filledFor.current = "__new__";
-      form.reset();
-      setSupplierId("");
-      setOrderDate(businessToday(timeZone));
-      setExpectedDate("");
-      setStatus(DEFAULT_PURCHASE_ORDER_STATUS);
-      setCurrency(businessCurrency);
-      setShippingCost("0");
-      setDiscountAmount("0");
-      setPaymentStatus(DEFAULT_BILL_PAYMENT_STATUS);
-      setNotes("");
-      setInternalNotes("");
-      setLocationId("");
-      setLatestVersion(undefined);
-      lines.reset([]);
-      return;
-    }
-    if (fullOrder && fullOrder.id === order.id) {
-      setLatestVersion((current) =>
-        current == null || (fullOrder.version ?? 0) > current ? fullOrder.version : current,
-      );
-      if (filledFor.current === order.id) return;
-      filledFor.current = order.id;
-      form.reset();
-      setSupplierId(fullOrder.supplierId);
-      setOrderDate(fullOrder.orderDate);
-      setExpectedDate(fullOrder.expectedDate || "");
-      setStatus(fullOrder.status ?? DEFAULT_PURCHASE_ORDER_STATUS);
-      setCurrency(fullOrder.currency || businessCurrency);
-      setShippingCost(String(fullOrder.shippingCost || 0));
-      setDiscountAmount(String(fullOrder.discountAmount || 0));
-      setPaymentStatus(fullOrder.paymentStatus ?? DEFAULT_BILL_PAYMENT_STATUS);
-      setNotes(fullOrder.notes || "");
-      setInternalNotes(fullOrder.internalNotes || "");
-      setLocationId(fullOrder.locationId ?? "");
-      lines.reset((fullOrder.items ?? []).map((item) => ({ ...item, showMore: Boolean(item.taxGroupId) })));
-    }
-  }, [open, order, fullOrder, businessCurrency, timeZone, form, lines]);
+  useFormFill(open, [order?.id, fullOrder], () => {
+    form.reset();
+    setSupplierId(fullOrder?.supplierId ?? "");
+    setOrderDate(fullOrder?.orderDate ?? businessToday(timeZone));
+    setExpectedDate(fullOrder?.expectedDate ?? "");
+    setCurrency(fullOrder?.currency || businessCurrency);
+    setShippingCost(String(fullOrder?.shippingCost ?? 0));
+    setDiscountAmount(String(fullOrder?.discountAmount ?? 0));
+    setNotes(fullOrder?.notes ?? "");
+    setInternalNotes(fullOrder?.internalNotes ?? "");
+    setLocationId(fullOrder?.locationId ?? "");
+    lines.reset((fullOrder?.items ?? []).map((item) => ({ ...item, showMore: Boolean(item.taxGroupId) })));
+  });
 
   // An order is in its supplier's currency, else the business currency.
   const formatCurrency = (amount: number) => formatMoney(amount, currency || businessCurrency);
@@ -258,8 +211,6 @@ const PurchaseOrderDialog = ({
       shippingCost: Number(shippingCost) || 0,
       discountAmount: Number(discountAmount) || 0,
       currency: (currency ?? "").trim() || businessCurrency || "",
-      // The order keeps its payment status; payment is managed from its menu.
-      paymentStatus,
       notes: notes.trim() || undefined,
       internalNotes: internalNotes.trim() || undefined,
     };
@@ -285,7 +236,6 @@ const PurchaseOrderDialog = ({
       shippingCost: data.shippingCost,
       discountAmount: data.discountAmount,
       currency: data.currency,
-      paymentStatus: data.paymentStatus,
       notes: data.notes,
       internalNotes: data.internalNotes,
       locationId: locationId || undefined,
@@ -299,7 +249,7 @@ const PurchaseOrderDialog = ({
         taxGroupId: item.taxGroupId,
         notes: item.notes,
       })),
-      ...(isEditing && order ? { id: order.id, version: latestVersion ?? fullOrder?.version ?? order.version, status } : {}),
+      ...(fullOrder ? { id: fullOrder.id, version: payment.bill?.version ?? fullOrder.version } : {}),
     };
 
     await save(
@@ -311,10 +261,7 @@ const PurchaseOrderDialog = ({
       },
       {
         silent: true,
-        onSaved: () => {
-          onSaved?.();
-          onClose();
-        },
+        onSaved: onClose,
         onReload: onClose,
       },
     );
@@ -327,14 +274,9 @@ const PurchaseOrderDialog = ({
     handleAddItem(created);
   };
 
-  const payment = usePaymentActions(order ? billFromOrder(order) : null, ({ status, version }) => {
-    setPaymentStatus(status);
-    if (version != null) setLatestVersion(version);
-    onSaved?.();
-  });
+  const payment = usePaymentActions(fullOrder ? billFromOrder(fullOrder) : null);
   const sidecarActions: SidecarAction[] = [
-    // Payment is a menu on its own button — offered only for an already-saved order.
-    ...(order ? [paymentSidecarAction(billFromOrder(order), payment)] : []),
+    ...paymentSidecarAction(payment),
     supplier.quickAdd,
     inventoryItemQuickAdd(handleInventoryItemCreated),
     location.quickAdd,

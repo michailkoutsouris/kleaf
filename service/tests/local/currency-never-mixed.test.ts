@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { call, mutate, freshBusinessFile, inspect, PASSPHRASE, changeSettings, addLocation } from "./helpers";
+import { call, mutate, freshBusinessFile, inspect, PASSPHRASE, changeSettings, addLocation, invoiceSource } from "./helpers";
 
 const currencyOf = async (service: LocalService) => (await call(service, "settings.getSettings")).currency;
 
@@ -86,12 +86,12 @@ describe("totals never mix currencies", () => {
       groupBy: "month",
     });
     expect(invoices.rows).toEqual([
-      { key: "2026-06", label: "2026-06 · EUR", value: 100, count: 1, currency: "EUR" },
-      { key: "2026-06", label: "2026-06 · USD", value: 360.1, count: 2, currency: "USD" },
+      { key: "2026-06", label: "2026-06", value: 100, count: 1, currency: "EUR" },
+      { key: "2026-06", label: "2026-06", value: 360.1, count: 2, currency: "USD" },
     ]);
     expect(invoices.meta.totals).toEqual([
-      { currency: "EUR", total: 100 },
-      { currency: "USD", total: 360.1 },
+      { currency: "EUR", total: 100, average: 100 },
+      { currency: "USD", total: 360.1, average: 360.1 },
     ]);
 
     const orders = await call(service, "reports.getReportData", {
@@ -104,8 +104,8 @@ describe("totals never mix currencies", () => {
       ["received", "EUR", 48],
     ]);
     expect(orders.meta.totals).toEqual([
-      { currency: "EUR", total: 48 },
-      { currency: "USD", total: 84 },
+      { currency: "EUR", total: 48, average: 48 },
+      { currency: "USD", total: 84, average: 84 },
     ]);
 
     // A count adds records, not amounts: one row and one total, in no currency.
@@ -115,7 +115,7 @@ describe("totals never mix currencies", () => {
       groupBy: "month",
     });
     expect(counted.rows).toEqual([{ key: "2026-06", label: "2026-06", value: 3, count: 3, currency: null }]);
-    expect(counted.meta.totals).toEqual([{ currency: null, total: 3 }]);
+    expect(counted.meta.totals).toEqual([{ currency: null, total: 3, average: 3 }]);
   });
 
   it("sales page, dashboard, register closures and Needs attention: one figure per currency", async () => {
@@ -336,14 +336,14 @@ describe("a record of a sale, repair, rental or register closure", () => {
     const customer = await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Jane", country: "GBR" });
     const car = await mutate(service, "vehicles.upsertVehicle", { ownership: "dealer_stock", make: "VW", model: "Golf" });
     const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: car.id, listingStatus: "available" });
-    const draft = await mutate(service, "invoices.createVehicleSaleInvoice", {
+    const draft = await invoiceSource(service, "invoices.createVehicleSaleInvoice", {
       id: listing.id, soldToCustomerId: customer.publicId, soldPrice: 9000, soldAt: "2026-06-10", draft: true,
     });
     expect(draft.currency).toBe("GBP");
     await mutate(service, "invoices.deleteInvoice", { id: draft.id });
     await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
 
-    const again = await mutate(service, "invoices.createVehicleSaleInvoice", { id: listing.id, draft: true, expectedVersion: (await call(service, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id })).version });
+    const again = await invoiceSource(service, "invoices.createVehicleSaleInvoice", { id: listing.id, draft: true });
     expect(again.currency).toBe("GBP");
   });
 });

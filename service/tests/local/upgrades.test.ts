@@ -307,6 +307,19 @@ describe("a business file kleaf can't use", () => {
     expect(await fingerprint(path)).toEqual(before);
   });
 
+  it("from before the app was called kleaf is refused as an older one, not as damaged", async () => {
+    const { path } = await currentBusinessFile();
+    const envelope = join(path, BUSINESS_FILE.envelope);
+    await writeFile(envelope, (await readFile(envelope, "utf8")).replace("kleaf-key-envelope", "earlier-name-key-envelope"));
+    await expect(service().open(path)).rejects.toMatchObject({ code: "BUSINESS_FILE_TOO_OLD" });
+
+    const backup = join(await tempFolder(), "Earlier.kleaf-backup");
+    await writeFile(backup, Buffer.concat([Buffer.from("EARLIERNAME-BACKUP\n"), Buffer.alloc(200)]));
+    await expect(service().restore(backup, { passphrase: PASSPHRASE }, join(await tempFolder(), "Restored.kleaf"))).rejects.toMatchObject({
+      code: "BACKUP_VERSION_UNSUPPORTED",
+    });
+  });
+
   it("with a damaged key envelope is refused with a pointer to restoring a backup, and stays byte-identical", async () => {
     const { path } = await currentBusinessFile();
     await writeFile(join(path, BUSINESS_FILE.envelope), "{ damaged");

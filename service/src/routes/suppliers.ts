@@ -143,7 +143,7 @@ export const listSuppliers = defineHandler("suppliers.listSuppliers", async ({ d
 /** What a supplier save stores from its arguments; the caller adds the business currency when none is named. */
 function supplierFields(args: Record<string, any>, businessCountry: string) {
   const rawCountry = toOptionalString(args.country);
-  const country = rawCountry ? normalizeCountryToAlpha3(rawCountry) : undefined;
+  const country = rawCountry ? normalizeCountryToAlpha3(rawCountry) : null;
   if (rawCountry && !country) throw new HttpError(400, "Supplier country is invalid");
   return {
     name: String(args.name ?? "").trim(),
@@ -208,7 +208,8 @@ const upsertSupplier = defineHandler("suppliers.upsertSupplier", async ({ pool, 
       const currency = payload.currency ?? existing?.currency ?? ((await readSettings(tx)).currency);
       const rounded = { ...payload, currency, creditLimit: payload.creditLimit == null ? null : roundMoney(payload.creditLimit, currency) };
       if (existing) {
-        await updateVersioned(tx, inventorySuppliers, existing, expectedVersion, rounded);
+        // The window's form has no status: an edit without one keeps the supplier's.
+        await updateVersioned(tx, inventorySuppliers, existing, expectedVersion, { ...rounded, isActive: args.status == null ? existing.isActive : rounded.isActive });
       } else {
         await insertSupplier({ db: tx, session, args }, rounded, publicId);
       }

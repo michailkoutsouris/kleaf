@@ -186,6 +186,21 @@ describe("price lists", () => {
   });
 });
 
+describe("a line sold without a price", () => {
+  it("takes the customer's price, on a sale and on a quote alike", async () => {
+    const { service, widget } = await pricedFile();
+    const list = await saveList(service, { name: "Wholesale", adjustmentPercent: -10, items: [] });
+    const customer = await saveCustomer(service, { priceListId: list.id });
+    const line = { catalogItemId: widget.id, quantity: 2 };
+
+    await mutate(service, "customerSales.upsertCustomerSale", { customerId: customer.publicId, date: "2026-06-01", paymentMethod: "cash", items: [line] });
+    const [sale] = await call(service, "customerSales.listCustomerSales");
+    expect(sale.items[0]).toMatchObject({ unitPrice: 90, quantity: 2 });
+    const quote = await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items: [line] });
+    expect(quote.items[0]).toMatchObject({ unitPrice: 90, quantity: 2 });
+  });
+});
+
 describe("customer credit limits", () => {
   it("report what unpaid and partly paid sales leave of the limit", async () => {
     const { service, widget } = await pricedFile();

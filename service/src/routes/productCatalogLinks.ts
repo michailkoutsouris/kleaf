@@ -12,7 +12,7 @@ import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { inventoryItems, inventorySuppliers, productInventoryComponents, productsServices, productServiceBundleComponents, productServiceSuppliers, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned, type EntityTable, type HistoryCtx, recordNotFound } from "../local/entity-store";
+import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned, type EntityTable, type HistoryCtx, recordNotFound, asEntered } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 import { componentCost } from "../../../src/shared/margin";
 import { roundMoney } from "../../../src/shared/rounding";
@@ -24,8 +24,14 @@ type Component = typeof productInventoryComponents.$inferSelect;
 type BundleLink = typeof productServiceBundleComponents.$inferSelect;
 type SupplierLink = typeof productServiceSuppliers.$inferSelect;
 
-/** A catalog item's change of its links bumps its own version, so an open item dialog sees it changed. */
-const bumpProductParent = (db: Db, product: Product) => updateVersioned(db, productsServices, product, undefined, {});
+/**
+ * An item's dialog saves its supplier links with it, so a link changed elsewhere
+ * bumps the item's version and that save is refused. Components and bundle items
+ * save on their own, also from inside that dialog, so they leave the item's version alone.
+ */
+const bumpItem = async <T extends EntityTable>(db: Db, kind: LinkKind<T>, product: Product) => {
+  if (kind.savesWithItem) await updateVersioned(db, productsServices, product, undefined, {});
+};
 
 /** One kind of catalog item link: its table, its History type (which names it in a refusal) and the item it belongs to. */
 type LinkKind<T extends EntityTable> = {
@@ -33,6 +39,7 @@ type LinkKind<T extends EntityTable> = {
   entityType: EntityType;
   idTable: PublicIdTable;
   owner: (row: T["$inferSelect"]) => string;
+  savesWithItem?: true;
 };
 
 const COMPONENT: LinkKind<typeof productInventoryComponents> = {
@@ -45,7 +52,7 @@ const BUNDLE_ITEM: LinkKind<typeof productServiceBundleComponents> = {
 };
 const SUPPLIER_LINK: LinkKind<typeof productServiceSuppliers> = {
   table: productServiceSuppliers, entityType: "product_supplier",
-  idTable: "productServiceSuppliers", owner: (row) => row.productServiceId,
+  idTable: "productServiceSuppliers", owner: (row) => row.productServiceId, savesWithItem: true,
 };
 
 /** The link `id` names, which must belong to `product` (404 otherwise), or the item's live link `match` picks when no id came. */
@@ -64,7 +71,7 @@ async function findLink<T extends EntityTable>(
   return row as (T["$inferSelect"] & { publicId: string; version: number; deletedAt: number | null }) | null;
 }
 
-/** Saves a link of `product` (updating `target`, or creating one under the requested id), bumps the item and logs it to History. */
+/** Saves a link of `product` (updating `target`, or creating one under the requested id) and logs it to History. */
 async function saveLink<T extends EntityTable>(
   ctx: HistoryCtx, kind: LinkKind<T>, product: Product,
   target: Awaited<ReturnType<typeof findLink<T>>>, expectedVersion: number | undefined, payload: Partial<T["$inferInsert"]>,
@@ -78,17 +85,17 @@ async function saveLink<T extends EntityTable>(
     await ctx.db.insert(kind.table).values({ publicId, ...createStamp(now), ...payload } as never);
     saved = (await findLive(ctx.db, kind.table, publicId))!;
   }
-  await bumpProductParent(ctx.db, product);
+  await bumpItem(ctx.db, kind, product);
   await logEntityActivity(ctx, target ? { action: "update", entityType: kind.entityType, before: target, after: saved } : { action: "create", entityType: kind.entityType, before: null, after: saved });
   return saved;
 }
 
-/** Deletes a link of `product` through the store (a repeated delete succeeds), bumping the item when it did. */
+/** Deletes a link of `product` through the store (a repeated delete succeeds). */
 async function deleteLink<T extends EntityTable>(ctx: HistoryCtx, kind: LinkKind<T>, product: Product, id: unknown, expectedVersion: number | undefined) {
   const row = await findByPublicId(ctx.db, kind.table, id);
   if (!row || kind.owner(row) !== product.publicId) throw recordNotFound(kind.entityType);
   const { deleted } = await softDelete(ctx, kind.table, { id, expectedVersion, entityType: kind.entityType });
-  if (deleted) await bumpProductParent(ctx.db, product);
+  if (deleted) await bumpItem(ctx.db, kind, product);
   return { success: true };
 }
 
@@ -168,6 +175,7 @@ function mapComponent(c: Component, inv: InvItem) {
     wastePercent,
     notes: c.notes ?? undefined,
     totalCost: componentCost({ quantityRequired, unitCost, wastePercent }),
+    version: c.version,
   };
 }
 
@@ -175,10 +183,9 @@ const listProductComponents = defineHandler("productComponents.listProductCompon
   const product = await findLive(db, productsServices, args.productId);
   if (!product) throw recordNotFound("product_service");
   assertComponentsEditable(product);
-  const comps = (await db.select().from(productInventoryComponents)
-    .where(and(eq(productInventoryComponents.productServiceId, product.publicId))))
-    .filter((c) => c.deletedAt == null)
-    .sort((l, r) => l.publicId.localeCompare(r.publicId));
+  const comps = await db.select().from(productInventoryComponents)
+    .where(and(eq(productInventoryComponents.productServiceId, product.publicId), isNull(productInventoryComponents.deletedAt)))
+    .orderBy(asEntered);
   const mapped = [];
   for (const c of comps) {
     const inv = await findLive(db, inventoryItems, c.inventoryItemId);
@@ -232,15 +239,16 @@ async function mapBundleLink(db: Db, link: BundleLink) {
     childIsMadeInHouse: Boolean(child?.isMadeInHouse),
     quantityRequired: link.quantityRequired ?? 0,
     notes: link.notes ?? undefined,
+    version: link.version,
   };
 }
 
 const listBundleComponents = defineHandler("productBundles.listBundleComponents", async ({ db, args }) => {
   const product = await findLive(db, productsServices, args.productId);
   if (!product) throw recordNotFound("product_service");
-  const links = (await db.select().from(productServiceBundleComponents)
-    .where(and(eq(productServiceBundleComponents.parentProductServiceId, product.publicId))))
-    .filter((l) => l.deletedAt == null);
+  const links = await db.select().from(productServiceBundleComponents)
+    .where(and(eq(productServiceBundleComponents.parentProductServiceId, product.publicId), isNull(productServiceBundleComponents.deletedAt)))
+    .orderBy(asEntered);
   return Promise.all(links.map((l) => mapBundleLink(db, l)));
 });
 
@@ -293,6 +301,7 @@ async function mapSupplierLink(db: Db, link: SupplierLink) {
     minimumOrderQty: link.minimumOrderQty ?? undefined,
     isPrimary: Boolean(link.isPrimary),
     notes: link.notes ?? undefined,
+    version: link.version,
   };
 }
 

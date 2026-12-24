@@ -47,6 +47,7 @@ const templateFixture: ProductServiceTemplate = {
 
 const catalogItemFixture = {
   id: "PSV-AAAABBBB",
+  version: 1,
   templateId: "TPL-AAAABBBB",
   categoryCode: "CAT-Z",
   categoryLabel: "Zeta",

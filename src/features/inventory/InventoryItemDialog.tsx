@@ -185,9 +185,15 @@ const InventoryItemDialog = ({
     }
   });
 
-  // The full record's supplier links replace the list row's once they arrive.
+  // The full record's supplier links, once they arrive. An item may name a preferred
+  // supplier without a link (an agent's, or the sample business's): it shows as one, so a save keeps it.
   useFormFill(open, [details], () => {
-    if (details?.suppliers) setSuppliers(supplierLinkRows(details.suppliers));
+    if (!details) return;
+    const { primarySupplierId, suppliers: links = [] } = details;
+    const unlinked = primarySupplierId && !links.some((link) => link.supplierId === primarySupplierId);
+    setSuppliers(supplierLinkRows(
+      unlinked ? [{ supplierId: primarySupplierId, isPrimary: true }, ...links.map((link) => ({ ...link, isPrimary: false }))] : links,
+    ));
   });
 
   const handleSubmit = async () => {
@@ -210,7 +216,8 @@ const InventoryItemDialog = ({
         wholesalePrice: wholesalePrice ? parseFloat(wholesalePrice) : undefined,
         currentStock: parseFloat(currentStock) || 0,
         minimumStock: parseFloat(minimumStock) || 0,
-        reorderQuantity: parseFloat(reorderQuantity) || 1,
+        // 0 orders just the shortfall; only an emptied field takes the default.
+        reorderQuantity: reorderQuantity.trim() === "" ? 1 : parseFloat(reorderQuantity),
         trackStock,
         allowNegativeStock,
         primarySupplierId: derivedPrimarySupplierId,

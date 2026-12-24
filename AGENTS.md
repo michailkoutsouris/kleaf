@@ -221,7 +221,7 @@ Read before you change anything:
   "{{label}}: {{value}}" words the colon per language (French "{{label}} : {{value}}").
   Never glue a colon in code (ESLint flags `` `${t("X")}: …` `` and `{t("X")}:`).
   Keys are sentence case, one key per term: no case, period, question mark, colon or ellipsis
-  twins ("Edit customer", not also "Edit Customer"), the ellipsis is "…", enum
+  twins ("Edit customer", not also "Edit customer"), the ellipsis is "…", enum
   codes, brand names and URLs are no keys (a vocabulary label or the literal
   instead), and the English file maps each key to itself. The core (language list
   `LANGUAGE_CODES` and `LANGUAGES`, `pickLanguage`, `interpolate`, `translate`, the `Translate`
@@ -382,8 +382,9 @@ later browser view are thin adapters over it. Its interface is
   restore) first refuses, writing nothing, a file from a newer version
   (`BUSINESS_FILE_TOO_NEW`, asks for an update), one whose first migration is
   not this version's `0000_baseline` (`BUSINESS_FILE_TOO_OLD`: a file from
-  before the migrations were squashed into one baseline, which this version
-  can't upgrade; open it with the version that made it) and one that fails SQLite's
+  before kleaf 1.0.4, which this version can't upgrade; open it with the
+  version that made it; `open` says so at once for a key envelope under an
+  earlier name) and one that fails SQLite's
   `quick_check` or can't be read (`BUSINESS_FILE_DAMAGED`, points to
   restoring a backup). Pending migrations then run in order in one write
   transaction with foreign keys off (SQLite's schema-change procedure),
@@ -551,7 +552,10 @@ later browser view are thin adapters over it. Its interface is
   `expectedVersion`, is `VERSION_CONFLICT`, whose `currentVersion` lets the
   caller retry. A create, a delete, and a call that only reads a record to
   build another (an invoice from a sale, a credit note, a stock movement on an
-  item) check a version only when one is sent (`assertVersion`);
+  item) check a version only when one is sent (`assertVersion`), except that
+  closing a repair order, rental or listing with its document changes that
+  record, so it needs the version too (`assertSourceVersion`,
+  `routes/invoices.ts`);
   deleting a deleted record changes nothing and succeeds. `softDelete` also
   runs the entity's delete guard and deletes the children it owns
   (`cascadeRefs`, except the `undoOnly` ones only undoing its creation
@@ -565,6 +569,15 @@ later browser view are thin adapters over it. Its interface is
   Never add an `isActive` column that only mirrors `deletedAt`.
   Public ids come from `allocatePublicId(db, table)` (`src/lib/publicIds.ts`),
   which checks the table itself.
+- An emptied field is saved empty. `updateVersioned` leaves a column alone
+  when its value is `undefined`, so an upsert's optional text goes through
+  `toOptionalString` / `toOptionalPhone` (null for none, never undefined) and
+  an emptied date or choice is written as null. A save that also makes smaller
+  changes (a purchase order's payment, an item's status) keeps a field left
+  out and empties one sent as null; its form sends null.
+  `service/tests/local/emptied-fields.test.ts` lists every save. A
+  document's lines are read back `asEntered` (`src/local/entity-store.ts`):
+  public ids are random, so never order lines by them.
 - Page reads: every `pageData.*` RPC lives in `routes/pageData.ts`, which
   composes the entity modules' exported list reads (`listCustomers`,
   `listVehicles`, ...) and adds the page's metrics. An entity module never
@@ -636,7 +649,16 @@ later browser view are thin adapters over it. Its interface is
   brings back: an appointment's staff slot) and `unique` (an index an undo can
   break, refused with the handler's own error: a register closure's date).
   `src/local/reverse.ts` runs those strategies by the descriptor and names no
-  entity. `activity.reverse` is
+  entity. Undo never rewrites what a later action built on: once a dedicated
+  action reached a record's status (`selfBlock` names its column and status
+  machine: a received order, an accepted quote, a sold listing, a returned
+  rental, an invoiced repair order), its creation, a status change and an edit
+  of its lines or total can't be undone (a note or a payment still can:
+  `selfBlockerFor`; goods in on an order count whatever its status says since,
+  `selfBlock.stands`). An edit that left the lines as they were leaves them to
+  later edits, and edits that changed them are undone newest first
+  (`laterAmountChanges`). Undoing a document's creation once it is issued cancels
+  it and keeps its number (`service/tests/local/undo-after-actions.test.ts`). `activity.reverse` is
   a mutation (a fresh `clientMutationId` per undo) recorded in History with its
   change source. Undoing a deletion also brings back the owned children
   (`cascadeRefs`) deleted with the record, by its `deleted_at`: a supplier
@@ -758,7 +780,8 @@ the business file, with customers' list assignment and credit limits.
 `priceLists.getResolvedPrices` is the one price oracle the sale and quote
 dialogs ask: the highest quantity tier the quantity reaches, else the list's
 percentage adjustment on the item's default price, else the default price,
-rounded to 2 decimals. Each list keeps `pricesIncludeTax` (a new list takes the
+rounded to the currency's decimals. A sale, quote or repair-order line saved
+without a price takes the same price. Each list keeps `pricesIncludeTax` (a new list takes the
 business default, an edit that leaves it out keeps the list's), and each
 resolved price says whether it includes tax: a tier or adjustment price as its
 list says, a plain catalog price as the business default (`pricesIncludeTax`
@@ -1106,8 +1129,10 @@ reconciles against its sales only once every location has closed it; before
 that each drawer is checked against its own arithmetic, and the closure dialog
 hides the expected figures (`reconcilesBusinessWide` in
 `src/shared/register-closure.ts`, used by the service and the dialog).
-Suggestions are the dates with sales and no closure at all.
-Closures are on the Register Closure calendar and are the dashboard's daily
+Suggestions are the dates with sales and no closure at all. Only cash and card
+sales count: a bank transfer or another payment never passes through a
+register.
+Closures are on the Register closure calendar and are the dashboard's daily
 takings. Tests:
 `service/tests/local/register-closures.test.ts`, the closure case in
 `calendar.test.ts` and `desktop/e2e/register-closures.spec.ts`.
@@ -1142,7 +1167,7 @@ the register closures as each day's takings and the settings, and totals
 today, this month and all time on the business date. No figure is added
 across currencies: `unpaidAmounts` and the sales figures are one total per
 currency (`CurrencyTotal[]`), as are the Sales page's revenue, average and
-quarters of tax and the Register Closure page's totals.
+quarters of tax and the Register closure page's totals.
 `reminders.listReminders` computes Needs attention when it is read, by
 category: low stock (`low_stock`), sales unpaid after 30 days (`receivable`),
 unpaid bills (`bill_due`), appointments within 2 days (`appointment`),
@@ -1247,14 +1272,14 @@ accountant export lists the period's shifts. Tests:
 **Calendar and CRM** (`routes/calendar.ts`, `routes/crm.ts`). Custom events
 (`CAL-`, with recurrence expanded into occurrences by `listCalendarPageData`;
 a recurring master is not editable) sit on a built-in calendar (one per module
-the projection shows, plus Custom Events: `BUILT_IN_CALENDARS` in
+the projection shows, plus Custom events: `BUILT_IN_CALENDARS` in
 `src/shared/calendar.ts`, with its colour; its id is the module's id, so the
 window titles it with that module's label; add one only with the records it
 shows, and a new record source to the `CalendarRecordTable` type) or a local
 calendar (`CLS-`: title, colour, shown by default). `calendar.upsertCalendar`
 and `calendar.deleteCalendar` edit local calendars, and an event saved with
 `newCalendarTitle` creates one (the app instead creates a calendar first, from
-the event dialog's "New Calendar" sidecar); a local calendar with live events refuses
+the event dialog's "New calendar" sidecar); a local calendar with live events refuses
 deletion (`DELETE_BLOCKED`). The projection shows records only from modules
 on the business file (customers, sales, register closures, appointments,
 bookings, rentals and sales listings so far). An operation event carries
@@ -1280,8 +1305,8 @@ breaks, live appointments and anything already past in the business
 time zone. The rules (`settings.data.schedule`: slot length, buffer,
 back-to-back off/on/only, anchoring on the clock or the shift start, duration
 rounding, opening hours and closures) are saved by
-`settings.updateScheduleSettings`, whose `timeZone` sets the one business time
-zone. Double-booking (an overlap, or two appointments closer than the
+`settings.updateScheduleSettings`; the one business time zone is
+`settings.updateTimeZone`'s. Double-booking (an overlap, or two appointments closer than the
 business buffer, by the shared `clashes` rule the slot finder and the grid
 use) is refused by `assertStaffSlotFree` (`src/local/staffSlots.ts`), run inside the write
 transaction by every write that leaves an appointment active, History undo
@@ -1315,8 +1340,8 @@ right after a booking and the buffer when back-to-back allows), used by
 `clashes` then decide a clash. A break or time off is not a booking: it keeps
 no buffer and gives no back-to-back start. Appointments create no
 repair order, stock movement, sale or invoice; only
-`serviceAppointments.convertAppointmentToRepairOrder` makes one: a draft order
-for the appointment's vehicle and customer, at its location (else the
+`serviceAppointments.convertAppointmentToRepairOrder` makes one: a new order
+(an estimate, `DEFAULT_REPAIR_ORDER_STATUS`) for the appointment's vehicle and customer, at its location (else the
 vehicle's), and the appointment moves to in progress. Repeating it returns that
 order. The confirmation for the customer is a letter built in the window
 (`src/features/appointments/appointment-confirmation.ts`) with `DocumentActions` (see "Printed
@@ -1364,9 +1389,11 @@ and `desktop/e2e/vehicles.spec.ts`.
 **Rental agreements and vehicle sales listings** (`routes/rentalAgreements.ts`,
 `routes/vehicleSalesListings.ts`; RNT-, VSL-; groundwork for spec story 107)
 run on the business file. A rental rents a rental-fleet vehicle to a customer
-by the day (its total is the days, rounded up, times the daily rate); creating
-one opens its check-in entry under the automatic-entries setting, as a repair
-order does. Closing it (`invoices.createVehicleRentalInvoice`, the one way, which makes
+by the day (its total is the days, rounded up, times the daily rate:
+`rentalDays` in `src/shared/business-dates.ts`; one returned late is charged
+the days it was out unless a final amount is given). Its check-in entry opens
+when it goes on rent, not when it is reserved, under the automatic-entries
+setting. Closing it (`invoices.createVehicleRentalInvoice`, the one way, which makes
 the document too, from the window's "Close rental" `InvoiceDraftDialog`,
 through `returnRental`) records its customer sale, the return mileage and the
 rental completed and paid, and closes the check-in entry. A listing offers a
@@ -1376,8 +1403,8 @@ way, from the window's "Mark as sold" `InvoiceDraftDialog`, through
 sale and makes the vehicle the buyer's. A rental with a sale or a listing with
 a sale is closed or sold once: a repeated client mutation id, or a second
 request, records no second sale, invoice or document number. Their invoices are
-an invoice or a receipt by the customer's type, still at a forced 0% tax until
-"Every business document uses the tax engine" (#45). Listing and rental CRUD
+an invoice or a receipt by the customer's type, taxed by the tax engine like
+every document. Listing and rental CRUD
 creates no repair order, appointment or stock movement. A vehicle with a
 reserved, active or overdue rental or an unsold listing refuses deletion
 (manual blockers); a completed rental or sold listing can't be deleted, so it
@@ -1531,13 +1558,11 @@ the app, and the dashboard and module pages show it).
    adds `locationReference(...)`, the foreign key to the location's LOC-
    publicId. A table with a currency stores the business currency
    (`settings.currency`) when a request names none, never a default one.
-   Until the first release on the current baseline, regenerate the
-   baseline, no new migrations: delete `service/drizzle/` and run
-   `bun run db:generate --name baseline` (one `0000_baseline`; business
-   files made on the previous baseline are refused as too old). After that
-   release, run `bun run db:generate`: the chain only grows at the end, and
-   never edit or reorder a migration that has shipped, since a file's schema
-   version is how many it has applied.
+   A schema change is a new migration: `bun run db:generate`. kleaf 1.0.4
+   was released on `0000_baseline`, so never regenerate it (every business
+   file in use would be refused as too old), and never edit or reorder a
+   migration that has shipped: the chain only grows at the end, since a file's
+   schema version is how many it has applied.
 2. In the route file, import the schema from `../local/schema`, `Db` from
    `../local/database`, `runMutation` and `NEXT_VERSION` (the one version
    bump, `"version" + 1` inside the UPDATE, for `.set()` and hand-written SQL
@@ -1684,7 +1709,7 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   bar (`DESIGN.md`, "The window's title bar"). macOS keeps its traffic lights (`titleBarStyle:
   "hidden"`, `trafficLightPosition`) and its menu bar; on Windows and Linux
   (`frame: false`) the app draws minimise, maximise or restore and close
-  (`WindowControls`, at the top bar's right end) and a menu button for New Window, Open Business File…,
+  (`WindowControls`, at the top bar's right end) and a menu button for New window, Open business file…,
   Lock and Quit. Those go through the preload bridge: `windowChrome` (read
   once, synchronously), `windowState`, `onWindowState`, `windowControl` and
   `menuCommand`, which clicks the application menu's own item by id
@@ -1765,7 +1790,8 @@ from `service/src/local`. `bun run test:desktop` runs the Playwright Electron
 suite in `desktop/e2e/` (English UI; `KLEAF_USER_DATA_DIR` isolates a run).
 The harness lives in `desktop/e2e/app.ts` and specs never copy it: `rpc` /
 `mutate` (typed by the RPC catalogue), `watchApiFailures`, `tableRow`,
-`moveStatus`, `pickOption`, `pickDate`, `rowAction`, `ISSUER_PROFILE` (a
+`moveStatus`, `pickOption`, `pickDate`, `rowAction`, `closeWithEscape` (a
+dialog a slow runner shows before it takes the key), `ISSUER_PROFILE` (a
 complete business profile for issuing documents), `makeSampleBusiness` and
 `SAMPLE_PASSPHRASE` (from `service/src/local/sample-passphrase.ts`, which
 the sample generator imports too).
@@ -1898,7 +1924,7 @@ it.** Canonical homes:
 | Settings pages | `SettingsStack`, `SettingsSection`, `SettingsPanel`, `SettingsRow`, `SettingsEmptyState` (`ui/settings-panel.tsx`) | a stack of titled sections, each one panel of rows: label and one-line description at the leading edge, the control at the trailing edge (`stacked` for a wide control). A section edited as a whole has one `SettingsSaveButton` in its `actions` (disabled until something changed, named "Save <section>", with "Discard changes" beside it when the section can be reset); a dangerous setting is the last section. No cards of cards (`DESIGN.md`, "Settings page"). Each section is its own card component that reads `useSettings()` and keeps its own form state (the page only lays them out). Every settings write is in `src/features/settings/settings-storage.ts`, and every save goes through `useSave()` (`hooks/use-save.ts`): `save(write, done)` toasts "Changes saved" (or `done`) or "Couldn't save changes" with the reason and resolves to whether it saved; `write` may be an RPC write or a desktop shell call (a reply that is not 200 fails). Never hand-roll the saving flag and the two toasts |
 | Steps of a flow | `StepProgress` (`ui/steps.tsx`) | "Step n of N" over a bar per step; the gate's setup uses it |
 | Module icons | Phosphor icons (`ui/phosphor-icons`); a module's icon is `MODULES[id].icon` (`lib/modules.ts`) | import every glyph from `ui/phosphor-icons` under Phosphor's own name (`TrashIcon`, `MagnifyingGlassIcon`), one export per glyph; the icon type is `PhosphorIcon`. ESLint bans importing `@phosphor-icons/react` anywhere else; add a missing glyph to the barrel. icons do not move on hover. The one exception is `AnimatedAddIcon` (`ui/animated-action-icon.tsx`), the add mark of a page's primary (green) button: it lands on the spring and turns a quarter while hovered (`.kleaf-animated-plus`, index.css). Module icons are neutral grey everywhere (sidebar, tiles, empty states): a module has no colour. Empty states use the still `StaticModuleIcon`; the loader is `LoadingSpinner` (`motion-safe:animate-spin`). Never add an icon pack, a Lottie player or per-icon animation files |
-| Product selector | `ProductPicker` (`ui/product-picker.tsx`, on `EntityPicker`) | THE way to pick a product, service or inventory item: a document line (quote, sale, repair order), a purchase order's items, a catalog item's components and bundle items, a price list tier. Each option reads name, then code · details (unit, stock, price) and is searched by all of it. To add on pick, give no `value` and act in `onChange` (purchase orders, components). An item passed as `inactive` (a deactivated catalog item) is never offered for a new pick but stays, marked, where a line already has it: the one inactive rule, so callers pass every item and never filter inactive ones themselves. Its options come from `catalogPickerItem(item, currency)` (`features/products-services/catalog-picker.tsx`) and `inventoryPickerItem(item, price, currency)` (`features/inventory/inventory-picker.tsx`), and the quick-adds from `catalogQuickAdd(onSaved)` / `inventoryItemQuickAdd(onSaved)` in the same files: never map an item to a picker option or build its quick-add in the dialog. Never a `Select` of catalog items or a hand-built search list |
+| Product selector | `ProductPicker` (`ui/product-picker.tsx`, on `EntityPicker`) | THE way to pick a product, service or inventory item: a document line (quote, sale, repair order), a purchase order's items, a catalog item's components and bundle items, a price list tier. Each option reads name, then code · details (unit, stock, price) and is searched by all of it. To add on pick, give no `value` and act in `onChange` (purchase orders, components). An item passed as `inactive` (a deactivated catalog item) is never offered for a new pick but stays, marked, where a line already has it: the one inactive rule, so callers pass every item and never filter inactive ones themselves. Its options come from `catalogPickerItem(item, currency)` (`features/products-services/catalog-picker.ts`) and `inventoryPickerItem(item, price, currency)` (`features/inventory/inventory-picker.ts`), and the quick-adds from `catalogQuickAdd(onSaved)` / `inventoryItemQuickAdd(onSaved)` (`catalog-quick-add.tsx`, `inventory-quick-add.tsx` beside them): never map an item to a picker option or build its quick-add in the dialog. Never a `Select` of catalog items or a hand-built search list |
 | Inputs/controls | `ui/input.tsx` (`Input`; `NumberInput` for numbers, with its steppers — never `<Input type="number">`, lint flags it), `MoneyInput` (a `NumberInput` with the currency), `PercentInput` (`ui/percent-input.tsx`: a `NumberInput` with "%", 0 to 100 from `PERCENT` in `src/shared/rounding.ts` unless the field says otherwise; its label never repeats the "%"), `date-picker-field`, selects — all sized by `--control-h` | icon buttons beside inputs: `size="icon"` matches automatically. The field surface (box, edge, fill, type, transitions) is the one `.kleaf-field-control` rule in index.css: a control adds only its size and padding, never restates `rounded-md border border-input bg-input`. Every state is in the primitive (`DESIGN.md`, "States"): hover, pressed, the one focus ring, disabled, invalid (`aria-invalid`), with a 32px hit area at least (40px for the primary button). No ring is ever cropped (`DESIGN.md`, "Focus-visible"): scrollers keep `scroll-padding: var(--focus-room)` (base rule), a box that clips to animate uses `overflow-clip` + `overflow-clip-margin`, and what fills a clipped frame draws its outline inside; never wrap controls in `overflow-hidden` |
 | Buttons | `Button` (`ui/button.tsx`) | `default` (the one green primary: medium weight, `shadow-action`), `outline` (transparent, `border-strong` edge), `secondary` (the solid neutral fill), `ghost`, `quiet` (a ghost whose text rests muted: the shell's and a panel's tool buttons), `quiet-danger` (a quiet button that turns red under the pointer: a table row's delete, via `IconActionButton tone="danger"`), `danger` (a ghost in red: a removing action that is not the hold-to-delete, e.g. a dialog's leading Delete or a settings Revoke), `destructive` (solid red; it no longer implies a hold: `holdToConfirm` + `holdLabel` make any button press-and-hold, and `ConfirmDialog` sets them), `search` (the top bar's search button: a sunken box with a hairline edge), `link`. Sizes: `default`, `sm`, `icon`, `icon-sm`; there are no area-specific sizes (a settings row's fixed-width action passes `className="w-60 shrink-0"`). Hover is the wash, `aria-pressed`/`data-state=on|open` the selected wash, all in the variant. The button sizes its icons (`[&_svg]:size-4`): never pass `h-4 w-4`/`size-4` to an icon inside a Button. The same holds for every primitive that holds an icon: menu, select and command options (`.kleaf-option svg`), field triggers, `SegmentedControl` items (which also own the icon-label gap), `Badge`, `Alert` and `EmptyState`. A destructive menu item is `variant="danger"`, never a `text-destructive` className. `loading` puts a spinner in the icon's place and keeps the label, or shows the caller's `loadingLabel` (translate it in all six files). Never restyle a button's colour, weight or text size from a consumer (no `text-destructive` on a ghost: use `danger`) |
 | Pressed toggles | `Toggle` (`ui/toggle.tsx`, Radix) | a button that stays on (`pressed`, `aria-pressed`): weekdays, date presets, saved reports, staff chips. Rest quiet, hover wash, on = selected wash + heading colour; `variant="outline"` adds an edge. One choice of a few is a `SegmentedControl` (sunken track, the chosen segment a raised chip, `.kleaf-segment-indicator`). Never fake a toggle by flipping a Button's `variant` |
@@ -2078,7 +2104,10 @@ The client trusts the server. A correct flow:
   again before a save to merge over it.
   A dialog that needs a record's full detail reads it with `useRpcQuery` and fills
   its form from the reply with `useFormFill(open, [record, reply], fill)`; no
-  `get*ById` functions in the storage modules. Tests:
+  `get*ById` functions in the storage modules. The version sent is the one the
+  form was filled from, never a later one the cache brought while it was open:
+  a dialog that reads its record in full takes it from `useOpenedRecord`
+  (`hooks/use-opened-record.ts`). Tests:
   `src/lib/version-routing.test.ts`, `service/tests/local/concurrency.test.ts`.
 - **Optimistic UI** is opt-in per latency-sensitive interaction via TanStack
   `onMutate`/rollback, not a global default. Most dialog saves just await + spinner.
@@ -2180,10 +2209,10 @@ dimension, filter field) against `SOURCE_REGISTRY` in
 `service/src/routes/reports.ts` before any SQL runs, and only *values* are bound
 as SQL params: that is the injection boundary. **Add a data source or
 metric/dimension by extending `SOURCE_REGISTRY`, never by widening what reaches
-SQL.** Its eight sources are purchase orders, sales, expenses, invoices, repair orders,
-rentals, stock movements and register closures. Purchase orders and expenses
-both count what the Expenses tab lists: every live purchase order of either
-kind, cancelled ones left out (`isLiveExpense` in `src/shared/vocabularies.ts`).
+SQL.** Its seven sources are expenses, sales, invoices, repair orders,
+rentals, stock movements and register closures. Expenses count what the
+Expenses tab lists: every live purchase order of either kind, cancelled ones
+left out (`isLiveExpense` in `src/shared/vocabularies.ts`).
 Invoices follow the books rule the accountant export uses (`inBooks` and
 `booksSign` in `src/shared/business-documents.ts`): drafts, cancelled documents
 and delivery notes stay out, and a credit note counts negative. The report
@@ -2191,14 +2220,20 @@ sources hold the SQL form of these rules, built from the same constants. Day, mo
 buckets use SQLite's date functions; a moment stored as epoch milliseconds
 (stock movements) takes its date from `business_date(ms, zone)`, which
 `openConnection` registers on every connection, in the business time zone.
-Aggregates are rounded after SQL (money to the cent, quantities to 3 decimals).
+Aggregates are rounded after SQL (money to its currency's decimals, quantities to 3 decimals).
 A money report also groups by currency (the record's own, else the business
-currency): each row carries its `currency`, `meta.totals` holds one total per
-currency, and in a mixed result each row's label names its currency; the page
-and the exports never add two currencies together. `getReportSchema` and
+currency): each row carries its `currency`, and `meta.totals` holds one total
+and one average per group for each currency, from a query of their own, so they
+cover every record when the rows stop at the largest 100 groups (`meta.count`
+is how many there are; an export asks for all). The page and the exports never
+add two currencies together, and an average, lowest or highest leaves out
+records without the metric. A dimension that holds a stored code is an
+`enumDim` with its vocabulary: the service sends the code's English label and
+the window words it (`reportRows`, `dimensionValueLabel`), so no code shows on
+a screen or in a file. `getReportSchema` and
 `getFilterOptions` return only labels, kinds and values; the schema also names
 the count metric's field (`countMetric`, every source lists it), so the client
-never spells that sentinel. On the client `resolveReportLabels(catalog, config)`
+never spells that sentinel. On the client `resolveReportLabels(catalog, config, result)`
 (`src/features/reports/reports-storage.ts`) is the one view of a report: its translated
 measure, group, money-ness and summary lines, used by the builder, the save
 dialog and the exports alike. Saved reports (`RPT-`,
@@ -2216,8 +2251,9 @@ the business time zone, countries and phones, NACE sections, tax, currencies,
 document wording, the enum definitions and status machines, the schedule
 rules, register-closure warnings, public ids (`public-ids.ts`: alphabet,
 prefixes, normalizers), rounding (`rounding.ts`: `roundTo`, the one
-half-away-from-zero rounder, and `roundMoney` for two decimals, imported
-under those names) and the shared limits (`MONEY_MAX` in `currency.ts`,
+half-away-from-zero rounder, and `roundMoney` to a currency's decimals, which
+`currencyDecimals` knows: ISO 4217's, never asked of `Intl`, whose answer
+differs between Electron and Bun) and the shared limits (`MONEY_MAX` in `currency.ts`,
 which `MoneyInput` applies by default and the service's `money`/`amount`
 argument rules read; quantities and computed totals keep the wider `quantity`
 rule, rates and discounts the `percent` one, all in `src/shared/rpc-schemas/common.ts`; the RPC argument schemas themselves in `src/shared/rpc-schemas`, which the window's forms pick from; `IMPORT_LIMITS`; `APPOINTMENT_MINUTES`;
@@ -2281,7 +2317,7 @@ from which `CountrySettings`, `DocumentValidity`, the key list
   has no tax-ID rule, as Other). `settings.updateCountrySettings` replaces any of them, each
   given field whole (every tax group must name existing codes, and the default
   group must exist); the business country stays as chosen, and nothing applies
-  a preset again. Settings > Financial Settings shows the business country.
+  a preset again. Settings > Financial settings shows the business country.
 - The window reads a party's country preset itself for the tax ID's label
   (`taxIdLabel`, `src/lib/tax-id-warning.ts`). The business profile shows the
   registry fields only where the business file's `businessRegistry` setting
@@ -2315,12 +2351,9 @@ line's group is the first of line, customer, item, business default
 `computeLineTaxes` applies the group's codes in order (applyOnTop codes on the
 net plus the taxes before them; exempt and reverse-charge codes carry zero tax
 and their note), backs tax out of a tax-included amount or adds it to a
-tax-excluded one, rounds each code's tax to 2 decimals per line (half away
-from zero), and returns the snapshot a line stores. Document totals are sums of
-rounded lines. The owner-facing description is `docs/taxes.md`. The catalog
-dialog saves `vatRate` (the group's tax on a net of 100) only for the rate the
-Products & Services table shows, kept in step with the item's tax group; no
-document reads it. Tests: `service/tests/local/taxes.test.ts`,
+tax-excluded one, rounds each code's tax to the currency's decimals per line
+(half away from zero), and returns the snapshot a line stores. Document totals are sums of
+rounded lines. The owner-facing description is `docs/taxes.md`. Tests: `service/tests/local/taxes.test.ts`,
 `src/features/settings/TaxSettingsCard.test.tsx`.
 
 New customers and suppliers start in the business country, and a phone typed

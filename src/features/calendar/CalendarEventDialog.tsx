@@ -55,7 +55,6 @@ function getFormValues(
       endAt: event.recurrenceMasterEnd ?? event.end ?? "",
       allDay: event.allDay,
       color: event.color ?? CUSTOM_CALENDAR_COLOR,
-      notes: "",
       recurrence: event.recurrence ?? null,
     };
   }
@@ -79,7 +78,6 @@ function getFormValues(
     endAt,
     allDay,
     color: CUSTOM_CALENDAR_COLOR,
-    notes: "",
     recurrence: null,
   };
 }

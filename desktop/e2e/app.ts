@@ -411,6 +411,13 @@ export const rpc = <N extends RpcName>(page: Page, name: N, ...[args]: ArgsOf<Rp
 export const mutate = <N extends RpcName>(page: Page, name: N, ...[args]: ArgsOf<Omit<RpcArgsOf<N>, "clientMutationId">>) =>
   callRpc(page, name, { ...args, clientMutationId: crypto.randomUUID() }) as Promise<RpcResult<N>>;
 
+/** Closes a dialog with Escape, pressed again when it came before the dialog could take it (a slow runner shows it a moment early). */
+export const closeWithEscape = (page: Page, dialog: Locator) =>
+  expect(async () => {
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden({ timeout: 1_000 });
+  }).toPass();
+
 /**
  * Waits for every animation and transition running now that ends (a dialog or a menu opening or
  * closing); endless ones, like a spinner, are left out.
