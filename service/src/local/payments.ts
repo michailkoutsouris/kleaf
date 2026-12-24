@@ -63,7 +63,7 @@ const sumOf = (rows: readonly Pick<Payment, "amount">[], currency: string | null
 /** What is paid of a record by now: its payments, less what was paid back. */
 const paidNow = (rows: readonly Pick<Payment, "amount">[], { currency, refunded }: Pick<PaidRecord, "currency" | "refunded">) => roundMoney(sumOf(rows, currency) - (refunded ?? 0), currency);
 
-/** An amount as a refusal names it: "20.00 EUR". */
+/** An amount as a refusal names it: the figure, then the currency's code. */
 const amountText = (amount: number, currency: string | null) => [amount.toFixed(moneyDecimals(currency)), currency].filter(Boolean).join(" ");
 
 /**
