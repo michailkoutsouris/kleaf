@@ -117,8 +117,10 @@ describe("over the sample business", () => {
     const location = await firstOf("locations.listLocations");
     const staff = await firstOf("personnel.listPersonnel");
     const recurring = await firstOf("recurringExpenses.listRecurringExpenses");
+    const { events } = await tool(tokens.seeing, "read_records", "calendar.listCalendarPageData");
     // Reads that need more than an id.
     const ARGS: Record<string, Record<string, unknown>> = {
+      "calendar.getCalendarEvent": { id: events.find((event: { source: string }) => event.source === "custom").recordId },
       "crm.getLead": { id: lead.id },
       "crm.listActivities": { leadId: lead.id },
       "crm.listDueFollowUps": { onOrBefore: "2027-01-01" },

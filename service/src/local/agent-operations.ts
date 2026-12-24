@@ -174,8 +174,9 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   "inventory.createStockMovement": {
     summary: "Add stock to an item, take it out, or correct it.",
     note:
-      "quantity is positive for in, out, return, sale, damaged and expired: the type says which way it goes. For adjustment it is the difference, " +
-      "and may be negative. A sale or a received order moves its own stock: do not add a movement for it. Serial- and lot-tracked items need serials or lots.",
+      "quantity is positive for in, out, return, damaged and expired: the type says which way it goes. For adjustment it is the difference, and may be negative. " +
+      "A sale, a received order or a completed repair moves its own stock: do not add a movement for it. To move stock to another location use inventory.transferStock. " +
+      "Serial- and lot-tracked items need serials or lots.",
     also: "restock write off waste loss",
     example: { itemId: "ITM-00000001", movementType: "in", quantity: 10, notes: "Found in the back room" },
   },
@@ -188,7 +189,9 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   "inventory.listStockMovements": { summary: "Every change of stock, newest first; one item's with itemId." },
   "inventory.reconcileStockCount": {
     summary: "Record a stock count: each item's stock becomes what was counted.",
-    note: "Each line takes its item's own expectedVersion. Serial- and lot-tracked items cannot be counted this way.",
+    note:
+      "Each line takes its item's own expectedVersion. An item is counted where it is kept: the same product at two locations is two items. " +
+      "Serial- and lot-tracked items cannot be counted this way.",
     example: { locationId: "LOC-00000001", items: [{ itemId: "ITM-00000001", countedQuantity: 14, expectedVersion: 3 }] },
   },
   "inventory.transferStock": {
@@ -273,13 +276,20 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   // Schedule
   "calendar.listCalendarPageData": {
     summary: "The calendar in a period: appointments, rentals, bookings, sales and the business's own events.",
-    note: "Give from and to: a period is much shorter than everything.",
+    note:
+      "Give from and to, both days included: a period is much shorter than everything. A row's id is only its place on the calendar: recordId is the record's own id, for its other operations. " +
+      "An all-day event's end is the day after its last.",
     example: { from: "2026-12-21", to: "2026-12-27" },
+  },
+  "calendar.getCalendarEvent": {
+    summary: "One of the business's own calendar events, for a change to it.",
+    note: "id is the CAL- id that calendar.listCalendarPageData gives as recordId. A repeating event is one record: a change to it changes every repeat.",
+    example: { id: "CAL-00000001" },
   },
   "calendar.upsertCalendar": { summary: "Add or replace one of the business's own calendars.", example: { title: "Deliveries", color: "#2f7d6d" } },
   "calendar.upsertCalendarEvent": {
     summary: "Add or replace a calendar event.",
-    note: "A visit by a customer is an appointment: use serviceAppointments.upsertServiceAppointment.",
+    note: `A visit by a customer is an appointment: use serviceAppointments.upsertServiceAppointment. With allDay, endAt is the day after the last one. ${replaces}`,
     example: { title: "Accountant visit", startAt: "2026-12-29T10:00", endAt: "2026-12-29T11:00" },
   },
   "serviceAppointments.convertAppointmentToRepairOrder": {

@@ -61,14 +61,27 @@ describe("changing some fields of a record", () => {
     if (getter.startsWith("list")) return `${module}.${getter}`;
     return RPC_NAMES.find((name) => name.startsWith(`${module}.list${save.split("upsert")[1] ?? "Reports"}`))!;
   };
+  type Stored = { id: string; version: number } & Record<string, any>;
   const rowsOf = async (save: string) => {
-    const rows: Array<{ id: string; version: number }> = [];
+    if (save === "calendar.upsertCalendarEvent") {
+      // The calendar shows an event as it falls in a period; the event itself is read by its id.
+      const { events } = (await read("calendar.listCalendarPageData", {}, { where: { source: "custom" } })).result;
+      const ids = [...new Set((events as Array<{ recordId: string }>).map(({ recordId }) => recordId))];
+      return Promise.all(ids.map(async (id) => (await read("calendar.getCalendarEvent", { id })).result as Stored));
+    }
+    const rows: Stored[] = [];
     for (let offset: number | undefined = 0; offset !== undefined; ) {
       const page: any = await read(listOf(save), {}, { offset, fields: ["version"] });
       rows.push(...((Array.isArray(page.result) ? page.result : page.result.items) as typeof rows));
       offset = page.nextOffset;
     }
     return rows;
+  };
+
+  const storedOf = async (save: string, row: Stored): Promise<Stored> => {
+    if (save === "calendar.upsertCalendarEvent") return row;
+    const { result } = await run("read_records", { operation: listOf(save), query: row.id });
+    return (result.items ?? result)[0];
   };
 
   it("covers every save that replaces a whole record", () => {
@@ -80,8 +93,9 @@ describe("changing some fields of a record", () => {
   it.each(saves)("keeps every other field with %s, prices the agent cannot see included", async (operation) => {
     const refused: string[] = [];
     const rows = await rowsOf(operation);
-    for (const { id, version } of rows) {
-      const { result: stored } = await run("read_records", { operation: listOf(operation), query: id }).then(({ result }) => ({ result: (result.items ?? result)[0] }));
+    for (const row of rows) {
+      const { id, version } = row;
+      const stored = await storedOf(operation, row);
       const field = Object.keys(shapeOf(agentSchema(operation))!).find((name) => name !== "id" && typeof stored[name] === "string")!;
       for (const token of [tokens.seeing, tokens.blind]) {
         const answer = await run("update_record", { operation, id, version, set: { [field]: stored[field] ?? null }, check: true }, token).catch((error) => error);
@@ -108,9 +122,9 @@ describe("changing some fields of a record", () => {
   // A null either empties its field or is refused with the field's name: never quietly kept, and never a value nobody gave.
   it.each(saves)("empties a field given as null with %s, or says that it cannot be empty", async (operation) => {
     const silent: string[] = [];
-    for (const { id, version } of (await rowsOf(operation)).slice(0, 12)) {
-      const { result } = await run("read_records", { operation: listOf(operation), query: id });
-      const stored = (result.items ?? result)[0];
+    for (const row of (await rowsOf(operation)).slice(0, 12)) {
+      const { id, version } = row;
+      const stored = await storedOf(operation, row);
       const filled = Object.keys(shapeOf(agentSchema(operation))!).filter((name) => name !== "id" && stored[name] != null && stored[name] !== "" && stored[name].length !== 0);
       for (const name of filled) {
         const answer = await run("update_record", { operation, id, version, set: { [name]: null }, check: true }).catch((error) => error);

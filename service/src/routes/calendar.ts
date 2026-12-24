@@ -10,13 +10,13 @@ import { runMutation } from "../local/mutations";
 import { bookings, calendarEvents, calendarSources, customers, customerSales, registerClosures, rentalAgreements, serviceAppointments, vehicles, vehicleSalesListings, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { DAY_MS, addDays, dateInTimeZone, isCalendarDate, wallClockInTimeZone, zonedDateTimeToUtc } from "../../../src/shared/business-dates";
+import { DAY_MS, addDays, dateInTimeZone, isCalendarDate, startOfDayInTimeZone, wallClockInTimeZone, zonedDateTimeToUtc } from "../../../src/shared/business-dates";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { FREEING_APPOINTMENT_STATUSES, FREEING_BOOKING_STATUSES, FREEING_RENTAL_STATUSES } from "../../../src/shared/vocabularies";
 import { hasStatus } from "../../../src/shared/vocabulary";
 import type { Link } from "../../../src/shared/links";
 import { BUILT_IN_CALENDARS, DEFAULT_CALENDAR_COLOR, DEFAULT_EVENT_MS, type CalendarId, type CalendarRecordTable } from "../../../src/shared/calendar";
-import { findByPublicId, findForUpsert, requireRecord, softDelete, updateVersioned, recordNotFound } from "../local/entity-store";
+import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, recordNotFound } from "../local/entity-store";
 
 type CalendarEvent = typeof calendarEvents.$inferSelect;
 type CalendarSourceRow = typeof calendarSources.$inferSelect;
@@ -42,12 +42,12 @@ type CalendarEventProjection = {
 const CALENDAR_SOURCES: CalendarSource[] = BUILT_IN_CALENDARS.map(({ id, defaultVisible }) => ({ id, defaultVisible }));
 const BUILT_IN_CALENDAR_SOURCE_IDS = new Set<string>(CALENDAR_SOURCES.map((s) => s.id));
 
-function normalizeDateInput(value: string, which: "start" | "end") {
+/** An event's start or end as it is kept: a date, or a moment (a time with no zone is on the business's clock). */
+function normalizeDateInput(value: string, which: "start" | "end", allDay: boolean, timeZone: string) {
   const next = value.trim();
-  if (!next || Number.isNaN(new Date(next).getTime())) {
-    throw new HttpError(400, which === "start" ? "Start date is invalid" : "End date is invalid");
-  }
-  return next;
+  const at = isCalendarDate(value.trim()) ? new Date(startOfDayInTimeZone(next, timeZone)) : zonedDateTimeToUtc(next, timeZone);
+  if (!at) throw new HttpError(400, which === "start" ? "Start date is invalid" : "End date is invalid");
+  return allDay ? next.slice(0, 10) : at.toISOString();
 }
 function normalizeColor(value: unknown) {
   const next = toOptionalString(value);
@@ -86,23 +86,43 @@ function allDayEndMs(start: string, end: string | null | undefined) {
 function formatOccurrenceDate(date: Date, allDay: boolean) {
   return allDay ? dateInTimeZone("UTC", date) : date.toISOString(); // an all-day occurrence is a UTC-midnight calendar date
 }
+/** Each repeat lasts as long as the first: a quarter of an hour stays one. */
 function occurrenceEndDate(occurrenceStart: Date, startAt: string, endAt: string | null | undefined, allDay: boolean) {
   const startMs = dateMs(startAt) ?? occurrenceStart.getTime();
-  const endMs = allDay ? allDayEndMs(startAt, endAt) : dateMs(endAt) ?? startMs + DEFAULT_EVENT_MS;
-  const fallbackDuration = allDay ? DAY_MS : DEFAULT_EVENT_MS;
-  const duration = Math.max(fallbackDuration, (endMs ?? startMs) - startMs);
+  const endMs = allDay ? allDayEndMs(startAt, endAt) : dateMs(endAt);
+  const duration = endMs !== null && endMs > startMs ? endMs - startMs : allDay ? DAY_MS : DEFAULT_EVENT_MS;
   return new Date(occurrenceStart.getTime() + duration);
 }
-function eventOverlapsRange(event: CalendarEventProjection, from?: string, to?: string) {
-  const fromMs = dateMs(from);
-  const toMs = dateMs(to);
-  if (fromMs === null && toMs === null) return true;
+/**
+ * The period a read asks for. A moment is itself (the window's month); a calendar date is that
+ * whole day on the business's clock, the last one included (an agent's "from the 21st to the 27th").
+ */
+interface Period { timeZone: string; fromMs: number | null; toMs: number | null; fromDay?: string; toDay?: string }
+function periodOf(from: string | null | undefined, to: string | null | undefined, timeZone: string): Period {
+  const fromDay = isCalendarDate(from) ? from : undefined;
+  const toDay = isCalendarDate(to) ? to : undefined;
+  return {
+    timeZone, fromDay, toDay,
+    fromMs: fromDay ? startOfDayInTimeZone(fromDay, timeZone) : dateMs(from),
+    toMs: toDay ? startOfDayInTimeZone(addDays(toDay, 1), timeZone) : dateMs(to),
+  };
+}
+/** The first and last day an event is on, by the business's clock. */
+function eventDays(event: CalendarEventProjection, timeZone: string): { first: string; last: string } {
+  const dayOf = (value: string) => (event.allDay || !/T.*(Z|[+-]\d{2}:\d{2})$/.test(value) ? value.slice(0, 10) : dateInTimeZone(timeZone, new Date(value)));
+  const first = dayOf(event.start);
+  if (!event.end || dayOf(event.end) <= first) return { first, last: first };
+  // An all-day event ends on the day after its last; a guest still leaves on the day a stay ends.
+  return { first, last: event.allDay && event.recordTable !== "bookings" ? addDays(dayOf(event.end), -1) : dayOf(event.end) };
+}
+function isInPeriod(event: CalendarEventProjection, { timeZone, fromMs, toMs, fromDay, toDay }: Period) {
   const startMs = dateMs(event.start);
   if (startMs === null) return false;
+  const { first, last } = eventDays(event, timeZone);
+  if (toDay ? first > toDay : toMs !== null && startMs >= toMs) return false;
+  if (fromDay) return last >= fromDay;
   const endMs = event.allDay ? allDayEndMs(event.start, event.end) : dateMs(event.end) ?? startMs + DEFAULT_EVENT_MS;
-  if (toMs !== null && startMs >= toMs) return false;
-  if (fromMs !== null && endMs !== null && endMs < fromMs) return false;
-  return true;
+  return fromMs === null || endMs === null || endMs >= fromMs;
 }
 /** A local calendar's colour; none for a built-in one, which the window colours. */
 function sourceColor(calendarId: string, sources = CALENDAR_SOURCES) {
@@ -140,10 +160,9 @@ function buildCustomEvent(row: CalendarEvent, calendars = CALENDAR_SOURCES, occu
 function buildCustomEventInstances(
   row: CalendarEvent,
   calendars = CALENDAR_SOURCES,
-  timeZone = "UTC",
-  from?: string,
-  to?: string,
+  period: Period,
 ) {
+  const { timeZone, toMs } = period;
   const recurrence = getRecurrence(row);
   if (!recurrence) return [buildCustomEvent(row, calendars)];
   const startDate = new Date(row.startAt);
@@ -166,7 +185,6 @@ function buildCustomEventInstances(
       zonedDateTimeToUtc(`${nextDate}T${hhmmss((clock.hour + 1) % 24)}`, timeZone);
     return new Date((instant?.getTime() ?? startDate.getTime()) + ms);
   };
-  const toMs = dateMs(to);
   const through = toMs !== null ? addDays(dateInTimeZone(allDay ? "UTC" : timeZone, toMs), 1) : undefined;
   const events: CalendarEventProjection[] = [];
   for (const date of expandRecurrence(recurrence, firstDate, { through })) {
@@ -174,7 +192,7 @@ function buildCustomEventInstances(
     if (toMs !== null && occurrenceStart.getTime() >= toMs) break;
     const occurrenceEnd = occurrenceEndDate(occurrenceStart, row.startAt, row.endAt, allDay);
     const event = buildCustomEvent(row, calendars, { start: occurrenceStart, end: occurrenceEnd });
-    if (eventOverlapsRange(event, from, to)) events.push(event);
+    if (isInPeriod(event, period)) events.push(event);
   }
   return events;
 }
@@ -194,8 +212,7 @@ const listCalendarPageData = defineHandler("calendar.listCalendarPageData", asyn
   ]);
 
   const calendars = [...CALENDAR_SOURCES, ...customCalendarRows.filter(activeRow).map(buildCustomCalendarSource)];
-  const from = args.from as string | undefined;
-  const to = args.to as string | undefined;
+  const period = periodOf(args.from, args.to, session.timeZone);
 
   const events: CalendarEventProjection[] = [];
 
@@ -241,11 +258,11 @@ const listCalendarPageData = defineHandler("calendar.listCalendarPageData", asyn
   for (const customEvent of customEventRows.filter(activeRow)) {
     // An event whose local calendar is gone (its deletion undone afterwards) shows on Custom Events.
     const row = calendarIds.has(customEvent.calendarId ?? "custom") ? customEvent : { ...customEvent, calendarId: "custom" };
-    events.push(...buildCustomEventInstances(row, calendars, session.timeZone, from, to));
+    events.push(...buildCustomEventInstances(row, calendars, period));
   }
 
   const rangedEvents = events
-    .filter((event) => eventOverlapsRange(event, from, to))
+    .filter((event) => isInPeriod(event, period))
     .sort((l, r) => l.start.localeCompare(r.start));
   const now = Date.now();
   const upcomingEvents = rangedEvents.filter((event) => { const s = dateMs(event.start); return s !== null && s >= now; }).length;
@@ -260,22 +277,33 @@ const listCalendarPageData = defineHandler("calendar.listCalendarPageData", asyn
   };
 });
 
+/** One of the business's own events as it is saved: its own colour, and the first of its repeats. */
+const eventRecord = (row: CalendarEvent) => ({
+  id: row.publicId, version: row.version, calendarId: row.calendarId ?? "custom", title: row.title, description: row.description, location: row.location,
+  startAt: row.startAt, endAt: row.endAt, allDay: Boolean(row.allDay), color: row.color, recurrence: getRecurrence(row) ?? null,
+});
+
+const getCalendarEvent = defineHandler("calendar.getCalendarEvent", async ({ db, args }) => {
+  const row = await findLive(db, calendarEvents, args.id);
+  return row && eventRecord(row);
+});
+
 const upsertCalendarEvent = defineHandler("calendar.upsertCalendarEvent", async ({ pool, session, args }) => {
   const title: string = args.title;
-  const startAt = normalizeDateInput(args.startAt ?? "", "start");
-  const endAt = args.endAt ? normalizeDateInput(args.endAt, "end") : null;
+  const allDay = Boolean(args.allDay);
+  const startAt = normalizeDateInput(args.startAt, "start", allDay, session.timeZone);
+  const endAt = args.endAt ? normalizeDateInput(args.endAt, "end", allDay, session.timeZone) : null;
   if (endAt && new Date(endAt).getTime() < new Date(startAt).getTime()) throw new HttpError(400, "End date must be after start date");
-  const recurrence = eventRecurrence(args.recurrence, startAt, Boolean(args.allDay), session.timeZone);
+  const recurrence = eventRecurrence(args.recurrence, startAt, allDay, session.timeZone);
 
   const newCalendarTitle: string | undefined = args.newCalendarTitle || undefined;
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = args.id ? await findForUpsert(tx, calendarEvents, args.id, expectedVersion) : null;
     const now = Date.now();
-    let createdCalendar: CalendarSourceRow | null = null;
     let calendarId = toOptionalString(args.calendarId) ?? existing?.calendarId ?? "custom";
     if (newCalendarTitle) {
       const publicId = allocatePublicId(tx, "calendarSources");
-      createdCalendar = (await tx.insert(calendarSources).values({
+      const createdCalendar = (await tx.insert(calendarSources).values({
 publicId, title: newCalendarTitle,
         color: normalizeColor(args.newCalendarColor) ?? normalizeColor(args.color) ?? DEFAULT_CALENDAR_COLOR,
         defaultVisible: true, ...createStamp(now),
@@ -288,7 +316,7 @@ publicId, title: newCalendarTitle,
     }
     const payload = {
       calendarId, title, description: toOptionalString(args.description), location: toOptionalString(args.location),
-      startAt, endAt, allDay: Boolean(args.allDay), color: normalizeColor(args.color),
+      startAt, endAt, allDay, color: normalizeColor(args.color),
       recurrence: recurrence ?? null,
     };
     let saved: CalendarEvent;
@@ -303,10 +331,7 @@ publicId, ...createStamp(now), ...payload,
     await logEntityActivity({ db: tx, session, args }, existing
       ? { action: "update", entityType: "calendar_event", before: existing, after: saved }
       : { action: "create", entityType: "calendar_event", before: null, after: saved });
-    const resultCalendars = createdCalendar ? [...CALENDAR_SOURCES, buildCustomCalendarSource(createdCalendar)] : CALENDAR_SOURCES;
-    return {
-      result: buildCustomEvent(saved, resultCalendars),
-    };
+    return { result: eventRecord(saved) };
   });
 });
 
@@ -357,6 +382,7 @@ const deleteCalendar = defineHandler("calendar.deleteCalendar", async ({ pool, s
 
 export const calendarHandlers = {
   "calendar.listCalendarPageData": listCalendarPageData,
+  "calendar.getCalendarEvent": getCalendarEvent,
   "calendar.upsertCalendarEvent": upsertCalendarEvent,
   "calendar.deleteCalendarEvent": deleteCalendarEvent,
   "calendar.upsertCalendar": upsertCalendar,

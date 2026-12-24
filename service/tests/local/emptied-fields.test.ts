@@ -89,14 +89,14 @@ describe("a field the person empties", () => {
 
   it("empties a calendar event's end, place, texts and colour", async () => {
     const { service } = await filledFile();
-    const optional = { endAt: "2026-12-01T11:00", description: "Text", location: "Office", color: "#112233" };
+    const optional = { endAt: "2026-12-01T11:00:00.000Z", description: "Text", location: "Office", color: "#112233" };
     const added = await mutate(service, "calendar.upsertCalendarEvent", { title: "Meeting", startAt: "2026-12-01T10:00", ...optional });
     const event = async () =>
       (await call(service, "calendar.listCalendarPageData", { from: "2026-11-30", to: "2026-12-02" })).events.find((one: { title: string }) => one.title === "Meeting");
-    const { endAt, ...shown } = optional;
-    expect(await event()).toMatchObject({ ...shown, end: expect.stringContaining(endAt) });
+    const { endAt: end, ...shown } = optional;
+    expect(await event()).toMatchObject({ ...shown, end });
 
-    await mutate(service, "calendar.upsertCalendarEvent", { id: added.recordId, title: "Meeting", startAt: "2026-12-01T10:00", expectedVersion: added.version });
+    await mutate(service, "calendar.upsertCalendarEvent", { id: added.id, title: "Meeting", startAt: "2026-12-01T10:00", expectedVersion: added.version });
 
     const after = await event();
     expect([after.end, after.description, after.location]).toEqual([undefined, undefined, undefined]);

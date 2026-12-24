@@ -1,7 +1,7 @@
 // Argument schemas for service/src/routes/calendar.ts. Titles are required and
 // bounded here; the handler keeps its own format checks (start date, color
 // hex, calendar lookup, recurrence normalization).
-import { dateTime, deleteArgs, mutationBase, optionalIdArg, recurrenceArg, shortText, z, keyText } from "./common";
+import { dateTime, deleteArgs, idArg, mutationBase, optionalIdArg, recurrenceArg, shortText, z, keyText } from "./common";
 import type { RpcTable } from "../rpc-catalogue";
 import { CALENDAR_MAX } from "../field-limits";
 
@@ -28,6 +28,7 @@ export const calendarSchemas = {
       from: dateTime.optional().nullable(),
       to: dateTime.optional().nullable(),
     }),
+  "calendar.getCalendarEvent": z.object({ id: idArg }),
   "calendar.upsertCalendarEvent": upsertCalendarEvent,
   "calendar.deleteCalendarEvent": deleteArgs,
   "calendar.upsertCalendar": z

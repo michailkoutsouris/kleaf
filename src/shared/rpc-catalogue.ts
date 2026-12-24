@@ -97,9 +97,10 @@ export const RPC_CATALOGUE = {
     rpcs: {
       deleteCalendar: { kind: "write", agent: false },
       deleteCalendarEvent: { kind: "write", agent: false },
+      getCalendarEvent: READ,
       listCalendarPageData: READ,
       upsertCalendar: WRITE,
-      upsertCalendarEvent: WRITE,
+      upsertCalendarEvent: { kind: "write", getter: "getCalendarEvent" },
     },
   },
   catalog: {
