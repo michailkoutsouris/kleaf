@@ -32,6 +32,7 @@ export const ENTITY_TYPES = {
   bundle_component: { label: "Bundle component", link: "catalog" },
   product_supplier: { label: "Supplier link", link: "catalog" },
   customer_sale: { label: "Sale", link: "sales" },
+  recurring_sale: { label: "Recurring sale", link: "sales" },
   payment: { label: "Payment" },
   sale_return: { label: "Return", link: "sales" },
   invoice: { label: "Invoice", link: "invoice" },

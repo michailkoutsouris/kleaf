@@ -142,6 +142,7 @@ const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<
       saved.date > now.slice(0, 10) && `The sale is dated in the future (${saved.date}).`,
       unpriced(saved.items, { seesPrices, reads }),
     ),
+  "recurringSales.upsertRecurringSale": ({ saved, seesPrices, reads }) => said(unpriced(saved.items, { seesPrices, reads })),
   "customerSales.recordReturn": async ({ saved, asked, read, check }) => {
     const back = saved.returns.find((one) => one.id === saved.returnId);
     const { document } = check ? { document: null } : await read("customerSales.getReturnOptions", { id: saved.id });

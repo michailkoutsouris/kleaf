@@ -25,7 +25,7 @@ import { followFirstAnswer } from "./delivery-costs";
 import { deleteOwnedChildren } from "./entity-store";
 import { settleAfterPaymentUndo, undoRecordPayments } from "./payments";
 import { assertSoldBeforeReturns, followReturn, liveReturns, returnLines } from "./sale-returns";
-import { customers, saleReturns } from "./schema";
+import { customers, saleReturns, SCHEDULE_COLUMNS } from "./schema";
 import { assertStockAvailable, insertMovement } from "./stock";
 
 type Row = Record<string, any>;
@@ -98,6 +98,11 @@ function lineContent(entityType: string, snapshot: Row | null) {
 const changedAmounts = (entry: ActivityEntryRow) =>
   lineContent(entry.entity_type, entry.before) !== lineContent(entry.entity_type, entry.after) ||
   entry.before?.total_amount !== entry.after?.total_amount;
+
+/** Whether an edit moved the dates of what falls due again and again: its repeat, how far it got, or its next date. */
+const changedDates = (entry: ActivityEntryRow) =>
+  descriptorFor(entry.entity_type)?.recurring === true &&
+  SCHEDULE_COLUMNS.some((column) => JSON.stringify(entry.before?.[column]) !== JSON.stringify(entry.after?.[column]));
 
 /**
  * An order's edit whose sums changed but whose entry keeps no lines, as 1.0.4
@@ -230,8 +235,10 @@ function blockersFor(db: LocalDb, desc: EntityDescriptor, entry: ActivityEntryRo
   if (self) blockers.push(self);
   // An edit put back on a deleted record would not add up with what its deletion gave back, nor with its payments.
   if (entry.action === "update" && current?.deleted_at != null) blockers.push({ label: "Deletion of this record", count: 1 });
-  const later = entry.action === "update" && changedAmounts(entry) ? laterAmountChanges(db, entry) : 0;
-  if (later > 0) blockers.push({ label: "Later change to its amounts", count: later });
+  const amounts = laterChanges(db, entry, changedAmounts);
+  if (amounts > 0) blockers.push({ label: "Later change to its amounts", count: amounts });
+  const dates = laterChanges(db, entry, changedDates);
+  if (dates > 0) blockers.push({ label: "Later change to its due dates", count: dates });
   // What came back was worked out from the lines as they are.
   const back = entry.entity_type === "customer_sale" && entry.action === "update" && changedAmounts(entry) ? liveReturns(db, entry.entity_id!).length : 0;
   if (back > 0) blockers.push({ label: "Return", count: back });
@@ -239,17 +246,21 @@ function blockersFor(db: LocalDb, desc: EntityDescriptor, entry: ActivityEntryRo
 }
 
 /**
- * How many edits since then changed the record's lines or total again and still
- * stand. Those are undone first: an older one's lines and sums put back under
- * them would no longer add up (nor would the customer's purchases).
+ * How many edits since then changed again what this one did (its lines or total,
+ * or its due dates) and still stand; none when it changed no such thing. Those are
+ * undone first: an older one's lines and sums put back under them would no longer
+ * add up (nor would the customer's purchases), and its dates would bill a period
+ * twice or leave one out.
  */
-const laterAmountChanges = (db: LocalDb, entry: ActivityEntryRow) =>
-  db
+function laterChanges(db: LocalDb, entry: ActivityEntryRow, changed: (edit: ActivityEntryRow) => boolean) {
+  if (entry.action !== "update" || !changed(entry)) return 0;
+  return db
     .all<{ id: string }>(sql`
       SELECT id FROM activity_log
       WHERE entity_type = ${entry.entity_type} AND entity_id = ${entry.entity_id} AND action = 'update' AND reversed_at IS NULL
         AND rowid > (SELECT rowid FROM activity_log WHERE id = ${entry.id})`)
-    .filter(({ id }) => changedAmounts(loadEntry(db, id)!)).length;
+    .filter(({ id }) => changed(loadEntry(db, id)!)).length;
+}
 
 /** An import's not-yet-undone entries, and what blocks undoing any of them (counts added up by label). */
 function importMembers(db: LocalDb, entry: ActivityEntryRow) {

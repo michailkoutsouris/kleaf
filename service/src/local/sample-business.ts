@@ -289,6 +289,10 @@ export async function generateSampleBusiness(service: LocalService, path: string
     });
     sales.push({ id, customer });
   }
+  await write("recurringSales.upsertRecurringSale", {
+    customerId: customers[0].publicId, paymentMethod: "transfer", recurrence: { frequency: "monthly", interval: 1 }, nextDueDate: day(5),
+    items: [{ catalogItemId: wash.id, quantity: 4, unitPrice: wash.defaultPrice }], notes: "Πλύσιμο εταιρικών αυτοκινήτων",
+  });
   const withCustomer = sales.filter((sale) => sale.customer);
   // Documents are dated on the sample's day, not the day it is generated.
   const issueDate = day(0);

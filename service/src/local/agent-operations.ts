@@ -186,6 +186,21 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
     example: { customerId: "CUS-00000001", from: "2026-01-01", to: "2026-12-24" },
   },
   "receivables.getReminder": { summary: "What one customer owes and their email, for a payment reminder.", note: "kleaf sends nothing: write the message for the person." },
+  "recurringSales.generateSale": {
+    summary: "Create the next sale of a recurring one, unpaid, and move it to its next due date.",
+    note: "Its lines take their items from stock like any sale. The sale carries the due date, or today's when it is not due yet. Record its payment with customerSales.recordPayment when the money comes in.",
+    example: { id: "RSL-00000001", expectedVersion: 1 },
+  },
+  "recurringSales.getRecurringSale": { summary: "One recurring sale." },
+  "recurringSales.listRecurringSales": { summary: "Recurring sales, such as a rent or a contract, with their customer, lines and next due date." },
+  "recurringSales.upsertRecurringSale": {
+    summary: "Add or replace a recurring sale: what a customer is sold again and again.",
+    note:
+      `${replaces} It makes no sale by itself: recurringSales.generateSale does, one at a time. Its prices stay as sent, with their tax in them or not as pricesIncludeTax says (left out: as the customer's prices are today); leave unitPrice out for the customer's usual price today. An edit that sends items replaces them all. ` +
+      "Goods with serial numbers or lots cannot be in one: record those with customerSales.upsertCustomerSale.",
+    also: "subscription contract rent repeat monthly",
+    example: { customerId: "CUS-00000001", paymentMethod: "transfer", nextDueDate: "2027-01-01", recurrence: { frequency: "monthly", interval: 1 }, items: [{ catalogItemId: "PSV-00000001", quantity: 1, unitPrice: 300 }] },
+  },
   "registerClosures.listRegisterClosures": { summary: "Daily cash register closures, with what was expected and what was counted." },
   "registerClosures.upsertRegisterClosure": {
     summary: "Record a day's register closure for a location.",

@@ -161,6 +161,7 @@ function condition(r: Reminder): string {
     case "bill_due":
       return !r.meta ? "unpaid" : r.meta.overdue ? "overdue" : "due";
     case "recurring_due":
+    case "recurring_sale":
       return `${r.date}:${r.meta.overdue ? "overdue" : "due"}`;
     case "expiring_lot":
       return r.meta.expired ? "expired" : "expiring";

@@ -126,11 +126,11 @@ export function nthRecurrenceDate(rule: RecurrenceRule, first: string, n: number
   return addMonths(first, rule.frequency === "monthly" ? steps : steps * 12);
 }
 
-/** What a new recurring expense repeats by when no rule is given: once a month. */
-export const DEFAULT_RECURRING_EXPENSE_RECURRENCE: RecurrenceRule = { frequency: "monthly", interval: 1 };
+/** What a new recurring expense or sale repeats by when no rule is given: once a month. */
+export const DEFAULT_RECURRENCE: RecurrenceRule = { frequency: "monthly", interval: 1 };
 
-/** Whether an active recurring expense is due now or within the horizon. Inactive ones are never due. */
-export const isRecurringExpenseDue = (
-  expense: { isActive?: boolean | null; nextDueDate: string },
+/** Whether an active recurring expense or sale is due now or within the horizon. Inactive ones are never due. */
+export const isRecurringDue = (
+  record: { isActive?: boolean | null; nextDueDate: string },
   today: string,
-): boolean => expense.isActive !== false && isDueSoon(expense.nextDueDate, today);
+): boolean => record.isActive !== false && isDueSoon(record.nextDueDate, today);

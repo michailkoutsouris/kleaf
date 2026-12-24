@@ -387,11 +387,14 @@ export async function changeRecords(service: AgentDispatch, grant: AgentGrant, i
 
 /**
  * The fields a sent one decides, so that the stored ones do not overrule it: an appointment that
- * moves or gets another length ends at another time.
+ * moves or gets another length ends at another time, and a recurring expense or sale that gets
+ * another repeat or date runs on or ends by it.
  */
 const DECIDES: Record<string, readonly string[]> = {
   scheduledStart: ["scheduledEnd", "durationMinutes"],
   durationMinutes: ["scheduledEnd"],
+  recurrence: ["isActive"],
+  nextDueDate: ["isActive"],
 };
 /** The same for a field that now names another record: an appointment for another service costs what that one does. */
 const DECIDES_ANEW: Record<string, readonly string[]> = { serviceId: ["totalPrice"] };

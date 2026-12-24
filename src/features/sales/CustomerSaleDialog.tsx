@@ -19,6 +19,7 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { DocumentTotals, LineItemActions, LineItemFields, LineItemList, LineItemRow, LineItemsFooter, LineItemTotal, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import { MoneyInput } from "@/components/ui/money-input";
+import { RecurrenceFields, recurrenceError, type RecurrenceDraft } from "@/components/ui/recurrence-fields";
 import {
   Select,
   SelectContent,
@@ -35,7 +36,7 @@ import { ScanField } from "@/features/inventory/ScanField";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { afterBusinessToday, businessToday, formatMoney } from "@/lib/formats";
 import { TrashIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
-import { paidSale, saveCustomerSale, updateCustomerSale, type CustomerSaleRecord } from "./sales-storage";
+import { paidSale, saveCustomerSale, saveRecurringSale, updateCustomerSale, type CustomerSaleRecord, type RecurringSaleRecord } from "./sales-storage";
 import { LoweredPaymentsWarning, paidAtTotal } from "@/features/payments/LoweredPayments";
 import { PaymentList } from "@/features/payments/PaymentList";
 import { paymentsSidecarAction } from "@/features/payments/PaymentsDialog";
@@ -56,6 +57,7 @@ import { DEFAULT_SALE_PAYMENT_STATUS } from "@/shared/vocabularies";
 import { owed } from "@/shared/balances";
 import { saleTotal as totalAfterReturns } from "@/shared/sale-returns";
 import { QUANTITY_INPUT, roundMoney, roundQuantity } from "@/shared/rounding";
+import { DEFAULT_RECURRENCE, normalizeRecurrence } from "@/shared/recurrence";
 import { isRecordSale, keepsFigures } from "@/shared/sale-lines";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { walkInLabel } from "@/lib/walk-in";
@@ -71,6 +73,8 @@ type DraftSaleItem = {
   ownName?: string;
   quantity: string;
   unitPrice: string;
+  /** Whether a recurring sale's saved price has its tax in it; unsaid for any price filled in since, which is as the customer's list has it. */
+  pricesIncludeTax?: boolean;
   discountAmount: string;
   /** "" lets the customer's or the item's group apply. */
   taxGroupId: string;
@@ -85,13 +89,16 @@ type DraftSaleItem = {
 /** A line's fields the schema can refuse, each shown as `${row.key}.${field}`, so a refusal stays with its line when another is removed. */
 const LINE_FIELDS = ["catalogItemId", "quantity", "unitPrice", "discountAmount"] as const;
 
+/** A line's price from the catalog or the customer's list: tax is in it as that has it, whatever was agreed for the price before. */
+const lookedUp = (unitPrice: string) => ({ unitPrice, pricesIncludeTax: undefined });
+
 /** A line with nothing on it yet; one that sells a vehicle or a repair's part has its own name and no catalog item. */
 const isBlankLine = (row: DraftSaleItem) => !row.catalogItemId && !row.ownName;
 
 /** What picking an item puts on a line; its quantity, tax group and note stay as typed. */
 const pickedItem = (catalogItemId: string, catalog: StoreCatalogItem | undefined) => ({
   catalogItemId,
-  unitPrice: catalog ? catalog.defaultPrice.toString() : "",
+  ...lookedUp(catalog ? catalog.defaultPrice.toString() : ""),
   discountAmount: "0",
   serials: "",
   lots: [],
@@ -114,6 +121,11 @@ interface CustomerSaleDialogProps {
   open: boolean;
   onClose: () => void;
   sale?: CustomerSaleRecord;
+  /**
+   * The form of a recurring sale in place of a sale's (null for a new one): its lines, how often it repeats and
+   * when it is due next. Each sale it makes is unpaid, so there is a customer to owe it and no payment to say.
+   */
+  recurring?: RecurringSaleRecord | null;
   onSaved?: () => void;
 }
 
@@ -121,16 +133,28 @@ const CustomerSaleDialog = ({
   open,
   onClose,
   sale,
+  recurring,
   onSaved,
 }: CustomerSaleDialogProps) => {
+  const repeats = recurring !== undefined;
+  const kind = repeats ? "recurring_sale" : "customer_sale";
+  const isNew = !sale && !recurring;
   const { timeZone } = useBusiness();
   const uid = useId();
   const { currencyCode: businessCurrency } = useBusinessCurrency();
   const { groupLabel } = useTaxSettings();
   /** "" for a sale to an unknown customer. */
   const [customerId, setCustomerId] = useState("");
+  /** The sale's day, or a recurring one's next due date. */
   const [date, setDate] = useState("");
-  const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId });
+  const [recurrence, setRecurrence] = useState<RecurrenceDraft>(DEFAULT_RECURRENCE);
+  const customer = useCustomerPicker({
+    value: customerId,
+    onChange: (id) => {
+      setCustomerId(id);
+      form.clear("customerId");
+    },
+  });
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>(DEFAULT_SALE_PAYMENT_STATUS);
   const [paidAmountInput, setPaidAmountInput] = useState("");
@@ -189,19 +213,22 @@ const CustomerSaleDialog = ({
     return details.join(" · ");
   };
 
-  useFormFill(open, [sale], () => {
+  useFormFill(open, [sale, recurring], () => {
     form.reset();
-    if (sale) {
-      setCustomerId(sale.customerId?.toString() ?? "");
-      setDate(sale.date.slice(0, 10));
-      setPaymentMethod(sale.paymentMethod);
-      setNotes(sale.notes || "");
-      const mappedItems = (sale.items || []).map((item) => ({
+    const saved = recurring ?? sale;
+    setRecurrence(recurring?.recurrence ?? DEFAULT_RECURRENCE);
+    if (saved) {
+      setCustomerId(saved.customerId?.toString() ?? "");
+      setDate("nextDueDate" in saved ? saved.nextDueDate : saved.date.slice(0, 10));
+      setPaymentMethod(saved.paymentMethod);
+      setNotes(saved.notes || "");
+      const mappedItems = (saved.items as Partial<CustomerSaleRecord["items"][number] & RecurringSaleRecord["items"][number]>[]).map((item) => ({
         id: item.id,
-        catalogItemId: item.catalogItemId,
+        catalogItemId: item.catalogItemId ?? "",
         ownName: item.catalogItemId ? undefined : item.name || t("Item"),
         quantity: item.quantity?.toString() ?? "1",
         unitPrice: item.unitPrice?.toString() ?? "0",
+        pricesIncludeTax: item.pricesIncludeTax,
         discountAmount: item.discountAmount?.toString() ?? "0",
         // The group the line was saved with stays its own.
         taxGroupId: item.taxGroupId ?? "",
@@ -244,7 +271,10 @@ const CustomerSaleDialog = ({
         taxGroupId: row.taxGroupId || undefined,
         notes: row.notes,
       })),
-    }, { name: (path) => path.replace(/^items\.(\d+)\./, (whole, index: string) => (itemRows[Number(index)] ? `${itemRows[Number(index)].key}.` : whole)) });
+    }, {
+      also: repeats ? { customerId: customerId ? undefined : t("Customer is required"), repeatUntil: recurrenceError(recurrence) } : {},
+      name: (path) => path.replace(/^items\.(\d+)\./, (whole, index: string) => (itemRows[Number(index)] ? `${itemRows[Number(index)].key}.` : whole)),
+    });
     if (!data) return;
     const preparedItems = data.items.map((item, index) => ({
       id: itemRows[index]?.id,
@@ -273,12 +303,25 @@ const CustomerSaleDialog = ({
 
     await save(
       async (atVersion) => {
-        if (sale) {
+        let name = sale?.id;
+        if (repeats) {
+          const saved = await saveRecurringSale({
+            id: recurring?.id,
+            expectedVersion: atVersion ?? recurring?.version,
+            customerId,
+            items: data.items.map(({ id: _id, ...item }, index) => ({ ...item, catalogItemId: item.catalogItemId!, pricesIncludeTax: itemRows[index]?.pricesIncludeTax })),
+            paymentMethod,
+            recurrence: normalizeRecurrence(recurrence) ?? DEFAULT_RECURRENCE,
+            nextDueDate: date,
+            notes: data.notes,
+          });
+          name = saved.customerName;
+        } else if (sale) {
           await updateCustomerSale({ id: sale.id, version: atVersion ?? paid.record?.version ?? sale.version }, saleData);
         } else {
           await saveCustomerSale(saleData);
         }
-        recordSavedToast("customer_sale", { isNew: !sale, name: sale?.id });
+        recordSavedToast(kind, { isNew, name });
       },
       {
         silent: true,
@@ -308,7 +351,7 @@ const CustomerSaleDialog = ({
       return;
     }
     updateItemRow(index, pickedItem(value, catalogMap.get(value)));
-    pricing.customerPrice(value, Number(itemRows[index]?.quantity) || 1, (unitPrice) => updateItemRow(index, { unitPrice }));
+    pricing.customerPrice(value, Number(itemRows[index]?.quantity) || 1, (unitPrice) => updateItemRow(index, lookedUp(unitPrice)));
   };
 
   const handleRemoveItem = (index: number) => {
@@ -317,7 +360,7 @@ const CustomerSaleDialog = ({
     if (removed) LINE_FIELDS.forEach((field) => form.clear(`${removed.key}.${field}`));
   };
 
-  const saleCurrency = sale?.currency ?? businessCurrency;
+  const saleCurrency = (recurring ?? sale)?.currency ?? businessCurrency;
   const selectedCustomer = customer.records.find((c) => c.id === customerId);
   // Goods of it are back: the service keeps its items, and the figures the return was worked out from.
   const cameBack = sale != null && sale.returns.length > 0;
@@ -349,7 +392,8 @@ const CustomerSaleDialog = ({
   const { data: creditData } = useRpcQuery(
     api.customers.getCreditStatus,
     { customerId, excludeSaleId: sale?.id, draftBalance, currency: saleCurrency },
-    { enabled: open && Boolean(customerId) && draftBalance > 0 },
+    // A recurring sale owes nothing yet.
+    { enabled: open && !repeats && Boolean(customerId) && draftBalance > 0 },
   );
   const creditStatus = customerId && draftBalance > 0 ? creditData : undefined;
   const creditExceeded = Boolean(creditStatus?.exceeded);
@@ -375,7 +419,7 @@ const CustomerSaleDialog = ({
     pricing.customerPrice(id, quantity, (unitPrice) =>
       lines.transform((rows) => {
         const at = rows.findIndex((row) => row.catalogItemId === id);
-        return rows.map((row, index) => (index === at && Number(row.quantity) === quantity ? { ...row, unitPrice } : row));
+        return rows.map((row, index) => (index === at && Number(row.quantity) === quantity ? { ...row, ...lookedUp(unitPrice) } : row));
       }),
     );
   };
@@ -412,7 +456,7 @@ const CustomerSaleDialog = ({
       quickAdd={sidecarActions}
       // Narrow enough that its quick-add buttons still fit beside it in a 1024px window.
       size="3xl"
-      title={dialogWording("customer_sale", !sale).title}
+      title={dialogWording(kind, isNew).title}
     >
       <div>
         <FieldSection title={t("Details")}>
@@ -420,14 +464,14 @@ const CustomerSaleDialog = ({
             <EntityPicker
               {...customer.picker}
               label={t("Customer")}
-              clearable
-              noneLabel={walkInLabel()}
-              placeholder={walkInLabel()}
+              {...(repeats
+                ? { name: "customerId", required: true, error: errors.customerId }
+                : { clearable: true, noneLabel: walkInLabel(), placeholder: walkInLabel() })}
             />
 
             <DatePickerField
               name="date"
-              label={t("Date")}
+              label={repeats ? t("Next due date") : t("Date")}
               required
               error={errors.date}
               value={date}
@@ -436,9 +480,21 @@ const CustomerSaleDialog = ({
                 form.clear("date");
               }}
               // No sale is dated after the business day, nor after goods of it came back.
-              disabledDates={(day) => afterBusinessToday(timeZone)(day) || (cameBack && day > new Date(`${sale.returns[0]!.date}T00:00:00`))}
+              disabledDates={repeats ? undefined : (day) => afterBusinessToday(timeZone)(day) || (cameBack && day > new Date(`${sale.returns[0]!.date}T00:00:00`))}
             />
           </FieldRow>
+          {repeats ? (
+            <RecurrenceFields
+              required
+              weekdays={false}
+              value={recurrence}
+              onChange={(next) => {
+                setRecurrence(next);
+                form.clear("repeatUntil");
+              }}
+              error={errors.repeatUntil}
+            />
+          ) : null}
         </FieldSection>
 
         <FieldSection title={t("Line items")} stacked>
@@ -486,7 +542,7 @@ const CustomerSaleDialog = ({
                             updateItemRow(index, { quantity: e.target.value });
                             form.clear(`${row.key}.quantity`);
                           }}
-                          {...pricing.quantityPricing(row.catalogItemId, (unitPrice) => updateItemRow(index, { unitPrice }))}
+                          {...pricing.quantityPricing(row.catalogItemId, (unitPrice) => updateItemRow(index, lookedUp(unitPrice)))}
                           aria-required="true"
                           {...invalid(`${row.key}.quantity`)}
                         />
@@ -585,7 +641,7 @@ const CustomerSaleDialog = ({
                       </FieldRow>
                     </CollapsibleRegion>
 
-                    {catalog?.trackingMode === "serial" ? (
+                    {!repeats && catalog?.trackingMode === "serial" ? (
                       <SerialsField
                         id={`${uid}-sale-line-serials-${row.key}`}
                         value={row.serials}
@@ -593,7 +649,7 @@ const CustomerSaleDialog = ({
                         hint={t("Leave empty to sell the oldest serials first")}
                       />
                     ) : null}
-                    {catalog?.trackingMode === "lot" ? (
+                    {!repeats && catalog?.trackingMode === "lot" ? (
                       <LotRows
                         id={`${uid}-sale-line-lots-${row.key}`}
                         rows={row.lots}
@@ -656,6 +712,8 @@ const CustomerSaleDialog = ({
               </Select>
             </Field>
 
+            {/* Each sale it makes is unpaid. */}
+            {repeats ? null : (
             <Field>
               <FieldLabel>{t("Payment status")}</FieldLabel>
               <Select
@@ -671,8 +729,9 @@ const CustomerSaleDialog = ({
               </Select>
               {creditWarning}
             </Field>
+            )}
 
-            {paymentStatus === "partial" ? (
+            {!repeats && paymentStatus === "partial" ? (
               <Field>
                 <FieldLabel htmlFor={`${uid}-sale-paid-amount`}>{t("Amount paid so far")}</FieldLabel>
                 <MoneyInput
@@ -685,14 +744,15 @@ const CustomerSaleDialog = ({
               </Field>
             ) : null}
           </FieldRow>
+          {repeats ? <FieldHint>{t("Each sale is created unpaid. Record its payment when it arrives.")}</FieldHint> : null}
         </FieldSection>
         )}
 
         <NotesSection value={notes} onChange={setNotes} placeholder={t("Optional notes visible in reports")} />
 
         <FormDialogFooter cancel="Cancel" busy={loading}>
-          <SaveButton isNew={!sale} onClick={() => void handleSave()} loading={loading}>
-            {dialogWording("customer_sale", !sale).save}
+          <SaveButton isNew={isNew} onClick={() => void handleSave()} loading={loading}>
+            {dialogWording(kind, isNew).save}
           </SaveButton>
         </FormDialogFooter>
       </div>

@@ -199,6 +199,23 @@ describe("recurring expenses", () => {
     expect(await edit(once.id, { nextDueDate: "2027-01-01", recurrence: { ...rent.recurrence, until: "2026-12-31" } })).toMatchObject({ isActive: false });
   });
 
+  it("give back their dates newest first in History, so no period is posted twice", async () => {
+    const { service } = await freshBusinessFile();
+    await addLocation(service);
+    const { id } = await mutate(service, "recurringExpenses.upsertRecurringExpense", rent);
+    for (const expectedVersion of [1, 2]) await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id, expectedVersion });
+    const { entries } = await call(service, "activity.list", { entityId: id });
+    const [january, december] = entries.filter((entry: any) => entry.action === "update");
+    const undo = (entry: { id: string }) => mutate(service, "activity.reverse", { id: entry.id });
+
+    expect(await undo(december)).toMatchObject({ reversed: false, blockers: [{ label: "Later change to its due dates", count: 1 }] });
+    expect(await call(service, "recurringExpenses.getRecurringExpense", { id })).toMatchObject({ postedCount: 2, nextDueDate: "2027-02-01" });
+    for (const [entry, nextDueDate] of [[january, "2027-01-01"], [december, "2026-12-01"]] as const) {
+      expect(await undo(entry)).toEqual({ reversed: true });
+      expect(await call(service, "recurringExpenses.getRecurringExpense", { id })).toMatchObject({ nextDueDate });
+    }
+  });
+
   it("keep a month-end day when only their end changes", async () => {
     const { service } = await freshBusinessFile();
     await addLocation(service);

@@ -38,6 +38,9 @@ export function formatAttentionDetail(r: AttentionFacts): string {
       return t("Upcoming appointment");
     case "recurring_due":
       return due(r, r.meta.overdue);
+    case "recurring_sale":
+      // Named by its customer, like the money they owe already: it says that this one is still to be made.
+      return `${t("Recurring sale")} · ${due(r, r.meta.overdue)}`;
     case "expiring_lot":
       return `${r.meta.expired ? t("Expired lot") : t("Expiring lot")} · ${r.meta.lotNumber} (${formatNumber(r.meta.quantity)}) · ${formatDate(r.date)}`;
     case "follow_up":

@@ -85,11 +85,12 @@ export interface EntityRef {
   table: string; // SQL (snake_case) table name
   column: string; // SQL (snake_case) column holding a reference to the entity
   /**
-   * The column holds a JSON list of public ids (time off for several staff):
+   * The column holds a JSON list, of public ids (time off for several staff)
+   * or of objects that each hold one under this key (a recurring sale's lines):
    * a row refers to the entity when the list names it, and is its owned
-   * child (cascadeRefs) only when the list names it alone.
+   * child (cascadeRefs) only when a list of ids names it alone.
    */
-  list?: true;
+  list?: true | string;
   label?: string; // human label for the referencing kind (for blocker messages)
   /** Extra SQL condition ANDed into the blocker count (e.g. only consumed lines). */
   where?: string;
@@ -142,6 +143,8 @@ export interface EntityDescriptor {
    * `sections` (settings) puts back only the sections an edit changed.
    */
   undo?: "sale" | "saleReturn" | "numbered" | "compensateStock" | "sections";
+  /** It falls due again and again (./recurring.ts): each change of its dates counts on from the one before, so they are undone newest first. */
+  recurring?: true;
   /** Its handler's own check or follow-up, run on the record an undo leaves live (throwing rolls the undo back). */
   recheck?: (db: LocalDb, row: Record<string, any>) => void;
   /** A unique index an undo can break (its "table.column"), refused as its handler refuses a second one. */
@@ -151,7 +154,7 @@ export interface EntityDescriptor {
 /** SQL: the row refers to `publicId` through `ref` (refersTo) or is owned by it alone (ownedBy). */
 export const refersTo = (ref: EntityRef, publicId: string): SQL =>
   ref.list
-    ? sql`EXISTS (SELECT 1 FROM json_each(${sql.identifier(ref.column)}) WHERE value = ${publicId})`
+    ? sql`EXISTS (SELECT 1 FROM json_each(${sql.identifier(ref.column)}) WHERE ${ref.list === true ? sql`value` : sql`json_extract(value, ${`$.${ref.list}`})`} = ${publicId})`
     : sql`${sql.identifier(ref.column)} = ${publicId}`;
 export const ownedBy = (ref: EntityRef, publicId: string): SQL =>
   ref.list
@@ -201,6 +204,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     label: (r) => firstOf(customerDisplayName(r), r.email, r.publicId),
     blockRefs: [
       { table: "customer_sales", column: "customer_id", label: "Sale" },
+      { table: "recurring_sales", column: "customer_id", label: "Recurring sale" },
       { table: "vehicles", column: "customer_id", label: "Vehicle" },
       { table: "repair_orders", column: "customer_id", label: "Repair order" },
       { table: "service_appointments", column: "customer_id", label: "Appointment" },
@@ -242,6 +246,14 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
           kind: "manual",
           table: "rental_agreements",
           where: `customer_id = $1 AND deleted_at IS NULL AND ${RENTAL_OPEN}`,
+        },
+        // Each sale it makes names the customer, so the owner moves or deletes it first.
+        {
+          key: "recurring_sales",
+          label: "Recurring sale",
+          kind: "manual",
+          table: "recurring_sales",
+          where: "customer_id = $1 AND deleted_at IS NULL",
         },
     ],
   },
@@ -524,6 +536,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
       { table: "customer_sale_item_stock_impacts", column: "source_product_service_id", label: "Sale stock impact" },
       { table: "price_list_items", column: "catalog_item_id", label: "Price list tier" },
       { table: "quote_items", column: "catalog_item_id", label: "Quote" },
+      { table: "recurring_sales", column: "items", list: "catalogItemId", label: "Recurring sale" },
     ],
     cascadeRefs: [
       { table: "product_inventory_components", column: "product_service_id" },
@@ -576,6 +589,13 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
           kind: "manual",
           table: "quote_items",
           where: `catalog_item_id = $1 AND deleted_at IS NULL AND quote_id IN (SELECT public_id FROM quotes WHERE deleted_at IS NULL AND ${QUOTE_OPEN})`,
+        },
+        {
+          key: "recurring_sales",
+          label: "Recurring sale",
+          kind: "manual",
+          table: "recurring_sales",
+          where: "deleted_at IS NULL AND EXISTS (SELECT 1 FROM json_each(items) WHERE json_extract(value, '$.catalogItemId') = $1)",
         },
     ],
   },
@@ -924,7 +944,18 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     // A template: the expenses it posted are their own purchase orders, so
     // nothing references it and undoing a post's due-date move is a plain restore.
     reversible: true,
+    recurring: true,
     label: (r) => firstOf(r.name, r.publicId),
+    blockRefs: [],
+    cascadeRefs: [],
+  },
+  recurring_sale: {
+    type: "recurring_sale",
+    table: "recurring_sales",
+    // Like a recurring expense: the sales it made are their own. Its lines are a column of its row, so an undo puts them back with it.
+    reversible: true,
+    recurring: true,
+    label: (r) => firstOf(r.publicId),
     blockRefs: [],
     cascadeRefs: [],
   },

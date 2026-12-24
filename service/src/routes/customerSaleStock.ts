@@ -175,6 +175,21 @@ export async function persistOtherGoods(db: Db, inputs: readonly SaleStockInput[
   }
 }
 
+/**
+ * Refuses a line that takes goods with serial numbers or lots, for a sale made without its form
+ * (a recurring one): there nobody sees which would go, and a serial's warranty and a lot's recall follow it.
+ */
+export async function assertNothingTracked(db: Db, lines: ReadonlyArray<{ catalogItemId: string; quantity: number }>) {
+  for (const line of lines) {
+    const product = await findLive(db, productsServices, line.catalogItemId);
+    for (const impact of product ? await resolveProductImpacts(db, { product, quantity: line.quantity }) : []) {
+      if (itemTrackingMode((await findLive(db, inventoryItems, impact.inventoryItemId)) ?? {})) {
+        throw new HttpError(409, '"{{product}}" takes goods with serial numbers or lots, which are chosen on each sale. It cannot be in a recurring sale', { product: product!.customName });
+      }
+    }
+  }
+}
+
 export async function assertCustomerSaleStockAvailability(db: Db, impacts: ResolvedStockImpact[]) {
   const shortages: string[] = [];
   for (const [publicId, total] of aggregate(impacts)) {

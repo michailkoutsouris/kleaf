@@ -321,7 +321,7 @@ Read before you change anything:
   and charts, meters and period comparisons plot the business currency's rows
   (`inCurrency`, `amountIn`) while their text figures list every currency.
   A register closure is checked against the day's payments in its own currency.
-  Changing it relabels nothing: customer sales, repair
+  Changing it relabels nothing: customer sales, recurring sales, repair
   orders, rental agreements and register closures keep the business currency
   they were made in (`currency`), as purchase orders, bookings and documents do,
   and a document takes its source's. The euro lives only in the country preset data:
@@ -583,7 +583,7 @@ later browser view are thin adapters over it. Its interface is
   row gets a version bump and update stamp. Table and column names in raw SQL
   go through drizzle's `sql.identifier`, never a hand-quoted `sql.raw`. A deletion is `deletedAt` alone, and so is undoing one in History:
   neither touches `isActive`, which exists only where the owner switches a
-  record off (catalog items, stock items, suppliers, recurring expenses).
+  record off (catalog items, stock items, suppliers, recurring expenses and sales).
   Never add an `isActive` column that only mirrors `deletedAt`.
   Public ids come from `allocatePublicId(db, table)` (`src/lib/publicIds.ts`),
   which checks the table itself.
@@ -621,7 +621,7 @@ later browser view are thin adapters over it. Its interface is
   item again.
 - Cross-module writes go through the owning module's exported domain
   function, never its handler table: `createSale` (catalog lines: the
-  window, a quote, with its source and currency) / `recordSale` (a repair
+  window, a quote, with its source and currency, a recurring sale, with its currency) / `recordSale` (a repair
   order's, rental's or listing's taxed lines, paid) in customerSales, both
   through its one insert (`insertSale`: currency, payment, customer
   totals and History), `createRepairOrder` (repairOrders: the order form and an
@@ -665,7 +665,10 @@ later browser view are thin adapters over it. Its interface is
   row says so on its descriptor too: `undo` (`sale`, `numbered`,
   `compensateStock`), `recheck` (its handler's own check on the record an undo
   brings back: an appointment's staff slot) and `unique` (an index an undo can
-  break, refused with the handler's own error: a register closure's date).
+  break, refused with the handler's own error: a register closure's date) and
+  `recurring` (it falls due again and again: its dates are undone newest first).
+  A reference inside a JSON list is declared with `list` (the ids themselves, or the
+  key each object holds one under), and no test finds it for you.
   `src/local/reverse.ts` runs those strategies by the descriptor and names no
   entity. Undo never rewrites what a later action built on: once a dedicated
   action reached a record's status (`selfBlock` names its column and status
@@ -675,7 +678,10 @@ later browser view are thin adapters over it. Its interface is
   `selfBlockerFor`; goods in on an order count whatever its status says since,
   `selfBlock.stands`). An edit that left the lines as they were leaves them to
   later edits, and edits that changed them are undone newest first
-  (`laterAmountChanges`). Undoing a document's creation once it is issued cancels
+  (`laterChanges`), as are the steps and edits of a recurring expense's or
+  sale's due dates (`SCHEDULE_COLUMNS`): each counts on from the one before, and
+  one taken out from under a later one would bill a period twice.
+  Undoing a document's creation once it is issued cancels
   it and keeps its number (`service/tests/local/undo-after-actions.test.ts`). `activity.reverse` is
   a mutation (a fresh `clientMutationId` per undo) recorded in History with its
   change source. Undoing a deletion also brings back the owned children
@@ -949,9 +955,11 @@ Nothing posts on its own: `generateRecurringExpenseBill` is the owner's one
 click, which creates the expense dated and due on the due date and steps the next due
 date from `firstDueDate` (`nthRecurrenceDate`, so month-end dates never slide;
 a series that hits its `count` or `until` deactivates) in one write transaction
-(a repeated client mutation id replays it), with a History entry for each. Needs
-attention and the Expenses panel share `isRecurringExpenseDue` (active and within
-7 days): the panel opens when one is due and marks it. Tests:
+(a repeated client mutation id replays it), with a History entry for each. That
+schedule is one rule for expenses and sales alike (`src/local/recurring.ts`:
+`savedSchedule`, `steppedSchedule`), and so are `isRecurringDue` (active and within
+7 days; Needs attention and the panels) and the list over the ledger
+(`src/components/RecurringPanel.tsx`, which opens when one is due and marks it). Tests:
 `service/tests/local/expenses.test.ts`, `recurring-expenses.test.ts`, the
 expense cases in `purchase-orders.test.ts`
 and `desktop/e2e/expenses.spec.ts`.
@@ -1000,6 +1008,33 @@ sales again. Tests:
 `catalog.test.ts`, `deletes.test.ts` and `calendar.test.ts`,
 `src/features/sales/PaymentReminderDialog.test.tsx` and the sales case in
 `desktop/e2e/offline.spec.ts`.
+
+**Recurring sales** (`routes/recurringSales.ts`; RSL-, table `recurring_sales`)
+are what a customer is sold again and again: the customer (never none), the lines
+as JSON on the row, a payment method and the schedule a recurring expense has.
+- `recurringSales.generateSale` is the owner's one click, or an agent's call:
+  `createSale` with the kept lines, always unpaid, on the due date or today when it
+  is made early (no sale is dated ahead), and the stepped schedule, in one
+  transaction. A refused sale (stock, an inactive item) leaves the date alone, and an
+  ended one is refused. Undoing the sale in History does not move the date back, nor
+  the other way round.
+- A line keeps the price typed, and whether tax was in it then (`pricesIncludeTax`,
+  which only a price that is sent can say): what the customer's price list or the
+  business says later never changes what they are billed. A line sent without a price
+  takes the customer's price of that day, as the list has it; in the form a price filled
+  in from the list does too (`lookedUp`). Its tax group is kept as chosen (null:
+  automatic, worked out for each sale), never the one `prepareSaleItems`
+  resolved. `amount` is what the lines came to when they were saved, for the list and Needs attention only. `currency` is the
+  business currency on the day it was agreed: edits keep it, and its sales are made in it.
+- Goods with serial numbers or lots are refused, on the save and again on the sale
+  (`assertNothingTracked`, `customerSaleStock.ts`: bundles and recipes too): an ordinary
+  sale shows which units it takes, and here nobody would see them.
+- The lines name catalog items inside JSON, so no column check finds them: the item's
+  delete blocker and its `blockRefs` entry read them with `json_each` (`activity.ts`).
+- Window: `RecurringSalesPanel` over the ledger; its form is `CustomerSaleDialog` with
+  `recurring` (null for a new one), never a second line editor.
+Tests: `service/tests/local/recurring-sales.test.ts`, `RecurringSalesPanel.test.tsx` and
+`desktop/e2e/recurring-sales.spec.ts`.
 
 **Payments** (`src/local/payments.ts`; PAY-, table `payments`) are the money
 received for a sale or paid for an order or expense, each with its day
@@ -1413,7 +1448,7 @@ category: low stock (`low_stock`), unpaid sales from 7 days before their issued
 invoice's due date, or after 30 days without one (`receivable`), unpaid bills
 from 7 days before their due date, or at once without one (`bill_due`),
 appointments within 2 days (`appointment`),
-recurring expenses due within 7 days (`recurring_due`), lots with stock left
+recurring expenses and sales due within 7 days (`recurring_due`, `recurring_sale`), lots with stock left
 that expire within 30 days or have expired (`expiring_lot`, the record being
 their item) and open leads whose follow-up is today or earlier (`follow_up`).
 The 7 days are one rule (`isDueSoon`, `src/shared/balances.ts`), and a sale or
@@ -1476,7 +1511,7 @@ and `notifications.syncAttention`, which records each Needs attention item not
 recorded yet under `attention:<category>:<record>:<condition>` (low or out of
 stock; a sale due or overdue; a bill due, overdue, or unpaid when it has no due
 date; the appointment's or follow-up's date; the recurring
-expense's due date and due or overdue; a lot expiring or expired; never reword
+expense's or sale's due date and due or overdue; a lot expiring or expired; never reword
 one that shipped, or every such item is announced again) with its
 reminder's link (its `body` is empty: the window words the detail). An item that no longer applies gives up its key, so it is
 recorded again if it comes back; dismissing or clearing only hides a row, so a
@@ -2519,7 +2554,7 @@ order as a bill, expenses (`kind` `expense`) by their title. Do not reintroduce 
 
 Public ID prefixes: Customers `CUS-`, items `ITM-`, POs `POR-`/`POI-`, vehicles
 `VEH-`, repair orders `ROR-`/`ROI-`, vehicle check-ins `VCI-`, appointments `APT-`, vehicle listings `VSL-`,
-rentals `RNT-`, invoices `INV-`, sales `SAL-`/`SLI-`, calendar `CAL-`, calendar
+rentals `RNT-`, invoices `INV-`, sales `SAL-`/`SLI-`, recurring expenses `REX-`, recurring sales `RSL-`, calendar `CAL-`, calendar
 sources `CLS-`, leads `LED-`, lead activities `LDA-`, agent grants `AGT-`, bookings `BKG-`, saved reports `RPT-`, locations `LOC-`. `0` is a new/unsaved sentinel, never a persisted id.
 Preserve string public IDs; don't coerce them to numbers.
 

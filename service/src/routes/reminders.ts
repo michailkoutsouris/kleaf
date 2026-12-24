@@ -1,12 +1,12 @@
 // The dashboard's "Needs attention" list on the business file, computed on
 // demand from live records (nothing runs on a timer): low stock, customer
 // receivables and supplier bills due soon or overdue, upcoming appointments, due
-// recurring expenses, lots expiring with stock left and due CRM follow-ups.
+// recurring expenses and sales, lots expiring with stock left and due CRM follow-ups.
 import { and, isNull } from "drizzle-orm";
 
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { addDays } from "../../../src/shared/business-dates";
-import { isRecurringExpenseDue } from "../../../src/shared/recurrence";
+import { isRecurringDue } from "../../../src/shared/recurrence";
 import { UPCOMING_APPOINTMENT_STATUSES, type AppointmentStatus } from "../../../src/shared/vocabularies";
 import {
   customerSales,
@@ -15,6 +15,7 @@ import {
   inventoryLots,
   purchaseOrders,
   recurringExpenses,
+  recurringSales,
   serviceAppointments,
   inventorySuppliers,
 } from "../local/schema";
@@ -49,12 +50,13 @@ const LOT_EXPIRY_HORIZON_DAYS = 30;
 export async function remindersOn(db: LocalDb, today: string) {
   const daysFromNow = (n: number) => addDays(today, n);
 
-  const [items, sales, orders, appts, recurring, customerRows, supplierRows, lots, followUps, dueBySale, { currency: businessCurrency }] = await Promise.all([
+  const [items, sales, orders, appts, recurring, repeatedSales, customerRows, supplierRows, lots, followUps, dueBySale, { currency: businessCurrency }] = await Promise.all([
     db.select().from(inventoryItems).where(and(isNull(inventoryItems.deletedAt))),
     db.select().from(customerSales).where(and(isNull(customerSales.deletedAt))),
     db.select().from(purchaseOrders).where(and(isNull(purchaseOrders.deletedAt))),
     db.select().from(serviceAppointments).where(and(isNull(serviceAppointments.deletedAt))),
     db.select().from(recurringExpenses).where(and(isNull(recurringExpenses.deletedAt))),
+    db.select().from(recurringSales).where(isNull(recurringSales.deletedAt)),
     db.select().from(customers).where(and(isNull(customers.deletedAt))),
     db.select({ publicId: inventorySuppliers.publicId, name: inventorySuppliers.name }).from(inventorySuppliers),
     db.select().from(inventoryLots).where(and(isNull(inventoryLots.deletedAt))),
@@ -145,7 +147,7 @@ export async function remindersOn(db: LocalDb, today: string) {
 
   // Recurring expenses due within the horizon (or overdue).
   for (const rec of recurring) {
-    if (!isRecurringExpenseDue(rec, today)) continue;
+    if (!isRecurringDue(rec, today)) continue;
     const overdue = rec.nextDueDate < today;
     reminders.push({
       id: `recurring_due:${rec.publicId}`,
@@ -159,6 +161,24 @@ export async function remindersOn(db: LocalDb, today: string) {
       date: rec.nextDueDate,
       meta: { overdue },
       link: { to: "expenses" },
+    });
+  }
+
+  // Recurring sales whose next sale is due within the horizon (or was due), named by their customer.
+  for (const rec of repeatedSales) {
+    if (!isRecurringDue(rec, today)) continue;
+    const overdue = rec.nextDueDate < today;
+    reminders.push({
+      id: `recurring_sale:${rec.publicId}`,
+      category: "recurring_sale",
+      severity: overdue ? "warning" : "info",
+      name: customerName.get(rec.customerId),
+      entityId: rec.publicId,
+      amount: rec.amount,
+      currency: rec.currency,
+      date: rec.nextDueDate,
+      meta: { overdue },
+      link: { to: "sales" },
     });
   }
 

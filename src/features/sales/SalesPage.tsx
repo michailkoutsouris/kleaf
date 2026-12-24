@@ -6,6 +6,7 @@ import { LabelValue } from "@/components/ui/label-value";
 
 import CustomerSalesReport from "./CustomerSalesReport";
 import { ProfitSection } from "./ProfitSection";
+import { RecurringSalesPanel } from "./RecurringSalesPanel";
 import { ReceivablesSection } from "./ReceivablesSection";
 import { ReturnsDialog } from "./ReturnsDialog";
 import { SaleActionsMenu } from "./SaleActionsMenu";
@@ -226,6 +227,7 @@ const SalesPage = () => {
         <ModuleTabs module="sales" counts={{ receivables: owingCustomers > 0 ? formatNumber(owingCustomers) : undefined }}>
 
           <TabsContent value="ledger">
+            <RecurringSalesPanel />
             {hasResolvedReportsPage && sales.length === 0 ? (
               <ZeroState
                 icon={<StaticModuleIcon module="sales" />}

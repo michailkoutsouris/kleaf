@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { toSnakeCase } from "drizzle-orm/casing";
 
 import { MAX_CURRENCY_DECIMALS } from "../../../src/shared/currency";
 import { roundTo } from "../../../src/shared/rounding";
@@ -1565,11 +1566,21 @@ export const purchaseOrderReceiptItems = sqliteTable(
   ],
 );
 
+/** When a recurring expense or sale falls due (./recurring.ts): its repeat, counted from its first due date, and the next one. */
+const schedule = () => ({
+  recurrence: text({ mode: "json" }).$type<RecurrenceRule>().notNull(),
+  firstDueDate: text().notNull(), // YYYY-MM-DD anchor so month-end dates never slide
+  postedCount: integer().notNull().default(0),
+  nextDueDate: text().notNull(), // YYYY-MM-DD
+  isActive: bool(),
+});
+/** Its columns, as History's snapshots name them. */
+export const SCHEDULE_COLUMNS = Object.keys(schedule()).map(toSnakeCase);
+
 /**
- * Rent, utilities, subscriptions: an amount, a repeat rule (RecurrenceRule)
- * anchored to its first due date, and the next due date. Posting a due one
- * (by hand, never on its own) creates its expense (a purchase order of kind
- * expense) and steps to the next occurrence from firstDueDate.
+ * Rent, utilities, subscriptions: an amount and when it falls due. Posting a
+ * due one (by hand, never on its own) creates its expense (a purchase order of
+ * kind expense) and steps to the next occurrence from firstDueDate.
  */
 export const recurringExpenses = sqliteTable(
   "recurring_expenses",
@@ -1581,16 +1592,50 @@ export const recurringExpenses = sqliteTable(
     name: text().notNull(),
     supplierId: text(), // SUP- publicId, optional
     amount: money().notNull(),
-    recurrence: text({ mode: "json" }).$type<RecurrenceRule>().notNull(),
-    firstDueDate: text().notNull(), // YYYY-MM-DD anchor so month-end dates never slide
-    postedCount: integer().notNull().default(0),
-    nextDueDate: text().notNull(), // YYYY-MM-DD
-    isActive: bool(),
+    ...schedule(),
     notes: text(),
   },
   (t) => [
     uniqueIndex("recurring_expenses_public").on(t.publicId),
     index("recurring_expenses_next_due").on(t.nextDueDate),
+  ],
+);
+
+/** A line of a recurring sale, as it was typed: its price stays, with its tax in it or not, and a blank tax group follows the customer's and the item's. */
+export interface RecurringSaleLine {
+  catalogItemId: string; // PSV- publicId
+  quantity: number;
+  unitPrice: number;
+  pricesIncludeTax: boolean; // as it was when the price was agreed, whatever the customer's price list says since
+  discountAmount: number;
+  taxGroupId: string | null;
+  notes: string | null;
+}
+
+/**
+ * What a customer is sold again and again (a rent, a contract): the lines and
+ * when they fall due. Making a due one (by hand, never on its own) creates an
+ * unpaid sale and steps to the next occurrence from firstDueDate.
+ */
+export const recurringSales = sqliteTable(
+  "recurring_sales",
+  {
+    id: pk(),
+    ...timestamps(),
+    publicId: text().notNull(), // RSL-XXXXXXXX
+    ...rowState(),
+    customerId: text().notNull(), // CUS- publicId
+    items: text({ mode: "json" }).$type<RecurringSaleLine[]>().notNull(),
+    amount: money().notNull(), // what the lines came to when they were saved
+    // The business currency when it was agreed (ISO 4217): a later change never relabels it, and its sales are made in it.
+    currency: text().notNull(),
+    paymentMethod: text().$type<PaymentMethod>().notNull(), // how it is expected to be paid
+    ...schedule(),
+    notes: text(),
+  },
+  (t) => [
+    uniqueIndex("recurring_sales_public").on(t.publicId),
+    index("recurring_sales_next_due").on(t.nextDueDate),
   ],
 );
 

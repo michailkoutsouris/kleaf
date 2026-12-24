@@ -72,6 +72,10 @@ _Avoid_: automatic bill, scheduled payment
 
 ### Sales
 
+**Recurring sale**  
+What a customer is sold again and again at an agreed price, in the currency it was agreed in, such as a rent, a contract or a subscription, and when it falls due next. When it is due, the owner creates its sale with one click: an unpaid one, dated on the due date (today when it is made early), which moves the next due date on. Nothing is created on its own.  
+_Avoid_: automatic invoice, scheduled sale
+
 **Payment**  
 Money received for a sale, or paid for an order or an expense, with the day it changed hands and how. One sale or bill may have several; what they add up to says whether it is unpaid, partly paid or paid.  
 _Avoid_: deposit (a rental's is kept on the rental), transaction
