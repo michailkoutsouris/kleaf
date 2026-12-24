@@ -211,6 +211,13 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
         customerId = vehicle.customerId;
       }
 
+      // The service as this staff member does it, with their own length and price: what the free times were found for.
+      const topic = service
+        ? topicForStaff(
+            { id: service.publicId, appointmentDurationMinutes: service.appointmentDurationMinutes, defaultPrice: service.defaultPrice },
+            assignedPerson ?? undefined,
+          )
+        : null;
       const scheduledStart: string = args.scheduledStart;
       const sentEnd = toOptionalString(args.scheduledEnd);
       // With the same service an edit that sends no length keeps the one it had.
@@ -222,11 +229,15 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
         scheduledStart,
         scheduledEnd: sentEnd,
         durationMinutes:
-          args.durationMinutes ?? hadMinutes ?? service?.appointmentDurationMinutes ?? existing?.durationMinutes ?? DEFAULT_APPOINTMENT_MINUTES,
+          args.durationMinutes ?? hadMinutes ?? topic?.durationMinutes ?? existing?.durationMinutes ?? DEFAULT_APPOINTMENT_MINUTES,
         timeZone: session.timeZone,
       });
       if (!utcRange) throw new HttpError(400, "Invalid appointment date/time");
       const lengthMinutes = minutesBetween(utcRange.start, utcRange.end);
+      // Where the clocks go back, one hour's times come twice and are read as one of the two. An end in the other
+      // one is not written down, for it would move with the next edit: the minutes say it.
+      const workedOutEnd = dateTimeInTimeZone(session.timeZone, utcRange.end);
+      const endReadsBack = zonedDateTimeToUtc(workedOutEnd, session.timeZone)?.getTime() === utcRange.end.getTime();
       const publicId = existing
         ? existing.publicId
         : args.id
@@ -261,7 +272,7 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
       const providedLocationId =
         await optionalLocation(db, args.locationId);
       const { currency } = await readSettings(db);
-      const rawTotalPrice = args.totalPrice ?? service?.defaultPrice ?? null;
+      const rawTotalPrice = args.totalPrice ?? topic?.price ?? null;
       const payload = {
         vehicleId: vehicleWasProvided ? vehicle?.publicId ?? null : existing?.vehicleId ?? null,
         customerId,
@@ -274,7 +285,7 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
         totalPrice: rawTotalPrice == null ? null : roundMoney(rawTotalPrice, currency),
         source,
         scheduledStart,
-        scheduledEnd: sentEnd ?? dateTimeInTimeZone(session.timeZone, utcRange.end),
+        scheduledEnd: sentEnd ?? (endReadsBack ? workedOutEnd : null),
         scheduledStartUtc: utcRange.start,
         scheduledEndUtc: utcRange.end,
         bayLabel: toOptionalString(args.bayLabel),
