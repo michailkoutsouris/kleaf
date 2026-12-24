@@ -5,6 +5,7 @@ import { searchKey } from "../../../src/shared/search";
 import { addDays, daysBetween } from "../../../src/shared/business-dates";
 import type { ClosureWarning } from "../../../src/shared/register-closure";
 import { availabilityFor, DAY_MINUTES, staffDay, staffOffersTopic, toHHMM, toMin } from "../../../src/shared/schedule";
+import { roundMoney } from "../../../src/shared/rounding";
 import { vehicleHeadline } from "../../../src/shared/vehicle-label";
 import { CLOSED_LISTING_STATUSES, FREEING_APPOINTMENT_STATUSES, FREEING_BOOKING_STATUSES, FREEING_RENTAL_STATUSES, ON_RENT_STATUSES } from "../../../src/shared/vocabularies";
 import { rpcEntry, type RpcName } from "../../../src/shared/rpc-catalogue";
@@ -108,7 +109,7 @@ async function dayOf(read: Change<RpcName>["read"], date: string, personnelId: s
   return { ...day, person, who: person?.fullName ?? "the business" };
 }
 
-const CLOSURE_WORDS: Record<ClosureWarning["type"], string> = { sales_total_mismatch: "total sales", card_sales_mismatch: "card sales", cash_total_mismatch: "cash in the drawer" };
+const CLOSURE_WORDS: Record<ClosureWarning["type"], string> = { sales_total_mismatch: "total takings", card_sales_mismatch: "card takings", cash_total_mismatch: "cash in the drawer" };
 
 const PERSON_PLACES_IT = "kleaf sends nothing to the supplier: the person places the order themselves.";
 const LEFT_AS_DRAFT = "The document was left as a draft with no number: only the person issues it, in kleaf under Documents.";
@@ -126,8 +127,8 @@ const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<
         paidInFull(seesPrices ? "Recorded as paid in full, because neither paymentStatus nor paidAmount was sent." : "Recorded as paid in full.", seesPrices),
       stored && !seesPrices && asked.items !== undefined && "The sale's lines changed, so its total may have too: ask the person to check what was paid.",
       asked.paymentStatus === "partial" && asked.paidAmount == null && "paymentStatus is partial and no paidAmount was sent: send how much was paid.",
-      seesPrices && stored && saved.paymentStatus === "paid" && asked.paymentStatus === undefined && asked.paidAmount == null && stored.amount !== saved.amount &&
-        "The sale's total changed and it still counts as paid in full. If the difference is still owed, send paidAmount.",
+      seesPrices && stored?.paymentStatus === "paid" && saved.paymentStatus === "partial" && asked.paymentStatus === undefined && asked.paidAmount == null &&
+        `The sale was paid in full, and its total went up: ${roundMoney(saved.amount - saved.paidAmount, saved.currency)} is owed now. If the customer has paid that too, record it with customerSales.recordPayment.`,
       seesPrices && saved.paymentStatus !== "paid" && !saved.customerId && "No customer is on this sale, so kleaf cannot say who owes it.",
       saved.date > now.slice(0, 10) && `The sale is dated in the future (${saved.date}).`,
       unpriced(saved.items, { seesPrices, reads }),
@@ -142,7 +143,7 @@ const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<
     const quote = await read("quotes.getQuote", { id: saved.quoteId });
     const sale = saved.sale;
     return said(
-      sale && seesPrices && `Sale ${sale.id} is recorded as ${sale.paymentStatus}, by ${sale.paymentMethod}${asked.paymentMethod ? "" : " (none was sent)"}. When it is paid, record it on the sale with update_record.`,
+      sale && seesPrices && `Sale ${sale.id} is recorded as ${sale.paymentStatus}, by ${sale.paymentMethod}${asked.paymentMethod ? "" : " (none was sent)"}. When it is paid, record that with customerSales.recordPayment.`,
       quote?.validUntil && sale && quote.validUntil < sale.date && `The quote was only valid until ${quote.validUntil}.`,
     );
   },
@@ -189,7 +190,7 @@ const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<
       // Said whether it does or not: the difference would tell the day's sales.
       !reads && "Ask the person to look at the closure in kleaf: it says there whether it adds up with the day's sales.",
       reads && saved.warnings.length > 0 &&
-        `It does not add up with what kleaf has for the day: ${saved.warnings.map((one) => `${CLOSURE_WORDS[one.type]} ${one.declared}, and ${one.expected} expected`).join("; ")}. Tell the person, who counts again or finds the sale that is missing.`,
+        `It does not add up with what kleaf has for the day: ${saved.warnings.map((one) => `${CLOSURE_WORDS[one.type]} ${one.declared}, and ${one.expected} expected`).join("; ")}. Tell the person, who counts again or finds the payment that is missing.`,
     ),
   "crm.addActivity": ({ check }) => said(!check && "The lead counts as changed: `record` has its new version for the next change of it."),
   "shifts.upsertShift": async ({ saved, read }) => {

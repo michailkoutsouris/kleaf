@@ -174,7 +174,7 @@ describe("repair orders on the business file", () => {
     let [sale] = await call(service, "customerSales.listCustomerSales");
     expect(sale).toMatchObject({ amount: order.totalAmount, netAmount: 61.2, items: [{ discountAmount: 5, netAmount: 45 }, { discountAmount: 3.8, netAmount: 16.2 }] });
     const save = async (items: unknown[]) =>
-      (sale = await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: sale.version, customerId, date: sale.date, paymentMethod: "cash", items }));
+      (sale = await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: sale.version, customerId, date: sale.date, paymentMethod: "cash", paymentStatus: "paid", items }));
     const own = sale.items.map(({ id, catalogItemId, quantity, unitPrice }: any) => ({ id, ...(catalogItemId ? { catalogItemId } : {}), quantity, unitPrice }));
 
     // A lower price takes off its difference and no more, whether or not the discount is sent again.
@@ -201,7 +201,7 @@ describe("repair orders on the business file", () => {
     const [sale] = await call(service, "customerSales.listCustomerSales");
     expect(sale).toMatchObject({ amount: 90, items: [{ quantity: 10, discountAmount: 10 }] });
     const save = (line: Record<string, unknown>) =>
-      mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: sale.version, customerId, date: sale.date, paymentMethod: "cash", items: [{ id: sale.items[0].id, catalogItemId: laborId, ...line }] });
+      mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: sale.version, customerId, date: sale.date, paymentMethod: "cash", paymentStatus: "paid", items: [{ id: sale.items[0].id, catalogItemId: laborId, ...line }] });
     await expect(save({ quantity: 1, unitPrice: 9 })).rejects.toMatchObject({ status: 400, message: "Discount cannot exceed line total" });
     // Ten at the list's price with tax, as they were sold: not one at a price without it.
     expect(await save({ unitPrice: 9 })).toMatchObject({ amount: 80, items: [{ quantity: 10, discountAmount: 10, netAmount: 64.52 }] });

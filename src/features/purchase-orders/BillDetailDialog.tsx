@@ -1,7 +1,7 @@
-import { BillStatusBadge, paymentSidecarAction, usePaymentActions } from "./OrderPayment";
-import {
-  type SidecarAction,
-} from "@/components/ui/dialog-sidecar";
+import { PaymentList } from "@/features/payments/PaymentList";
+import { paymentsSidecarAction } from "@/features/payments/PaymentsDialog";
+import { usePaidRecord } from "@/features/payments/payments-storage";
+import { BillStatusBadge, paidBill } from "./OrderPayment";
 import { FieldSection, NotesDisplay } from "@/components/ui/field";
 import {
   FormDialogFooter,
@@ -13,14 +13,9 @@ import { useBusinessCurrency } from "@/context/BusinessContext";
 import { formatDate, formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import type { Bill } from "./purchase-orders-storage";
-import { OrderHistory, OrderLines, useOrderDetail } from "./order-detail";
+import { OrderLines, useOrderDetail } from "./order-detail";
 import { Figure } from "@/components/ui/figure";
-import { isEnumValue } from "@/shared/vocabulary";
 import { owed } from "@/shared/balances";
-import { PAYMENT_STATUSES } from "@/shared/vocabularies";
-
-// The fields whose changes make the payment history.
-const PAYMENT_FIELDS = ["paymentStatus", "paidAmount"];
 
 interface BillDetailDialogProps {
   open: boolean;
@@ -38,28 +33,28 @@ export function BillDetailDialog({
   supplierName,
 }: BillDetailDialogProps) {
   const { currencyCode: businessCurrency } = useBusinessCurrency();
-  const { view, full, changes } = useOrderDetail(bill, open, PAYMENT_FIELDS);
+  const { view, full } = useOrderDetail(bill, open);
 
-  // Payment is a menu on the sidecar button beside the read-only view.
-  const payment = usePaymentActions(view);
-  const sidecarActions: SidecarAction[] = paymentSidecarAction(payment);
+  // Payments are recorded in the sidecar beside the read-only view.
+  const paid = usePaidRecord(view ? paidBill(view) : null);
   const items = full?.items ?? [];
   const currency = full?.currency ?? bill?.currency ?? businessCurrency;
   const money = (value: number) => formatMoney(value, currency);
 
-  if (!view) return null;
+  if (!view || !paid.record) return null;
 
-  const remaining = owed(view.amount, view.paidAmount, view.status, currency);
+  const { paidAmount, paymentStatus, payments } = paid.record;
+  const remaining = owed(view.amount, paidAmount, paymentStatus, currency);
   const code = view.id;
 
   return (
-    <FormDialogShell open={open} onClose={onClose} quickAdd={sidecarActions} showsMoney
+    <FormDialogShell open={open} onClose={onClose} quickAdd={paymentsSidecarAction(paid)} showsMoney
       size="2xl"
       allowDismiss
       title={
         <span className="inline-flex items-center gap-2">
           {view.name || code}
-          <BillStatusBadge status={view.status} />
+          <BillStatusBadge status={paymentStatus} />
         </span>
       }
       description={supplierName}
@@ -80,7 +75,7 @@ export function BillDetailDialog({
           <OrderLines items={items} money={money} />
         ) : null}
         <LineItemTotals>
-          <LineItemTotalRow label={t("Paid")} value={money(view.paidAmount)} />
+          <LineItemTotalRow label={t("Paid")} value={money(paidAmount)} />
           <LineItemTotalRow label={t("Remaining")} value={money(remaining)} />
           <LineItemTotalRow total label={t("Total")} value={money(view.amount)} />
         </LineItemTotals>
@@ -89,20 +84,9 @@ export function BillDetailDialog({
       {/* An expense's notes are its title: shown there, not twice. */}
       <NotesDisplay notes={full?.notes !== view.name ? full?.notes : null} />
 
-      {/* From creation onward; each entry carries what had been paid by then. */}
-      <OrderHistory
-        title={t("Payment history")}
-        changes={changes}
-        label={(change) => {
-          const status = String(change.after.paymentStatus);
-          return (
-            <>
-              <BillStatusBadge status={isEnumValue(PAYMENT_STATUSES, status) ? status : "unpaid"} />
-              {status !== "unpaid" ? <Figure>{money(Number(change.after.paidAmount ?? 0))}</Figure> : null}
-            </>
-          );
-        }}
-      />
+      <FieldSection title={t("Payments")} stacked>
+        <PaymentList payments={payments} currency={currency} />
+      </FieldSection>
 
       <FormDialogFooter cancel="Close" />
     </FormDialogShell>

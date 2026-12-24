@@ -17,7 +17,7 @@ import { Input, NumberInput } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldWarning, useFormFill, NotesSection } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
-import { DocumentTotals, LineItemActions, LineItemFields, LineItemList, LineItemRow, LineItemsFooter, LineItemTotal } from "@/components/ui/line-items";
+import { DocumentTotals, LineItemActions, LineItemFields, LineItemList, LineItemRow, LineItemsFooter, LineItemTotal, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import { MoneyInput } from "@/components/ui/money-input";
 import {
   Select,
@@ -34,7 +34,11 @@ import { LotRows, SerialsField, lotsFromRows, type LotDraft } from "@/features/i
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { afterBusinessToday, businessToday, formatMoney } from "@/lib/formats";
 import { TrashIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
-import { saveCustomerSale, updateCustomerSale, type CustomerSaleRecord } from "./sales-storage";
+import { paidSale, saveCustomerSale, updateCustomerSale, type CustomerSaleRecord } from "./sales-storage";
+import { LoweredPaymentsWarning, paidAtTotal } from "@/features/payments/LoweredPayments";
+import { PaymentList } from "@/features/payments/PaymentList";
+import { paymentsSidecarAction } from "@/features/payments/PaymentsDialog";
+import { usePaidRecord } from "@/features/payments/payments-storage";
 import type { StoreCatalogItem } from "@/features/products-services/catalog-storage";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
@@ -49,7 +53,7 @@ import { Figure } from "@/components/ui/figure";
 import { useSave } from "@/hooks/use-save";
 import { DEFAULT_SALE_PAYMENT_STATUS } from "@/shared/vocabularies";
 import { owed } from "@/shared/balances";
-import { QUANTITY_INPUT } from "@/shared/rounding";
+import { QUANTITY_INPUT, roundMoney } from "@/shared/rounding";
 import { isRecordSale, keepsFigures } from "@/shared/sale-lines";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { walkInLabel } from "@/lib/walk-in";
@@ -169,10 +173,6 @@ const CustomerSaleDialog = ({
       setCustomerId(sale.customerId?.toString() ?? "");
       setDate(sale.date.slice(0, 10));
       setPaymentMethod(sale.paymentMethod);
-      setPaymentStatus(sale.paymentStatus);
-      setPaidAmountInput(
-        sale.paymentStatus === "partial" ? String(sale.paidAmount ?? "") : "",
-      );
       setNotes(sale.notes || "");
       const mappedItems = (sale.items || []).map((item) => ({
         id: item.id,
@@ -239,12 +239,12 @@ const CustomerSaleDialog = ({
     const saleData = {
       customerId: parsedCustomerId,
       date,
-      paymentMethod,
-      paymentStatus,
-      paidAmount:
-        paymentStatus === "partial"
-          ? Math.max(0, Number(paidAmountInput) || 0)
-          : undefined,
+      // How a saved sale was paid is its payments' to say, one recorded beside it a moment ago included.
+      paymentMethod: paid.record?.paymentMethod ?? paymentMethod,
+      // A saved sale's payments are recorded on their own (the sidecar): an edit leaves them as they are.
+      ...(sale
+        ? paidAtTotal(paid.record, saleTotal)
+        : { paymentStatus, paidAmount: paymentStatus === "partial" ? Math.max(0, Number(paidAmountInput) || 0) : undefined }),
       notes: notes.trim() || undefined,
       items: preparedItems,
     };
@@ -252,7 +252,7 @@ const CustomerSaleDialog = ({
     await save(
       async (atVersion) => {
         if (sale) {
-          await updateCustomerSale(atVersion != null ? { ...sale, version: atVersion } : sale, saleData);
+          await updateCustomerSale({ id: sale.id, version: atVersion ?? paid.record?.version ?? sale.version }, saleData);
         } else {
           await saveCustomerSale(saleData);
         }
@@ -322,7 +322,10 @@ const CustomerSaleDialog = ({
   const saleTotal = pricing.gross;
   const automaticTaxGroup = (row: DraftSaleItem) => pricing.automaticTaxGroup(row.catalogItemId);
 
-  const draftBalance = owed(saleTotal, Number(paidAmountInput) || 0, paymentStatus, saleCurrency);
+  const paid = usePaidRecord(sale ? paidSale(sale) : null);
+  const draftBalance = paid.record
+    ? roundMoney(Math.max(0, saleTotal - paid.record.paidAmount), saleCurrency)
+    : owed(saleTotal, Number(paidAmountInput) || 0, paymentStatus, saleCurrency);
   // Soft credit check (warn-only): the service excludes the edited sale and decides per currency.
   const { data: creditData } = useRpcQuery(
     api.customers.getCreditStatus,
@@ -340,6 +343,7 @@ const CustomerSaleDialog = ({
   };
 
   const sidecarActions: SidecarAction[] = [
+    ...paymentsSidecarAction(paid),
     customer.quickAdd,
     catalogQuickAdd(handleCatalogItemCreated),
   ];
@@ -351,6 +355,15 @@ const CustomerSaleDialog = ({
   });
   const reason = (key: string) =>
     errors[key] ? <FieldError id={`${uid}-sale-error-${key}`}>{errors[key]}</FieldError> : null;
+
+  const creditWarning = creditExceeded && creditStatus ? (
+    <FieldWarning id={`${uid}-sale-credit-warning`}>
+      {t("Credit limit warning: {{outstanding}} outstanding of a {{limit}} limit. This sale exceeds it.", {
+        outstanding: formatMoney(creditStatus.outstanding, creditStatus.currency),
+        limit: formatMoney(creditStatus.creditLimit ?? 0, creditStatus.currency),
+      })}
+    </FieldWarning>
+  ) : null;
 
   return (
     <>
@@ -562,6 +575,17 @@ const CustomerSaleDialog = ({
           </LineItemsFooter>
         </FieldSection>
 
+        {paid.record ? (
+          <FieldSection title={t("Payments")} stacked>
+            <PaymentList payments={paid.record.payments} currency={saleCurrency} />
+            <LineItemTotals>
+              <LineItemTotalRow label={t("Paid")} value={formatMoney(paid.record.paidAmount, saleCurrency)} />
+              <LineItemTotalRow total label={t("Remaining")} value={formatMoney(draftBalance, saleCurrency)} />
+            </LineItemTotals>
+            <LoweredPaymentsWarning record={paid.record} total={saleTotal} currency={saleCurrency} />
+            {creditWarning}
+          </FieldSection>
+        ) : (
         <FieldSection title={t("Payment")}>
           <FieldRow>
             <Field>
@@ -589,14 +613,7 @@ const CustomerSaleDialog = ({
                   <SelectOptions options={PAYMENT_STATUS.options()} />
                 </SelectContent>
               </Select>
-              {creditExceeded && creditStatus ? (
-                <FieldWarning id={`${uid}-sale-credit-warning`}>
-                  {t("Credit limit warning: {{outstanding}} outstanding of a {{limit}} limit. This sale exceeds it.", {
-                    outstanding: formatMoney(creditStatus.outstanding, creditStatus.currency),
-                    limit: formatMoney(creditStatus.creditLimit ?? 0, creditStatus.currency),
-                  })}
-                </FieldWarning>
-              ) : null}
+              {creditWarning}
             </Field>
 
             {paymentStatus === "partial" ? (
@@ -613,6 +630,7 @@ const CustomerSaleDialog = ({
             ) : null}
           </FieldRow>
         </FieldSection>
+        )}
 
         <NotesSection value={notes} onChange={setNotes} placeholder={t("Optional notes visible in reports")} />
 

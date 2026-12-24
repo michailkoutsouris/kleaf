@@ -705,7 +705,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
       { table: "invoices", column: "source_id", label: "Invoice" },
       { table: "fiscal_documents", column: "customer_sale_id", label: "Recorded fiscal document" },
     ],
-    cascadeRefs: [],
+    cascadeRefs: [{ table: "payments", column: "customer_sale_id" }],
     // Put back with the sale (its stock impacts too, by ./reverse.ts's sale undo).
     snapshotLines: {
       table: "customer_sale_items",
@@ -729,6 +729,16 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
       }),
     },
   },
+  // A payment recorded by itself; one made with its sale or order is in that record's entry. Its
+  // record's sums follow the undo (./payments.ts).
+  payment: {
+    type: "payment",
+    table: "payments",
+    reversible: true,
+    label: (r) => firstOf(r.customerSaleId, r.purchaseOrderId, r.publicId),
+    blockRefs: [],
+    cascadeRefs: [],
+  },
   invoice: {
     type: "invoice",
     table: "invoices",
@@ -751,7 +761,10 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     blockRefs: [
       { table: "purchase_order_receipts", column: "purchase_order_id", label: "Receipt" },
     ],
-    cascadeRefs: [{ table: "purchase_order_items", column: "purchase_order_id" }],
+    cascadeRefs: [
+      { table: "purchase_order_items", column: "purchase_order_id" },
+      { table: "payments", column: "purchase_order_id" },
+    ],
     selfBlock: {
       column: "status",
       machine: PURCHASE_ORDER_MACHINE,

@@ -45,17 +45,22 @@ const suppliers: InventorySupplier[] = [
   } as unknown as InventorySupplier,
 ];
 
-const baseBill = {
+const baseBill: Bill = {
   id: "POR-EXISTING",
   kind: "expense",
   supplierId: "SUP-MIKE12345",
   amount: 12.34,
   status: "unpaid",
   paidAmount: 0,
+  payments: [],
+  name: null,
+  currency: "EUR",
+  updatedAt: 0,
+  orderStatus: "draft",
   date: "2026-05-15",
   createdAt: Date.parse("2026-05-15T00:00:00.000Z"),
   version: 1,
-} as Bill;
+};
 
 describe("BillDialog amount-input state transfer", () => {
   it("sends a typed amount as the new expense's subtotal", async () => {

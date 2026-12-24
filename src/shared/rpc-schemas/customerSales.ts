@@ -4,6 +4,7 @@
 import { calendarDate, deleteArgs, discountWithinLine, lineQuantity, linePrice, lineText, money, mutationBase, notesText, optionalIdArg, taxGroupId, z } from "./common";
 import { MONEY_MAX } from "../currency";
 import { PAYMENT_STATUSES, PAYMENT_METHODS } from "../vocabularies";
+import { deletePaymentArgs, recordPaymentArgs } from "./payments";
 import type { RpcTable } from "../rpc-catalogue";
 import { TRACKING_CODE_MAX } from "../field-limits";
 
@@ -60,5 +61,7 @@ export const customerSalesSchemas = {
   // One customer's sales, or every sale when no customer is named.
   "customerSales.listCustomerSales": z.object({ customerId: optionalIdArg }),
   "customerSales.upsertCustomerSale": upsertCustomerSale,
+  "customerSales.recordPayment": recordPaymentArgs,
+  "customerSales.deletePayment": deletePaymentArgs,
   "customerSales.deleteCustomerSale": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

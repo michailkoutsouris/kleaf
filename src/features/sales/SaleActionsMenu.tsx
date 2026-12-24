@@ -1,11 +1,12 @@
 import { ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
-import { ClipboardTextIcon, TrashIcon, TruckIcon } from "@/components/ui/phosphor-icons";
+import { ClipboardTextIcon, TrashIcon, TruckIcon, WalletIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { RECORD_WORDING } from "@/lib/record-wording";
 import type { CustomerSaleRecord } from "./sales-storage";
 
 interface SaleActionsMenuProps {
   sale: CustomerSaleRecord;
+  onPayments: (sale: CustomerSaleRecord) => void;
   onDeliveryNote: (sale: CustomerSaleRecord) => void;
   onFiscalDocuments: (sale: CustomerSaleRecord) => void;
   onDelete: (sale: CustomerSaleRecord) => void;
@@ -15,8 +16,18 @@ interface SaleActionsMenuProps {
  * What is done to a sale now and then: its row keeps the two frequent actions
  * (send for invoicing, edit) and lists the rest in this menu.
  */
-export function SaleActionsMenu({ sale, onDeliveryNote, onFiscalDocuments, onDelete }: SaleActionsMenuProps) {
-  const documents: Array<ActionsMenuOption & { run: (sale: CustomerSaleRecord) => void }> = [
+export function SaleActionsMenu({ sale, onPayments, onDeliveryNote, onFiscalDocuments, onDelete }: SaleActionsMenuProps) {
+  const payment: Array<ActionsMenuOption & { run: (sale: CustomerSaleRecord) => void }> = [
+    {
+      key: "payments",
+      icon: WalletIcon,
+      tone: "neutral",
+      title: t("Payments"),
+      description: t("What the customer paid and when, and what is still owed."),
+      run: onPayments,
+    },
+  ];
+  const documents: typeof payment = [
     {
       key: "delivery-note",
       icon: TruckIcon,
@@ -34,7 +45,7 @@ export function SaleActionsMenu({ sale, onDeliveryNote, onFiscalDocuments, onDel
       run: onFiscalDocuments,
     },
   ];
-  const record: typeof documents = [
+  const record: typeof payment = [
     {
       key: "delete",
       icon: TrashIcon,
@@ -48,10 +59,11 @@ export function SaleActionsMenu({ sale, onDeliveryNote, onFiscalDocuments, onDel
   return (
     <ActionsMenu
       sections={[
+        { key: "payment", title: t("Payment"), options: payment },
         { key: "documents", title: t("Documents"), options: documents },
         { key: "record", title: t("Sale"), options: record },
       ]}
-      onAction={(key) => [...documents, ...record].find((option) => option.key === key)?.run(sale)}
+      onAction={(key) => [...payment, ...documents, ...record].find((option) => option.key === key)?.run(sale)}
     />
   );
 }

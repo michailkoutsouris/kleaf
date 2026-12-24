@@ -11,7 +11,7 @@ export function roundTo(value: number, decimals: number): number {
 
 /** A currency's precision: an ISO currency code or an explicit decimal count (2 when omitted). */
 export type MoneyPrecision = string | number | null | undefined;
-const moneyDecimals = (precision?: MoneyPrecision): number =>
+export const moneyDecimals = (precision?: MoneyPrecision): number =>
   typeof precision === "number" ? precision : currencyDecimals(precision);
 
 /** An amount rounded to its currency's minor unit (2 decimals when omitted). */

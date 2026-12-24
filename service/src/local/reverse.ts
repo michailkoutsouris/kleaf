@@ -23,6 +23,7 @@ import type { LocalDb } from "./database";
 import { NEXT_VERSION } from "./mutations";
 import { changedSections, restoredSections } from "./business-settings";
 import { deleteOwnedChildren } from "./entity-store";
+import { settleAfterPaymentUndo, undoRecordPayments } from "./payments";
 import { customers } from "./schema";
 import { assertStockAvailable } from "./stock";
 
@@ -225,6 +226,8 @@ function blockersFor(db: LocalDb, desc: EntityDescriptor, entry: ActivityEntryRo
   }
   const self = selfBlockerFor(db, desc, entry, current);
   if (self) blockers.push(self);
+  // An edit put back on a deleted record would not add up with what its deletion gave back, nor with its payments.
+  if (entry.action === "update" && current?.deleted_at != null) blockers.push({ label: "Deletion of this record", count: 1 });
   const later = entry.action === "update" && changedAmounts(entry) ? laterAmountChanges(db, entry) : 0;
   if (later > 0) blockers.push({ label: "Later change to its amounts", count: later });
   return blockers;
@@ -608,15 +611,13 @@ function reverseSale(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescripto
       restoreSaleLines(tx, entry.id, desc, salePublicId, entry.before, now);
     }
     restoreFields(tx, desc.table, sale, entry.before, entry.after, now);
-    // The edit may also have moved the sale to another customer: settle both.
-    const before = entry.before.customer_id ?? null;
-    const after = entry.after ? (entry.after.customer_id ?? null) : (sale.customer_id ?? null);
-    const afterAmount = entry.after ? amount(entry.after) : amount(sale);
-    if (before === after) {
-      addToCustomer(before, amount(entry.before) - afterAmount, 0, entry.before.sale_date);
+    // The sale as it is now, later edits included, moves the totals: the edit may also have changed whose it is.
+    const restored = loadEntity(tx, desc, salePublicId)!;
+    if (restored.customer_id === sale.customer_id) {
+      addToCustomer(restored.customer_id, amount(restored) - amount(sale), 0, restored.sale_date);
     } else {
-      addToCustomer(after, -afterAmount, -1);
-      addToCustomer(before, amount(entry.before), 1, entry.before.sale_date);
+      addToCustomer(sale.customer_id, -amount(sale), -1);
+      addToCustomer(restored.customer_id, amount(restored), 1, restored.sale_date);
     }
   }
 }
@@ -665,6 +666,9 @@ export function applyReverse(
     if (desc.unique && isUniqueClash(error, desc.unique.index)) throw desc.unique.refusal();
     throw error;
   }
+  // What was paid of a sale or order follows its entry, and the sums on it follow its payments.
+  if (entry.entity_type === "customer_sale" || entry.entity_type === "purchase_order") undoRecordPayments(tx, entry, entry.entity_type, entry.entity_id!);
+  if (entry.entity_type === "payment") settleAfterPaymentUndo(tx, loadEntity(tx, desc, entry.entity_id)!);
   const entityAfter = loadEntity(tx, desc, entry.entity_id);
   if (desc.recheck && entityAfter && entityAfter.deleted_at == null) desc.recheck(tx, entityAfter);
 

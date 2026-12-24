@@ -1,6 +1,6 @@
 // Customer sales on the business file (ADR-0002): a sale with its lines, what
-// each line takes out of stock (./customerSaleStock.ts) and its payment
-// (paid, partial or unpaid). Saving, editing and deleting a sale move stock and
+// each line takes out of stock (./customerSaleStock.ts) and its payments
+// (../local/payments.ts). Saving, editing and deleting a sale move stock and
 // the customer's running totals in the same write transaction as the sale and
 // its History entry, whose snapshots carry the lines and stock impacts so an
 // undo can restore both (../local/reverse.ts).
@@ -24,17 +24,17 @@ import {
 } from "./customerSaleStock";
 import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
+import { bringPaidTo, lastMethod, movePayments, paidSums, paidTarget, paymentViews, recordPayment, removePayment, snapshotPayments, type PaidRecord } from "../local/payments";
 
 import { customers, customerSaleItems, customerSaleItemStockImpacts, customerSales, productsServices, repairOrderItems, repairOrders, type Customer, type CustomerSale as Sale, type CustomerSaleItem as SaleItem, type CustomerSaleItemStockImpact, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { resolveCustomerPrices } from "./priceLists";
 import { readSettings, taxLine } from "../local/business-settings";
 import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } from "../local/stock";
-import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
+import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { isEnumValue } from "../../../src/shared/vocabulary";
-import { paidAmountFor, paymentStatusFor } from "../../../src/shared/balances";
 import { PAYMENT_STATUSES, type PaymentMethod, type PaymentStatus, type SaleSourceType } from "../../../src/shared/vocabularies";
-import { assertOwnLines, assertVersion, findByPublicId, findForUpsert, findLive, lineIdsOnce, softDelete, updateVersioned, recordNotFound, asEntered, type HistoryCtx } from "../local/entity-store";
+import { assertOwnLines, assertVersion, findByPublicId, findForUpsert, findLive, lineIdsOnce, requireRecord, softDelete, updateVersioned, recordNotFound, asEntered, type HistoryCtx } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 
 type Product = typeof productsServices.$inferSelect;
@@ -92,23 +92,28 @@ type NewSale = {
   amount: number;
   /** Its source's currency; null takes the business currency. */
   currency: string | null;
+  /** How it was paid, or is expected to be. */
   paymentMethod: PaymentMethod;
+  /** What is paid of it as it is made, on the sale's date. */
+  paid: number;
+  /** The status of a sale that comes to nothing; any other's follows what is paid. */
   paymentStatus: PaymentStatus;
-  paidAmount: number;
   notes?: string | null;
   source?: SaleSource;
 };
 
 /**
  * The one customer-sale insert, inside the caller's transaction: the sale row
- * (its source's currency or the business's, an explicit payment status), its
- * lines (`writeLines`), the customer's purchases and visits, and its History
+ * (its source's currency or the business's), its payment, its lines
+ * (`writeLines`), the customer's purchases and visits, and its History
  * entry. createSale (the window, a quote) and recordSale (a repair order,
  * rental or listing) both run it.
  */
 async function insertSale(ctx: HistoryCtx, sale: NewSale, writeLines: (salePublicId: string) => Promise<void>) {
   const { db } = ctx;
   const saleCurrency = sale.currency ?? (await readSettings(db)).currency;
+  const record = paidSale({ publicId: sale.publicId, amount: sale.amount, currency: saleCurrency });
+  bringPaidTo(db, record, sale.paid, { paidOn: sale.saleDate, paymentMethod: sale.paymentMethod });
   const [row] = await db
     .insert(customerSales)
     .values({
@@ -118,8 +123,7 @@ async function insertSale(ctx: HistoryCtx, sale: NewSale, writeLines: (salePubli
       amount: sale.amount,
       currency: saleCurrency,
       paymentMethod: sale.paymentMethod,
-      paymentStatus: sale.paymentStatus,
-      paidAmount: sale.paidAmount,
+      ...paidSums(db, record, sale.paymentStatus),
       notes: sale.notes,
       sourceType: sale.source?.type ?? null,
       sourceId: sale.source?.id ?? null,
@@ -150,7 +154,7 @@ export async function recordSale(ctx: HistoryCtx, sale: {
     ctx,
     {
       publicId, customer: await findLive(db, customers, sale.customerId), saleDate: sale.saleDate, amount: sale.amount,
-      currency: sale.currency, paymentMethod: sale.paymentMethod, paymentStatus: "paid", paidAmount: sale.amount, source: sale.source,
+      currency: sale.currency, paymentMethod: sale.paymentMethod, paid: sale.amount, paymentStatus: "paid", source: sale.source,
     },
     async (salePublicId) => {
       for (const line of sale.lines) {
@@ -350,23 +354,22 @@ type SaleFields = {
   saleDate: string;
   amount: number;
   paymentMethod: PaymentMethod;
+  /** What is paid of it by now. */
+  paid: number;
   paymentStatus: PaymentStatus;
-  paidAmount: number;
   notes?: string | null;
   items: PreparedItem[];
 };
 
-function isEquivalent(existing: Sale, existingItems: SaleItem[], a: SaleFields) {
-  if (
-    (existing.customerId ?? undefined) !== a.customerId ||
-    (existing.saleDate ?? "") !== a.saleDate ||
-    (existing.amount ?? 0) !== a.amount ||
-    existing.paymentMethod !== a.paymentMethod ||
-    existing.paymentStatus !== a.paymentStatus ||
-    (existing.paidAmount ?? existing.amount ?? 0) !== a.paidAmount ||
-    (existing.notes ?? null) !== (a.notes ?? null)
-  )
-    return false;
+const equalHeader = (existing: Sale, a: SaleFields) =>
+  (existing.customerId ?? undefined) === a.customerId &&
+  (existing.saleDate ?? "") === a.saleDate &&
+  (existing.amount ?? 0) === a.amount &&
+  existing.paymentMethod === a.paymentMethod &&
+  (existing.paidAmount ?? 0) === a.paid &&
+  (existing.notes ?? null) === (a.notes ?? null);
+
+function equalLines(existingItems: SaleItem[], a: SaleFields) {
   if (existingItems.length !== a.items.length) return false;
   const byPublicId = new Map(existingItems.map((i) => [i.publicId, i]));
   return a.items.every((item) => {
@@ -430,8 +433,13 @@ const snapshotImpact = (i: CustomerSaleItemStockImpact) => ({
   trackingDetail: i.trackingDetail,
   notes: i.notes,
 });
+/** The sale as its payments are counted against it. */
+const paidSale = (sale: Pick<Sale, "publicId" | "amount" | "currency">): PaidRecord => ({
+  kind: "customer_sale", publicId: sale.publicId, total: sale.amount ?? 0, currency: sale.currency,
+});
 const snapshot = async (db: Db, sale: Sale) => ({
   ...sale,
+  payments: snapshotPayments(db, paidSale(sale)),
   items: (await loadSaleLines(db, sale.publicId)).map(snapshotItem),
   stockImpacts: (await loadCustomerSaleStockImpacts(db, sale.publicId)).map(snapshotImpact),
 });
@@ -484,21 +492,15 @@ async function readSaleFields(tx: Db, args: Record<string, any>, currency?: stri
   if (customerPid && !customer) throw recordNotFound("customer", customerPid);
   const own = current && isRecordSale(current) ? await loadRecordLines(tx, current.publicId) : [];
   const prepared = await prepareSaleItems(tx, Array.isArray(args.items) ? args.items : [], customer, currency, own);
-  // Receivables: with no status sent, what was paid says it, else an edit keeps the sale's and a new sale is paid.
-  // A partial payment is clamped to [0, total].
-  const paymentStatus: PaymentStatus = isEnumValue(PAYMENT_STATUSES, args.paymentStatus)
-    ? args.paymentStatus
-    : args.paidAmount != null
-      ? paymentStatusFor(args.paidAmount, prepared.total)
-      : (current?.paymentStatus ?? "paid");
-  const paidAmount = paidAmountFor(paymentStatus, prepared.total, args.paidAmount, current?.paidAmount ?? 0, prepared.currency);
+  // With nothing said of it a new sale is paid, and an edit leaves its payments as they are.
+  const paid = paidTarget(current || args.paymentStatus || args.paidAmount != null ? args : { paymentStatus: "paid" }, prepared.total, prepared.currency, current);
   const fields: SaleFields = {
     customerId: customer?.publicId,
     saleDate: String(args.date),
     amount: prepared.total,
     paymentMethod: args.paymentMethod,
-    paymentStatus,
-    paidAmount,
+    paid: paid ?? current?.paidAmount ?? 0,
+    paymentStatus: isEnumValue(PAYMENT_STATUSES, args.paymentStatus) ? args.paymentStatus : (current?.paymentStatus ?? "paid"),
     notes: toOptionalString(args.notes),
     items: prepared.items,
   };
@@ -519,7 +521,7 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
   // The same sale id sent again with a fresh client mutation id: the same sale is fine, a different one is refused.
   const existing = await findByPublicId(tx, customerSales, publicId);
   if (existing) {
-    if (!isEquivalent(existing, await loadSaleLines(tx, publicId), fields) || !(await samePicks(tx, publicId, fields.items))) {
+    if (!equalHeader(existing, fields) || !equalLines(await loadSaleLines(tx, publicId), fields) || !(await samePicks(tx, publicId, fields.items))) {
       throw new HttpError(409, "Sale ID already exists with different details");
     }
     return publicId;
@@ -529,7 +531,7 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
     { db: tx, session, args },
     {
       publicId, customer, saleDate: fields.saleDate, amount: fields.amount, currency: from?.currency ?? null,
-      paymentMethod: fields.paymentMethod, paymentStatus: fields.paymentStatus, paidAmount: fields.paidAmount,
+      paymentMethod: fields.paymentMethod, paid: fields.paid, paymentStatus: fields.paymentStatus,
       notes: fields.notes, source: from?.source,
     },
     async (salePublicId) => takeStock(tx, salePublicId, await createSaleItems(tx, salePublicId, fields.items), session.today),
@@ -541,9 +543,9 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
   assertVersion(current, expectedVersion);
   const { customer, fields } = await readSaleFields(tx, args, current.currency, current);
   const currentItems = await loadSaleLines(tx, current.publicId);
-  if (isEquivalent(current, currentItems, fields) && (await samePicks(tx, current.publicId, fields.items))) {
-    return current.publicId;
-  }
+  // What was sold is as it was: nothing goes in or out of stock again for a note or a payment.
+  const sameLines = (current.customerId ?? undefined) === fields.customerId && equalLines(currentItems, fields) && (await samePicks(tx, current.publicId, fields.items));
+  if (sameLines && equalHeader(current, fields)) return current.publicId;
   const before = await snapshot(tx, current);
 
   // Customer totals: move the sale between customers, or change its amount.
@@ -558,19 +560,26 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
     applyCustomerDelta(tx, customer, fields.amount, 1, fields.saleDate, saleCurrency);
   }
 
+  const record = paidSale({ ...current, amount: fields.amount });
+  // A method sent with more money is how that money came, not a correction of what was paid before.
+  const corrects = fields.paymentMethod !== current.paymentMethod && fields.paid <= (current.paidAmount ?? 0);
+  movePayments(tx, record, { from: current.saleDate, to: fields.saleDate, method: corrects ? fields.paymentMethod : undefined });
+  if (fields.paid !== current.paidAmount) bringPaidTo(tx, record, fields.paid, { paidOn: session.today, paymentMethod: fields.paymentMethod });
+
   // Stock: give back what the sale took, then take what the edited lines need.
-  await returnStock(tx, current.publicId);
+  if (!sameLines) await returnStock(tx, current.publicId);
   const updated = await updateVersioned(tx, customerSales, current, expectedVersion, {
     customerId: fields.customerId ?? null,
     saleDate: fields.saleDate,
     amount: fields.amount,
-    paymentMethod: fields.paymentMethod,
-    paymentStatus: fields.paymentStatus,
-    paidAmount: fields.paidAmount,
+    paymentMethod: lastMethod(tx, record, fields.paymentMethod),
+    ...paidSums(tx, record, fields.paymentStatus),
     notes: fields.notes ?? null,
   });
-  await retireSaleItems(tx, currentItems);
-  await takeStock(tx, current.publicId, await createSaleItems(tx, current.publicId, fields.items), session.today);
+  if (!sameLines) {
+    await retireSaleItems(tx, currentItems);
+    await takeStock(tx, current.publicId, await createSaleItems(tx, current.publicId, fields.items), session.today);
+  }
   await logEntityActivity(
     { db: tx, session, args },
     { action: "update", entityType: "customer_sale", before, after: await snapshot(tx, updated) },
@@ -587,6 +596,7 @@ async function saleViews(db: Db, { customerId, id }: { customerId?: string | nul
     db.select().from(customerSaleItemStockImpacts).where(id ? eq(customerSaleItemStockImpacts.customerSaleId, id) : undefined),
   ]);
   const customersByPublicId = new Map(allCustomers.map((c) => [c.publicId, c]));
+  const paymentsBySale = paymentViews(db, "customer_sale", id);
   // The serials or lots each line took, for the sale dialog to show and keep on an edit.
   const picksByLine = new Map<string, TrackingDetail[]>();
   for (const impact of allImpacts) {
@@ -623,7 +633,8 @@ async function saleViews(db: Db, { customerId, id }: { customerId?: string | nul
         taxAmount: roundMoney(lines.reduce((sum, i) => sum + i.taxAmount, 0), sale.currency),
         paymentMethod: sale.paymentMethod,
         paymentStatus: sale.paymentStatus,
-        paidAmount: sale.paidAmount ?? sale.amount ?? 0,
+        paidAmount: sale.paidAmount ?? 0,
+        payments: paymentsBySale.get(sale.publicId) ?? [],
         notes: sale.notes ?? undefined,
         sourceType: sale.sourceType ?? undefined,
         sourceId: sale.sourceId ?? undefined,
@@ -666,6 +677,25 @@ const upsertCustomerSale = defineHandler("customerSales.upsertCustomerSale", asy
     },
   ));
 
+/** Runs `change` on the payments of the sale a call names, and writes what is then paid on the sale. */
+const changePayments = <Args extends { id: string }>({ pool, session, args }: LocalRpcCtx<Args>, change: (ctx: HistoryCtx, record: PaidRecord, args: Args) => Promise<string | void>) =>
+  runMutation({ pool, args },
+    async ({ tx, expectedVersion }) => {
+      const sale = await requireRecord(tx, customerSales, args.id, "customer_sale", expectedVersion);
+      const record = paidSale(sale);
+      const paymentId = await change({ db: tx, session, args }, record, args);
+      await updateVersioned(tx, customerSales, sale, expectedVersion, {
+        ...paidSums(tx, record, sale.paymentStatus), paymentMethod: lastMethod(tx, record, sale.paymentMethod),
+      });
+      return { result: { ...(await saleViews(tx, { id: sale.publicId }))[0]!, ...(paymentId ? { paymentId } : {}) } };
+    },
+  );
+
+const recordSalePayment = defineHandler("customerSales.recordPayment", async (call) => changePayments(call, recordPayment));
+
+const deleteSalePayment = defineHandler("customerSales.deletePayment", async (call) =>
+  changePayments(call, (ctx, record, { paymentId }) => removePayment(ctx, record, paymentId)));
+
 const deleteCustomerSale = defineHandler("customerSales.deleteCustomerSale", async ({ pool, session, args }) => {
   return runMutation<{ success: boolean; id?: string }>({ pool, args },
     async ({ tx, expectedVersion }) => {
@@ -689,5 +719,7 @@ const deleteCustomerSale = defineHandler("customerSales.deleteCustomerSale", asy
 export const customerSaleHandlers = {
   "customerSales.listCustomerSales": listCustomerSales,
   "customerSales.upsertCustomerSale": upsertCustomerSale,
+  "customerSales.recordPayment": recordSalePayment,
+  "customerSales.deletePayment": deleteSalePayment,
   "customerSales.deleteCustomerSale": deleteCustomerSale,
 } satisfies RpcTable<RpcHandler>;

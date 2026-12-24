@@ -21,13 +21,16 @@ export type OrderChange = {
   after: Record<string, unknown>;
 };
 
+const NO_FIELDS: readonly string[] = [];
+
 /**
  * What the purchase order and expense detail dialogs both read: the row last
  * shown (kept while the dialog closes, so it leaves with its content), the
  * full order with its lines, and, oldest first, the History entries that
- * created it or changed one of `fields` (a constant: it keys the memo).
+ * created it or changed one of `fields` (a constant: it keys the memo; none
+ * for a view that shows no history).
  */
-export function useOrderDetail<T extends { id: string }>(row: T | null, open: boolean, fields: string[]) {
+export function useOrderDetail<T extends { id: string }>(row: T | null, open: boolean, fields: readonly string[] = NO_FIELDS) {
   const shown = useRef(row);
   if (row) shown.current = row;
   const view = row ?? shown.current;
@@ -36,11 +39,11 @@ export function useOrderDetail<T extends { id: string }>(row: T | null, open: bo
   const { data: activity } = useRpcQuery(
     api.activity.list,
     { entityId: view ? view.id : "", limit: LIST_MAX.activity },
-    { enabled },
+    { enabled: enabled && fields.length > 0 },
   );
   const changes = useMemo(() => {
     const changed: OrderChange[] = [];
-    for (const entry of activity?.entries ?? []) {
+    for (const entry of fields.length > 0 ? (activity?.entries ?? []) : []) {
       if (entry.entityType !== "purchase_order" || snapshotValue(entry.after, fields[0]!) == null) continue;
       const isCreate = !entry.before || entry.action === "create";
       // Missing reads as 0, so an amount first written as 0 is not a change.

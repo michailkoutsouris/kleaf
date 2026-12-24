@@ -72,8 +72,12 @@ _Avoid_: automatic bill, scheduled payment
 
 ### Sales
 
+**Payment**  
+Money received for a sale, or paid for an order or an expense, with the day it changed hands and how. One sale or bill may have several; what they add up to says whether it is unpaid, partly paid or paid.  
+_Avoid_: deposit (a rental's is kept on the rental), transaction
+
 **Register closure**  
-A location's end-of-day record of its cash and card takings and the cash counted in the drawer, reconciled against the sales recorded that day. One per location per day.  
+A location's end-of-day record of its cash and card takings and the cash counted in the drawer, reconciled against the payments customers made that day, whichever day their sale was. One per location per day.  
 _Avoid_: Z report, daily sales (when meaning the record); closure alone (staff time off is something else)
 
 ### Accommodation

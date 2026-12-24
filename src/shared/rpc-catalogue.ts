@@ -142,7 +142,9 @@ export const RPC_CATALOGUE = {
     area: "sales",
     rpcs: {
       deleteCustomerSale: { kind: "write", agent: false },
+      deletePayment: { kind: "write", agent: false },
       listCustomerSales: READ,
+      recordPayment: { kind: "write", money: true },
       upsertCustomerSale: { kind: "write", getter: "listCustomerSales" },
     },
   },
@@ -303,10 +305,12 @@ export const RPC_CATALOGUE = {
     rpcs: {
       approvePurchaseOrder: WRITE,
       createReplenishmentDraft: WRITE,
+      deletePayment: { kind: "write", agent: false },
       deletePurchaseOrder: { kind: "write", agent: false },
       getPurchaseOrder: READ,
       listPurchaseOrders: READ,
       receivePurchaseOrder: WRITE,
+      recordPayment: { kind: "write", money: true },
       updatePurchaseOrderStatus: WRITE,
       upsertPurchaseOrder: { kind: "write", getter: "getPurchaseOrder" },
     },

@@ -90,6 +90,13 @@ function withoutRecords(error: RpcError) {
   return new HttpError(error.status, error.key!, Object.fromEntries(params));
 }
 
+/** What a refusal names of money, which a grant that sees no prices is not told. */
+const AMOUNTS = ["paid", "total", "open"];
+const withoutAmounts = (error: RpcError) =>
+  error.is("HTTP_ERROR") && error.params && AMOUNTS.some((name) => name in error.params!)
+    ? new HttpError(error.status, error.key!, Object.fromEntries(Object.entries(error.params).map(([name, value]) => [name, AMOUNTS.includes(name) ? "…" : value])))
+    : error;
+
 /** One dispatch in the grant's name. Its arguments are checked here first, so that a problem is worded for an agent. */
 export async function send(service: AgentDispatch, grant: AgentGrant, operation: string, args: Row, options?: { check?: boolean; logged?: LoggedChange[] }) {
   const schema = agentSchema(operation);
@@ -112,7 +119,8 @@ export async function send(service: AgentDispatch, grant: AgentGrant, operation:
       const problem = "is not an id: kleaf gives a record its id, three letters, a dash and eight letters or digits, such as CUS-1A2B3C4D";
       throw explained(badArguments(misplaced.map(({ path }) => ({ field: path, problem }))), operation, grant);
     }
-    throw grant.canRead ? error : withoutRecords(error);
+    const told = grant.canSeePrices ? error : withoutAmounts(error);
+    throw grant.canRead ? told : withoutRecords(told);
   }
 }
 

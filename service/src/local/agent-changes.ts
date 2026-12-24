@@ -317,7 +317,9 @@ async function save(
   const { result: after, notes: leftOut } = shownAnswer(grant, result, check);
   const compared = grant.canRead && isRow(after) && (!idle || stored);
   const changed = compared && stored ? changesBetween(shownTo(grant, stored) as Row, after) : undefined;
-  const otherwise = isRow(result) && (stored || !idle) ? savedOtherwise(grant, operation, asked, args, result) : [];
+  // An answer that is the sale or order a payment was recorded on is compared by that payment.
+  const saved = isRow(result) && typeof result.paymentId === "string" ? (result.payments as Row[]).find((payment) => payment.id === result.paymentId) : result;
+  const otherwise = isRow(saved) && (stored || !idle) ? savedOtherwise(grant, operation, asked, args, saved) : [];
   const record = check ? null : await recordNow(service, grant, operation, subjectOf(args), result);
 
   if (check) notes.unshift("This was only a check: nothing was saved, and a new id or number shown here is not kept. Send it again without check to save it.");
@@ -381,11 +383,10 @@ export async function changeRecords(service: AgentDispatch, grant: AgentGrant, i
 }
 
 /**
- * The fields a sent one decides, so that the stored ones do not overrule it: what was paid says
- * whether that is all of it, and an appointment that moves or gets another length ends at another time.
+ * The fields a sent one decides, so that the stored ones do not overrule it: an appointment that
+ * moves or gets another length ends at another time.
  */
 const DECIDES: Record<string, readonly string[]> = {
-  paidAmount: ["paymentStatus"],
   scheduledStart: ["scheduledEnd", "durationMinutes"],
   durationMinutes: ["scheduledEnd"],
 };
@@ -429,9 +430,11 @@ export async function updateRecord(service: AgentDispatch, grant: AgentGrant, in
   const wrongTimes = offTheClock(schema, set, grant.timeZone);
   if (wrongTimes.length) throw badArguments(wrongTimes);
 
+  // What is paid of a sale or order is the sum of its payments: sent back, it would say that a changed total is paid too.
+  const summed = Array.isArray(stored.payments) ? ["paidAmount", "paymentStatus"] : [];
   const kept = Object.keys(shape).flatMap((name) => {
     const value = storedField(stored, name);
-    return value === undefined ? [] : [[name, value] as const];
+    return value === undefined || summed.includes(name) ? [] : [[name, value] as const];
   });
   const notes: string[] = [];
   // A copy: what is fitted to the save below must not change the stored record it is compared with.

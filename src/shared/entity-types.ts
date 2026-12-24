@@ -32,6 +32,7 @@ export const ENTITY_TYPES = {
   bundle_component: { label: "Bundle component", link: "catalog" },
   product_supplier: { label: "Supplier link", link: "catalog" },
   customer_sale: { label: "Sale", link: "sales" },
+  payment: { label: "Payment" },
   invoice: { label: "Invoice", link: "invoice" },
   fiscal_document: { label: "Recorded fiscal document" },
   purchase_order: { label: "Purchase order", link: "orders", kinds: { expense: "Expense" } },
@@ -90,5 +91,6 @@ export const SNAPSHOT_HIDDEN_FIELDS: ReadonlySet<string> = new Set([
   ...SNAPSHOT_META_FIELDS,
   "avatar_key", // the stored picture's key; the picture itself is the change
   "movement_id", // a manual movement's id, for its undo
+  "payments", // a sale's or order's payments, for its undo; what they add up to is shown
   "issuer_snapshot", // a frozen copy of the business profile
 ]);

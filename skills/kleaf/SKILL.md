@@ -45,7 +45,7 @@ The person decides what you may do in Settings > Agents: read records, add and c
 - Without Read records, change a record that is there only with update_record: change_records would replace what you cannot see, and is refused.
 - `saved: false` without `check` means that it was done already and nothing was saved again.
 - Times are on the business's own clock, with no time zone, both when you read them and when you write them: 2026-12-24T09:30.
-- To record a payment, set `paidAmount` on the sale or the order to all that is paid by now. Its payment status follows.
+- To record a payment, use customerSales.recordPayment for a sale, or purchaseOrders.recordPayment for an order or an expense, with the day and the amount of that payment alone. What is paid in all, and the payment status, follow.
 - You cannot delete, import, undo History, change settings, or issue invoices and other documents. Those stay with the person. The document of a rental you close or a vehicle you sell is left as a draft for them.
 
 ## When a call is refused

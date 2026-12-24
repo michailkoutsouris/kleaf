@@ -452,7 +452,7 @@ describe("vehicle sale and rental invoices", () => {
 
       const sale = (await sales(service)).find(({ sourceId }) => sourceId === first.id);
       const items = [{ id: sale.items[0].id, quantity: 1, unitPrice: 120 }, { catalogItemId: wash.id, quantity: 1, unitPrice: 12 }];
-      await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: sale.version, customerId: acmeId, date: "2026-06-05", paymentMethod: "transfer", items });
+      await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: sale.version, customerId: acmeId, date: "2026-06-05", paymentMethod: "transfer", paymentStatus: "paid", items });
       const again = await invoiceSource(service, create, { id: first.id, language: "en" });
       expect(again).toMatchObject({ documentKind: "invoice", issueDate: "2026-06-05", paymentMethod: "transfer", customerSnapshot: { name: "Acme Ltd" }, totals: { grossAmount: 132 } });
       expect(again.lineItems).toMatchObject([{ ...corrected, grossAmount: 120 }, { description: "Wash", grossAmount: 12 }]);

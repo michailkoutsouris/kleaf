@@ -236,6 +236,19 @@ export const WAYS_OUT: Record<string, { reason: string; next: string; retry?: Ag
     reason: "A day is closed once at each location.",
     next: "Find it with registerClosures.listRegisterClosures, and correct it with update_record if the person wants that.",
   },
+  "{{paid}} is already paid, which is more than the total of {{total}}. Lower or remove a payment first": {
+    reason: "Money that was paid does not go away when a total is lowered.",
+    next:
+      "Ask the person what was really paid. If it was only the new total and you may set prices, send the change again with paymentStatus paid, which lowers or removes the latest payments to match. " +
+      "If you may not, or if the customer is to get money back, tell the person: kleaf does not record a refund yet.",
+  },
+  "The payment is more than the {{open}} still owed": {
+    code: "VALIDATION_ERROR",
+    reason: "A payment covers what is owed on its own sale, order or expense, and no more.",
+    next: "Ask the person how much was paid for this one. What was paid for another sale or bill is recorded on that one.",
+  },
+  "Nothing is owed on this record any more": { reason: "Everything on it is recorded as paid.", next: "Read the record for its payments, and tell the person. To correct one, send its paymentId.", retry: "after_person" },
+  "This order is cancelled, so nothing more is paid for it": { reason: "A cancelled order is owed nothing.", next: "Ask the person which order or expense was paid.", retry: "after_person" },
   "This customer has no outstanding balance": { reason: "Everything this customer bought is recorded as paid.", next: "There is nothing to remind them of. Tell the person.", retry: "never" },
   "Only rental-fleet vehicles can be rented": {
     reason: "A vehicle is a customer's own, for sale or for rent, and this one is not for rent.",

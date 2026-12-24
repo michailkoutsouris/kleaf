@@ -1,5 +1,8 @@
 import { EmptyLine } from "@/components/ui/state";
-import { billFromOrder, paymentSidecarAction, usePaymentActions } from "./OrderPayment";
+import { PaymentList } from "@/features/payments/PaymentList";
+import { paymentsSidecarAction } from "@/features/payments/PaymentsDialog";
+import { usePaidRecord } from "@/features/payments/payments-storage";
+import { billFromOrder, paidBill } from "./OrderPayment";
 import { purchaseOrderActions, type PurchaseOrderActionOptions } from "./PurchaseOrderActionsMenu";
 import { PurchaseOrderStatusBadge } from "./purchase-order-ui";
 import { Button } from "@/components/ui/button";
@@ -48,7 +51,7 @@ export function PurchaseOrderDetailDialog({
   // The live list row drives status, payment and totals; the full order (not
   // refreshed by status or payment changes) only its lines.
   const { view, full, changes } = useOrderDetail(order, open, STATUS_FIELDS);
-  const payment = usePaymentActions(view ? billFromOrder(view) : null);
+  const paid = usePaidRecord(view ? paidBill(billFromOrder(view)) : null);
   const items = full?.items ?? [];
 
   const money = (value: number) =>
@@ -70,7 +73,7 @@ export function PurchaseOrderDetailDialog({
           },
         ]
       : []),
-    ...paymentSidecarAction(payment),
+    ...paymentsSidecarAction(paid),
   ];
 
   return (
@@ -115,6 +118,12 @@ export function PurchaseOrderDetailDialog({
           currency={view.currency}
         />
       </FieldSection>
+
+      {paid.record?.payments.length ? (
+        <FieldSection title={t("Payments")} stacked>
+          <PaymentList payments={paid.record.payments} currency={view.currency} />
+        </FieldSection>
+      ) : null}
 
       <NotesDisplay notes={note} />
 

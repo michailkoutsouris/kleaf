@@ -1,9 +1,10 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
-import { PencilIcon, ReceiptIcon, ShoppingCartIcon, TrashIcon, WalletIcon } from "@/components/ui/phosphor-icons";
+import { PencilIcon, ReceiptIcon, ShoppingCartIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import { BillDetailDialog } from "./BillDetailDialog";
-import { BillStatusBadge, PaymentMenu } from "./OrderPayment";
+import { PaymentsButton } from "@/features/payments/PaymentsDialog";
+import { BillStatusBadge, paidBill } from "./OrderPayment";
 import { PAYMENT_STATUS } from "@/lib/payment-vocabularies";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
@@ -207,14 +208,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
       rowActionsColumn<Bill>(
         (bill) => (
           <>
-            <PaymentMenu
-              bill={bill}
-              trigger={
-                <IconActionButton aria-label={t("Manage payment")}>
-                  <WalletIcon />
-                </IconActionButton>
-              }
-            />
+            <PaymentsButton record={paidBill(bill)} />
             <IconActionButton onClick={() => onEdit(bill)} aria-label={t(RECORD_WORDING.bill.edit)}>
               <PencilIcon />
             </IconActionButton>

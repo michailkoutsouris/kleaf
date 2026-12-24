@@ -2,6 +2,7 @@
 // (supplier, items/subtotal, order lookup).
 import { amount, calendarDate, expenseAmount, deleteArgs, idArg, lineQuantity, lineText, money, mutationBase, notesText, optionalIdArg, pageSize, percent, shortText, taxGroupId, linePrice, z } from "./common";
 import { PAYMENT_METHODS, PAYMENT_STATUSES, PURCHASE_ORDER_KINDS, PURCHASE_ORDER_STATUSES } from "../vocabularies";
+import { deletePaymentArgs, recordPaymentArgs } from "./payments";
 import type { RpcTable } from "../rpc-catalogue";
 import { CURRENCY_MAX, PURCHASE_ORDER_MAX, TRACKING_CODE_MAX, LIST_MAX } from "../field-limits";
 
@@ -96,6 +97,8 @@ export const purchaseOrdersSchemas = {
     }),
   "purchaseOrders.approvePurchaseOrder": z.object({ ...mutationBase, id: idArg }),
   "purchaseOrders.receivePurchaseOrder": receivePurchaseOrder,
+  "purchaseOrders.recordPayment": recordPaymentArgs,
+  "purchaseOrders.deletePayment": deletePaymentArgs,
   "purchaseOrders.deletePurchaseOrder": deleteArgs,
   // Replenishment: optional item scope + location; server finds low-stock.
   "purchaseOrders.createReplenishmentDraft": z

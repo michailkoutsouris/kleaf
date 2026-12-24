@@ -76,7 +76,7 @@ describe("RegisterClosuresTable", () => {
     }
     expect(screen.getByRole("columnheader", { name: "Reconciliation" })).toBeInTheDocument();
     // What the sales say is hidden until asked for, under Columns.
-    expect(screen.queryByRole("columnheader", { name: "Expected card sales" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Expected card takings" })).not.toBeInTheDocument();
 
     const actualRow = screen.getByRole("row", { name: /03\/03\/2026/ });
 
@@ -99,7 +99,7 @@ describe("RegisterClosuresTable", () => {
     await user.click(actualRow);
 
     expect(
-      await screen.findByText("Card sales mismatch"),
+      await screen.findByText("Card takings mismatch"),
     ).toBeInTheDocument();
     expect(screen.getByText("Cash total mismatch")).toBeInTheDocument();
   });

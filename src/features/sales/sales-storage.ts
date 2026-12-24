@@ -2,9 +2,18 @@ import { rpcMutation } from "@/lib/rpc-client";
 import type { PaymentMethod } from "@/shared/vocabularies";
 import { api, type RpcResult } from "@/lib/rpc-api";
 import { type PaymentStatus } from "@/shared/vocabularies";
+import { saleSums, type PaidRecord } from "@/features/payments/payments-storage";
 
-/** A sale with its lines, as customerSales.listCustomerSales returns it. */
+/** A sale with its lines and payments, as customerSales.listCustomerSales returns it. */
 export type CustomerSaleRecord = RpcResult<"customerSales.listCustomerSales">[number];
+
+/** A sale as its payments are shown and changed. */
+export const paidSale = (sale: CustomerSaleRecord): PaidRecord => ({
+  kind: "customer_sale",
+  id: sale.id,
+  currency: sale.currency,
+  ...saleSums(sale),
+});
 
 type CustomerSaleMutationPayload = {
   customerId: string | null;

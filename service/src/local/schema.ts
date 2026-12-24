@@ -208,7 +208,10 @@ export const customers = sqliteTable(
 
 export type Customer = typeof customers.$inferSelect;
 
-/** A sale (SAL-) with its payment: paid, partial (`paid_amount` of `amount`) or unpaid. */
+/**
+ * A sale (SAL-). What was paid of it is its `payments`; the payment status, `paid_amount` and
+ * `payment_method` (the last payment's, or the one expected) are kept from them by ./payments.ts.
+ */
 export const customerSales = sqliteTable(
   "customer_sales",
   {
@@ -1324,6 +1327,37 @@ export const inventoryStockCountItems = sqliteTable(
     index("inv_count_item_item").on(t.inventoryItemId),
   ],
 );
+
+/**
+ * Money received for a sale or paid for an order or expense (PAY-), in that record's currency.
+ * Only ./payments.ts writes these rows and the sums their record keeps of them.
+ */
+export const payments = sqliteTable(
+  "payments",
+  {
+    id: pk(),
+    ...timestamps(),
+    publicId: text().notNull(), // PAY-XXXXXXXX
+    ...rowState(),
+    // What it pays: a sale (SAL-) or a purchase order or expense (POR-), never both.
+    customerSaleId: text(),
+    purchaseOrderId: text(),
+    paidOn: text().notNull(), // YYYY-MM-DD
+    amount: money().notNull(),
+    // None on a bill's payment entered without one.
+    paymentMethod: text().$type<PaymentMethod>(),
+    reference: text(),
+    notes: text(),
+  },
+  (t) => [
+    uniqueIndex("payments_public").on(t.publicId),
+    index("payments_sale").on(t.customerSaleId),
+    index("payments_order").on(t.purchaseOrderId),
+    index("payments_day").on(t.paidOn),
+  ],
+);
+
+export type Payment = typeof payments.$inferSelect;
 
 /** Orders to suppliers. Only receiving one (a receipt) changes stock. */
 export const purchaseOrders = sqliteTable(

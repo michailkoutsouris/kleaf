@@ -63,9 +63,9 @@ const closureFixture: RegisterClosureRecord = {
 };
 
 const FIELDS = {
-  "cash-sales": /^Cash sales/,
-  "card-sales": /^Card sales/,
-  "total-sales": /^Total sales/,
+  "cash-sales": /^Cash takings/,
+  "card-sales": /^Card takings/,
+  "total-sales": /^Total takings/,
   "opening-cash": /^Opening cash/,
   "measured-income": /^Measured daily income/,
   "closing-cash": /^Closing cash/,

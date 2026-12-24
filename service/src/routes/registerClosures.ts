@@ -1,5 +1,5 @@
 // Daily register closures (RCL-) on the business file: one live closure per
-// location per day, reconciled against the day's recorded customer sales.
+// location per day, reconciled against the money customers paid that day.
 import { and, eq, isNull } from "drizzle-orm";
 
 import { toOptionalString } from "../lib/normalize";
@@ -7,15 +7,14 @@ import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { closureDateTaken, logEntityActivity } from "../local/activity";
 import type { LocalDb } from "../local/database";
 import { runMutation } from "../local/mutations";
-import { customerSales, locations, registerClosures, type RegisterClosure as Closure, createStamp } from "../local/schema";
+import { customerSales, locations, payments, registerClosures, type Payment, type RegisterClosure as Closure, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { computeClosureWarnings } from "../../../src/shared/register-closure";
 import { roundMoney } from "../../../src/shared/rounding";
-import { currencyOf, inCurrency } from "../../../src/shared/balances";
-import type { PaymentMethod } from "../../../src/shared/vocabularies";
+import { currencyOf } from "../../../src/shared/balances";
 import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
 
 const amount = (v: unknown, currency: string) => (v == null ? 0 : roundMoney(Number(v), currency));
@@ -25,57 +24,46 @@ type ClosureLike = Pick<
   Closure,
   "publicId" | "date" | "locationId" | "currency" | "openingCash" | "cashSales" | "cardSales" | "totalSales" | "closingCash" | "notes" | "version" | "deletedAt" | "createdAt" | "updatedAt"
 >;
-type SaleLike = {
-  deletedAt?: number | null;
-  saleDate?: string | null;
-  amount?: number | null;
-  currency?: string | null;
-  paymentMethod: PaymentMethod;
-};
+/** A payment of a live sale, with the sale's currency. */
+type TakingLike = Pick<Payment, "paidOn" | "amount" | "paymentMethod"> & { currency: string | null };
 
 /**
  * The reconciled closure views and suggestions from raw rows, for the list
- * handler and pageData.getRegisterClosurePageData alike. Sales carry no
- * location, so expected values are business-wide per day; the warnings are
+ * handler and pageData.getRegisterClosurePageData alike. What a day should
+ * hold is what customers paid on it, in cash and by card, whichever day the
+ * sale was made. Payments carry no location, so expected values are
+ * business-wide per day; the warnings are
  * computeClosureWarnings (src/shared/register-closure.ts), the same rules the
- * closure dialog predicts with. A closure counts the day's sales in its own
+ * closure dialog predicts with. A closure counts the day's payments in its own
  * currency; a suggestion (a day with no closure yet) those in the business
  * currency, which a new closure takes.
  */
 function buildRegisterClosureViews(
   closures: ClosureLike[],
-  sales: SaleLike[],
+  takings: TakingLike[],
   locationCount: number,
   businessCurrency: string | null,
 ) {
   const active = closures.filter((c) => c.deletedAt == null);
 
   const dayKey = (date: string, currency: string | null) => `${date}|${currency ?? ""}`;
-  const salesByDay = new Map<string, { totalSales: number; cashSales: number; cardSales: number }>();
-  for (const sale of sales) {
-    if (sale.deletedAt != null) continue;
-    const date = sale.saleDate ?? "";
-    if (!date) continue;
-    const key = dayKey(date, currencyOf(sale, businessCurrency));
-    const e = salesByDay.get(key) ?? { totalSales: 0, cashSales: 0, cardSales: 0 };
-    const amount = sale.amount ?? 0;
+  const takenByDay = new Map<string, { totalSales: number; cashSales: number; cardSales: number }>();
+  for (const { paidOn, amount, paymentMethod, currency } of takings) {
     // The register takes cash and card: a bank transfer or another payment never passes through it.
-    if (sale.paymentMethod === "cash") e.cashSales += amount;
-    else if (sale.paymentMethod === "card") e.cardSales += amount;
-    else continue;
-    e.totalSales += amount;
-    salesByDay.set(key, e);
+    if (paymentMethod !== "cash" && paymentMethod !== "card") continue;
+    const key = dayKey(paidOn, currencyOf({ currency }, businessCurrency));
+    const day = takenByDay.get(key) ?? { totalSales: 0, cashSales: 0, cardSales: 0 };
+    day[paymentMethod === "cash" ? "cashSales" : "cardSales"] += amount;
+    day.totalSales += amount;
+    takenByDay.set(key, day);
   }
-  const salesOn = (date: string, currency: string | null) =>
-    salesByDay.get(dayKey(date, currency)) ?? { totalSales: 0, cashSales: 0, cardSales: 0 };
+  const takenOn = (date: string, currency: string | null) =>
+    takenByDay.get(dayKey(date, currency)) ?? { totalSales: 0, cashSales: 0, cardSales: 0 };
 
   const closureDates = new Set(active.map((c) => c.date));
-  const saleDates = new Set(
-    inCurrency(sales, businessCurrency, businessCurrency).flatMap((sale) => (sale.deletedAt == null && sale.saleDate ? [sale.saleDate] : [])),
-  );
-  const suggestions = [...saleDates]
-    .filter((date) => !closureDates.has(date) && salesByDay.has(dayKey(date, businessCurrency)))
-    .map((date) => ({ date, ...salesOn(date, businessCurrency) }))
+  const suggestions = [...new Set(takings.map(({ paidOn }) => paidOn))]
+    .filter((date) => !closureDates.has(date) && takenByDay.has(dayKey(date, businessCurrency)))
+    .map((date) => ({ date, ...takenOn(date, businessCurrency) }))
     .map((s) => ({
       date: s.date,
       cashSales: roundMoney(s.cashSales, businessCurrency),
@@ -86,7 +74,7 @@ function buildRegisterClosureViews(
 
   const items = [...active].sort((a, b) => b.date.localeCompare(a.date)).map((closure) => {
     const closureCurrency = currencyOf(closure, businessCurrency);
-    const recorded = salesOn(closure.date, closureCurrency);
+    const recorded = takenOn(closure.date, closureCurrency);
     const expectedTotalSales = roundMoney(recorded.totalSales, closureCurrency);
     const expectedCashSales = roundMoney(recorded.cashSales, closureCurrency);
     const expectedCardSales = roundMoney(recorded.cardSales, closureCurrency);
@@ -126,12 +114,16 @@ function buildRegisterClosureViews(
 }
 
 async function closureViews(db: LocalDb) {
-  const [closures, sales, liveLocations] = await Promise.all([
+  const [closures, takings, liveLocations] = await Promise.all([
     db.select().from(registerClosures),
-    db.select().from(customerSales),
+    db
+      .select({ paidOn: payments.paidOn, amount: payments.amount, paymentMethod: payments.paymentMethod, currency: customerSales.currency })
+      .from(payments)
+      .innerJoin(customerSales, eq(customerSales.publicId, payments.customerSaleId))
+      .where(and(isNull(payments.deletedAt), isNull(customerSales.deletedAt))),
     db.select({ id: locations.publicId }).from(locations).where(isNull(locations.deletedAt)),
   ]);
-  return buildRegisterClosureViews(closures, sales, liveLocations.length, (await readSettings(db)).currency);
+  return buildRegisterClosureViews(closures, takings, liveLocations.length, (await readSettings(db)).currency);
 }
 
 export const listRegisterClosures = defineHandler("registerClosures.listRegisterClosures", async ({ db }) => closureViews(db));

@@ -149,6 +149,80 @@ describe("opening a business file from an older version", () => {
     expect(await call(svc, "businessProfile.getBusinessProfile")).toMatchObject({ companyName: "Upgrade Workshop" });
   });
 
+  // 0001: a version up to 1.0.4 kept one sum of what was paid, and no date of it.
+  it("turns what 1.0.4 kept as paid into payments on the day of the sale or bill, and undoes its old payment entries", async () => {
+    const path = join(await tempFolder(), "Baseline.kleaf");
+    const older = service(await migrationChain(1));
+    await older.create(path, PASSPHRASE, SETUP);
+    await older.lock();
+    const db = await inspect(path, { writable: true });
+    const AT = Date.parse("2026-11-20T10:00:00Z");
+    const row = (table: string, values: Record<string, unknown>) => {
+      const all = { id: crypto.randomUUID(), created_at: AT, ...(table === "activity_log" ? {} : { updated_at: AT }), ...values };
+      db.run(`INSERT INTO ${table} (${Object.keys(all).join(", ")}) VALUES (${Object.keys(all).map(() => "?").join(", ")})`, ...Object.values(all));
+    };
+    const sale = (id: string, status: string, more: Record<string, unknown> = {}) =>
+      row("customer_sales", { public_id: `SAL-${id}`, sale_date: "2026-11-01", amount: 100, payment_method: "card", payment_status: status, paid_amount: status === "paid" ? 100 : 0, currency: "EUR", ...more });
+    sale("PAIDPAID", "paid");
+    sale("NULLPAID", "paid", { paid_amount: null, sale_date: null });
+    sale("PARTPART", "partial", { paid_amount: 30 });
+    sale("PARTNONE", "partial", { paid_amount: 0 });
+    sale("PARTFULL", "partial", { paid_amount: 100 });
+    sale("UNPAIDUN", "unpaid");
+    sale("FREEFREE", "paid", { amount: 0, paid_amount: 0 });
+    sale("GONEGONE", "paid", { deleted_at: AT + 5 });
+    const bill = (id: string, status: string, more: Record<string, unknown> = {}) =>
+      row("purchase_orders", { public_id: `POR-${id}`, supplier_id: "", kind: "expense", order_date: "2026-11-02", total_amount: 50, payment_status: status, paid_amount: status === "paid" ? 50 : 0, currency: "EUR", ...more });
+    bill("BILLPAID", "paid", { payment_reference: "TR-1" });
+    bill("BILLOPEN", "unpaid");
+    row("activity_log", {
+      change_source: "desktop", action: "update", entity_type: "customer_sale", entity_id: "SAL-PAIDPAID", entity_label: "SAL-PAIDPAID",
+      before: JSON.stringify({ public_id: "SAL-PAIDPAID", amount: 100, payment_status: "partial", paid_amount: 60, items: [] }),
+      after: JSON.stringify({ public_id: "SAL-PAIDPAID", amount: 100, payment_status: "paid", paid_amount: 100, items: [] }),
+    });
+    db.close();
+
+    const svc = service();
+    await svc.open(path);
+    await svc.unlock({ passphrase: PASSPHRASE });
+    const sales = async () => new Map<string, any>((await call(svc, "customerSales.listCustomerSales")).map((one: { id: string }) => [one.id.slice(4), one]));
+    const now = await sales();
+    const paid = (id: string) => [now.get(id).paymentStatus, now.get(id).paidAmount, now.get(id).payments.map(({ date, amount, paymentMethod }: any) => [date, amount, paymentMethod])];
+    expect(paid("PAIDPAID")).toEqual(["paid", 100, [["2026-11-01", 100, "card"]]]);
+    expect(paid("NULLPAID")).toEqual(["paid", 100, [["2026-11-20", 100, "card"]]]);
+    expect(paid("PARTPART")).toEqual(["partial", 30, [["2026-11-01", 30, "card"]]]);
+    expect(paid("PARTNONE")).toEqual(["unpaid", 0, []]);
+    expect(paid("PARTFULL")).toEqual(["paid", 100, [["2026-11-01", 100, "card"]]]);
+    expect(paid("UNPAIDUN")).toEqual(["unpaid", 0, []]);
+    expect(paid("FREEFREE")).toEqual(["paid", 0, []]);
+    expect(await call(svc, "purchaseOrders.getPurchaseOrder", { id: "POR-BILLPAID" })).toMatchObject({ paidAmount: 50, payments: [{ date: "2026-11-02", amount: 50, paymentMethod: null, reference: "TR-1" }] });
+    expect((await call(svc, "purchaseOrders.getPurchaseOrder", { id: "POR-BILLOPEN" }))!.payments).toEqual([]);
+    expect((await inspect(path)).all("SELECT deleted_at FROM payments WHERE customer_sale_id = 'SAL-GONEGONE'")).toEqual([{ deleted_at: AT + 5 }]);
+
+    const [entry] = (await call(svc, "activity.list")).entries;
+    expect(await call(svc, "activity.reverse", { id: entry!.id, clientMutationId: crypto.randomUUID() })).toEqual({ reversed: true });
+    expect((await sales()).get("PAIDPAID")).toMatchObject({ paymentStatus: "partial", paidAmount: 60, payments: [{ amount: 60 }] });
+  });
+
+  it("undoes a payment entry of 1.0.4 in the payment it became, not in one recorded since", async () => {
+    const path = join(await tempFolder(), "Baseline.kleaf");
+    const older = service(await migrationChain(1));
+    await older.create(path, PASSPHRASE, SETUP);
+    await older.lock();
+    const db = await inspect(path, { writable: true });
+    const AT = Date.parse("2026-11-20T10:00:00Z");
+    db.run(`INSERT INTO customer_sales (id, created_at, updated_at, public_id, sale_date, amount, payment_method, payment_status, paid_amount, currency) VALUES ('s', ?, ?, 'SAL-PARTPART', '2026-11-01', 100, 'cash', 'partial', 40, 'EUR')`, AT, AT);
+    const state = (paid: number) => JSON.stringify({ public_id: "SAL-PARTPART", amount: 100, payment_status: paid ? "partial" : "unpaid", paid_amount: paid, items: [] });
+    db.run(`INSERT INTO activity_log (id, created_at, change_source, action, entity_type, entity_id, entity_label, before, after) VALUES ('e', ?, 'desktop', 'update', 'customer_sale', 'SAL-PARTPART', 'SAL-PARTPART', ?, ?)`, AT, state(0), state(40));
+    db.close();
+    const svc = service();
+    await svc.open(path);
+    await svc.unlock({ passphrase: PASSPHRASE });
+    await call(svc, "customerSales.recordPayment", { id: "SAL-PARTPART", expectedVersion: 1, date: "2026-12-24", amount: 60, paymentMethod: "card", clientMutationId: crypto.randomUUID() });
+    await call(svc, "activity.reverse", { id: "e", clientMutationId: crypto.randomUUID() });
+    expect((await call(svc, "customerSales.listCustomerSales"))[0]).toMatchObject({ paidAmount: 60, payments: [{ date: "2026-12-24", amount: 60, paymentMethod: "card" }] });
+  });
+
   it("keeps records, attachments and History through migrations that rebuild a table other records point at", async () => {
     const before = await currentBusinessFile();
     // What a later version might ship: a reference to attachments, then the attachments table rebuilt.

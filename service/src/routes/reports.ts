@@ -234,9 +234,9 @@ const SOURCE_REGISTRY: Record<string, SourceDef> = {
     dateFormat: "text",
     currencyColumn: "currency",
     metrics: {
-      total_sales: money("Total sales"),
-      cash_sales: money("Cash sales"),
-      card_sales: money("Card sales"),
+      total_sales: money("Total takings"),
+      cash_sales: money("Cash takings"),
+      card_sales: money("Card takings"),
     },
     dims: {},
   },

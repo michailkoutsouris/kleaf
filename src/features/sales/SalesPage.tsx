@@ -7,6 +7,7 @@ import { LabelValue } from "@/components/ui/label-value";
 import CustomerSalesReport from "./CustomerSalesReport";
 import { ReceivablesSection } from "./ReceivablesSection";
 import { SaleActionsMenu } from "./SaleActionsMenu";
+import { PaymentsDialog } from "@/features/payments/PaymentsDialog";
 import CustomerSaleDialog from "./CustomerSaleDialog";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import SaleInvoiceDialog from "./SaleInvoiceDialog";
@@ -31,7 +32,7 @@ import { t } from "@/lib/i18n";
 import { RECORD_WORDING } from "@/lib/record-wording";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import { deleteCustomerSale, type CustomerSaleRecord } from "./sales-storage";
+import { deleteCustomerSale, paidSale, type CustomerSaleRecord } from "./sales-storage";
 import { DeliveryNoteDialog } from "@/features/invoicing/DeliveryNoteDialog";
 import { FiscalDocumentsDialog } from "@/features/invoicing/FiscalDocumentsDialog";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
@@ -57,6 +58,7 @@ const SalesPage = () => {
   const invoiceDialog = useDialogTarget<CustomerSaleRecord>();
   // The sale whose recorded fiscal documents are open.
   const [fiscalFor, setFiscalFor] = useState<CustomerSaleRecord | null>(null);
+  const [paymentsOf, setPaymentsOf] = useState<string | null>(null);
 
   const pageRead = useRpcQuery(api.pageData.getReportsPageData, {});
   const { data: pageData } = pageRead;
@@ -72,6 +74,8 @@ const SalesPage = () => {
 
   const customers = pageData?.customers ?? [];
   const sales = useMemo(() => pageData?.sales ?? [], [pageData?.sales]);
+  // The sale as it is now, not as its row was when the dialog opened.
+  const paymentsFor = sales.find((sale) => sale.id === paymentsOf);
   const hasResolvedReportsPage = pageData !== undefined;
   /** A sale's buyer as its table row names it ("" when unknown). */
   const buyerName = (sale: CustomerSaleRecord) => sale.customerName;
@@ -237,6 +241,7 @@ const SalesPage = () => {
                   <SaleActionsMenu
                     sale={sale}
                     onDeliveryNote={deliveryDialog.openEdit}
+                    onPayments={(sale) => setPaymentsOf(sale.id)}
                     onFiscalDocuments={handleFiscalDocuments}
                     onDelete={askDelete}
                   />
@@ -320,6 +325,8 @@ const SalesPage = () => {
       />
 
       <SaleInvoiceDialog open={invoiceDialog.open} onClose={invoiceDialog.close} sale={invoiceDialog.record} />
+
+      {paymentsFor ? <PaymentsDialog open onClose={() => setPaymentsOf(null)} record={paidSale(paymentsFor)} /> : null}
 
       {fiscalFor ? (
         <FiscalDocumentsDialog open onClose={() => setFiscalFor(null)} target={{ saleId: fiscalFor.id }} subject={fiscalFor.id} />

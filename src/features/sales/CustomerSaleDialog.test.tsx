@@ -166,6 +166,7 @@ describe("CustomerSaleDialog editing", () => {
           date: "2026-03-03",
           amount: 32,
           paymentMethod: "card",
+          payments: [{ id: "PAY-AAAA1111", date: "2026-03-03", amount: 32, paymentMethod: "card", reference: null, notes: null }],
           notes: "Paid at the counter",
           items: [{ id: "SLI-AAAA1111", catalogItemId: "PSV-AAAA1111", quantity: 2, unitPrice: 16, discountAmount: 0, lineTotal: 32, notes: "Gift wrap" }],
         })}
@@ -174,11 +175,69 @@ describe("CustomerSaleDialog editing", () => {
 
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Customer" })).toHaveTextContent("Maria Buyer"));
     expect(screen.getByRole("combobox", { name: /Catalog item/ })).toHaveTextContent("Olive Oil");
-    expect(screen.getByRole("combobox", { name: "Payment method" })).toHaveTextContent("Card");
+    // What was paid is listed; its sidecar changes it, not this form.
+    expect(screen.getByRole("cell", { name: "Card" })).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Payment status" })).not.toBeInTheDocument();
     expect(screen.getByRole("spinbutton", { name: /Quantity/ })).toHaveValue(2);
     expect(screen.getByRole("textbox", { name: "Notes" })).toHaveValue("Paid at the counter");
     // A line saved with a note opens showing it.
     expect(screen.getByRole("textbox", { name: "Item notes" })).toHaveValue("Gift wrap");
+  });
+});
+
+describe("CustomerSaleDialog on a sale that is paid", () => {
+  const paidSale = saleFixture({
+    id: "SAL-PAID1111", date: "2026-03-03", amount: 32, currency: "EUR", version: 5,
+    payments: [{ id: "PAY-AAAA1111", date: "2026-03-03", amount: 32, paymentMethod: "cash", reference: null, notes: null }],
+    items: [{ id: "SLI-PAID1111", catalogItemId: "PSV-AAAA1111", quantity: 2, unitPrice: 16, lineTotal: 32, netAmount: 32 }],
+  });
+  const openWithQuantity = async (user: ReturnType<typeof userEvent.setup>, quantity: string) => {
+    setCustomers([]);
+    catalog = [{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }];
+    render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} sale={paidSale} />);
+    const field = await screen.findByRole("spinbutton", { name: /Quantity/ });
+    await user.clear(field);
+    await user.type(field, quantity);
+  };
+
+  it("leaves its payments alone when the total goes up, and shows what is then owed", async () => {
+    const user = userEvent.setup();
+    await openWithQuantity(user, "3");
+    expect(amountBeside("Remaining")).toHaveTextContent("€16.00");
+    await user.click(screen.getByRole("button", { name: /save|update/i }));
+    await waitFor(() => expect(saleWrites()).toHaveLength(1));
+    expect(saleWrites()[0]).toMatchObject({ id: "SAL-PAID1111", expectedVersion: 5 });
+    expect(saleWrites()[0]).not.toHaveProperty("paymentStatus");
+    expect(saleWrites()[0]).not.toHaveProperty("paidAmount");
+  });
+
+  // Regression: the method it opened with went out with the save, and turned a card payment made beside it into cash.
+  it("saves with the method of a payment recorded beside it", async () => {
+    const user = userEvent.setup();
+    const owed = saleFixture({ ...paidSale, paymentStatus: "partial", paidAmount: 20, payments: [{ ...paidSale.payments[0]!, amount: 20 }] });
+    setCustomers([]);
+    catalog = [{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }];
+    const sales = serveRpc({
+      "settings.getSettings": SETTINGS, "customers.listCustomers": () => customers, "catalog.listCatalogItems": () => catalog, "priceLists.getResolvedPrices": () => ({ prices: [] }),
+      "customers.getCreditStatus": { currency: "EUR", creditLimit: null, outstanding: 0, available: null, exceeded: false },
+      "customerSales.recordPayment": { ...owed, version: 6, paidAmount: 32, paymentStatus: "paid", paymentMethod: "card", payments: [...owed.payments, { id: "PAY-AAAA2222", date: "2026-03-04", amount: 12, paymentMethod: "card", reference: null, notes: null }] },
+      "customerSales.upsertCustomerSale": owed,
+    } as never);
+    render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} sale={owed} />);
+    await user.click(screen.getByRole("button", { name: "Payments" }));
+    await user.click(await screen.findByRole("button", { name: "Record payment" }));
+    await waitFor(() => expect(sales.sent("customerSales.recordPayment")).toHaveLength(1));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(sales.sent("customerSales.upsertCustomerSale")).toEqual([expect.objectContaining({ expectedVersion: 6, paymentMethod: "card" })]));
+  });
+
+  it("says that the last payment is lowered when the total goes below it, and sends that", async () => {
+    const user = userEvent.setup();
+    await openWithQuantity(user, "1");
+    expect(screen.getByText(/€32\.00 is recorded as paid, which is more than the new total/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /save|update/i }));
+    await waitFor(() => expect(saleWrites()).toHaveLength(1));
+    expect(saleWrites()[0]).toMatchObject({ paymentStatus: "paid" });
   });
 });
 

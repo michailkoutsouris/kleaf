@@ -320,7 +320,7 @@ Read before you change anything:
   record's amount with its record's currency (Needs attention facts, closures),
   and charts, meters and period comparisons plot the business currency's rows
   (`inCurrency`, `amountIn`) while their text figures list every currency.
-  A register closure is checked against the day's sales in its own currency.
+  A register closure is checked against the day's payments in its own currency.
   Changing it relabels nothing: customer sales, repair
   orders, rental agreements and register closures keep the business currency
   they were made in (`currency`), as purchase orders, bookings and documents do,
@@ -610,7 +610,7 @@ later browser view are thin adapters over it. Its interface is
   function, never its handler table: `createSale` (catalog lines: the
   window, a quote, with its source and currency) / `recordSale` (a repair
   order's, rental's or listing's taxed lines, paid) in customerSales, both
-  through its one insert (`insertSale`: currency, payment status, customer
+  through its one insert (`insertSale`: currency, payment, customer
   totals and History), `createRepairOrder` (repairOrders: the order form and an
   appointment's conversion), `insertCustomer` with `customerFields`
   (customers: a save, an import row, a converted lead), `createPurchaseOrder`
@@ -621,8 +621,8 @@ later browser view are thin adapters over it. Its interface is
   `insertSupplier`, `insertCatalogItem`, `insertInventoryItem`): the save's
   create branch and the import's row write both call it, so a rule added to
   the create (and the History entry) also covers imported rows.
-- Balances: what a save records as paid is `paidAmountFor`, and what a sale or
-  bill still owes is `owed` / `saleBalance` / `billBalance` (`src/shared/balances.ts`,
+- Balances: what is paid of a sale or bill is the sum of its payments
+  (`paidSums`, see "Payments" below), and what it still owes is `owed` / `saleBalance` / `billBalance` (`src/shared/balances.ts`,
   which the window's tables read too): nothing once paid, all of it while unpaid, the
   rest while partly paid. A sale is overdue once it leaves the current aging
   bucket (`isOverdue`, over 30 days), and money across documents is summed
@@ -912,8 +912,8 @@ tax engine (see "Tax engine" below) on the basis the price oracle gives it
 `taxAmount` and the `taxes` snapshot, which History undo restores; the sale's
 `netAmount` and `taxAmount` are the sums of its lines. Document lines (sale,
 repair order, quote, purchase order) store no single rate: the accountant
-export and printed documents read the `taxes` snapshot. A payment is the sale's
-`paymentStatus` (paid, partial with `paidAmount`, or unpaid), and
+export and printed documents read the `taxes` snapshot. What was paid is the
+sale's payments (see "Payments" below), and
 `receivables.getAging` groups what is open by customer, currency and age
 bucket on the business date, with one total per currency (amounts in two
 currencies are never added). `receivables.getReminder({ customerId })` is a read
@@ -931,6 +931,35 @@ sales again. Tests:
 `catalog.test.ts`, `deletes.test.ts` and `calendar.test.ts`,
 `src/features/sales/PaymentReminderDialog.test.tsx` and the sales case in
 `desktop/e2e/offline.spec.ts`.
+
+**Payments** (`src/local/payments.ts`; PAY-, table `payments`) are the money
+received for a sale or paid for an order or expense, each with its day
+(`paidOn`), amount and method. The record keeps their sums (`paidAmount`,
+`paymentStatus`, and the last payment's `paymentMethod`), which every list,
+balance and report reads: they are written only from `paidSums`, never by hand,
+and no new writer of `payments` belongs outside that file.
+- `customerSales.recordPayment` / `deletePayment` and `purchaseOrders.recordPayment`
+  / `deletePayment` take the record's `id` and version (and `paymentId` to correct
+  one), touch no line, tax or stock, and answer the record. A payment is never
+  more than what is owed; there is no overpayment and no payment on account.
+- A save of the record says what is paid with `paymentStatus` or `paidAmount`
+  (`paidTarget`): one payment is added for what is missing (on the sale's date
+  for a new sale, else today), or the latest ones are lowered. A save that says
+  neither, or sends back the stored sums, leaves the payments as they are, so a
+  raised total is owed; a total below what is paid is refused unless the save
+  says `paymentStatus: "paid"`, which the window does after saying so
+  (`LoweredPayments.tsx`). A payment dated on the record's own day follows a
+  corrected date.
+- History: a payment made by a save is in that record's entry (its snapshot's
+  `payments`), one recorded by itself has its own `payment` entry, and every undo
+  settles the record's sums again (`undoRecordPayments`, `settleAfterPaymentUndo`).
+- Files of 1.0.4 kept only the sums: migration `0001_payments` makes one payment
+  of each, dated on the sale or bill.
+- Window: `src/features/payments/` (`PaymentsDialog`, its sidecar button and row
+  button, `PaymentList`), for sales, orders and expenses alike.
+- Not payments yet: a rental's deposit, a booking's price, a refund.
+Tests: `service/tests/local/payments.test.ts`, the 1.0.4 case in
+`upgrades.test.ts`, `PaymentsDialog.test.tsx` and `desktop/e2e/payments.spec.ts`.
 
 **Quotes** (`routes/quotes.ts`; quotes/pro-formas QUO-, lines QUI-) run on the
 business file: draft, sent, then accepted or declined. A quote takes its
@@ -1137,17 +1166,18 @@ second one is refused with 409 "A register closure already exists for this
 date and location", and so is an undo in History that would bring one back. A
 closure without a location takes the default one. `listRegisterClosures` and
 the page's read (`pageData.getRegisterClosurePageData`, with the opening float,
-business currency and totals) reconcile against the day's customer sales: a
+business currency and totals) reconcile against the cash and card payments
+customers made that day (`paidOn`), whichever day their sale was: a
 date with one closure checks it against the day's totals and expected cash, a
 date with several checks the day's declared totals and each drawer's own
-arithmetic. Sales carry no location, so with several live locations a day
-reconciles against its sales only once every location has closed it; before
+arithmetic. Payments carry no location, so with several live locations a day
+reconciles against them only once every location has closed it; before
 that each drawer is checked against its own arithmetic, and the closure dialog
 hides the expected figures (`reconcilesBusinessWide` in
 `src/shared/register-closure.ts`, used by the service and the dialog).
-Suggestions are the dates with sales and no closure at all. Only cash and card
-sales count: a bank transfer or another payment never passes through a
-register.
+Suggestions are the dates with such payments and no closure at all. A bank
+transfer or another payment never passes through a register, and what the
+business pays its suppliers is not counted.
 Closures are on the Register closure calendar and are the dashboard's daily
 takings. Tests:
 `service/tests/local/register-closures.test.ts`, the closure case in
@@ -1506,7 +1536,8 @@ anything in the product itself:
   not sent is removed, which a note says. A weekday that is not sent keeps its
   hours, one sent in part the rest of them, and a null takes it out. A stored
   field that a sent one decides is not sent back with it (`DECIDES`: a
-  `paidAmount` says the payment status, a moved appointment its end), and
+  moved appointment its end), nor are the paid sums of a record with `payments`,
+  which would say that a changed total is paid too, and
   neither is one that goes with another record than before (`DECIDES_ANEW`: an
   appointment for another service takes its price). What was saved otherwise
   than sent is told, in a line too (`savedOtherwise`). Keep these there, not in
@@ -1982,7 +2013,7 @@ it.** Canonical homes:
 | Badges / status chips | `Badge` (`ui/badge.tsx`) | universal ICON + LABEL chip (4px corners, 12px text, one `tone`: `neutral`, `info` (the default, the accent), `success`, `warning`, `danger`; one tint per status, no edge, one size). Keep `info` for the one status that matters in a list. Colour means status only: a type or module chip is `neutral`. Tones carry default icons; pass `icon` for a specific glyph or `icon={null}` for numeric count badges. A vocabulary's value (a status, a type) is always `<VocabularyBadge vocabulary={X} value={v} />`: label, tone (neutral when the value has none) and icon (else the tone's) from the vocabulary (a type vocabulary declares an icon per value, as `LOCATION_TYPE` and `SUPPLIER_TYPE` do), never a hand-built `<Badge tone={X.tone(v)}>{X.label(v)}</Badge>`. Never hand-roll `inline-flex … rounded-… border px-2` chips |
 | Dialogs | `FormDialogShell` + `FormDialogFooter` (`ui/form-dialog-shell.tsx`); `ConfirmDialog` for a confirm | **The shell is the only form-dialog API.** It owns the modal: `open` and `onClose` (required; Escape, the X and Cancel all run it), `size` (`md` `lg` `xl` `2xl` `3xl` `4xl`, from `DIALOG_SIZES` in `ui/dialog.tsx`; never a `max-w-*` className), `quickAdd` (the sidecar's quick-add actions: the shell hosts the sidecar itself), `fields` (a `useFieldRegistry()`) and `showsMoney` (a dialog with prices, amounts or a document: discreet mode keeps it closed). Never wrap it in `Dialog` or `DialogSidecarHost` (lint-banned outside `ui/`), and render a conditionally mounted dialog as `open`. A dialog tells its caller it saved through ONE optional prop, `onSaved(record?)`, never `onUpdate`/`onCreated`, and a caller with nothing to do passes nothing. The one other shape is a dialog that only collects a value for a save its host runs (a report's name in `SaveReportDialog`, the image in `ProfileAvatarEditorDialog`, the amount in `features/purchase-orders/OrderPayment.tsx`'s part payment): it hands the value to a required `onSave(value)` and the host runs the save. **The body is a `div`, never a `<form>`** (the audit flags one): inside a form a Radix Select mirrors itself in a native `<select>`, which resets a value whose option has not arrived yet, so an edit dialog opened with its saved customer blank (`features/sales/CustomerSaleDialog.test.tsx` pins it). The footer's primary button is `type="submit"` and saves on click (ESLint fails a default-variant footer button with no `type`: `"button"` when Enter must not press it); `FormDialogFooter` registers it with the pane's keyboard engine (`ui/dialog-keys.ts`), and Enter presses it in the pane that holds focus (never from a textarea, button, link, combobox or open popover). Nothing is guessed from a button's variant. A refused save calls `fields.focusFirstInvalid(errors)` (or `fields.focus(name)`), which focuses the first refused `<Field name=…>` in screen order: no DOM ids, no FIELD_IDS lists. Field ids come from `useId` (`id={`${uid}-name`}`), so a sidecar pane never shares an id with its host (the audit flags a literal `id`, `htmlFor` or `aria-*` reference in a dialog file). The form is filled by `useFormFill(open, [record, …], fill)` (`ui/field.tsx`): it runs while rendering each time the dialog opens or what it shows changes, so every field mounts with its value; `fill` sets every field, blank defaults included, so nothing resets on close. Never a fill `useEffect`, a hand-kept `filledFor` state or a reset-on-close branch; effects stay for loading (a fetch, a camera). **A form's state is plain `useState` plus `useFormErrors` (`hooks/use-form-errors.ts`)**, the one form-state path (no react-hook-form): it holds the registry (`form.fields`), the per-field errors, `clear(name)` for a field being edited, and `check(schema, values, { also, name })`, which parses with the form's zod schema, puts each refused field's message under it, focuses the first, toasts a refusal that has no field on screen, and returns the parsed data (send that, not the raw state). `also` adds what only the form knows (a picker left empty), so its refusals show with the schema's at once; `name` maps an issue path (`items.0.quantity`) to the field name when lines are named by their own key (`CustomerSaleDialog`). A form's Field names are the schema's keys, so a refusal lands under its field; there is no `validateInput` and no hand-written "is required" map beside the schema. Any other dialog that saves a record does the save itself and hands the saved record to `onSaved` (`CatalogItemDialog` reads its case from its props: an `item` is edited, a `template` is added from, neither is a hand-typed item; there is no `mode` prop). The title is left-aligned; the footer's actions sit at the trailing edge, primary last, and stay in reach (sticky) while a long form scrolls. The body scrolls only when the form is taller than the viewport cap: `DialogScrollBody` reaches 12px into the dialog's padding and pads it back (the footer, tagged `data-dialog-footer`, takes that bottom room in its own padding), so focus rings, halos and hit areas at an edge are never clipped and never make a form that fits scroll; never add per-dialog `max-h`/`overflow`/padding overrides or `before:right-0` hit-area guards. A refused save goes to a destructive toast (title+description), not an in-dialog div; a field that is wrong says so under itself (`FieldError` + `aria-invalid` + `aria-describedby`, as in `CustomerDialog`). **`FormDialogFooter` must be a SIBLING after the content wrapper**, never nested inside a `space-y-*` div. When a dialog closes, focus goes back to the button that opened it, even a table row's button rendered again meanwhile (`ui/return-focus.ts`, built into `DialogContent` and the sidecar host; rows carry `data-row-id` for it). What was pressed comes from the one opener tracker, `lib/opener.ts`, which the dialog's entrance (`lib/opened-from.ts`) reads too; never add another window press listener for it. While a sub-view is open (an editor inside a list dialog) the dialog passes `onBack`, and Escape and the X step back to the list instead of closing (`PriceListsDialog`, `FiscalDocumentsDialog`); discreet mode still runs `onClose` on a `showsMoney` dialog. A dialog rendered inside a sidecar pane's content (a confirm, a scanner) opens as its own modal, never as another pane. `allowDismiss={false}` only stops an outside click from closing; a leading destructive `ghost`/`danger` button (`className="mr-auto"`, as in the CRM lead dialog) is never pressed by a key. A pane does not host its own sidecar. The sidecar's quick-add buttons are raised `outline` cards (module icon, label, a trailing plus) beside the host: readable on the dim, smaller and less lifted than the dialog. The command palette is the one raw `DialogContent` (`size="2xl"`, anchored by `.kleaf-palette`) |
 | Confirm and hold-to-confirm | `ConfirmDialog` (`ui/confirm-dialog.tsx`); `DeleteConfirmDialog` for a record delete | the confirm mode of the shell: `role="alertdialog"`, no X, focus on the hold button, the footer is Cancel plus a hold-to-confirm button (`destructive` for a removal). Leave `onConfirm` out for a notice with only Cancel; pass `loading` while it runs (Cancel is disabled meanwhile). `DeleteConfirmDialog` adds the cascade preview and says "You can undo this from History." by default; `detail` adds what that sentence cannot say (what stays behind) before it, and `description` replaces it only for a delete History cannot undo (never "permanently" on a soft delete). Never compose a confirm from `FormDialogShell` + buttons (it has no confirmation prop; `ConfirmDialog` builds on `ConfirmationShell`), and there is no `AlertDialog`. `confirmDisabled` keeps the hold button showing but off (a box to tick first) |
-| Row-level "…actions" | `ActionsMenu` (`ui/actions-menu.tsx`) | A record's rarer actions are ONE dropdown, wherever it is opened: a row's More actions, or a detail dialog's sidecar Actions / Manage payment button (`SidecarAction.menu`, the `ActionsMenu` `trigger` is the sidecar button). `ActionsMenuSection`s with a rule between groups, every action listed, one that cannot run now greyed with its reason in its tooltip (`aria-disabled` + `data-tip`, so it still takes the pointer); the pick runs once the menu has closed. A pick that needs input of its own opens a small form dialog (in a sidecar: `openPane`, which shows the action's `render`), e.g. an expense's part payment (`features/purchase-orders/OrderPayment.tsx`). Never a pick-one-then-Apply dialog. A menu is never narrower than its button (built into `DropdownMenuContent`). A card whose only rarer action is Delete shows a Delete button instead of a menu. Each option's `tone` says what the action means (`danger` turns it red), never a module's colour |
+| Row-level "…actions" | `ActionsMenu` (`ui/actions-menu.tsx`) | A record's rarer actions are ONE dropdown, wherever it is opened: a row's More actions, or a detail dialog's sidecar Actions button (`SidecarAction.menu`, the `ActionsMenu` `trigger` is the sidecar button). `ActionsMenuSection`s with a rule between groups, every action listed, one that cannot run now greyed with its reason in its tooltip (`aria-disabled` + `data-tip`, so it still takes the pointer); the pick runs once the menu has closed. A pick that needs input of its own opens a small form dialog (in a sidecar: `openPane`, which shows the action's `render`). Never a pick-one-then-Apply dialog. A menu is never narrower than its button (built into `DropdownMenuContent`). A card whose only rarer action is Delete shows a Delete button instead of a menu. Each option's `tone` says what the action means (`danger` turns it red), never a module's colour |
 | Status in a table row | `StatusSelect` (`ui/status-select.tsx`) | The status badge itself opens a menu to move the record to another status, one line tall so the row stays one line. Use it when the change is a plain status move with no extra input; a move that needs input or has side effects stays in the record's `ActionsMenu`. Its options and its one runner come from `useStatusChange` (`hooks/use-status-change.ts`: the vocabulary, the row's `StatusMachine` and `save` for a plain move): each status carries its badge tone, and a status the row's machine does not reach by a plain move (completed or invoiced repair order, a completed rental, sold, anything out of a final status) is listed but disabled. The status menu makes plain moves only: a dedicated action (Complete and Invoice on a repair order, Mark as sold, return a rental) is the row's own icon button, run through the hook's `act`. The hook also owns the busy row (`actingId`) and the confirmation and error toasts, and `act` runs the row's other actions the same way; never a per-table `if (next === …)` chain. Reference: `features/vehicles/RepairOrdersTable.tsx` |
 | Dialog footer buttons | icons required; the dismiss button is `FormDialogFooter`'s | `<FormDialogFooter cancel="Cancel" busy={saving}>` draws the Cancel (or `"Close"`) button first, disabled while `busy`, running the dialog's `onClose` (`onCancel` for a sub-view's own step back); a Delete or Back that leads the row goes in `leading`. Never hand-write the dismiss button. A form's save is `SaveButton` (same file): `type="submit"` built in, so Enter presses it, a floppy disk, or a plus with `isNew` for a record not saved yet; the dialog gives only its label, `onClick`, `loading` and `disabled`. Never a hand-built `<Button type="submit">` with a save icon. Every other footer button carries an action-matched Phosphor icon (`XIcon` cancel/close, `FloppyDiskIcon` save, `PlusIcon` add/create, `CheckIcon` confirm/apply, `TrashIcon` delete, `PaperPlaneRightIcon` send, `DownloadIcon` export). While the action runs the button is `loading` (the spinner takes the icon's place; the label does not change); never swap in a `LoadingSpinner` by hand |
 | Section headers | `SectionHeader` (`ui/section-header.tsx`); card titles: `CardTitle` | don't hand-roll `<h2/h3 className="text-lg font-semibold">` |
@@ -2040,7 +2071,8 @@ it.** Canonical homes:
 | Rows the window reads | the service's own response shape (`id` = publicId, camelCase, defaults filled by one `*Response` function in the route) | customers, staff and bookings are typed in their `*-storage.ts` as the row the service returns. Never add a client mapper that renames or re-defaults a service row (the Convex-era snake_case models and the /core Supplier/Bill copies were removed for this); a default the window needs belongs in the route's response function. A record not saved yet has no id (never `0`, never a `tmp-` prefix); a list row that needs a React key before it is saved keeps that key in its own field. Page data (`pageData.*`) passes each module's list on as it comes, never re-keyed or renamed: the dashboard's days are the register closures, the repair order dialog's catalog items are keyed by `id` |
 | Service appointments | `AppointmentDialog`, `AppointmentsTable` (`features/appointments/`); `appointmentSaveFields` (`features/appointments/appointments-storage.ts`) | ONE dialog and ONE table for `service_appointments`. A workshop visit (`isWorkshopVisit`: it has a vehicle or a workshop type) gets the vehicle form (vehicle, type, bay, technician; service and staff optional), its convert-to-repair-order action and its Vehicles link wherever it is opened; never branch on the page that opened it. A new visit from Vehicles passes `initial={{ workshop: true }}`; the table's `view` only picks the opening columns. The technician is the appointment's staff member (`personnelId`), as a repair order's is its `technicianId`: staff are always referenced by their PER- id, never by a typed name. A save sends every field; a partial save (drag to move) spreads `appointmentSaveFields(appointment)` first, so it never resets the type or the vehicle. The staff rows of the working-hours and topics editors are `StaffRows` |
 | A document's lines, read-only (quote detail, a sale's expanded row, purchase order and bill lines) | `DocumentLines` (`components/documents/DocumentLines.tsx`); `lineName` (`src/shared/document-wording.ts`) | ONE list: Item, Quantity (Ordered/Received/Remaining with `columns.received`), Unit price (`cost`: Unit cost), Discount and Tax by `columns`, Line total; `expanded` gives the list-table look inside a `DataTableExpandedPanel`. A line's name is `lineName([name, notes], wording, repairWork)` on both sides: the first text that is not blank, else "Repair work" for a repair order's work, else "Item"; never `name ?? notes ?? …` |
-| Purchase order and bill detail | `useOrderDetail`, `OrderHistory`, `OrderLines` (`features/purchase-orders/order-detail.tsx`); `OrderPayment` | the detail dialogs share the full-record read, the change history and the lines; the order's actions come from the table's `actionOptionsFor`. A bill saves only its header (`saveBill(BillHeader)`); payment is its own action |
+| Purchase order and bill detail | `useOrderDetail`, `OrderHistory`, `OrderLines` (`features/purchase-orders/order-detail.tsx`) | the detail dialogs share the full-record read, the change history and the lines; the order's actions come from the table's `actionOptionsFor`. A bill saves only its header (`saveBill(BillHeader)`); its payments are recorded on their own |
+| Payments of a sale, order or expense | `PaymentsDialog`, `paymentsSidecarAction`, `PaymentsButton`, `PaymentList`, `LoweredPaymentsWarning` (`features/payments/`) | a record is handed over as a `PaidRecord` (`paidSale`, `paidBill`); a dialog that stays open beside it reads `usePaidRecord`, for the sums and the version each payment left |
 | Lots and serials typed in | `LotRows` and `SerialsField` (`features/inventory/LotRows.tsx`); `parseSerials` (`features/inventory/tracking-entry.ts`) | lot rows (number, quantity, optional expiry; `expiry` wherever lots come in, receiving included) wherever lots are picked or entered, sent with `lotsFromRows`; serials in `SerialsField` (one per line, `hint` for a line that may be left empty) in every tracked-stock dialog, read with `parseSerials` |
 | Sale and quote line pricing | `useLinePricing` (`features/customers/use-line-pricing.ts`) | each line's taxes (line, else customer, else item group; the price oracle says whether the price includes tax), the rounded totals, and the customer's own price on an item or quantity change. A failed price lookup shows a toast. A new sale starts on an empty line, never a guessed item; line errors are keyed by a stable row key |
 | Supplier links and "one row carries the flag" | `SupplierLinksEditor` + `useSupplierLinkChoices`, `supplierLinkRows`, `linksToSave` (`features/suppliers/SupplierLinkCard.tsx`); `chooseOnly`, `removeKeepingChoice` (`lib/single-choice.ts`) | one link shape for inventory items and catalog entries alike: the fields and bounds are `supplierLinkFields` (`src/shared/rpc-schemas/common.ts`, flag `isPrimary`, `SUPPLIER_LINK_MAX` in `field-limits.ts`), which both RPCs spread, so the card takes a link without mapping. An item's links are edited in its form and saved WITH the item, on create and edit, for inventory and catalog items alike (`suppliers` on `inventory.upsertInventoryItem` and `catalog.upsertCatalogItem`: sent, they replace the item's; left out, they stay), so Cancel discards them; rows are keyed by a stable `key`, never the index. The catalogue marks the catalog save's `suppliers` `windowOnly`: agents are never offered it, so an agent that cannot see prices still edits catalog items. Preferred supplier and primary contact go through the helpers, which never change state in place |
@@ -2119,8 +2151,8 @@ untouched.
 - **A price field is a `MoneyInput`**, never a bare number input: in discreet
   mode it shows dots and takes no typing. It owns the money bounds and the
   currency: `min` 0, `max` `MONEY_MAX`, `step` 0.01 and the business currency
-  are its defaults, so a field passes only a real deviation (a part payment's
-  `max`, a unit price's finer `min`).
+  are its defaults, so a field passes only a real deviation (a unit price's
+  finer `min`).
 - **A quantity has one definition**, `QUANTITY` in `src/shared/rounding.ts`:
   three places (`roundQuantity`), at least 0.001, at most `QUANTITY.max`. A
   quantity field spreads `QUANTITY_INPUT` on its `NumberInput` (a count or a
