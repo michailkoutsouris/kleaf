@@ -202,6 +202,12 @@ export const WAYS_OUT: Record<string, { reason: string; next: string; retry?: Ag
     next: "Read the order. If it is a draft and the person says it was placed, set it to ordered with purchaseOrders.updatePurchaseOrderStatus, then receive it with the version that gives.",
   },
   "Only purchase orders can receive items": { reason: "This is an expense, which has an amount and no goods.", next: "Find the purchase order with purchaseOrders.listPurchaseOrders, where kind is order." },
+  "Line {{line}} appears more than once": { reason: "A line is one row of its record, and is sent once.", next: "Send the line once. To add another like it, leave its id out." },
+  "Line {{line}} belongs to another record": {
+    code: "VALIDATION_ERROR",
+    reason: "A line keeps its id inside the record it was read in, and does not move to another.",
+    next: "Leave the id out to add the line here. To change a line of this record, read the record and send the id that line has there.",
+  },
   "Order line {{line}} cannot receive more than was ordered": {
     reason: "An order takes in what it ordered and no more.",
     next: "Read the order: a line still waits for quantityOrdered less quantityReceived. If more came, tell the person, and add the rest with inventory.createStockMovement if they keep it.",
@@ -381,10 +387,11 @@ function guide(error: RpcError, call: FailedCall): Guide {
         retry: "after_fixing",
       };
     case "STATUS_CHANGE_REFUSED": {
-      const to = String(details?.to);
+      const { record, to, action: own } = error.params ?? {};
       const allowed = (details?.allowed as string[] | undefined) ?? [];
       // A new record has no status to move from, and a final one goes nowhere: their action would refuse too.
-      const action = details?.from != null && allowed.length ? STATUS_OPERATIONS[`${String(details.record)}:${to}`] : undefined;
+      // Without details the status is not told (agent-calls.ts withoutRecords).
+      const action = (details ? details.from != null && allowed.length : own) ? STATUS_OPERATIONS[`${record}:${to}`] : undefined;
       return {
         reason: action
           ? `Reaching ${to} does more than set the status, so it has its own operation.`
@@ -397,7 +404,9 @@ function guide(error: RpcError, call: FailedCall): Guide {
             ? details?.from == null
               ? `A new one may be: ${allowed.join(", ")}. Save it so first, and take it further afterwards.`
               : `From here the status may become: ${allowed.join(", ")}.`
-            : "This status is final. Tell the person if they expected something else.",
+            : !details
+              ? "Read its status: from the one it has it does not become this."
+              : "This status is final. Tell the person if they expected something else.",
         retry: action?.operation || (!action && allowed.length) ? "after_fixing" : "never",
       };
     }

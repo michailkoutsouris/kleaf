@@ -50,6 +50,44 @@ describe("what an edit leaves out", () => {
     expect(later.result.workingHours).toMatchObject({ "1": { from: "10:00" }, "3": { open: false } });
     expect((await update("personnel.upsertPersonnel", later.result, { workingHours: null })).changed.workingHours.to).toBeNull();
   });
+
+  it("is the rest of a weekday that is sent, while a null takes one out and a field it does not have is refused", async () => {
+    const { change, update, refused } = await shop();
+    const { result: maria } = await change("personnel.upsertPersonnel", {
+      firstName: "Maria", lastName: "Papadaki", employmentType: "full_time", employmentStatus: "active",
+      workingHours: { "1": { open: true, from: "09:00", to: "17:00", breakFrom: "13:00", breakTo: "13:30" }, "2": { open: false, from: "09:00", to: "17:00" } },
+    });
+    const later = await update("personnel.upsertPersonnel", maria, { workingHours: { "1": { from: "10:00" }, "2": null } });
+    expect(later.result.workingHours).toEqual({ "1": { open: true, from: "10:00", to: "17:00", breakFrom: "13:00", breakTo: "13:30" } });
+    expect(await refused(update("personnel.upsertPersonnel", later.result, { workingHours: { "1": { start: "10:00" } } }))).toMatchObject({ details: { fields: [{ field: "workingHours.1.start" }] } });
+  });
+
+  it("is an appointment's length when it moves, and its end follows the minutes; a calendar event's end is told", async () => {
+    const { change, update } = await shop();
+    const { result: visit } = await change("serviceAppointments.upsertServiceAppointment", { customerName: "Anna", scheduledStart: "2026-12-28T10:00", scheduledEnd: "2026-12-28T11:30" });
+    const moved = await update("serviceAppointments.upsertServiceAppointment", visit, { scheduledStart: "2026-12-29T12:00" });
+    expect(moved.result).toMatchObject({ scheduledStart: "2026-12-29T12:00", scheduledEnd: "2026-12-29T13:30", durationMinutes: 90 });
+    const shorter = await update("serviceAppointments.upsertServiceAppointment", moved.result, { durationMinutes: 30 });
+    expect(shorter.result).toMatchObject({ scheduledEnd: "2026-12-29T12:30", durationMinutes: 30 });
+    expect((await update("serviceAppointments.upsertServiceAppointment", shorter.result, { scheduledEnd: "2026-12-29T14:00" })).result.durationMinutes).toBe(120);
+
+    const { result: event, ...added } = await change("calendar.upsertCalendarEvent", { title: "Accountant", startAt: "2026-12-29T10:00", endAt: "2026-12-29T15:00" });
+    // Full minutes and their seconds are the same time.
+    expect(noted(added)).not.toContain("own form");
+    expect(noted(await update("calendar.upsertCalendarEvent", event, { startAt: "2026-12-29T11:00" }))).toContain("the event still ends when it did");
+  });
+
+  it("is no line sent twice, and an order's lines are never all of them", async () => {
+    const { change, update, refused } = await shop();
+    const { result: supplier } = await change("suppliers.upsertSupplier", { name: "Aegean Parts", contacts: [{ name: "Maria" }, { name: "Nikos" }] });
+    const [maria] = supplier.contacts;
+    expect(await refused(update("suppliers.upsertSupplier", supplier, { contacts: [{ id: maria.id }, { id: maria.id, name: "Mary" }] }))).toMatchObject({
+      code: "VALIDATION_ERROR", details: { fields: [{ field: "contacts[1].id", problem: expect.stringContaining("is the id of contacts[0] too") }] },
+    });
+    const { result: item } = await change("inventory.upsertInventoryItem", { sku: "FLT-1", name: "Cabin filter", unit: "pcs", currentStock: 0 });
+    const { result: order } = await change("purchaseOrders.upsertPurchaseOrder", { kind: "order", supplierId: supplier.id, items: [{ itemId: item.id, quantityOrdered: 2, unitPrice: 6 }] });
+    expect((await refused(update("purchaseOrders.upsertPurchaseOrder", order, { items: [] }))).message).toBe("At least one item is required");
+  });
 });
 
 describe("what kleaf saved otherwise", () => {
@@ -73,6 +111,17 @@ describe("what kleaf saved otherwise", () => {
     expect(noted(ordered)).toContain("Ordered 0 of: Cabin filter. Send quantityOrdered for how many.");
     expect((await run("list_operations", { operations: ["personnel.upsertPersonnel"] })).operations[0].arguments["workingHours?"]).toContain("1 Monday to 7 Sunday");
   });
+
+  it("is told of the line it was sent in, whatever order the lines are saved in", async () => {
+    const { change, update, wash, wax } = await shop();
+    const { result: sale } = await change("customerSales.upsertCustomerSale", { date: "2026-12-24", paymentMethod: "cash", items: [{ catalogItemId: wash.id, quantity: 3 }] });
+    const added = await update("customerSales.upsertCustomerSale", sale, { items: [{ catalogItemId: wax.id, quantity: 2, unitPrice: 30.999 }, { id: sale.items[0].id, quantity: 4 }] });
+    expect(added.result.items.map((line: any) => line.quantity)).toEqual([4, 2]);
+    expect(noted(added)).toContain("Saved otherwise than sent: items[0].unitPrice is 31 (you sent 30.999).");
+    // Two lines for the same thing cannot be told apart once they are saved anew, so nothing is said of them.
+    const twice = await change("customerSales.upsertCustomerSale", { date: "2026-12-24", paymentMethod: "cash", items: [{ catalogItemId: wax.id, quantity: 1, unitPrice: 9.999 }, { catalogItemId: wax.id, quantity: 5, unitPrice: 30 }] });
+    expect(noted(twice)).not.toContain("Saved otherwise");
+  });
 });
 
 describe("an action that finds its work done", () => {
@@ -91,6 +140,10 @@ describe("an action that finds its work done", () => {
     };
     const { result: quote } = await change("quotes.upsertQuote", { items: [{ catalogItemId: wash.id, quantity: 1 }] });
     await twice("quotes.convertToSale", quote);
+    // A status it has already is no change, and writes nothing in History.
+    const { result: offer } = await change("quotes.upsertQuote", { items: [{ catalogItemId: wash.id, quantity: 1 }] });
+    const { result: sent } = await change("quotes.updateQuoteStatus", { id: offer.id, status: "sent", expectedVersion: offer.version });
+    expect(await change("quotes.updateQuoteStatus", { id: offer.id, status: "sent", expectedVersion: sent.version })).toMatchObject({ saved: false, result: { version: sent.version } });
     const { result: lead } = await change("crm.upsertLead", { title: "Uniforms", contactName: "Eleni", source: "phone" });
     const won = await twice("crm.convertLead", lead);
     expect(won.result.version).toBe(lead.version + 1);
@@ -113,7 +166,7 @@ describe("an action that finds its work done", () => {
   });
 
   it("is a draft order for items that need none, which are named", async () => {
-    const { change, refused } = await shop();
+    const { change, refused, tokens } = await shop();
     const { result: supplier } = await change("suppliers.upsertSupplier", { name: "Aegean Parts" });
     const item = async (sku: string, currentStock: number) =>
       (await change("inventory.upsertInventoryItem", { sku, name: sku, unit: "pcs", currentStock, minimumStock: 5, reorderQuantity: 10, primarySupplierId: supplier.id })).result;
@@ -124,8 +177,11 @@ describe("an action that finds its work done", () => {
     expect(noted(none)).not.toMatch(/done already|Nothing is at or under/);
     expect(await refused(change("purchaseOrders.createReplenishmentDraft", { itemIds: ["ITM-NOPE0000"] }))).toMatchObject({ code: "RECORD_NOT_FOUND" });
     expect(await change("purchaseOrders.createReplenishmentDraft", { itemIds: [low.id, plenty.id] })).toMatchObject({ saved: true, result: { ordersCreated: 1, notLow: [{ itemId: plenty.id }] } });
-    const rest = await change("purchaseOrders.createReplenishmentDraft", {});
+    const rest = await change("purchaseOrders.createReplenishmentDraft", {}, { retryKey: "low" });
     expect(rest).toMatchObject({ saved: false, result: { notLow: [], alreadyOrdered: [{ itemId: low.id }] } });
+    expect(await change("purchaseOrders.createReplenishmentDraft", {}, { retryKey: "low" })).toMatchObject({ saved: false });
+    // Which item, and why, is in the records.
+    expect(noted(await change("purchaseOrders.createReplenishmentDraft", {}, {}, tokens.adding))).toMatch(/^Nothing was ordered: ask the person[^\n]*\nOnly ids/);
   });
 
   it("is told apart from another change sent at the same moment under the same key", async () => {
@@ -203,6 +259,41 @@ describe("an agent that may not read", () => {
       change("customers.upsertCustomer", { id: eleni.id, version: eleni.version, fullName: "Eleni", country: "GR", totalPurchases }, { check: true }, tokens.adding).then(noted);
     expect(await guess(0)).toBe(await guess(51));
     expect(await guess(0)).toContain("Not saved: totalPurchases.");
+  });
+
+  it("is told no price, count, status or reason for time off that it did not know", async () => {
+    const { service, change, failure, tokens } = await shop();
+    const blindly = async (operation: string, args: Record<string, unknown>) => {
+      const error = await failure("change_records", { operation, arguments: args }, tokens.adding);
+      expect(error.retry, operation).toBe("after_person");
+      return JSON.stringify(error);
+    };
+    // What came in is not confirmed by a guess of it: the price here is the count.
+    const { result: supplier } = await change("suppliers.upsertSupplier", { name: "Aegean Parts" });
+    const { result: item } = await change("inventory.upsertInventoryItem", { sku: "FLT-1", name: "Cabin filter", unit: "pcs", currentStock: 0 });
+    const { result: order } = await change("purchaseOrders.upsertPurchaseOrder", { kind: "order", supplierId: supplier.id, status: "ordered", items: [{ itemId: item.id, quantityOrdered: 5, unitPrice: 3 }] });
+    const [line] = order.items;
+    const came = await change("purchaseOrders.receivePurchaseOrder", { id: order.id, expectedVersion: order.version, items: [{ orderItemId: line.id, quantityReceived: 3 }] });
+    const less = await blindly("purchaseOrders.upsertPurchaseOrder", { id: order.id, expectedVersion: came.record.version, supplierId: supplier.id, items: [{ id: line.id, itemId: item.id, quantityOrdered: 2, unitPrice: 3 }] });
+    expect(less).toContain('Already received of \\"…\\": ….');
+
+    const status = (to: string) => blindly("purchaseOrders.updatePurchaseOrderStatus", { id: order.id, status: to, expectedVersion: came.record.version });
+    expect(await status("draft")).toContain("cannot move from … to draft");
+    expect(await status("draft")).not.toMatch(/partial|allowed/);
+
+    const { result: maria } = await change("personnel.upsertPersonnel", { firstName: "Maria", lastName: "Papadaki", employmentType: "full_time", employmentStatus: "active" });
+    await mutate(service, "staffAvailability.upsertStaffAvailability", { personnelIds: [maria.id], everyone: false, kind: "off", startDate: "2026-12-28", endDate: "2026-12-28", allDay: true, notes: "Surgery" });
+    const off = await blindly("serviceAppointments.upsertServiceAppointment", { customerName: "Anna", personnelId: maria.id, scheduledStart: "2026-12-28T10:00", durationMinutes: 60 });
+    expect(off).toContain("off at that time");
+    expect(off).not.toContain("Surgery");
+  });
+
+  it("is told the same of a closure that adds up and of one that does not", async () => {
+    const { change, tokens } = await shop();
+    const close = async (cashSales: number) =>
+      noted(await change("registerClosures.upsertRegisterClosure", { date: "2026-12-23", openingCash: 0, cashSales, cardSales: 0, totalSales: cashSales, closingCash: cashSales }, { check: true }, tokens.adding));
+    expect(await close(0)).toBe(await close(70));
+    expect(await close(0)).toContain("Ask the person to look at the closure in kleaf");
   });
 
   it("is given no next step that reads", async () => {

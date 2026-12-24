@@ -186,12 +186,12 @@ describe("changing records", () => {
   it("shows with check what would happen, as it then happens, and saves nothing by it", async () => {
     const history = async () => (await read("activity.list", {}, { limit: 1 })).result.entries[0].id;
     const last = await history();
-    const args = { fullName: "Checked First", country: "GR", phone: "+30 210 000 1111" };
+    const args = { fullName: "Checked First", country: "GR", phone: "210 000 1111" };
 
     const tried = await change("customers.upsertCustomer", args, { check: true });
     expect(tried).toMatchObject({
       saved: false,
-      notes: [expect.stringContaining("nothing was saved"), 'Kept in kleaf\'s own form: country is "GRC" (you sent "GR").'],
+      notes: [expect.stringContaining("nothing was saved"), 'Kept in kleaf\'s own form: phone is "+302100001111" (you sent "210 000 1111").'],
       result: { fullName: "Checked First" },
     });
     expect(await history()).toBe(last);
@@ -201,6 +201,19 @@ describe("changing records", () => {
     expect(made.saved).toBe(true);
     const own = { id: 0, createdAt: 0, updatedAt: 0, customerSince: 0 };
     expect({ ...made.result, ...own }).toEqual({ ...tried.result, ...own });
+  });
+
+  it("gives one list of an answer by its name, whole or by its rows' fields, paged and narrowed as any list", async () => {
+    const page = (list: Record<string, unknown>) => read("calendar.listCalendarPageData", { from: "2026-12-01", to: "2026-12-31" }, list);
+    const whole = await page({ fields: ["events"], limit: 1 });
+    expect(Object.keys(whole.result)).toEqual(["events"]);
+    expect(whole).toMatchObject({ result: { events: [{ recordId: expect.any(String) }] }, truncated: true, nextOffset: 1, total: { events: expect.any(Number) } });
+    const titles = await page({ fields: ["events.title"], limit: 1, offset: 1 });
+    expect(titles.result.events.map((event: object) => Object.keys(event))).toEqual([["id", "title"]]);
+    expect((await page({ fields: ["events"], where: { title: "No such title" } })).result.events).toEqual([]);
+    const wrong = async (field: string) => (await refusal("read_records", { operation: "calendar.listCalendarPageData", arguments: { from: "2026-12-01", to: "2026-12-31" }, fields: [field] })).details.fields[0];
+    expect(await wrong("events.titel")).toMatchObject({ field: "fields.events.titel", problem: expect.stringContaining("Did you mean title?") });
+    expect(await wrong("evnts")).toMatchObject({ field: "fields.evnts", problem: expect.stringContaining("Did you mean events?"), allowed: expect.arrayContaining(["events", "title"]) });
   });
 
   it("saves the same call once when it is sent again with its retryKey", async () => {

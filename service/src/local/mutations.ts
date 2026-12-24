@@ -5,7 +5,7 @@ import { and, eq, gte, lt, sql } from "drizzle-orm";
 
 import { RpcError } from "../lib/rpc-error";
 import type { LocalDb, LocalPool } from "./database";
-import { mutationReceipts } from "./schema";
+import { activityLog, mutationReceipts } from "./schema";
 
 export type MutationResult<T> = { result: T };
 
@@ -70,7 +70,7 @@ export async function runMutation<T>(
   });
 }
 
-/** The receipt of a call of `operationName` whose clientMutationId starts with `start`, or null: how an agent's repeated call finds its first answer. */
+/** The receipt of a call of `operationName` whose clientMutationId starts with `start`, or null: how an agent's repeated call finds its first answer. `logged` is whether that call wrote in History. */
 export async function findReceipt(db: LocalDb, operationName: string, start: string) {
   const [receipt] = await db
     .select({ clientMutationId: mutationReceipts.clientMutationId, result: mutationReceipts.result })
@@ -78,7 +78,9 @@ export async function findReceipt(db: LocalDb, operationName: string, start: str
     // A range, not LIKE, so the index on both columns finds it.
     .where(and(eq(mutationReceipts.operationName, operationName), gte(mutationReceipts.clientMutationId, start), lt(mutationReceipts.clientMutationId, `${start}\uffff`)))
     .limit(1);
-  return receipt ?? null;
+  if (!receipt) return null;
+  const [entry] = await db.select({ id: activityLog.id }).from(activityLog).where(eq(activityLog.clientMutationId, receipt.clientMutationId)).limit(1);
+  return { ...receipt, logged: entry !== undefined };
 }
 
 // A receipt keeps the hash of its request, so a replay with other arguments under the

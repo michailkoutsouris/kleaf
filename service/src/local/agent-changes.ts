@@ -7,10 +7,11 @@ import { createHash, randomUUID } from "node:crypto";
 import { isRpcError, RpcError } from "../lib/rpc-error";
 import type { LoggedChange } from "../routes/types";
 import { zonedDateTimeToUtc } from "../../../src/shared/business-dates";
+import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { rpcEntry, RPC_NAMES } from "../../../src/shared/rpc-catalogue";
 import { agentSchema, badArguments, isMoment, keyedArguments, lineArguments, moneyArguments, offTheClock, shapeOf } from "./agent-arguments";
 import { allowed, explained, isRow, missingRecord, operationsOf, pricesOff, refuseUnknown, send, shownAnswer, shownTo, type AgentDispatch, type AgentGrant, type Row } from "./agent-calls";
-import { changeNotes, SAYS_WHY_IDLE } from "./agent-notes";
+import { changeNotes, WHY_IDLE } from "./agent-notes";
 import { moneyFieldIn } from "./agent-policy";
 import { changesBetween, isEmpty, listsIn } from "./agent-records";
 import { canonicalRequestJson } from "./mutations";
@@ -85,11 +86,19 @@ async function readMoments(service: AgentDispatch, operation: string, args: Row)
 
 /** What a line is for: a line that names another item, or is of another type, is priced anew. */
 const LINE_IS = ["lineType", "catalogItemId", "itemId", "productServiceId", "inventoryItemId"] as const;
+/** What a sent line and its saved one have alike when no id tells: what it is for, and what it is called. */
+const LINE_MARKS = [...LINE_IS, "name", "description", "minQuantity"];
 /** What a line that is now for another item keeps: how many, and what was written beside it. */
 const KEPT_ANYWAY = ["quantity", "quantityOrdered", "notes"];
 
 /** The lines of a stored list that an edit can tell apart, each by its id; null for another list, which is replaced whole. */
 const linesById = (list: unknown): Row[] | null => (Array.isArray(list) && list.every((line) => isRow(line) && line.id != null) ? (list as Row[]) : null);
+
+/** `kept` with `sent` over it, key by key: a weekday sent with only its start keeps its end, and a null takes the key out. */
+const overKeys = (kept: Row, sent: Row): Row =>
+  Object.fromEntries(
+    Object.entries({ ...kept, ...sent }).flatMap(([key, value]) => (value === null ? [] : [[key, isRow(value) && isRow(kept[key]) ? { ...kept[key], ...value } : value]])),
+  );
 
 /**
  * `set` with what it leaves out inside a field: a line sent with its id keeps its stored fields, its
@@ -99,7 +108,7 @@ const linesById = (list: unknown): Row[] | null => (Array.isArray(list) && list.
  */
 function keepInside(operation: string, set: Row, stored: Row, notes: string[]): Row {
   const schema = agentSchema(operation);
-  const keyed = keyedArguments(schema).filter((name) => isRow(set[name]) && isRow(stored[name]));
+  const keyed = keyedArguments(schema).filter((name) => isRow(set[name]));
   const merged = Object.entries(lineArguments(schema)).flatMap(([name, fields]) => {
     const before = linesById(stored[name]);
     if (!before || !Array.isArray(set[name])) return [];
@@ -123,7 +132,7 @@ function keepInside(operation: string, set: Row, stored: Row, notes: string[]): 
     });
     return [[name, lines] as const];
   });
-  return { ...set, ...Object.fromEntries(keyed.map((name) => [name, { ...(stored[name] as Row), ...(set[name] as Row) }])), ...Object.fromEntries(merged) };
+  return { ...set, ...Object.fromEntries(keyed.map((name) => [name, overKeys(isRow(stored[name]) ? (stored[name] as Row) : {}, set[name] as Row)])), ...Object.fromEntries(merged) };
 }
 
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -152,7 +161,7 @@ async function savedBefore(service: AgentDispatch, grant: AgentGrant, operation:
   }
   const { result, notes } = shownAnswer(grant, before.result);
   const record = await recordNow(service, grant, operation, subjectOf(args), before.result);
-  const idle = sameVersion(args, before.result) && (grant.canRead || !isSave(operation));
+  const idle = isSave(operation) ? sameVersion(args, before.result) && grant.canRead : sameVersion(args, before.result) || !before.logged;
   return {
     saved: !idle,
     ...(record ? { record } : {}),
@@ -186,17 +195,40 @@ async function refuseSurprises(service: AgentDispatch, grant: AgentGrant, operat
 }
 
 /**
+ * The saved line of the line sent at `index`: the one with its id, or, where a save writes its lines
+ * anew, the only one with the same marks; undefined when more than one could be it. The saved lines
+ * need not come in the order they were sent.
+ */
+function savedLine(sent: readonly unknown[], saved: readonly unknown[], index: number): Row | undefined {
+  const line = sent[index];
+  if (!isRow(line)) return undefined;
+  const rows = saved.filter(isRow);
+  const byId = line.id == null ? undefined : rows.find((row) => row.id === line.id);
+  if (byId) return byId;
+  const alike = (row: unknown) => isRow(row) && LINE_MARKS.every((mark) => isEmpty(line[mark]) || !(mark in row) || row[mark] === line[mark]);
+  const [found, ...others] = rows.filter((row) => alike(row) && !sent.some((one) => isRow(one) && one.id === row.id));
+  return others.length || sent.filter(alike).length > 1 ? undefined : found;
+}
+
+/** Whether two texts say the same: spaces and dashes alone are no other value (+30 210 000 1111), nor are the seconds of a full minute, or a country in two letters. */
+function saysTheSame(field: string, sent: unknown, kept: unknown) {
+  const bare = (value: unknown) => String(value).replace(/[\s().-]/g, "").replace(/(T\d\d:\d\d):00$/, "$1");
+  if (bare(sent) === bare(kept)) return true;
+  const country = /country$/i.test(field) ? normalizeCountryToAlpha3(String(sent)) : null;
+  return country != null && country === normalizeCountryToAlpha3(String(kept));
+}
+
+/**
  * What kleaf saved otherwise than it was sent: a value it could not read and left out, a number that
  * came out another one (in a line too), and one kept in another form, as a phone with its country
- * code. An agent that may not `read` the record is told only of what it sent and lost.
+ * code. `args` is what was saved of it, its lines with the fields they kept. An agent that may not
+ * read the record (`reads`) is told only of what it sent and lost.
  */
-function savedOtherwise(operation: string, asked: Row, after: Row, reads: boolean): string[] {
+function savedOtherwise(operation: string, asked: Row, args: Row, after: Row, reads: boolean): string[] {
   const schema = agentSchema(operation);
   const shape = shapeOf(schema) ?? {};
   const [lost, numbers, forms]: string[][] = [[], [], []];
   const other = (field: string, sent: unknown, kept: unknown) => `${field} is ${JSON.stringify(kept)} (you sent ${JSON.stringify(sent)})`;
-  // Spaces and dashes alone are no other value: "+30 210 000 1111".
-  const bare = (value: unknown) => String(value).replace(/[\s().-]/g, "");
   for (const [name, sent] of Object.entries(asked)) {
     if (!(name in shape) || !(name in after) || isMoment(name, shape[name]!) || name === "id") continue;
     const kept = after[name];
@@ -204,11 +236,11 @@ function savedOtherwise(operation: string, asked: Row, after: Row, reads: boolea
       if (sent !== kept) numbers.push(other(name, sent, kept));
     } else if (typeof sent === "string" && sent.trim()) {
       if (isEmpty(kept)) lost.push(`${name} (you sent ${JSON.stringify(sent)})`);
-      else if (typeof kept !== "object" && bare(sent) !== bare(kept)) forms.push(other(name, sent, kept));
-    } else if (Array.isArray(sent) && Array.isArray(kept) && sent.length === kept.length) {
+      else if (typeof kept !== "object" && !saysTheSame(name, sent, kept)) forms.push(other(name, sent, kept));
+    } else if (Array.isArray(sent) && Array.isArray(kept)) {
       sent.forEach((line, index) => {
-        const saved = kept[index];
-        if (!isRow(line) || !isRow(saved)) return;
+        const saved = savedLine(args[name] as unknown[], kept, index);
+        if (!isRow(line) || !saved) return;
         for (const field of lineArguments(schema)[name] ?? []) {
           if (typeof line[field] === "number" && typeof saved[field] === "number" && line[field] !== saved[field]) {
             numbers.push(other(`${name}[${index}].${field}`, line[field], saved[field]));
@@ -262,14 +294,15 @@ async function save(
   const { result: after, notes: leftOut } = shownAnswer(grant, result);
   const compared = grant.canRead && isRow(after) && (!idle || stored);
   const changed = compared && stored ? changesBetween(shownTo(grant, stored) as Row, after) : undefined;
-  const otherwise = isRow(result) && (stored || !idle) ? savedOtherwise(operation, asked, shownTo(grant, result) as Row, grant.canRead) : [];
+  const otherwise = isRow(result) && (stored || !idle) ? savedOtherwise(operation, asked, args, shownTo(grant, result) as Row, grant.canRead) : [];
   const record = check ? null : await recordNow(service, grant, operation, subjectOf(args), result);
 
   if (check) notes.unshift("This was only a check: nothing was saved, and a new id or number shown here is not kept. Send it again without check to save it.");
-  if (idle && !stored && !SAYS_WHY_IDLE.has(operation)) notes.push("This was done already: the result is what was there, and nothing you sent was used or saved.");
+  const why = WHY_IDLE[operation];
+  if (idle && !stored && !(why && grant.canRead)) notes.push(why ?? "This was done already: the result is what was there, and nothing you sent was used or saved.");
   notes.push(...otherwise);
   if (changed && !otherwise.length && !Object.keys(changed).length) notes.push("Nothing you sent differs from what the record already holds.");
-  if (!idle || SAYS_WHY_IDLE.has(operation)) {
+  if (!idle || why) {
     const { now } = await service.businessNow();
     const read = (name: string, input: Row = {}) => service.dispatch(name, input, grant.changeSource) as Promise<never>;
     notes.push(...(await changeNotes(operation, { saved: result, asked, stored, read, now, seesPrices: grant.canSeePrices, reads: grant.canRead, check })));
@@ -321,6 +354,16 @@ export async function changeRecords(service: AgentDispatch, grant: AgentGrant, i
   return save(service, grant, operation, args, { asked, stored, notes, check: input.check });
 }
 
+/**
+ * The fields a sent one decides, so that the stored ones do not overrule it: what was paid says
+ * whether that is all of it, and an appointment that moves or gets another length ends at another time.
+ */
+const DECIDES: Record<string, readonly string[]> = {
+  paidAmount: ["paymentStatus"],
+  scheduledStart: ["scheduledEnd", "durationMinutes"],
+  durationMinutes: ["scheduledEnd"],
+};
+
 const updates = (grant: AgentGrant) =>
   operationsOf(grant).flatMap(({ operation, kind }): string[] => {
     const entry = rpcEntry(operation)!.entry;
@@ -365,8 +408,7 @@ export async function updateRecord(service: AgentDispatch, grant: AgentGrant, in
   const notes: string[] = [];
   // A copy: what is fitted to the save below must not change the stored record it is compared with.
   const args: Row = { ...(JSON.parse(JSON.stringify({ ...Object.fromEntries(kept), ...keepInside(operation, set, stored, notes) })) as Row), id, expectedVersion: version };
-  // A paid amount says by itself whether that is all of it: the old status would overrule it.
-  if ("paidAmount" in set && !("paymentStatus" in set)) delete args.paymentStatus;
+  for (const [field, decided] of Object.entries(DECIDES)) if (field in set) for (const name of decided) if (!(name in set)) delete args[name];
   asSaved(operation, args);
   await readMoments(service, operation, args);
   args.clientMutationId = clientMutationId;

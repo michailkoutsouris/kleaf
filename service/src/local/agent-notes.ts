@@ -83,10 +83,14 @@ const closed = (document: Row, asked: Row, seesPrices: boolean, check: boolean) 
     ),
 ];
 
+/** Some of a record's lines by name, or only how many for an agent that may not read what an item is called. */
+const linesOf = (lines: readonly Row[], reads: boolean) =>
+  reads ? some(lines.map((line) => String(line.name ?? line.itemName ?? line.description ?? line.id))) : `${lines.length} of the lines`;
+
 /** The lines of a sale, quote or order that are priced at nothing. */
-const unpriced = (lines: readonly Row[], seesPrices: boolean) => {
-  const free = lines.filter((line) => !line.unitPrice).map((line) => String(line.name ?? line.description ?? line.itemName ?? line.id));
-  return seesPrices && free.length ? `Priced at 0: ${some(free)}. If that is not meant, ask the person for the price.` : null;
+const unpriced = (lines: readonly Row[], { seesPrices, reads }: Pick<Change<RpcName>, "seesPrices" | "reads">) => {
+  const free = lines.filter((line) => !line.unitPrice);
+  return seesPrices && free.length ? `Priced at 0: ${linesOf(free, reads)}. If that is not meant, ask the person for the price.` : null;
 };
 
 const overlaps = (l: readonly [string, string], r: readonly [string, string]) => l[0] < r[1] && r[0] < l[1];
@@ -110,11 +114,13 @@ const PERSON_PLACES_IT = "kleaf sends nothing to the supplier: the person places
 const LEFT_AS_DRAFT = "The document was left as a draft with no number: only the person issues it, in kleaf under Documents.";
 const APPROVAL = "This order is over the business's approval threshold: it cannot be ordered or received until the person approves it.";
 
-/** The actions whose own notes say why there was nothing to do. */
-export const SAYS_WHY_IDLE: ReadonlySet<string> = new Set<RpcName>(["purchaseOrders.createReplenishmentDraft"]);
+/** The actions whose own notes say why there was nothing to do, each with what an agent that may not read is told of it. */
+export const WHY_IDLE: Partial<Record<string, string>> = {
+  "purchaseOrders.createReplenishmentDraft": "Nothing was ordered: ask the person to look in kleaf at what is low, and at what is on order already.",
+} satisfies { [Name in RpcName]?: string };
 
 const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<string[]> } = {
-  "customerSales.upsertCustomerSale": ({ saved, asked, stored, now, seesPrices }) =>
+  "customerSales.upsertCustomerSale": ({ saved, asked, stored, now, seesPrices, reads }) =>
     said(
       !stored && asked.paymentStatus === undefined && asked.paidAmount == null &&
         paidInFull(seesPrices ? "Recorded as paid in full, because neither paymentStatus nor paidAmount was sent." : "Recorded as paid in full.", seesPrices),
@@ -124,13 +130,13 @@ const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<
         "The sale's total changed and it still counts as paid in full. If the difference is still owed, send paidAmount.",
       seesPrices && saved.paymentStatus !== "paid" && !saved.customerId && "No customer is on this sale, so kleaf cannot say who owes it.",
       saved.date > now.slice(0, 10) && `The sale is dated in the future (${saved.date}).`,
-      unpriced(saved.items, seesPrices),
+      unpriced(saved.items, { seesPrices, reads }),
     ),
-  "quotes.upsertQuote": ({ saved, now, seesPrices }) =>
+  "quotes.upsertQuote": ({ saved, now, seesPrices, reads }) =>
     said(
       !saved.customerId && "No customer is on this quote.",
       saved.validUntil && saved.validUntil < now.slice(0, 10) && `The quote is already past its last day (${saved.validUntil}).`,
-      unpriced(saved.items ?? [], seesPrices),
+      unpriced(saved.items ?? [], { seesPrices, reads }),
     ),
   "quotes.convertToSale": async ({ saved, asked, read, seesPrices }) => {
     const quote = await read("quotes.getQuote", { id: saved.quoteId });
@@ -178,9 +184,11 @@ const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<
       doubles("vehicle", await read("vehicles.listVehicles"), saved, stored, { plate: (row) => letters(row.licensePlate), VIN: (row) => letters(row.vin) }, (row) => vehicleHeadline(row) || row.licensePlate),
     );
   },
-  "registerClosures.upsertRegisterClosure": ({ saved }) =>
+  "registerClosures.upsertRegisterClosure": ({ saved, reads }) =>
     said(
-      saved.warnings.length > 0 &&
+      // Said whether it does or not: the difference would tell the day's sales.
+      !reads && "Ask the person to look at the closure in kleaf: it says there whether it adds up with the day's sales.",
+      reads && saved.warnings.length > 0 &&
         `It does not add up with what kleaf has for the day: ${saved.warnings.map((one) => `${CLOSURE_WORDS[one.type]} ${one.declared}, and ${one.expected} expected`).join("; ")}. Tell the person, who counts again or finds the sale that is missing.`,
     ),
   "crm.addActivity": ({ check }) => said(!check && "The lead counts as changed: `record` has its new version for the next change of it."),
@@ -208,13 +216,17 @@ const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<
     if (!item || !item.minimumStock || (item.currentStock ?? 0) > item.minimumStock) return [];
     return [`${item.name} is at or under its minimum: ${item.currentStock} ${item.unit ?? ""} left, and the minimum is ${item.minimumStock}.`.replace(/ +/g, " ")];
   },
-  "purchaseOrders.upsertPurchaseOrder": ({ saved, seesPrices }) =>
-{
-    const none = saved.kind === "order" ? (saved.items ?? []).filter((line) => !line.quantityOrdered).map((line) => String(line.itemName ?? line.description ?? line.id)) : [];
+  "calendar.upsertCalendarEvent": ({ saved, asked, stored }) =>
+    said(
+      stored?.endAt && asked.startAt !== undefined && asked.endAt === undefined && stored.startAt !== saved.startAt &&
+        "Only the start was sent, so the event still ends when it did: send endAt too if all of it moved.",
+    ),
+  "purchaseOrders.upsertPurchaseOrder": ({ saved, seesPrices, reads }) => {
+    const none = saved.kind === "order" ? (saved.items ?? []).filter((line) => !line.quantityOrdered) : [];
     return said(
       saved.needsApproval && APPROVAL,
-      none.length > 0 && `Ordered 0 of: ${some(none)}. Send quantityOrdered for how many.`,
-      saved.kind === "order" && unpriced(saved.items ?? [], seesPrices),
+      none.length > 0 && `Ordered 0 of: ${linesOf(none, reads)}. Send quantityOrdered for how many.`,
+      saved.kind === "order" && unpriced(saved.items ?? [], { seesPrices, reads }),
     );
   },
   "purchaseOrders.updatePurchaseOrderStatus": ({ saved, asked }) => said(asked.status === "ordered" && PERSON_PLACES_IT, saved.needsApproval && APPROVAL),

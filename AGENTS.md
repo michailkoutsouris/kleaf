@@ -557,7 +557,11 @@ later browser view are thin adapters over it. Its interface is
   closing a repair order, rental or listing with its document changes that
   record, so it needs the version too (`assertSourceVersion`,
   `routes/invoices.ts`);
-  deleting a deleted record changes nothing and succeeds. `softDelete` also
+  deleting a deleted record changes nothing and succeeds, and a status a
+  record has already is no change: the record comes back as it is, with nothing
+  written or logged. Lines keep the ids they are sent with: `assertOwnLines`
+  refuses one sent twice and one of another record, on every save that writes
+  lines under their own ids. `softDelete` also
   runs the entity's delete guard and deletes the children it owns
   (`cascadeRefs`, except the `undoOnly` ones only undoing its creation
   removes: a check-in log entry) at the record's own `deletedAt`, and logs the History
@@ -1323,7 +1327,10 @@ business buffer, by the shared `clashes` rule the slot finder and the grid
 use) is refused by `assertStaffSlotFree` (`src/local/staffSlots.ts`), run inside the write
 transaction by every write that leaves an appointment active, History undo
 included (`SLOT_TAKEN`); cancelled, no-show and deleted appointments free their
-time. Staff availability is ONE model, `staffAvailability.*` (SAV-,
+time. An appointment lasts from its start to its end and is always saved with
+both: a `scheduledEnd` that is sent decides `durationMinutes`, else the minutes
+that are sent (then the length it had with the same service, then the service's)
+decide the end. Staff availability is ONE model, `staffAvailability.*` (SAV-,
 `routes/staffAvailability.ts`): an entry is time off (`kind: "off"`, all day
 or hours, once over a span of days or repeating) or special hours
 (`kind: "hours"`, which replace the weekly hours and break on the days it
@@ -1476,8 +1483,10 @@ anything in the product itself:
   record as its module reads it. A moment, stored in UTC, is read and written on
   the business's own clock (`2026-12-24T09:30`, no zone). A grant with reading
   off gets ids and versions only, from a change too, and no note or refusal that
-  would tell it what a record holds (`withoutRecords`); its guide and its next
-  steps name no read (`answerAgent` passes the grant's switch on).
+  would tell it what a record holds: not a name, a count, the status it is in,
+  whether a closure adds up, nor that a value it sent is the one there
+  (`withoutRecords`). Its guide and its next steps name no read (`answerAgent`
+  passes the grant's switch on).
 - *An edit never loses a field quietly.* `asSaved` fits what an agent read to
   the operation's schema (a `null` the schema does not take is left out, the
   `version` goes out as `expectedVersion`), `keepHiddenFields` puts back the
@@ -1490,9 +1499,11 @@ anything in the product itself:
   its id keeps the fields it leaves out (`keepInside`), for another item only
   its quantity and notes; a line without one is new, and a stored line that is
   not sent is removed, which a note says. A weekday that is not sent keeps its
-  hours. A `paidAmount` sent without a `paymentStatus` sets it. What was saved
-  otherwise than sent is told (`savedOtherwise`). Keep these there, not in each
-  handler.
+  hours, one sent in part the rest of them, and a null takes it out. A stored
+  field that a sent one decides is not sent back with it (`DECIDES`: a
+  `paidAmount` says the payment status, a moved appointment its end). What was
+  saved otherwise than sent is told (`savedOtherwise`). Keep these there, not in
+  each handler.
 - *A call sent again is saved once.* With a `retryKey` the change's
   `clientMutationId` is made from the key and from what the call asks for, and
   `savedBefore` looks for its receipt before anything is read: the same call

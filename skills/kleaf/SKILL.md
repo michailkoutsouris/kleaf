@@ -33,7 +33,7 @@ The person decides what you may do in Settings > Agents: read records, add and c
 ## Change
 
 1. Find the record and read it. Keep its `version`.
-2. To change some of its fields, use update_record with only those fields in `set`. The rest stays as it is, prices you cannot see included. null empties a field. A list in `set`, such as a quote's `items`, replaces the old one: send each line that stays with its `id`, and it keeps the fields you leave out. A line without an `id` is added, and a line you do not send is removed.
+2. To change some of its fields, use update_record with only those fields in `set`. The rest stays as it is, prices you cannot see included. null empties a field. A list in `set`, such as a quote's `items`, replaces the old one: send each line that stays with its `id`, and it keeps the fields you leave out. A line without an `id` is added, and a line you do not send is removed. In a week of hours, send only the days to change.
 3. To add a record, or to do something with one (receive an order, complete a repair, turn a quote into a sale), use change_records.
 4. When the change is large or you are not sure of it, send it first with `check: true`. You get the answer the change would give, and nothing is saved.
 5. Read the answer. `changed` shows each field before and after, and `notes` says what kleaf chose by itself and what looks wrong: a possible double, dates that clash, a price of 0, a sale counted as paid. Tell the person what you changed and what the notes say.

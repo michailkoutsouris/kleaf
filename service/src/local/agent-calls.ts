@@ -5,7 +5,7 @@ import { HttpError, isRpcError, RpcError } from "../lib/rpc-error";
 import type { ChangeSource, LoggedChange } from "../routes/types";
 import type { NotAllowedDetails } from "../../../src/shared/errors";
 import { rpcEntry, RPC_NAMES } from "../../../src/shared/rpc-catalogue";
-import { agentSchema, argumentProblems, badArguments, describeArguments, fieldPaths, moneyArguments, similar, unknownArguments, unknownField, writtenIn } from "./agent-arguments";
+import { agentSchema, argumentProblems, badArguments, describeArguments, fieldPaths, moneyArguments, repeatedLines, similar, unknownArguments, unknownField, writtenIn } from "./agent-arguments";
 import { hasHidden, isHidden, operationPolicy, refusal, withoutMoney, type AgentPermissions } from "./agent-policy";
 import { idsOnly, readable } from "./agent-records";
 
@@ -18,8 +18,8 @@ export type AgentDispatch = {
   authorizeAgent(token: string, clientLabel?: string | null): Promise<Omit<AgentGrant, "timeZone">>;
   /** Runs an RPC. With `check` nothing is saved; `logged` is filled with the History entries it wrote. */
   dispatch(name: string, args: unknown, changeSource: ChangeSource, options?: { check?: boolean; logged?: LoggedChange[] }): Promise<unknown>;
-  /** The change of `operation` an earlier call saved under an identity that starts with `start`, with its answer. */
-  changeSavedAs(operation: string, start: string): Promise<{ clientMutationId: string; result: unknown } | null>;
+  /** The change of `operation` an earlier call saved under an identity that starts with `start`, with its answer and whether it wrote in History. */
+  changeSavedAs(operation: string, start: string): Promise<{ clientMutationId: string; result: unknown; logged: boolean } | null>;
   noteAgentChange(grantId: string): Promise<void>;
   businessNow(): Promise<{ now: string; today: string; timeZone: string; currency: string | null; country: string | null }>;
 };
@@ -70,21 +70,30 @@ export function explained(error: RpcError, operation: string, grant: AgentGrant)
   });
 }
 
+/** What a refusal says that is the call's own or kleaf's rule, never what a record holds. */
+const OWN_WORDS = new Set(["record", "to", "line", "lot", "serial", "days", "max"]);
+const IS_ID = /^[A-Z]{3}-[A-Z0-9]{8}$/;
+
 /**
- * A refusal of the service as a grant that may not read is told it: what it says of the records (an
- * item's name, how many are left) is left out, and what the call itself sent stays.
+ * A refusal of the service as a grant that may not read is told it: without what it says of the
+ * records (an item's name, how many are left, the status one is in, why someone is off). A value
+ * the call sent is left out like any other, for keeping it would tell the agent that it guessed right.
  */
-function withoutRecords(error: RpcError, args: Row) {
+function withoutRecords(error: RpcError) {
+  if (error.is("STAFF_CLOSED")) return new RpcError({ status: error.status, code: "STAFF_CLOSED", message: error.message });
+  if (error.is("STATUS_CHANGE_REFUSED")) {
+    // A new record has no status yet: where it may start is the same for all of them.
+    return error.details?.from == null ? error : new RpcError({ status: error.status, code: "STATUS_CHANGE_REFUSED", message: error.key!, params: { ...error.params, from: "…" } });
+  }
   if (!error.is("HTTP_ERROR") || !error.params) return error;
-  const sent = new Set(writtenIn(args).map(({ value }) => String(value)));
-  const params = Object.entries(error.params).map(([name, value]) => [name, name === "record" || sent.has(String(value)) ? value : "…"]);
+  const params = Object.entries(error.params).map(([name, value]) => [name, OWN_WORDS.has(name) || IS_ID.test(String(value)) ? value : "…"]);
   return new HttpError(error.status, error.key!, Object.fromEntries(params));
 }
 
 /** One dispatch in the grant's name. Its arguments are checked here first, so that a problem is worded for an agent. */
 export async function send(service: AgentDispatch, grant: AgentGrant, operation: string, args: Row, options?: { check?: boolean; logged?: LoggedChange[] }) {
   const schema = agentSchema(operation);
-  const problems = argumentProblems(schema, args);
+  const problems = [...argumentProblems(schema, args), ...repeatedLines(schema, args)];
   if (problems.length) {
     // An amount the agent may not send is no mistake of its own: naming it as missing would only send it round in a circle.
     const money = grant.canSeePrices ? undefined : problems.find(({ field }) => moneyArguments(schema).own.includes(field) || isHidden(field.slice(field.lastIndexOf(".") + 1), null));
@@ -103,7 +112,7 @@ export async function send(service: AgentDispatch, grant: AgentGrant, operation:
       const problem = "is not an id: kleaf gives a record its id, three letters, a dash and eight letters or digits, such as CUS-1A2B3C4D";
       throw explained(badArguments(misplaced.map(({ path }) => ({ field: path, problem }))), operation, grant);
     }
-    throw grant.canRead ? error : withoutRecords(error, args);
+    throw grant.canRead ? error : withoutRecords(error);
   }
 }
 

@@ -386,7 +386,7 @@ export const AGENT_TOOLS: AgentToolDef[] = [
     description:
       "Change some fields of one record and keep the rest as it is. Name the operation that saves it (an upsert… from list_operations), the record's id, " +
       "the version you read, and in set only the fields to change. A list in set replaces the old one: send each line that stays with its id, and it keeps the fields you leave out; " +
-      "a line without an id is added, and a line you do not send is removed. The answer shows each field before and after. " +
+      "a line without an id is added, and a line you do not send is removed. In a week of hours send only the days to change. The answer shows each field before and after. " +
       "It applies at once, and the person can reverse it in kleaf's History.",
     input_schema: {
       type: "object",

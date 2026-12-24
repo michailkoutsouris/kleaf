@@ -170,16 +170,28 @@ export function moneyArguments(schema: z.ZodTypeAny): { own: string[]; inside: s
   };
 }
 
-/** Every field in `value` the schema does not know, as paths: items[0].colour. */
+/** The lines sent twice under one id: each would be saved over the other, or as two lines that look like one. */
+export const repeatedLines = (schema: z.ZodTypeAny, args: Record<string, unknown>): FieldProblem[] =>
+  Object.keys(lineArguments(schema)).flatMap((name) => {
+    const ids = (Array.isArray(args[name]) ? (args[name] as Array<Record<string, unknown> | null>) : []).map((line) => line?.id);
+    return ids.flatMap((id, index) => {
+      const first = ids.indexOf(id);
+      return id == null || first === index ? [] : [{ field: `${name}[${index}].id`, problem: `is the id of ${name}[${first}] too: send each line once, and leave the id out to add another like it` }];
+    });
+  });
+
+/** Every field in `value` the schema does not know, as paths: items[0].colour, workingHours.1.start. */
 export function unknownArguments(schema: z.ZodTypeAny, value: unknown, path = ""): string[] {
   const def = defOf(inside(schema));
   if (Array.isArray(value)) {
     return def.typeName === "ZodArray" ? value.flatMap((inner, index) => unknownArguments(def.type, inner, `${path}[${index}]`)) : [];
   }
   const shape = shapeOf(schema);
-  if (!shape || !value || typeof value !== "object") return [];
+  const keyed = def.typeName === "ZodRecord";
+  if ((!shape && !keyed) || !value || typeof value !== "object") return [];
   return Object.entries(value).flatMap(([name, inner]) => {
     const here = path ? `${path}.${name}` : name;
+    if (!shape) return unknownArguments(def.valueType, inner, here);
     return Object.prototype.hasOwnProperty.call(shape, name) ? unknownArguments(shape[name]!, inner, here) : [here];
   });
 }
