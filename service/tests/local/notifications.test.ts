@@ -177,6 +177,46 @@ describe("the Needs attention feed", () => {
     ]);
   });
 
+  it("records a bill once when it comes due and once more when it is late", async () => {
+    const { service } = await freshBusinessFile();
+    await changeSettings(service, "settings.updateTimeZone", { timeZone: "UTC" });
+    await addLocation(service, "HQ", "warehouse");
+    const supplier = await mutate(service, "suppliers.upsertSupplier", { name: "Power Co" });
+    let bill = await mutate(service, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, kind: "expense", subtotal: 50, dueDate: day(20) });
+    const sync = async () => (await mutate(service, "notifications.syncAttention")).recorded;
+    /** Moves the due date, as the days passing would. */
+    const dueOn = async (dueDate: string) => {
+      bill = await mutate(service, "purchaseOrders.upsertPurchaseOrder", { id: bill.id, expectedVersion: bill.version, dueDate });
+    };
+
+    expect(await sync()).toBe(0);
+    await dueOn(day(5));
+    expect([await sync(), await sync()]).toEqual([1, 0]);
+    await dueOn(day(-1));
+    expect([await sync(), await sync()]).toEqual([1, 0]);
+    expect(await attention(service)).toEqual([`attention:bill_due:${bill.id}:overdue`, null]);
+  });
+
+  it("records nothing again that a version without due dates had recorded: a late sale, an unpaid bill", async () => {
+    const { service, path } = await freshBusinessFile();
+    await changeSettings(service, "settings.updateTimeZone", { timeZone: "UTC" });
+    await addLocation(service, "HQ", "warehouse");
+    const supplier = await mutate(service, "suppliers.upsertSupplier", { name: "Power Co" });
+    const bill = await mutate(service, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, kind: "expense", subtotal: 50 });
+    const work = await mutate(service, "catalog.upsertCatalogItem", { customName: "Work", itemType: "service", manualTemplate: { templateName: "Work" } });
+    const sale = await mutate(service, "customerSales.upsertCustomerSale", { date: day(-45), paymentMethod: "cash", paymentStatus: "unpaid", items: [{ catalogItemId: work.id, quantity: 1, unitPrice: 100 }] });
+    const db = await inspect(path, { writable: true });
+    // As 1.0.4 wrote them: its keys, and facts that say nothing of being late.
+    const old = (key: string, facts: object) =>
+      db.run("INSERT INTO notifications (id, created_at, source, kind, title, actions, attention, dedupe_key) VALUES (?, ?, 'attention', 'info', '', '[]', ?, ?)", key, Date.now(), JSON.stringify(facts), `attention:${key}`);
+    old(`bill_due:${bill.id}:unpaid`, { category: "bill_due", entityId: bill.id, amount: 50, currency: "EUR" });
+    old(`receivable:${sale.id}:overdue`, { category: "receivable", entityId: sale.id, amount: 100, currency: "EUR", meta: { customerId: "" } });
+    db.close();
+
+    expect(await mutate(service, "notifications.syncAttention")).toEqual({ recorded: 0 });
+    expect(await attention(service)).toHaveLength(2);
+  });
+
   it("keeps an item that still applies past retention, so it is not recorded again", async () => {
     const { service, path } = await freshBusinessFile();
     await changeSettings(service, "settings.updateTimeZone", { timeZone: "UTC" });

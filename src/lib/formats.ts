@@ -334,9 +334,9 @@ export const parseDateTimeValue = (value: string | null | undefined): Date | und
 /** The date value ("YYYY-MM-DD") a stored date or timestamp starts with, or "" when it has none. */
 export const dateValueOf = (stored: string | null | undefined): string => stored?.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? "";
 
-/** A stored local date-time (seconds or not) as a date-time value; "" for none. */
+/** A stored local date-time (seconds or not) as a date-time value; a day alone, as an agent may save one, is its midnight, as lists show it; "" for none. */
 export const dateTimeValueOf = (stored: string | null | undefined): string => {
-  const date = parseDateTimeValue(stored);
+  const date = parseDateTimeValue(stored && isCalendarDate(stored) ? `${stored}T00:00` : stored);
   return date ? toDateTimeValue(date) : "";
 };
 

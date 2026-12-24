@@ -2,12 +2,13 @@
 // nothing was sent, what looks wrong beside the business's other records, and what is still left
 // for the person to do. None of it refuses anything, for the person may well have wanted it.
 import { searchKey } from "../../../src/shared/search";
-import { addDays, daysBetween } from "../../../src/shared/business-dates";
+import { addDays } from "../../../src/shared/business-dates";
+import { isLateRental, rentalClashes, repairOrderClashes, shiftClashes, stayClashes } from "../../../src/shared/double-bookings";
 import type { ClosureWarning } from "../../../src/shared/register-closure";
-import { availabilityFor, DAY_MINUTES, staffDay, staffOffersTopic, toHHMM, toMin } from "../../../src/shared/schedule";
+import { availabilityFor, staffDay, staffOffersTopic, toHHMM, toMin } from "../../../src/shared/schedule";
 import { roundMoney } from "../../../src/shared/rounding";
 import { vehicleHeadline } from "../../../src/shared/vehicle-label";
-import { CLOSED_LISTING_STATUSES, FREEING_APPOINTMENT_STATUSES, FREEING_BOOKING_STATUSES, FREEING_RENTAL_STATUSES, ON_RENT_STATUSES } from "../../../src/shared/vocabularies";
+import { CLOSED_LISTING_STATUSES, FREEING_APPOINTMENT_STATUSES, FREEING_BOOKING_STATUSES, FREEING_RENTAL_STATUSES } from "../../../src/shared/vocabularies";
 import { rpcEntry, type RpcName } from "../../../src/shared/rpc-catalogue";
 import type { RpcResult } from "../routes/registry";
 import { isEmpty } from "./agent-records";
@@ -94,7 +95,15 @@ const unpriced = (lines: readonly Row[], { seesPrices, reads }: Pick<Change<RpcN
   return seesPrices && free.length ? `Priced at 0: ${linesOf(free, reads)}. If that is not meant, ask the person for the price.` : null;
 };
 
-const overlaps = (l: readonly [string, string], r: readonly [string, string]) => l[0] < r[1] && r[0] < l[1];
+const rentalWords = (rentals: RpcResult<"rentalAgreements.listRentalAgreements">, today: string) =>
+  some(
+    rentals.map((one) => {
+      const days = [one.pickupAt, isLateRental(one, today) ? `${today}, late and still out` : one.actualReturnAt || one.expectedReturnAt || "no return day set"];
+      return `${one.publicId} (${days.join(" to ")})`;
+    }),
+  );
+
+const orderWords = (orders: RpcResult<"repairOrders.listRepairOrders">) => some(orders.map((one) => `${one.publicId} (opened ${one.openedAt})`));
 
 /** A staff member's day (the business's when nobody is named): their hours, their break, and what to call them. */
 async function dayOf(read: Change<RpcName>["read"], date: string, personnelId: string | null | undefined) {
@@ -204,18 +213,11 @@ const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<
     ),
   "crm.addActivity": ({ check }) => said(!check && "The lead counts as changed: `record` has its new version for the next change of it."),
   "shifts.upsertShift": async ({ saved, read }) => {
-    // Minutes from the start of the shift's own day; one that ends past midnight runs into the next.
-    const span = (row: { date: string; startTime: string; endTime: string }): [number, number] => {
-      const from = daysBetween(saved.date, row.date) * DAY_MINUTES + toMin(row.startTime);
-      const length = toMin(row.endTime) - toMin(row.startTime);
-      return [from, from + (length > 0 ? length : length + DAY_MINUTES)];
-    };
     const [near, { hours, who }] = await Promise.all([
       read("shifts.listShifts", { from: addDays(saved.date, -1), to: addDays(saved.date, 1), personnelId: saved.personnelId }),
       dayOf(read, saved.date, saved.personnelId),
     ]);
-    const [from, to] = span(saved);
-    const others = near.filter((one) => one.id !== saved.id && span(one)[0] < to && from < span(one)[1]);
+    const others = shiftClashes(saved, near);
     return said(
       others.length > 0 && `${who} already has a shift then: ${some(others.map((one) => `${one.id} (${one.date}, ${one.startTime} to ${one.endTime})`))}. Tell the person.`,
       !hours.open && `By their hours and time off, ${who} does not work on ${saved.date}.`,
@@ -285,12 +287,7 @@ const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<
   },
   "bookings.upsertBooking": async ({ saved, asked, stored, read, seesPrices }) => {
     if (FREEING_BOOKING_STATUSES.includes(saved.bookingStatus)) return [];
-    const property = searchKey(saved.propertyName ?? "");
-    const nights = (row: Row) => [row.checkInDate, row.checkOutDate] as const;
-    const others = (await read("bookings.listBookings")).filter(
-      (one) =>
-        one.id !== saved.id && !FREEING_BOOKING_STATUSES.includes(one.bookingStatus) && searchKey(one.propertyName ?? "") === property && overlaps(nights(one) as never, nights(saved) as never),
-    );
+    const others = stayClashes(saved, await read("bookings.listBookings"));
     const moved = stored && (stored.checkInDate !== saved.checkInDate || stored.checkOutDate !== saved.checkOutDate);
     return said(
       others.length > 0 &&
@@ -302,15 +299,21 @@ const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<
   "rentalAgreements.upsertRentalAgreement": async ({ saved, read, now, seesPrices }) => {
     if (FREEING_RENTAL_STATUSES.includes(saved.agreementStatus)) return [];
     const today = now.slice(0, 10);
-    // A vehicle that is still out past its day is not back: its rental runs at least to today.
-    const late = (row: Row) => !row.actualReturnAt && ON_RENT_STATUSES.includes(row.agreementStatus) && row.expectedReturnAt.slice(0, 10) < today;
-    const days = (row: Row) => [row.pickupAt.slice(0, 10), late(row) ? today : (row.actualReturnAt ?? row.expectedReturnAt).slice(0, 10)] as const;
-    const others = (await read("rentalAgreements.listRentalAgreements")).filter(
-      (one) => one.publicId !== saved.publicId && one.vehicleId === saved.vehicleId && !FREEING_RENTAL_STATUSES.includes(one.agreementStatus) && overlaps(days(one), days(saved)),
-    );
+    const [rentals, orders] = await Promise.all([read("rentalAgreements.listRentalAgreements"), read("repairOrders.listRepairOrders")]);
+    const clashes = rentalClashes(saved, { rentals, orders }, today);
     return said(
-      others.length > 0 && `The vehicle is already rented for some of these days: ${some(others.map((one) => `${one.publicId} (${days(one).join(" to ")}${late(one) ? ", late and still out" : ""})`))}. Tell the person.`,
+      clashes.rentals.length > 0 && `The vehicle is already rented for some of these days: ${rentalWords(clashes.rentals, today)}. Tell the person.`,
+      clashes.orders.length > 0 && `The vehicle has an open repair order: ${orderWords(clashes.orders)}. Tell the person.`,
       seesPrices && !saved.dailyRate && "The rental has no daily rate, so it charges nothing.",
+    );
+  },
+  "repairOrders.upsertRepairOrder": async ({ saved, read, now }) => {
+    const today = now.slice(0, 10);
+    const [rentals, orders] = await Promise.all([read("rentalAgreements.listRentalAgreements"), read("repairOrders.listRepairOrders")]);
+    const clashes = repairOrderClashes(saved, { rentals, orders }, today);
+    return said(
+      clashes.rentals.length > 0 && `The vehicle is out on rental the day the order was opened: ${rentalWords(clashes.rentals, today)}. Tell the person.`,
+      clashes.orders.length > 0 && `The vehicle already has an open repair order: ${orderWords(clashes.orders)}. Tell the person.`,
     );
   },
   "repairOrders.completeRepairOrder": ({ saved }) =>

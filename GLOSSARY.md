@@ -63,7 +63,7 @@ _Avoid_: ad, advert
 ### Purchasing
 
 **Expense**  
-A bill the business pays, recorded on the Expenses tab: a purchase order of kind expense: no lines, only an amount, a supplier and a title. It never changes stock.  
+A bill the business pays, recorded on the Expenses tab: a purchase order of kind expense: no lines, only an amount, a supplier and a title. It may have a due date, the day it must be paid. It never changes stock.  
 _Avoid_: core bill
 
 **Recurring expense**  

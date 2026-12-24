@@ -135,6 +135,7 @@ const generateRecurringExpenseBill = defineHandler("recurringExpenses.generateRe
         kind: "expense",
         supplierId: supplier?.publicId ?? null,
         orderDate: billDate,
+        dueDate: billDate,
         notes: `${rec.name}${rec.notes ? ` — ${rec.notes}` : ""}`,
         amount: rec.amount ?? 0,
       });

@@ -26,6 +26,7 @@ const orderAt = (version: number, quantityOrdered: number): FullOrder => ({
   paidAmount: 20,
   payments: [{ id: "PAY-1", date: "2026-12-02", amount: 20, paymentMethod: "transfer", reference: null, notes: null }],
   orderDate: "2026-12-01",
+  dueDate: "2026-12-31",
   currency: "EUR",
   shippingCost: 25,
   discountAmount: 5,
@@ -82,6 +83,8 @@ describe("editing a purchase order", () => {
     expect(sent).toMatchObject({ id: "POR-1", expectedVersion: 2, shippingCost: 25, discountAmount: 5, items: [{ quantityOrdered: 7 }] });
     expect(sent).not.toHaveProperty("status");
     expect(sent).not.toHaveProperty("paymentStatus");
+    // The due date is the expense form's: sent empty from here, it would be lost.
+    expect(sent).not.toHaveProperty("dueDate");
   });
 
   it("keeps what was typed when the order changes elsewhere, and saves at the version it was filled at", async () => {

@@ -17,6 +17,7 @@ import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import {
   DataTableAmountText,
   DataTableDateText,
+  DataTablePlaceholder,
   DataTablePrimaryText,
   DataTableSecondaryText,
   DataTableTextStack,
@@ -128,6 +129,13 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
           <DataTableDateText>{formatDateLabel(row.original.date)}</DataTableDateText>
         ),
         meta: { label: t("Date"), exportValue: (bill) => formatDateLabel(bill.date) },
+      },
+      {
+        id: "dueDate",
+        accessorFn: (bill) => bill.dueDate ?? "",
+        cell: ({ row }) =>
+          row.original.dueDate ? <DataTableDateText>{formatDateLabel(row.original.dueDate)}</DataTableDateText> : <DataTablePlaceholder />,
+        meta: { label: t("Due date"), exportValue: (bill) => (bill.dueDate ? formatDateLabel(bill.dueDate) : "") },
       },
       {
         id: "supplier",

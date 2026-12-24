@@ -1,6 +1,6 @@
 // The dashboard's "Needs attention" list on the business file, computed on
-// demand from live records (nothing runs on a timer): low stock, overdue
-// customer receivables, unpaid supplier bills, upcoming appointments, due
+// demand from live records (nothing runs on a timer): low stock, customer
+// receivables and supplier bills due soon or overdue, upcoming appointments, due
 // recurring expenses, lots expiring with stock left and due CRM follow-ups.
 import { and, isNull } from "drizzle-orm";
 
@@ -26,7 +26,7 @@ import type { Link } from "../../../src/shared/links";
 import type { AttentionFacts } from "../../../src/shared/vocabularies";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { isLotExpired, isLowStock } from "../local/stock";
-import { billBalance, currencyOf, isOverdue, saleBalance } from "../../../src/shared/balances";
+import { billBalance, currencyOf, isDueSoon, isOverdue, saleBalance } from "../../../src/shared/balances";
 
 type Severity = "info" | "warning";
 /** An item's facts (its record's own name among them, when it has one): the window words its title and detail. */
@@ -84,40 +84,43 @@ export async function remindersOn(db: LocalDb, today: string) {
     });
   }
 
-  // Overdue receivables: open customer sales past their issued invoice's due date (or 30 days when unset).
+  // Open customer sales: from a week before their issued invoice's due date, or once 30 days old when it sets none.
   for (const sale of sales) {
     const dueDate = dueBySale.get(sale.publicId);
     const saleDate = sale.saleDate ?? "";
-    if ((!dueDate && !saleDate) || !isOverdue(saleDate, today, dueDate)) continue;
+    const overdue = isOverdue(saleDate, today, dueDate);
+    if (!overdue && !(dueDate && isDueSoon(dueDate, today))) continue;
     const outstanding = saleBalance(sale, businessCurrency);
     if (outstanding <= 0) continue;
     reminders.push({
       id: `receivable:${sale.publicId}`,
       category: "receivable",
-      severity: "warning",
+      severity: overdue ? "warning" : "info",
       name: customerName.get(sale.customerId ?? ""),
       entityId: sale.publicId,
       amount: outstanding,
       currency: currencyOf(sale, businessCurrency),
       date: dueDate ?? saleDate,
-      meta: { customerId: sale.customerId ?? "" },
+      meta: { customerId: sale.customerId ?? "", overdue, ...(dueDate ? {} : { noDueDate: true }) },
       link: sale.customerId ? { to: "customer", id: sale.customerId } : { to: "sales" },
     });
   }
 
-  // Unpaid supplier bills and purchase orders with payment actions.
+  // Unpaid supplier bills and purchase orders: from a week before their due date, or at once without one.
   for (const order of orders) {
     const outstanding = billBalance(order, businessCurrency);
-    if (outstanding <= 0) continue;
+    if (outstanding <= 0 || (order.dueDate && !isDueSoon(order.dueDate, today))) continue;
+    const overdue = isOverdue(null, today, order.dueDate);
     reminders.push({
       id: `bill_due:${order.publicId}`,
       category: "bill_due",
-      severity: "info",
+      severity: overdue ? "warning" : "info",
       name: supplierName.get(order.supplierId),
       entityId: order.publicId,
       amount: outstanding,
       currency: currencyOf(order, businessCurrency),
-      date: order.orderDate ?? undefined,
+      date: order.dueDate ?? order.orderDate ?? undefined,
+      ...(order.dueDate ? { meta: { overdue } } : {}),
       link: { to: order.kind === "expense" ? "expenses" : "orders" },
     });
   }

@@ -140,7 +140,7 @@ test("the sample business's overdue sale is recorded once, silently, and not aga
   await expect(bell()).toHaveAccessibleName(/^Notifications, \d+ unread$/);
   await expect(page.locator("[data-sileo-toast]")).toHaveCount(0);
 
-  const item = () => center().locator("[data-notification]", { hasText: overdue!.name ?? "Walk-in customer" }).filter({ hasText: "Owes" });
+  const item = () => center().locator("[data-notification]", { hasText: overdue!.name ?? "Walk-in customer" }).filter({ hasText: "Overdue" });
   await openCenter();
   await expect(item()).toHaveCount(1);
   await expect(item().getByRole("button", { name: /^Open customer$|^View sales$/ })).toBeVisible();

@@ -68,6 +68,7 @@ const listExpenses = async ({ db }: { db: LocalDb }) => {
           payments: paymentsByOrder.get(o.publicId) ?? [],
           status: read.paymentStatus,
           date: read.date,
+          dueDate: read.dueDate,
           createdAt: o.createdAt,
           updatedAt: o.updatedAt,
           version: o.version ?? 1,

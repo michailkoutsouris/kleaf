@@ -293,7 +293,10 @@ export const listRepairOrders = defineHandler("repairOrders.listRepairOrders", a
     .filter((o) => o.deletedAt == null)
     .filter((o) => (args.status ? o.status === args.status : true))
     .sort((a, b) => b.createdAt - a.createdAt);
-  return Promise.all(filtered.map((o) => buildResponse(db, o)));
+  // Every order's lines in one read: the rental and repair order dialogs read this list too.
+  const lines = new Map<string, RepairOrderItem[]>(filtered.map((o) => [o.publicId, []]));
+  for (const line of await db.select().from(repairOrderItems).where(isNull(repairOrderItems.deletedAt)).orderBy(asEntered)) lines.get(line.repairOrderId)?.push(line);
+  return filtered.map((o) => ({ ...withId(o), items: lines.get(o.publicId)!.map(withId) }));
 });
 
 const getRepairOrder = defineHandler("repairOrders.getRepairOrder", async ({ db, args }) => {

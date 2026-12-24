@@ -134,6 +134,31 @@ describe("Needs attention", () => {
     expect(await attention(service)).toEqual([`bill_due ${posted.billId}`]);
   });
 
+  it("lists a bill from a week before its due date, late only from the day after, and one without a date at once", async () => {
+    const { service } = await attentionFile();
+    const supplier = await mutate(service, "suppliers.upsertSupplier", { name: "Power Co" });
+    const bill = (notes: string, dueDate: string | null, more: Record<string, unknown> = {}) =>
+      mutate(service, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, kind: "expense", subtotal: 50, notes, orderDate: day(-20), dueDate, ...more });
+    await bill("In eight days", day(8));
+    const soon = await bill("In seven days", day(7));
+    const today = await bill("Today", day(0));
+    const late = await bill("Yesterday", day(-1));
+    const undated = await bill("No date", null);
+    await bill("Paid", day(-1), { paymentStatus: "paid" });
+    const dropped = await bill("Cancelled", day(-1));
+    await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: dropped.id, expectedVersion: dropped.version, status: "cancelled" });
+
+    const { reminders } = await call(service, "reminders.listReminders");
+    // A late one leads; one without a due date has the bill's own date, and no word on being late.
+    expect(reminders[0]).toMatchObject({ entityId: late.id });
+    expect(reminders.map((r: any) => [r.entityId, r.severity, r.date, r.meta]).sort()).toEqual([
+      [soon.id, "info", day(7), { overdue: false }],
+      [today.id, "info", day(0), { overdue: false }],
+      [late.id, "warning", day(-1), { overdue: true }],
+      [undated.id, "info", day(-20), undefined],
+    ].sort());
+  });
+
   it("leaves out lots with no stock left, lots past the horizon, and follow-ups dated after today", async () => {
     const { service, oil, lots } = await attentionFile();
     await lots({ movementType: "in", quantity: 3, lots: [{ lotNumber: "L-OLD", quantity: 3, expiryDate: day(-5) }] });

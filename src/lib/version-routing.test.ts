@@ -71,7 +71,7 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
   {
     name: "a bill",
     rpc: "purchaseOrders.upsertPurchaseOrder",
-    save: async (version) => (await import("@/features/purchase-orders/purchase-orders-storage")).saveBill({ id: "POR-1", supplierId: "SUP-1", amount: 10, date: "2026-11-02", version }),
+    save: async (version) => (await import("@/features/purchase-orders/purchase-orders-storage")).saveBill({ id: "POR-1", supplierId: "SUP-1", amount: 10, date: "2026-11-02", dueDate: null, version }),
   },
   {
     name: "a bill's payment",

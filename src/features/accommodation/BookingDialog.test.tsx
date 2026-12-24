@@ -104,3 +104,36 @@ describe("the booking dialog's tourist tax field", () => {
     await waitFor(() => expect(saved()).toEqual([expect.objectContaining({ id: "BKG-AAAA1111", touristTax: 12.5, totalPrice: 400 })]));
   });
 });
+
+describe("the booking dialog's double booking warning", () => {
+  const stay = (id: string, more: Partial<Booking>) => ({ ...BOOKING, id, version: 1, ...more }) as Booking;
+
+  it("names the stay on the same nights until the dates move, and never stops the save", async () => {
+    const mine = stay("BKG-MINE", { propertyName: "Sea view" });
+    const service = serveRpc({
+      "settings.getSettings": GREECE as never,
+      "bookings.listBookings": [mine, stay("BKG-1", { propertyName: "sea view", guestName: "Nikos", checkInDate: "2026-07-30", checkOutDate: "2026-08-02" }), stay("BKG-2", { propertyName: "Garden" })],
+    });
+    const user = userEvent.setup();
+    render(<BookingDialog open onClose={() => {}} booking={mine} />, { wrapper });
+
+    const warning = await screen.findByText("Sea view is already booked on these nights: Nikos (07/30/2026 – 08/02/2026).");
+    expect(screen.getByRole("button", { name: /^Check-in/ })).toHaveAccessibleDescription(expect.stringContaining(warning.textContent!));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await service.firstSent("bookings.upsertBooking")).toMatchObject({ id: "BKG-MINE", checkInDate: "2026-08-01" });
+
+    await user.click(screen.getByRole("button", { name: /^Check-in/ }));
+    await user.click(screen.getByRole("button", { name: /August 2, 2026/ }));
+    await waitFor(() => expect(screen.queryByText(/already booked/)).toBeNull());
+  });
+
+  it("asks for the listing name when neither stay has one, and names the first few", async () => {
+    serveRpc({
+      "settings.getSettings": GREECE as never,
+      "bookings.listBookings": ["A", "B", "C", "D", "E"].map((guestName) => stay(`BKG-${guestName}`, { guestName })),
+    });
+    render(<BookingDialog open onClose={() => {}} booking={BOOKING} />, { wrapper });
+
+    expect(await screen.findByText(/^These nights are already booked: A \(.*\); B \(.*\); C \([^;]*\); 2 more\. With more than one place, give each stay its listing name\.$/)).toBeInTheDocument();
+  });
+});

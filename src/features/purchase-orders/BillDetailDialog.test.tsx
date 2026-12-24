@@ -8,7 +8,7 @@ import { BillDetailDialog } from "./BillDetailDialog";
 import type { Bill } from "./purchase-orders-storage";
 
 const bill: Bill = {
-  id: "POR-1", supplierId: "SUP-1", name: "Rent", amount: 100, currency: "EUR", status: "partial", paidAmount: 40, date: "2026-12-01", kind: "expense", orderStatus: "draft",
+  id: "POR-1", supplierId: "SUP-1", name: "Rent", amount: 100, currency: "EUR", status: "partial", paidAmount: 40, date: "2026-12-01", dueDate: "2026-12-31", kind: "expense", orderStatus: "draft",
   version: 3, createdAt: 0, updatedAt: 0, payments: [{ id: "PAY-1", date: "2026-12-05", amount: 40, paymentMethod: "transfer", reference: "TR-1", notes: null }],
 };
 
@@ -29,6 +29,7 @@ describe("an expense's details", () => {
     const details = screen.getByRole("dialog", { name: /Rent/ });
     expect(within(details).getByRole("row", { name: /Bank transfer.*TR-1.*40\.00/ })).toBeInTheDocument();
     expect(within(details).getByText(/60\.00/)).toBeInTheDocument();
+    expect(within(details).getByText("Due date").parentElement).toHaveTextContent("12/31/2026");
 
     await user.click(screen.getByRole("button", { name: "Payments" }));
     await user.click(await screen.findByRole("button", { name: "Record payment" }));

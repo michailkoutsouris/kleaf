@@ -21,6 +21,7 @@ import { billSchema } from "./form-schemas";
 import { useBusiness } from "@/context/BusinessContext";
 import { afterBusinessToday, businessToday, dateValueOf } from "@/lib/formats";
 import { useSave } from "@/hooks/use-save";
+import { dueDateByTerms } from "@/shared/balances";
 import { roundMoney } from "@/shared/rounding";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { dialogWording } from "@/lib/record-wording";
@@ -42,6 +43,8 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [billDate, setBillDate] = useState("");
+  // As chosen or cleared by hand; null while a new expense's follows its supplier's payment terms.
+  const [chosenDueDate, setChosenDueDate] = useState<string | null>(null);
   const { saving, save, conflictDialog } = useSave();
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const supplier = useSupplierPicker({
@@ -51,6 +54,7 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
       form.clear("supplierId");
     },
   });
+  const dueDate = chosenDueDate ?? dueDateByTerms(supplier.records.find(({ id }) => id === supplierId)?.paymentTerms, billDate);
   const form = useFormErrors<"supplierId" | "amount" | "date">();
   const { fields, errors } = form;
 
@@ -62,6 +66,7 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
       setName(bill.name ?? "");
       setAmount(bill.amount.toString());
       setBillDate(dateValueOf(bill.date));
+      setChosenDueDate(bill.dueDate ?? "");
       return;
     }
 
@@ -69,6 +74,7 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
     setName("");
     setAmount("");
     setBillDate(businessToday(timeZone));
+    setChosenDueDate(null);
   });
 
   const handleSaveBill = async () => {
@@ -83,6 +89,7 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
           name: name.trim() || undefined,
           amount: roundMoney(data.amount, billCurrency),
           date: data.date,
+          dueDate: dueDate || null,
           kind: bill?.kind,
           ...paidAtTotal(paid.record, data.amount),
         });
@@ -166,6 +173,7 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
               }}
               disabledDates={afterBusinessToday(timeZone)}
             />
+            <DatePickerField label={t("Due date")} value={dueDate} onChange={setChosenDueDate} clearable />
           </FieldRow>
           <LoweredPaymentsWarning record={paid.record} total={Number(amount) || 0} currency={billCurrency} />
           {fromOrder ? (

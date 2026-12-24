@@ -193,8 +193,10 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
     example: { date: "2026-12-23", locationId: "LOC-00000001", cashSales: 120, cardSales: 340, totalSales: 460, closingCash: 220 },
   },
   "reminders.listReminders": {
-    summary: "What needs attention today: overdue balances, bills due, low stock, expiring lots, follow-ups and more.",
-    note: "The best first read for \"what should I do today?\".",
+    summary: "What needs attention today: balances and bills due soon or overdue, low stock, expiring lots, follow-ups and more.",
+    note:
+      "The best first read for \"what should I do today?\". meta.overdue says whether money is late. date is the due date, " +
+      "or the record's own day where there is none: a sale with meta.noDueDate, a bill with no meta.",
   },
 
   // Stock
@@ -300,7 +302,7 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   "purchaseOrders.upsertPurchaseOrder": {
     summary: "Add or replace a purchase order, or an expense.",
     also: "bill cost buy payment paid",
-    note: `kind order takes items; kind expense takes subtotal and no items, for a bill such as rent or fuel. ${replaces}`,
+    note: `kind order takes items; kind expense takes subtotal and no items, for a bill such as rent or fuel. dueDate is the day it must be paid. ${replaces}`,
     example: { kind: "order", supplierId: "SUP-00000001", orderDate: "2026-12-24", items: [{ itemId: "ITM-00000001", quantityOrdered: 20, unitPrice: 6.5 }] },
   },
   "recurringExpenses.generateRecurringExpenseBill": {
@@ -394,7 +396,7 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   },
   "rentalAgreements.upsertRentalAgreement": {
     summary: "Add or replace a rental of a fleet vehicle.",
-    note: `kleaf does not refuse two rentals of a vehicle on the same days: read the answer's notes. ${replaces}`,
+    note: `kleaf does not refuse a vehicle that is rented on the same days or in for repair: read the answer's notes. ${replaces}`,
     also: "car hire",
     example: { vehicleId: "VEH-00000001", customerId: "CUS-00000001", pickupAt: "2026-12-28", expectedReturnAt: "2027-01-02", dailyRate: 40 },
   },
@@ -411,7 +413,7 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   },
   "repairOrders.upsertRepairOrder": {
     summary: "Add or replace a repair order.",
-    note: `A labor line names a productServiceId, a part line an inventoryItemId, a misc line only a description. ${replaces}`,
+    note: `A labor line names a productServiceId, a part line an inventoryItemId, a misc line only a description. kleaf does not refuse a vehicle that is out on rental or has an open order already: read the answer's notes. ${replaces}`,
     example: {
       vehicleId: "VEH-00000001",
       customerId: "CUS-00000001",

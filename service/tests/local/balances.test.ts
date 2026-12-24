@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { paidTarget } from "../../src/local/payments";
-import { billBalance, isOverdue, saleBalance, totalsByCurrency } from "../../../src/shared/balances";
+import { billBalance, dueDateByTerms, isDueSoon, isOverdue, saleBalance, totalsByCurrency } from "../../../src/shared/balances";
 
 describe("balances", () => {
   it("counts a paid amount only on a partly paid document", () => {
@@ -39,6 +39,19 @@ describe("balances", () => {
     expect(isOverdue("2026-11-20", "2026-12-02", "2026-12-01")).toBe(true);
     // Long due date (net-60): not overdue at 45 days until due date passes.
     expect(isOverdue("2026-10-01", "2026-11-15", "2026-12-01")).toBe(false);
+  });
+
+  it("is due from seven days before the day it is due", () => {
+    expect(isDueSoon("2026-12-09", "2026-12-01")).toBe(false);
+    expect(isDueSoon("2026-12-08", "2026-12-01")).toBe(true);
+    expect(isDueSoon("2026-11-30", "2026-12-01")).toBe(true);
+  });
+
+  it("works a bill's due date out of its supplier's terms, and names none for custom ones", () => {
+    expect(dueDateByTerms("immediate", "2026-12-24")).toBe("2026-12-24");
+    expect(dueDateByTerms("net_15", "2026-12-24")).toBe("2027-01-08");
+    expect(dueDateByTerms("custom", "2026-12-24")).toBe("");
+    expect(dueDateByTerms(undefined, "2026-12-24")).toBe("");
   });
 
   it("totals per currency, never across them", () => {
