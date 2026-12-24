@@ -4,7 +4,7 @@
 // low-stock list, stock counts and the count-due list.
 import { RECENT_LIST_DEFAULT } from "../../../src/shared/field-limits";
 import { roundQuantity } from "../../../src/shared/rounding";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
@@ -29,7 +29,7 @@ import {
   transferTracked,
 } from "../local/stock";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { assertVersion, findForUpsert, findLive, softDelete, updateVersioned, type HistoryCtx, recordNotFound } from "../local/entity-store";
+import { assertVersion, findForUpsert, findLive, softDelete, updateVersioned, type HistoryCtx, recordNotFound, asEntered } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 import { matchesFields, SEARCH_FIELDS } from "../../../src/shared/search";
 import { dateInTimeZone, daysBetween } from "../../../src/shared/business-dates";
@@ -216,16 +216,18 @@ async function itemSuppliers(db: Db, itemPublicId: string) {
     }));
 }
 
+/** The last written first: one save can write several movements in the same millisecond. */
+const newestFirst = [desc(inventoryStockMovements.createdAt), desc(asEntered)];
+
 /** An item's last 20 stock movements, newest first. */
 async function recentMovementsOf(db: Db, itemPublicId: string) {
   const moves = await db
     .select()
     .from(inventoryStockMovements)
-    .where(and(eq(inventoryStockMovements.inventoryItemId, itemPublicId), isNull(inventoryStockMovements.deletedAt)));
-  return moves
-    .sort((l, r) => r.createdAt - l.createdAt)
-    .slice(0, 20)
-    .map((m) => mapMovement(m, itemPublicId));
+    .where(and(eq(inventoryStockMovements.inventoryItemId, itemPublicId), isNull(inventoryStockMovements.deletedAt)))
+    .orderBy(...newestFirst)
+    .limit(20);
+  return moves.map((m) => mapMovement(m, itemPublicId));
 }
 
 async function mapInventoryItem(db: Db, item: Item, opts?: { includeSuppliers?: boolean; includeMovements?: boolean }) {
@@ -462,11 +464,10 @@ const listStockMovements = defineHandler("inventory.listStockMovements", async (
   const movements = await db
     .select()
     .from(inventoryStockMovements)
-    .where(and(isNull(inventoryStockMovements.deletedAt), itemFilter));
-  return movements
-    .sort((l, r) => r.createdAt - l.createdAt)
-    .slice(0, limit)
-    .map((m) => mapMovement(m, m.inventoryItemId));
+    .where(and(isNull(inventoryStockMovements.deletedAt), itemFilter))
+    .orderBy(...newestFirst)
+    .limit(limit);
+  return movements.map((m) => mapMovement(m, m.inventoryItemId));
 });
 
 const createStockMovement = defineHandler("inventory.createStockMovement", async ({ pool, session, args }) => {
