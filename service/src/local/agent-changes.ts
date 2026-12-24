@@ -333,7 +333,7 @@ async function save(
   if (!idle || why) {
     const { now } = await service.businessNow();
     const read = (name: string, input: Row = {}) => service.dispatch(name, input, grant.changeSource) as Promise<never>;
-    notes.push(...(await changeNotes(operation, { saved: result, asked, stored, read, now, seesPrices: grant.canSeePrices, reads: grant.canRead, check })));
+    notes.push(...(await changeNotes(operation, { saved: result, asked, stored, read, now, seesPrices: grant.canSeePrices, may: (name) => operationsOf(grant).some((one) => one.operation === name), reads: grant.canRead, check })));
   }
   notes.push(...leftOut);
   return { saved: !check && !idle, ...(record ? { record } : {}), ...(changed ? { changed } : {}), ...(notes.length ? { notes } : {}), result: after };

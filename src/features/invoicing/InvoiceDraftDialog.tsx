@@ -22,7 +22,7 @@ import { toast } from "@/lib/toast";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { isDraftInvoice } from "./invoice-document";
+import { invoiceDisplayNumber, isDraftInvoice } from "./invoice-document";
 import { InvoicePreview } from "./InvoicePreview";
 import { DOCUMENT_ISSUE_KIND } from "./invoice-format";
 import type { InvoiceRecord } from "./invoices-storage";
@@ -58,11 +58,19 @@ interface InvoiceDraftDialogProps {
   paymentMethod?: PaymentMethod;
   /** The customer the document is for: its type picks invoice or receipt to start from (saleDocumentKind); none is a walk-in. */
   customerId?: string | null;
+  /** Their type, where the source says it itself: a customer deleted since is not read any more. */
+  customerType?: string | null;
   quickAdd?: SidecarAction[];
   fields?: FieldRegistry;
   /** Creates the document; null when the source's own answers stopped it (it said why). */
-  onConfirm: (values: InvoiceDraftValues) => Promise<InvoiceRecord | null>;
+  onConfirm: (values: InvoiceDraftValues) => Promise<MadeInvoice | null>;
 }
+
+/** The document the service answers with: `existed` when the sale had it already, and none was made. */
+type MadeInvoice = InvoiceRecord & { existed?: true };
+
+const outcomeTitle = (invoice: MadeInvoice) =>
+  invoice.existed ? t("The sale already has {{document}}", { document: invoiceDisplayNumber(invoice) }) : isDraftInvoice(invoice) ? t("Draft saved") : t("Invoice created");
 
 const InvoiceDraftDialog = ({
   open,
@@ -73,6 +81,7 @@ const InvoiceDraftDialog = ({
   issueDate: startingIssueDate,
   paymentMethod: startingPaymentMethod,
   customerId,
+  customerType,
   quickAdd,
   fields,
   onConfirm,
@@ -81,7 +90,7 @@ const InvoiceDraftDialog = ({
   const navigate = useNavigate();
   // Which of the two saves is running: its button shows it.
   const [submitting, setSubmitting] = useState<"draft" | "issue" | null>(null);
-  const [created, setCreated] = useState<InvoiceRecord | null>(null);
+  const [created, setCreated] = useState<MadeInvoice | null>(null);
   const [language, setLanguage] = useState<Language>(documentLanguage);
   const [issueDate, setIssueDate] = useState("");
   const [dueDate, setDueDate] = useState("");
@@ -89,7 +98,7 @@ const InvoiceDraftDialog = ({
   const [paymentMethod, setPaymentMethod] = useState(startingPaymentMethod);
   // Every document path offers invoice or receipt, starting from the customer's type.
   const { data: customer } = useRpcQuery(api.customers.getCustomer, { id: customerId ?? "" }, { enabled: open && Boolean(customerId) });
-  const startingKind = saleDocumentKind(customerId ? customer ?? null : null);
+  const startingKind = saleDocumentKind(customerId ? { customerType: customerType ?? customer?.customerType } : null);
   const [kind, setKind] = useState(startingKind);
   // Its own fill, so the customer's record landing moves only the kind.
   useFormFill(open, [startingKind], () => setKind(startingKind));
@@ -124,8 +133,8 @@ const InvoiceDraftDialog = ({
       if (!invoice) return;
       setCreated(invoice);
       toast({
-        title: draft ? t("Draft saved") : t("Invoice created"),
-        description: draft ? t("Issue it from Invoicing once it is ready.") : t("The invoice has been created successfully."),
+        title: outcomeTitle(invoice),
+        description: invoice.existed ? t("No new document was made.") : draft ? t("Issue it from Invoicing once it is ready.") : t("The invoice has been created successfully."),
         actions: [toastLinks.invoice(invoice.publicId)],
       });
     } catch (error) {
@@ -148,14 +157,14 @@ const InvoiceDraftDialog = ({
       showsMoney
       fields={fields}
       quickAdd={created ? undefined : quickAdd}
-      title={created ? (isDraftInvoice(created) ? t("Draft saved") : t("Invoice created")) : title}
+      title={created ? outcomeTitle(created) : title}
       description={created ? t("The invoice is ready for preview and download.") : undefined}
       size={created ? "4xl" : "3xl"}
       bodyClassName={created ? "gap-4" : undefined}
     >
       {created ? (
         <>
-          <InvoicePreview invoice={created} onSaved={setCreated}>
+          <InvoicePreview invoice={created} onSaved={(saved) => setCreated({ ...saved, existed: created.existed })}>
             <Button type="submit" onClick={viewInvoice}>
               <EyeIcon />
               {t("View invoice")}

@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
-import { clickMenu, createBusinessFile, goTo, launch, PACKAGED, recordMeasurements, unlock, workspace } from "./app";
+import { clickMenu, createBusinessFile, goTo, holdToConfirm, ISSUER_PROFILE, launch, mutate, PACKAGED, recordMeasurements, rpc, unlock, workspace } from "./app";
 import { SHELL_ENV } from "../env";
 import { APP_NAME, BUILD, CONNECTOR, bridgeFile } from "../layout.mjs";
 import { CONNECTOR_ENV } from "../../src/shared/connector";
@@ -150,6 +150,54 @@ test("the local connector is off until turned on, and a grant made in Settings l
     await expect(indicator).toHaveAccessibleName(/^MCP: Claude Desktop · /);
     await connector.click();
     await expect(indicator).toHaveAccessibleName("MCP off");
+  } finally {
+    client.stop();
+  }
+});
+
+test("an agent leaves a sale's receipt as a draft, and the person opens it from the notice and issues it", async () => {
+  ({ app, page } = await launch(space.userData, { [SHELL_ENV.connectorDir]: join(space.dir, "connector") }));
+  await createBusinessFile(app, page, join(space.dir, "Drafts.kleaf"));
+  await mutate(page, "locations.upsertLocation", { name: "Workshop", type: "garage" });
+  await mutate(page, "businessProfile.saveBusinessProfile", ISSUER_PROFILE);
+  const customer = await mutate(page, "customers.upsertCustomer", { fullName: "Eleni Georgiou", country: "GRC" });
+  const item = await mutate(page, "catalog.upsertCatalogItem", { customName: "Boiler repair", defaultPrice: 50, itemType: "service", manualTemplate: { templateName: "Boiler repair" } });
+  const sale = await mutate(page, "customerSales.upsertCustomerSale", {
+    customerId: customer.publicId, date: "2026-11-02", paymentMethod: "cash", items: [{ catalogItemId: item.id, quantity: 1, unitPrice: 50 }],
+  });
+
+  await goTo(page, "/settings/organization?tab=agents");
+  await page.getByRole("region", { name: "Agent access" }).getByRole("button", { name: "Set up MCP" }).click();
+  const setup = page.getByRole("dialog");
+  await setup.getByLabel("Agent name").fill("Claude Desktop");
+  await setup.getByRole("button", { name: "Create grant" }).click();
+  const config = JSON.parse(await setup.locator("pre").innerText()).mcpServers["kleaf"];
+  await setup.getByRole("button", { name: "Done" }).click();
+  const [grant] = await rpc(page, "agentGrants.listGrants");
+  await mutate(page, "agentGrants.updateGrant", { id: grant!.id, areas: ["sales"], canChange: true });
+
+  const client = agent(config.command, config.env);
+  try {
+    await client.request("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "e2e-client", version: "1.0.0" } });
+    const draft = () => client.call("change_records", { operation: "invoices.createCustomerSaleInvoice", arguments: { id: sale.id } });
+    const made = await draft();
+    expect(made).toMatchObject({ saved: true, result: { documentKind: "receipt", documentNumber: null } });
+    expect(await client.call("change_records", { operation: "invoices.issueInvoice", arguments: { id: made.result.id, expectedVersion: made.result.version } })).toMatchObject({
+      error: { code: "AGENT_NOT_ALLOWED", retry: "never" },
+    });
+
+    // The notice keeps a way to the draft, whose preview issues it.
+    await page.locator("[data-notification-bell]").click();
+    const notice = page.getByRole("complementary", { name: "Notifications" }).locator("[data-notification]", { hasText: "Claude Desktop made a change" });
+    await notice.getByRole("button", { name: "View invoice" }).click();
+    const preview = page.getByRole("dialog", { name: "Invoice preview" });
+    await holdToConfirm(preview.getByRole("button", { name: "Hold to issue" }));
+    await expect(preview.getByRole("article", { name: /RCT-00001/ })).toBeVisible();
+    await expect(preview.getByRole("button", { name: "Save PDF" })).toBeEnabled();
+
+    // Asked again, the agent is given the document the person issued.
+    expect(await draft()).toMatchObject({ saved: false, result: { id: made.result.id, documentNumber: "RCT-00001" } });
+    expect((await rpc(page, "invoices.listInvoices")).map((one) => one.documentNumber)).toEqual(["RCT-00001"]);
   } finally {
     client.stop();
   }

@@ -1,8 +1,8 @@
-import { useTileFilters } from "@/components/ui/data-table/tile-filters";
-import { useMemo, useState, useCallback } from "react";
+import { useTileFilters, type TileFilters } from "@/components/ui/data-table/tile-filters";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { modulePath, useLinkedRecord } from "@/lib/modules";
 import type { ColumnDef } from "@tanstack/react-table";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { CalendarCheckIcon, CheckIcon, DownloadIcon, CoinsIcon, EyeIcon, FileTextIcon, InvoiceIcon, ReceiptIcon, UploadIcon } from "@/components/ui/phosphor-icons";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
@@ -61,6 +61,14 @@ const SOURCE_LABELS: Record<InvoiceSourceType, string> = {
   customer_sale_delivery: "Delivery note",
 };
 
+const INVOICE_STATUS_LABELS = { draft: "Draft", issued: "Issued", cancelled: "Cancelled" };
+
+const invoiceStatus = (invoice: InvoiceRecord): keyof typeof INVOICE_STATUS_LABELS =>
+  isCancelledInvoice(invoice) ? "cancelled" : isDraftInvoice(invoice) ? "draft" : "issued";
+
+/** What the Drafts to issue tile, or a link to them, opens the list with (useTileFilters). */
+const DRAFTS = [{ id: "status", value: ["draft"] }] satisfies TileFilters;
+
 /** A document's total with its sign in the books: a credit note takes off what was invoiced. */
 const signedTotal = (invoice: InvoiceRecord) => booksSign(invoice.documentKind) * invoice.totals.payableAmount;
 
@@ -80,6 +88,7 @@ const InvoicingPage = () => {
     null,
   );
   const [crediting, setCrediting] = useState(false);
+  const [issuing, setIssuing] = useState(false);
   // The document whose recorded fiscal documents are open.
   const [fiscalFor, setFiscalFor] = useState<InvoiceRecord | null>(null);
 
@@ -117,7 +126,7 @@ const InvoicingPage = () => {
       formatTotalsByCurrency(documents.map((invoice) => ({ amount: signedTotal(invoice), currency: invoiceCurrency(invoice) })), businessCurrency);
     const month = businessToday(timeZone).slice(0, 7);
     // What still waits to be issued.
-    const drafts = invoices.filter((invoice) => isDraftInvoice(invoice) && !isCancelledInvoice(invoice));
+    const drafts = invoices.filter((invoice) => invoiceStatus(invoice) === "draft");
     const currencyOf = (invoice: InvoiceRecord) => invoiceCurrency(invoice) || businessCurrency;
     // A line of amounts only while every invoice is in one currency: amounts are never added across currencies.
     const oneCurrency = new Set(booked.map(currencyOf)).size <= 1;
@@ -160,11 +169,16 @@ const InvoicingPage = () => {
   };
 
   const handleIssue = useEventCallback(async (invoice: InvoiceRecord) => {
+    setIssuing(true);
     try {
       const saved = await issueInvoice(invoice.publicId, invoice.version);
+      // Issued from its preview, it stays open there with its number, ready to be sent.
+      setPreviewInvoice((open) => (open?.publicId === saved.publicId ? saved : open));
       toast({ title: t("Document issued"), description: invoiceDisplayNumber(saved), actions: [toastLinks.invoice(saved.publicId)] });
     } catch (error) {
       toast(issueFailureToast(t("Couldn't issue the document"), error, countryAlpha2));
+    } finally {
+      setIssuing(false);
     }
   });
 
@@ -266,6 +280,19 @@ const InvoicingPage = () => {
           options: INVOICE_DOCUMENT_KIND.options(),
         },
         enableSorting: false,
+      },
+      {
+        // Shown as the number's badge; here for the filter alone.
+        id: "status",
+        accessorFn: invoiceStatus,
+        filterFn: arrIncludesExact,
+        meta: {
+          label: t("Status"),
+          variant: "multiSelect",
+          options: Object.entries(INVOICE_STATUS_LABELS).map(([value, label]) => ({ value, label: t(label) })),
+        },
+        enableSorting: false,
+        enableHiding: false,
       },
       {
         id: "customer",
@@ -392,11 +419,24 @@ const InvoicingPage = () => {
     getRowId: (row) => row.publicId,
     initialState: {
       sorting: [{ id: "issueDate", desc: true }],
-      columnVisibility: { sourceType: false, language: false },
+      columnVisibility: { status: false, sourceType: false, language: false },
     },
   });
-  // Every tile opens the list below it unfiltered.
+  // The Drafts tile opens the list below on the drafts, the others the whole of it.
   const tiles = useTileFilters();
+  // So does the notice of several drafts (toastLinks.invoiceDrafts), once: its parameter is dropped.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedToDrafts = searchParams.get("status") === "draft";
+  const showDrafts = useEventCallback(() => {
+    tiles.show(DRAFTS);
+    setSearchParams((params) => {
+      params.delete("status");
+      return params;
+    }, { replace: true });
+  });
+  useEffect(() => {
+    if (linkedToDrafts) showDrafts();
+  }, [linkedToDrafts, showDrafts]);
   return (
     <>
       <ServicePageShell
@@ -442,7 +482,7 @@ const InvoicingPage = () => {
                 detail: formatDate(invoice.issueDate, DAY_MONTH),
               }))}
               icon={FileTextIcon}
-              onSelect={() => tiles.show()}
+              onSelect={() => tiles.show(DRAFTS)}
             />
           </div>
         }
@@ -494,7 +534,13 @@ const InvoicingPage = () => {
             scrollBody
             allowDismiss
           >
-            <InvoicePreview invoice={previewInvoice} onSaved={setPreviewInvoice} />
+            <InvoicePreview invoice={previewInvoice} onSaved={setPreviewInvoice}>
+              {invoiceStatus(previewInvoice) === "draft" ? (
+                <Button holdToConfirm holdLabel={t("Hold to issue")} loading={issuing} onClick={() => void handleIssue(previewInvoice)}>
+                  <CheckIcon />
+                </Button>
+              ) : null}
+            </InvoicePreview>
           </FormDialogShell>
         ) : null}
 

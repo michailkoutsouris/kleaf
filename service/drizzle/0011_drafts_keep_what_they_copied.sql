@@ -1,0 +1,1 @@
+ALTER TABLE `invoices` ADD `drafted_from` text;

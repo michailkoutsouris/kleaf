@@ -18,6 +18,9 @@ export interface OperationWords {
 }
 
 const replaces = "Replaces the whole record when `id` is given: use update_record to change some fields.";
+/** What a document an agent leaves is, and what of it the agent decides. */
+const draftOnly =
+  "The document is always a draft with no number: only the person issues or removes it. kind is invoice for a business and receipt for anyone else unless you send it, and notes print on the document, where the customer reads them.";
 const approves = "approved records that the customer accepted the order's total: set it only when the person says so.";
 
 export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
@@ -143,7 +146,18 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
     example: { customerType: "business", fullName: "Eleni Georgiou", companyName: "Orion Hotel", email: "eleni@example.com", country: "GR" },
   },
   "fiscalDocuments.listFiscalDocuments": { summary: "The official tax documents recorded against sales and invoices." },
-  "invoices.getInvoice": { summary: "One invoice, receipt, credit note or delivery note, with its lines." },
+  "invoices.createCustomerSaleInvoice": {
+    summary: "Draft a sale's invoice or receipt, for the person to issue.",
+    note:
+      `${draftOnly} It changes nothing on the sale, and is dated on the sale's day unless you send issueDate. A sale that has a document already gives that one back. ` +
+      "A draft whose sale was corrected since cannot be issued: ask the person to send the sale for invoicing again, which replaces it.",
+    also: "bill",
+    example: { id: "SAL-00000001", dueDate: "2027-01-23" },
+  },
+  "invoices.getInvoice": {
+    summary: "One invoice, receipt, credit note or delivery note, with its lines.",
+    note: "One with no documentNumber is a draft that the person has not issued yet.",
+  },
   "invoices.listInvoices": { summary: "Invoices, receipts, credit notes and delivery notes, drafts included." },
   "priceLists.getResolvedPrices": {
     summary: "What a customer pays for catalog items, by their price list and the quantity.",
@@ -391,6 +405,14 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   },
   "checkInLog.closeEntry": { summary: "Record that a vehicle left.", example: { id: "VCI-00000001", expectedVersion: 1 } },
   "checkInLog.listEntries": { summary: "The register of vehicles that came in and left." },
+  "invoices.createRepairOrderInvoice": {
+    summary: "Invoice a repair order: finishes it, records its sale and leaves its invoice or receipt as a draft.",
+    note:
+      `Do it only when the person wants the repair invoiced: the parts not taken yet leave the stock, the sale is recorded as paid and the order can no longer be changed, not even once the draft is removed. ${draftOnly} ` +
+      "An order that has a document already gives that one back.",
+    also: "bill receipt charge finish",
+    example: { id: "ROR-00000001", expectedVersion: 3, paymentMethod: "card" },
+  },
   "invoices.createVehicleRentalInvoice": {
     summary: "Close a rental: records the return, the sale and its document.",
     note: "It charges the days to actualReturnAt, unless finalAmount says otherwise, and records the sale as paid. Its document is always left as a draft: the person issues it.",
@@ -430,7 +452,7 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   "repairOrders.listRepairOrders": { summary: "Repair orders with their lines, status and totals." },
   "repairOrders.updateRepairOrderStatus": {
     summary: "Move a repair order to another status.",
-    note: `${approves} Sent again on an order that is approved already, it records their yes to the total it comes to now. completed is reached with repairOrders.completeRepairOrder; invoicing is the person's.`,
+    note: `${approves} Sent again on an order that is approved already, it records their yes to the total it comes to now. completed is reached with repairOrders.completeRepairOrder; invoiced with invoices.createRepairOrderInvoice, which leaves a draft for the person to issue.`,
     example: { id: "ROR-00000001", status: "in_progress", expectedVersion: 1 },
   },
   "repairOrders.upsertJobHours": {
@@ -484,9 +506,9 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
 };
 
 /** What an agent does instead when a status is reached by more than a status change (STATUS_CHANGE_REFUSED), by record and status. */
-export const STATUS_OPERATIONS: Record<string, { operation: RpcName } | { operation?: undefined; person: string }> = {
+export const STATUS_OPERATIONS: Record<string, { operation: RpcName }> = {
   "repair order:completed": { operation: "repairOrders.completeRepairOrder" },
-  "repair order:invoiced": { person: "Only the person invoices a repair order, in kleaf." },
+  "repair order:invoiced": { operation: "invoices.createRepairOrderInvoice" },
   "listing:sold": { operation: "invoices.createVehicleSaleInvoice" },
   "rental:completed": { operation: "invoices.createVehicleRentalInvoice" },
   "purchase order:partial": { operation: "purchaseOrders.receivePurchaseOrder" },

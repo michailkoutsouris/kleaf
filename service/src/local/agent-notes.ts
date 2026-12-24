@@ -28,6 +28,8 @@ interface Change<Name extends RpcName> {
   now: string;
   /** Whether the agent sees prices: a note never tells what its grant hides. */
   seesPrices: boolean;
+  /** Whether its grant allows an operation: a note sends it to no other. */
+  may: (operation: RpcName) => boolean;
   /** Whether it may read records: if not, only a new record has notes, about nothing but what the agent sent. */
   reads: boolean;
   /** Only tried, not saved: a record read back is still the one from before. */
@@ -70,20 +72,24 @@ const contactMarks = {
 const customerName = (row: Row): string | null | undefined => row.companyName || row.fullName;
 const customerDoubles = (all: readonly Row[], saved: Row, stored: Row | null) => doubles("customer", all, saved, stored, { ...contactMarks, name: customerName }, customerName);
 
-/** That a sale counts as paid, for what nobody said: the agent puts it right, or its person when it sees no prices. */
-const paidInFull = (what: string, seesPrices: boolean, sale = "the sale") =>
-  `${what} ${seesPrices ? `If it is still owed, set paymentStatus to unpaid on ${sale} with update_record (customerSales.upsertCustomerSale).` : "You cannot see or set what was paid: if it is still owed, tell the person."}`;
+/** That a sale counts as paid, for what nobody said: the agent puts it right, or its person when its grant keeps it from that. */
+const paidInFull = (what: string, setsIt: boolean, sale = "the sale") =>
+  `${what} ${setsIt ? `If it is still owed, set paymentStatus to unpaid on ${sale} with update_record (customerSales.upsertCustomerSale).` : "You cannot see or set what was paid: if it is still owed, tell the person."}`;
 
-/** What the closing of a rental or a listing leaves behind: its draft document, and its sale. */
-const closed = (document: Row, asked: Row, seesPrices: boolean, check: boolean) => [
-  document.documentNumber == null && LEFT_AS_DRAFT,
-  document.sourceSaleId &&
-    paidInFull(
-      `The sale${check ? "" : ` ${document.sourceSaleId}`} is recorded as paid in full${seesPrices ? `, by ${document.paymentMethod}${asked.paymentMethod ? "" : " (none was sent)"}` : ""}.`,
-      seesPrices,
-      check ? undefined : document.sourceSaleId,
-    ),
-];
+/** What invoicing a repair, or closing a rental or a listing, leaves behind: its draft document, and its sale. */
+async function closed({ saved: document, asked, read, seesPrices, may, check }: Pick<Change<"invoices.createRepairOrderInvoice">, "saved" | "asked" | "read" | "seesPrices" | "may" | "check">) {
+  // One invoiced before has its sale already, which may be owed since; one only tried has none yet.
+  const sale = (await read("customerSales.listCustomerSales")).find((one) => one.id === document.sourceSaleId);
+  return [
+    document.documentNumber == null && LEFT_AS_DRAFT,
+    document.sourceSaleId && (!sale || sale.paymentStatus === "paid") &&
+      paidInFull(
+        `The sale${check ? "" : ` ${document.sourceSaleId}`} is recorded as paid in full${seesPrices ? `, by ${document.paymentMethod}${asked.paymentMethod ? "" : " (none was sent)"}` : ""}.`,
+        seesPrices && may("customerSales.upsertCustomerSale"),
+        check ? undefined : document.sourceSaleId,
+      ),
+  ];
+}
 
 /** Some of a record's lines by name, or only how many for an agent that may not read what an item is called. */
 const linesOf = (lines: readonly Row[], reads: boolean) =>
@@ -121,7 +127,7 @@ async function dayOf(read: Change<RpcName>["read"], date: string, personnelId: s
 const CLOSURE_WORDS: Record<ClosureWarning["type"], string> = { sales_total_mismatch: "total takings", card_sales_mismatch: "card takings", cash_total_mismatch: "cash in the drawer" };
 
 const PERSON_PLACES_IT = "kleaf sends nothing to the supplier: the person places the order themselves.";
-const LEFT_AS_DRAFT = "The document was left as a draft with no number: only the person issues it, in kleaf under Documents.";
+const LEFT_AS_DRAFT = "The document was left as a draft with no number: only the person issues it, in kleaf under Invoicing.";
 const APPROVAL = "This order is over the business's approval threshold: it cannot be ordered or received until the person approves it.";
 
 /** The actions whose own notes say why there was nothing to do, each with what an agent that may not read is told of it. */
@@ -325,7 +331,7 @@ const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<
     said(
       saved.items.some((line) => line.lineType === "part" && line.inventoryItemId) &&
         "Parts not taken before leave the stock with this. A part already taken is not taken again, even if its quantity changed since: correct that with inventory.createStockMovement.",
-      "The person invoices it, in kleaf.",
+      "When the person wants it invoiced, invoices.createRepairOrderInvoice leaves a draft that only they issue.",
     ),
   "vehicleSalesListings.upsertVehicleSalesListing": async ({ saved, read, seesPrices }) => {
     if (CLOSED_LISTING_STATUSES.includes(saved.listingStatus as never)) return [];
@@ -338,21 +344,25 @@ const NOTES: { [Name in RpcName]?: (change: Change<Name>) => string[] | Promise<
         `The asking price (${saved.askingPrice}) is below the least it may sell for (${saved.minimumPrice}).`,
     );
   },
-  "invoices.createVehicleRentalInvoice": async ({ saved, asked, read, now, seesPrices, check }) => {
+  "invoices.createCustomerSaleInvoice": ({ saved }) => said(saved.documentNumber == null && LEFT_AS_DRAFT),
+  "invoices.createRepairOrderInvoice": async (change) => said(...(await closed(change))),
+  "invoices.createVehicleRentalInvoice": async (change) => {
+    const { asked, read, now, seesPrices } = change;
     const rental = await read("rentalAgreements.getRentalAgreement", { id: asked.id });
     const returned = String(asked.actualReturnAt ?? "").slice(0, 10);
     return said(
-      ...closed(saved, asked, seesPrices, check),
+      ...(await closed(change)),
       rental && returned && returned < rental.pickupAt.slice(0, 10) && `The return (${returned}) is before the pickup (${rental.pickupAt.slice(0, 10)}).`,
       returned > now.slice(0, 10) && `The return is in the future (${returned}).`,
       rental?.pickupMileage != null && asked.returnMileage != null && asked.returnMileage < rental.pickupMileage && `The mileage at the return (${asked.returnMileage}) is below the one at the pickup (${rental.pickupMileage}).`,
       seesPrices && (rental?.depositAmount ?? 0) > 0 && `The rental has a deposit of ${rental!.depositAmount}, which is not taken off the sale: the person settles it with the customer.`,
     );
   },
-  "invoices.createVehicleSaleInvoice": async ({ saved, asked, read, seesPrices, check }) => {
+  "invoices.createVehicleSaleInvoice": async (change) => {
+    const { asked, read, seesPrices } = change;
     const listing = await read("vehicleSalesListings.getVehicleSalesListing", { id: asked.id });
     return said(
-      ...closed(saved, asked, seesPrices, check),
+      ...(await closed(change)),
       seesPrices && listing?.minimumPrice != null && asked.soldPrice < listing.minimumPrice && `The price (${asked.soldPrice}) is below the least the listing may sell for (${listing.minimumPrice}).`,
     );
   },

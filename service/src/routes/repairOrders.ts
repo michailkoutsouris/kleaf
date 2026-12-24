@@ -231,8 +231,8 @@ async function consumePartStock(db: Db, args: { ro: RepairOrder; now: number }) 
 }
 
 
-/** A repair line's unit: labour in hours, anything else the default unit. The sale and the document both use it. */
-export const repairLineUnit = (item: Pick<RepairOrderItem, "lineType">): UnitCode => (item.lineType === "labor" ? "hour" : DEFAULT_UNIT);
+/** A repair line's unit: labour in hours, anything else the default unit. */
+const repairLineUnit = (item: Pick<RepairOrderItem, "lineType">): UnitCode => (item.lineType === "labor" ? "hour" : DEFAULT_UNIT);
 
 /**
  * The customer sale an invoiced repair order records: one line per order line with its taxes and its share of the

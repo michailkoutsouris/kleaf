@@ -15,10 +15,10 @@ import type { Customer, CustomerSale, CustomerSaleItem } from "./schema";
 export type LineSnapshot = DocumentLine;
 
 /** The taxes a source line stored: the tax engine's (see src/shared/tax-engine.ts). */
-export type StoredTaxes = { taxGroupId: string | null; netAmount: number; taxAmount: number; lineTotal: number; taxes: unknown };
+type StoredTaxes = { taxGroupId: string | null; netAmount: number; taxAmount: number; lineTotal: number; taxes: unknown };
 
 /** A document line carrying the taxes its source line was saved with. */
-export function taxedLine(
+function taxedLine(
   line: Omit<LineSnapshot, "vatRate" | "netAmount" | "vatAmount" | "grossAmount" | "taxGroupId" | "taxes">,
   stored: StoredTaxes,
 ): LineSnapshot {
@@ -68,27 +68,21 @@ export function buildCustomerSnapshot(customer: CustomerDetails | null, walkInNa
 export const businessDocumentLanguage = async (db: Db, value: unknown): Promise<Language> =>
   resolveDocumentLanguage(value, (await readSettings(db)).documentLanguage);
 
-/**
- * A document's totals: the sums of its lines. `extraDiscountAmount` is a
- * discount on the whole source (a repair order's own) that its lines already
- * carry, spread over them before tax (spreadDiscount): it only adds to the
- * discount shown.
- */
+/** A document's totals: the sums of its lines. */
 export function calculateTotals(
   lines: LineSnapshot[],
-  a: { totalOverride?: number; extraDiscountAmount?: number; currency?: string | null } = {},
+  a: { totalOverride?: number; currency?: string | null } = {},
 ) {
   const { currency } = a;
   const lineNet = moneyOrZero(lines.reduce((s, l) => s + l.netAmount, 0), currency);
   const lineVat = moneyOrZero(lines.reduce((s, l) => s + l.vatAmount, 0), currency);
   const lineGross = moneyOrZero(lines.reduce((s, l) => s + l.grossAmount, 0), currency);
   const lineDiscount = moneyOrZero(lines.reduce((s, l) => s + l.discountAmount, 0), currency);
-  const extraDiscount = moneyOrZero(a.extraDiscountAmount ?? 0, currency);
   const grossTotal = moneyOrZero(typeof a.totalOverride === "number" ? a.totalOverride : lineGross, currency);
   return {
     netAmount: lineNet,
     vatAmount: lineVat,
-    discountAmount: moneyOrZero(lineDiscount + extraDiscount, currency),
+    discountAmount: lineDiscount,
     grossAmount: grossTotal,
     payableAmount: grossTotal,
   };

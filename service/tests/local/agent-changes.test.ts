@@ -221,7 +221,7 @@ describe("an action that finds its work done", () => {
     const done = await finish(order.version);
     expect(done.saved).toBe(true);
     // The order has no parts, so nothing is said about stock.
-    expect(noted(done)).toBe("The person invoices it, in kleaf.");
+    expect(noted(done)).toBe("When the person wants it invoiced, invoices.createRepairOrderInvoice leaves a draft that only they issue.");
     expect((await finish(done.result.version)).saved).toBe(false);
     const repeated = await finish(done.result.version);
     expect(repeated).toMatchObject({ saved: false });

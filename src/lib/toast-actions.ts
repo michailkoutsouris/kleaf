@@ -19,6 +19,8 @@ const TARGETS: Record<LinkTarget, (id: string) => Resolved> = {
   vehicle: record("Open vehicle", "vehicles"),
   invoice: record("View invoice", "invoicing"),
   lead: record("Open lead", "crm"),
+  // Invoicing with its list on the drafts.
+  invoiceDrafts: page("Drafts to issue", `${modulePath("invoicing")}?status=draft`),
   // The item's lot register, on Inventory.
   lots: record("Open lots", "inventory"),
   inventory: page("Open inventory", modulePath("inventory")),
@@ -65,6 +67,7 @@ export const toastLinks = {
   supplier: (supplierId: string) => followLink({ to: "supplier", id: supplierId }),
   vehicle: (vehicleId: string) => followLink({ to: "vehicle", id: vehicleId }),
   invoice: (invoiceId: string) => followLink({ to: "invoice", id: invoiceId }),
+  invoiceDrafts: () => followLink({ to: "invoiceDrafts" }),
   lead: (leadId: string) => followLink({ to: "lead", id: leadId }),
   inventory: () => followLink({ to: "inventory" }),
   catalog: () => followLink({ to: "catalog" }),

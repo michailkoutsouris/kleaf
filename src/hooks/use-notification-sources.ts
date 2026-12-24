@@ -33,11 +33,13 @@ export function useAgentActivityToasts(bridge: KleafDesktop | undefined) {
     () =>
       bridge?.onAgentActivity((activity) => {
         const { title, body } = agentActivityText(activity, t);
+        // A document an agent made is a draft, which has no number to go by: History names it by its id.
+        const drafts = activity.changes.flatMap(({ action, entityType, entityLabel }) => (action === "create" && entityType === "invoice" && entityLabel ? [entityLabel] : []));
         toast({
           title,
           description: body,
           variant: "info",
-          actions: [toastLinks.history()],
+          actions: [...(drafts.length > 1 ? [toastLinks.invoiceDrafts()] : drafts.map(toastLinks.invoice)), toastLinks.history()],
           history: { source: "toast", dedupeKey: `agent:${activity.changes[0]?.id}` },
         });
       }),

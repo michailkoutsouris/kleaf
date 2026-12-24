@@ -1,6 +1,6 @@
 // The business file the business document suites start from.
 import type { CountrySetup } from "../../src/local/business-settings";
-import { freshBusinessFile, mutate } from "./helpers";
+import { freshBusinessFile, inspect, mutate } from "./helpers";
 
 /**
  * One VAT 24% group, the business default, added on top of tax-excluded
@@ -48,4 +48,20 @@ export async function documentsFile({ profile = true, setup = { country: "GR" } 
     return { id };
   };
   return { ...file, business, individual, consulting, sale };
+}
+
+/**
+ * A second document of the sale `publicId` is for, made from the sale itself, as a file from 1.0.4 may hold: with
+ * `documentNumber`, or a draft. Nothing in the app makes one any more.
+ */
+export async function seedSecondDocument(path: string, publicId: string, documentNumber: string | null = null) {
+  const id = "INV-SECOND01";
+  const db = await inspect(path, { writable: true });
+  const own: Record<string, string> = {
+    id: `'${id}'`, public_id: `'${id}'`, source_type: "'customer_sale'", source_id: "source_sale_id",
+    series: "NULL", sequence_number: "NULL", document_number: "?", drafted_from: "NULL",
+  };
+  const columns = db.all("PRAGMA table_info(invoices)").map(({ name }) => name as string);
+  db.run(`INSERT INTO invoices (${columns}) SELECT ${columns.map((name) => own[name] ?? name)} FROM invoices WHERE public_id = ?`, documentNumber, publicId);
+  return { id };
 }

@@ -729,7 +729,7 @@ export function applyReverse(
   if (entry.entity_type === "customer_sale" || entry.entity_type === "purchase_order") undoRecordPayments(tx, entry, entry.entity_type, entry.entity_id!);
   if (entry.entity_type === "payment") settleAfterPaymentUndo(tx, loadEntity(tx, desc, entry.entity_id)!);
   const entityAfter = loadEntity(tx, desc, entry.entity_id);
-  if (desc.recheck && entityAfter && entityAfter.deleted_at == null) desc.recheck(tx, entityAfter);
+  if (desc.recheck && entityAfter && entityAfter.deleted_at == null) desc.recheck(tx, entityAfter, entry.action);
 
   recordReverse(tx, entry, changeSource, now, entityBefore, entityAfter);
   return { reversed: true };

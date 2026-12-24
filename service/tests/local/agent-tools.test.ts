@@ -149,6 +149,31 @@ describe("a grant's switches", () => {
     expect(entries.filter((entry: { changeSource: string }) => entry.changeSource === "mcp:Claude Desktop").length).toBeGreaterThan(1);
   });
 
+  it("draft a sale's document with the sales area and a repair's with the workshop, only with changes switched on", async () => {
+    const { service } = await freshBusinessFile();
+    await addLocation(service, "Garage", "garage");
+    const buyer = await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Buyer", country: "GRC" });
+    const visit = await mutate(service, "catalog.upsertCatalogItem", { customName: "Visit", itemType: "service", unitLabel: "pcs", defaultPrice: 20, manualTemplate: { templateName: "Visit" } });
+    const sale = await mutate(service, "customerSales.upsertCustomerSale", { customerId: buyer.publicId, date: "2026-06-01", paymentMethod: "cash", items: [{ catalogItemId: visit.id, quantity: 1 }] });
+    const car = await mutate(service, "vehicles.upsertVehicle", { ownership: "customer", customerId: buyer.publicId, make: "Fiat", model: "500", licensePlate: "KHO-5678" });
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId: car.id, customerId: buyer.publicId, status: "in_progress", items: [{ lineType: "labor", productServiceId: visit.id, quantity: 1 }] });
+    const { id, token } = await grantToken(service);
+    const drafts = [
+      ["sales", "workshop", "invoices.createCustomerSaleInvoice", { id: sale.id }],
+      ["workshop", "sales", "invoices.createRepairOrderInvoice", { id: order.id, expectedVersion: order.version }],
+    ] as const;
+    for (const [area, other, operation, args] of drafts) {
+      await update(service, id, { areas: [other], canChange: true });
+      await expect(run(service, token, "change_records", operation, args)).rejects.toMatchObject({ code: "AGENT_NOT_ALLOWED", message: expect.stringContaining(`does not include the ${area} area`) });
+      await update(service, id, { areas: [area], canChange: false });
+      await expect(run(service, token, "change_records", operation, args)).rejects.toMatchObject({ code: "AGENT_NOT_ALLOWED", message: expect.stringContaining("does not allow adding or changing records") });
+      // Neither takes an amount, so an agent that sees no prices may draft too.
+      await update(service, id, { areas: [area], canChange: true, canSeePrices: false });
+      expect((await run(service, token, "change_records", operation, args)).result).toMatchObject({ documentKind: "receipt", documentNumber: null });
+    }
+    expect((await mutate(service, "invoices.listInvoices")).map((one: { documentNumber: string | null }) => one.documentNumber)).toEqual([null, null]);
+  });
+
   it("take back a record just as it was read, its empty fields included", async () => {
     const { service } = await freshBusinessFile();
     const { id, token } = await grantToken(service);
