@@ -5,6 +5,7 @@ import { UsersIcon, TrendUpIcon, CoinsIcon, CalculatorIcon } from "@/components/
 import { LabelValue } from "@/components/ui/label-value";
 
 import CustomerSalesReport from "./CustomerSalesReport";
+import { ProfitSection } from "./ProfitSection";
 import { ReceivablesSection } from "./ReceivablesSection";
 import { ReturnsDialog } from "./ReturnsDialog";
 import { SaleActionsMenu } from "./SaleActionsMenu";
@@ -305,6 +306,10 @@ const SalesPage = () => {
                 description={t("Tax is added up from each sale line as it was saved.")}
               />
             )}
+          </TabsContent>
+
+          <TabsContent value="profit">
+            <ProfitSection />
           </TabsContent>
         </ModuleTabs>
       </ServicePageShell>

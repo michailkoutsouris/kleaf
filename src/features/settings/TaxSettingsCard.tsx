@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { formatTaxRate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { savePricesIncludeTax, saveTaxCode, saveTaxGroup } from "./settings-storage";
+import { saveCostsIncludeTax, savePricesIncludeTax, saveTaxCode, saveTaxGroup } from "./settings-storage";
 import { pickWording, TAX_KINDS, wordingLanguage, type TaxCode, type TaxGroup, type TaxKind, type Wording } from "@/shared/tax-engine";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { InsetList, CheckboxRow } from "@/components/ui/list";
@@ -53,11 +53,12 @@ const joined = (parts: ReactNode[], separator = " · ") =>
 
 /**
  * Settings → whether catalog prices include tax, tax codes and tax groups, all
- * seeded from the country preset at setup. Each save adds or replaces one code
- * or group; sales already saved keep the taxes they were saved with.
+ * seeded from the country preset at setup, and whether costs do, which the
+ * Profit tab asks. Each save adds or replaces one code or group; sales already
+ * saved keep the taxes they were saved with.
  */
 export function TaxSettingsCard() {
-  const { settings, pricesIncludeTax, wording } = useTaxSettings();
+  const { settings, pricesIncludeTax, costsIncludeTax, wording } = useTaxSettings();
   const [code, setCode] = useState<Editing<TaxCode>>(null);
   const [group, setGroup] = useState<Editing<TaxGroup>>(null);
   const codes = settings.taxCodes ?? [];
@@ -78,6 +79,24 @@ export function TaxSettingsCard() {
               checked={pricesIncludeTax}
               disabled={prices.saving}
               onCheckedChange={(on) => void prices.save((atVersion) => savePricesIncludeTax(on, atVersion))}
+            />
+          </SettingsRow>
+        </SettingsPanel>
+      </SettingsSection>
+
+      <SettingsSection title={t("Costs")}>
+        <SettingsPanel>
+          <SettingsRow
+            title={t("Costs include tax")}
+            description={t(
+              "What you pay, as you type it: an item's cost, a supplier's price, the prices on an order and what a vehicle cost. After a change, an open order's total follows the next time you save it.",
+            )}
+          >
+            <Switch
+              aria-label={t("Costs include tax")}
+              checked={costsIncludeTax}
+              disabled={prices.saving}
+              onCheckedChange={(on) => void prices.save((atVersion) => saveCostsIncludeTax(on, atVersion))}
             />
           </SettingsRow>
         </SettingsPanel>

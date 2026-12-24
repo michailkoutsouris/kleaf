@@ -25,6 +25,7 @@ import {
   type SettingsSection,
   type PaymentSettings,
 } from "../local/business-settings";
+import { followFirstAnswer } from "../local/delivery-costs";
 import { runMutation, type LocalMutationExecutionContext } from "../local/mutations";
 import { updateSingleton, versionConflict } from "../local/entity-store";
 import { settings, type Settings } from "../local/schema";
@@ -116,20 +117,27 @@ const updatePaymentSettings = defineHandler("settings.updatePaymentSettings", as
 
 /** PO approval threshold. Null/empty clears it: approvals off. */
 const updateProcurementSettings = defineHandler("settings.updateProcurementSettings", async (ctx) => {
-  const threshold = ctx.args.poApprovalThreshold ?? null;
+  const { poApprovalThreshold: threshold, costsIncludeTax } = ctx.args;
   if (threshold != null && (!Number.isFinite(threshold) || threshold < 0)) {
     throw new HttpError(400, "The approval threshold must be zero or a positive amount");
   }
-  return runMutation(ctx,
-    writeSettings(
-      ctx,
-      ["procurement"],
-      (existing) => withData(existing, "procurement", {
-        poApprovalThreshold: threshold == null ? null : roundMoney(threshold, readGeneralSettings(existing).currency),
-      }),
-      (row) => ({ procurement: readProcurementSettings(row) }),
-    ),
+  const write = writeSettings(
+    ctx,
+    ["procurement"],
+    // One left out stays as it is.
+    (existing) => withData(existing, "procurement", {
+      ...readProcurementSettings(existing),
+      ...(threshold !== undefined ? { poApprovalThreshold: threshold == null ? null : roundMoney(threshold, readGeneralSettings(existing).currency) } : {}),
+      ...(costsIncludeTax !== undefined ? { costsIncludeTax } : {}),
+    }),
+    (row) => ({ procurement: readProcurementSettings(row) }),
   );
+  return runMutation(ctx, async (mutation) => {
+    const before = readProcurementSettings(await findSettingsRow(mutation.tx));
+    const saved = await write(mutation);
+    followFirstAnswer(mutation.tx, before.costsIncludeTax);
+    return saved;
+  });
 });
 
 /** The business time zone (an IANA zone; the schema refuses an unknown one). */

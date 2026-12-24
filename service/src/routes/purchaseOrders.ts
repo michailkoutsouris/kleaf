@@ -30,11 +30,10 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { bringPaidTo, lastMethod, movePayments, paidSums, paidTarget, paymentViews, recordPayment, removePayment, snapshotPayments, type PaidRecord } from "../local/payments";
-import { isLowStock, moveStock, supplierLink, supplierPrices } from "../local/stock";
+import { deliveredCost, orderLines, recostDeliveries, rememberSupplierPrice } from "../local/delivery-costs";
+import { isLowStock, moveStock, supplierPrices } from "../local/stock";
 import {
   inventoryItems,
-  inventoryItemSuppliers,
-  inventoryStockMovements,
   inventorySuppliers,
   purchaseOrderItems,
   purchaseOrderReceiptItems,
@@ -59,7 +58,6 @@ import {
   updateVersioned,
   type HistoryCtx,
   recordNotFound,
-  asEntered,
 } from "../local/entity-store";
 import { searchKey } from "../../../src/shared/search";
 
@@ -139,10 +137,6 @@ async function mapReceipt(db: Db, receipt: Receipt, settings: BusinessSettings) 
 }
 
 /** An order's lines, in the order they were entered. */
-const liveOrderItems = (db: Db, orderId: string) =>
-  db.select().from(purchaseOrderItems)
-    .where(and(eq(purchaseOrderItems.purchaseOrderId, orderId), isNull(purchaseOrderItems.deletedAt)))
-    .orderBy(asEntered);
 
 /** How much of each inventory item the open purchase orders, drafts included, still bring in. */
 async function quantitiesOnOrder(db: Db): Promise<Map<string, number>> {
@@ -166,7 +160,7 @@ async function mapPurchaseOrder(
   const settings = opts?.settings ?? (await readSettings(db));
   const read = orderReadModel(order, settings);
   const supplier = order.supplierId ? await findLive(db, inventorySuppliers, order.supplierId) : null;
-  const allItems = await liveOrderItems(db, order.publicId);
+  const allItems = orderLines(db, order.publicId);
 
   const items = opts?.includeItems
     ? await Promise.all(allItems.map((i) => mapOrderItem(db, i)))
@@ -261,13 +255,13 @@ async function assertKeepsReceived(db: Db, existing: OrderItem[], items: Array<R
 }
 
 /** Whether nothing the order asks for is still to come. */
-const allReceived = async (db: Db, orderId: string) =>
-  (await liveOrderItems(db, orderId)).every((item) => (item.quantityReceived ?? 0) >= (item.quantityOrdered ?? 0));
+const allReceived = (db: Db, orderId: string) =>
+  orderLines(db, orderId).every((item) => (item.quantityReceived ?? 0) >= (item.quantityOrdered ?? 0));
 
 /**
  * Rewrites the order's lines. Each runs through the tax engine: its group is
  * the line's, else the inventory item's, else the business default; its price
- * follows the business default for whether catalog prices include tax.
+ * includes tax or not as every cost the business types does (`costsIncludeTax`).
  */
 async function replaceOrderItems(
   db: Db,
@@ -295,7 +289,7 @@ async function replaceOrderItems(
       .where(eq(purchaseOrderItems.id, it.id));
   }
 
-  const { tax: taxSettings, pricesIncludeTax, currency: businessCurrency } = await readSettings(db);
+  const { tax: taxSettings, costsIncludeTax: pricesIncludeTax, currency: businessCurrency } = await readSettings(db);
   const currency = order.currency ?? businessCurrency;
   // What a line sent without a price costs: what this supplier charges, else the item's usual cost, both in the business currency.
   const charged = currency === businessCurrency ? supplierPrices(db, order.supplierId) : null;
@@ -540,7 +534,7 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
 
       // What was ordered and what it costs are fixed once an order is received, cancelled or closed; its header and payment can still change.
       const fixed = kind === "order" && hasStatus(CLOSED_PURCHASE_ORDER_STATUSES, existing.status);
-      if (fixed && !sameAmounts(existing, await liveOrderItems(tx, existing.publicId), args, currency)) {
+      if (fixed && !sameAmounts(existing, orderLines(tx, existing.publicId), args, currency)) {
         throw new HttpError(409, "This record is closed and cannot be edited");
       }
       const editsLines = hasLineItems && !fixed;
@@ -549,7 +543,7 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
       const logged = async (order: Order) => ({
         ...order,
         payments: snapshotPayments(tx, paidOrder(order)),
-        ...(editsLines ? { items: await liveOrderItems(tx, order.publicId) } : {}),
+        ...(editsLines ? { items: orderLines(tx, order.publicId) } : {}),
       });
       const before = await logged(existing);
       const set: Record<string, any> = {};
@@ -609,7 +603,7 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
         // Lowered to what came in, a partly received order waits for nothing more: it is received, once it is approved.
         if (
           (set.status ?? existing.status) === "partial" && existing.status === "partial" &&
-          (await allReceived(tx, existing.publicId)) &&
+          allReceived(tx, existing.publicId) &&
           !orderNeedsApproval({ ...existing, totalAmount: set.totalAmount ?? null }, (await readSettings(tx)).procurement.poApprovalThreshold)
         ) {
           set.status = "received";
@@ -635,7 +629,7 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
       Object.assign(set, paidSums(tx, record, args.paymentStatus ?? existing.paymentStatus));
       set.paymentMethod = lastMethod(tx, record, method);
       const updated = await updateVersioned(tx, purchaseOrders, existing, expectedVersion, set);
-      if (kind === "order" && !fixed) await recostDeliveries(tx, updated, before.items ?? [], (await readSettings(tx)).currency);
+      if (kind === "order" && !fixed) recostDeliveries(tx, updated.publicId, before.items);
       const result = await mapPurchaseOrder(tx, updated, {
         includeItems: true,
         includeReceipts: true,
@@ -698,7 +692,7 @@ const approvePurchaseOrder = defineHandler("purchaseOrders.approvePurchaseOrder"
       const order = await requireRecord(tx, purchaseOrders, args.id, "purchase_order", expectedVersion);
       if (order.approvedAt == null) {
         // One that waits for no more goods, only for this approval, is received with it.
-        const complete = order.status === "partial" && (await allReceived(tx, order.publicId));
+        const complete = order.status === "partial" && allReceived(tx, order.publicId);
         await updateVersioned(tx, purchaseOrders, order, expectedVersion, {
           approvedAt: Date.now(),
           ...(order.status === "draft" || order.status === "pending" ? { status: "approved" } : {}),
@@ -747,59 +741,6 @@ const updatePurchaseOrderStatus = defineHandler("purchaseOrders.updatePurchaseOr
   );
 });
 
-/**
- * What a delivered unit cost: its order line's price after its discount and its share of the order's
- * own, without tax. A line with no price, or in another currency, says nothing of it in the
- * business's, so the item's typed cost stands in.
- */
-function deliveredCost(order: Order, line: OrderItem, item: Pick<Item, "costPrice">, currency: string) {
-  if ((order.currency ?? currency) !== currency || !line.unitPrice || !line.quantityOrdered) return { unitCost: item.costPrice ?? null, costBasis: null };
-  const gross = (order.subtotal ?? 0) + (order.taxAmount ?? 0);
-  const afterDiscount = gross > 0 ? Math.max(0, 1 - (order.discountAmount ?? 0) / gross) : 1;
-  return { unitCost: ((line.netAmount ?? 0) * afterDiscount) / line.quantityOrdered, costBasis: "net" as const };
-}
-
-/**
- * Keeps the price a supplier delivered an item at, after its discount, on their link, for the next
- * order to them. A link made for it is the preferred one only where the item already names them.
- */
-async function rememberSupplierPrice(tx: Db, order: Order, line: OrderItem, item: Pick<Item, "publicId" | "primarySupplierId">, currency: string) {
-  const costPrice = money((line.unitPrice ?? 0) * (1 - (line.discountPercent ?? 0) / 100), currency);
-  if (costPrice <= 0 || (order.currency ?? currency) !== currency) return;
-  const link = supplierLink(tx, order.supplierId, item.publicId);
-  const now = Date.now();
-  if (link) {
-    if (link.costPrice !== costPrice) await tx.update(inventoryItemSuppliers).set({ costPrice, version: NEXT_VERSION, updatedAt: now }).where(eq(inventoryItemSuppliers.id, link.id));
-  } else if (await findLive(tx, inventorySuppliers, order.supplierId)) {
-    await tx.insert(inventoryItemSuppliers).values({
-      publicId: allocatePublicId(tx, "inventoryItemSuppliers"), inventoryItemId: item.publicId, supplierId: order.supplierId, costPrice,
-      isPrimary: item.primarySupplierId === order.supplierId, ...createStamp(now),
-    });
-  }
-}
-
-/**
- * Lets a correction of a partly received order reach what already came in: its deliveries cost what
- * the order says now. Two lines of one item are left alone: a delivery does not say which it was of.
- */
-async function recostDeliveries(tx: Db, order: Order, was: OrderItem[], currency: string) {
-  const lines = await liveOrderItems(tx, order.publicId);
-  for (const line of lines) {
-    if (!line.quantityReceived || lines.filter((one) => one.inventoryItemId === line.inventoryItemId).length > 1) continue;
-    const item = await findLive(tx, inventoryItems, line.inventoryItemId);
-    if (!item) continue;
-    const cost = deliveredCost(order, line, item, currency);
-    await tx.update(inventoryStockMovements).set({ ...cost, version: NEXT_VERSION, updatedAt: Date.now() }).where(and(
-      eq(inventoryStockMovements.referenceType, "purchase_order"), eq(inventoryStockMovements.referenceId, order.publicId),
-      eq(inventoryStockMovements.inventoryItemId, line.inventoryItemId), isNull(inventoryStockMovements.deletedAt),
-      // The typed cost of the day it came in stays, unless the order now gives a price.
-      cost.costBasis ? undefined : eq(inventoryStockMovements.costBasis, "net"),
-    ));
-    const before = was.find((one) => one.publicId === line.publicId);
-    if (before && (before.unitPrice !== line.unitPrice || before.discountPercent !== line.discountPercent)) await rememberSupplierPrice(tx, order, line, item, currency);
-  }
-}
-
 /** Runs `change` on the payments of the order or expense a call names, and writes what is then paid on it. */
 const changePayments = <Args extends { id: string }>({ pool, session, args }: LocalRpcCtx<Args>, change: (ctx: HistoryCtx, record: PaidRecord, args: Args, order: Order) => Promise<string | void>) =>
   runMutation({ pool, args },
@@ -839,8 +780,7 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
       }
 
       lineIdsOnce(inputItems.map((input: { orderItemId: string }) => input.orderItemId));
-      const orderItems = await liveOrderItems(tx, order.publicId);
-      const { currency } = await readSettings(tx);
+      const orderItems = orderLines(tx, order.publicId);
       const byPublic = new Map(orderItems.map((item) => [item.publicId, item]));
       const now = Date.now();
 
@@ -878,16 +818,16 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
         await moveStock(tx, inv, {
           movementType: "in",
           delta: toReceive,
-          ...deliveredCost(order, oi, inv, currency),
+          ...deliveredCost(tx, order, oi, inv),
           referenceType: "purchase_order",
           referenceId: order.publicId,
           notes: toOptionalString(input.notes),
           trackingDetail,
         });
-        if (toReceive > 0) await rememberSupplierPrice(tx, order, oi, inv, currency);
+        if (toReceive > 0) rememberSupplierPrice(tx, order, oi, inv);
       }
 
-      const isComplete = await allReceived(tx, order.publicId);
+      const isComplete = allReceived(tx, order.publicId);
       const nextStatus = isComplete ? "received" : "partial";
       await updateVersioned(tx, purchaseOrders, order, expectedVersion, {
         status: nextStatus,

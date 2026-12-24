@@ -121,6 +121,45 @@ describe("editing a purchase order", () => {
     expect(quantity).toHaveValue(3);
   });
 
+  it("adds the tax on top of prices typed without it, whatever catalog prices are, as the service saves them", async () => {
+    service = serveRpc({
+      "settings.getSettings": {
+        currency: "EUR",
+        pricesIncludeTax: true,
+        procurement: { costsIncludeTax: false },
+        taxCodes: [{ id: "vat", label: { en: "VAT 24%" }, rate: 24, kind: "standard", note: {}, applyOnTop: false }],
+        taxGroups: [{ id: "vat", label: { en: "VAT 24%" }, codes: ["vat"] }],
+        defaultTaxGroup: "vat",
+      },
+      "purchaseOrders.getPurchaseOrder": () => held,
+    });
+    await openOrder();
+    // Seven at 10 without tax are 70 and 16.80, then 25 of shipping less the discount of 5.
+    expect(await screen.findByText("€106.80")).toBeInTheDocument();
+  });
+
+  it("shows a closed order as it was saved, whatever the business says of its costs since", async () => {
+    const [kettle] = orderAt(2, 10).items!;
+    held = { ...orderAt(2, 10), status: "received", paymentStatus: "paid", paidAmount: 124, shippingCost: 0, discountAmount: 0, subtotal: 100, taxAmount: 24, total: 124, items: [{ ...kettle, quantityReceived: 10, netAmount: 100, taxAmount: 24, lineTotal: 124 }] };
+    service = serveRpc({
+      "settings.getSettings": {
+        currency: "EUR",
+        pricesIncludeTax: false,
+        procurement: { costsIncludeTax: true },
+        taxCodes: [{ id: "vat", label: { en: "VAT 24%" }, rate: 24, kind: "standard", note: {}, applyOnTop: false }],
+        taxGroups: [{ id: "vat", label: { en: "VAT 24%" }, codes: ["vat"] }],
+        defaultTaxGroup: "vat",
+      },
+      "purchaseOrders.getPurchaseOrder": () => held,
+    });
+    renderInApp(<MemoryRouter><PurchaseOrderDialog open onClose={vi.fn()} order={held as PurchaseOrder} /></MemoryRouter>, { business: { currency: "EUR" } });
+    // The line and the total, and no word of payments a save would lower: there is none.
+    await waitFor(() => expect(screen.getAllByText("€124.00")).toHaveLength(2));
+    expect(screen.getByText("€100.00")).toBeInTheDocument();
+    expect(screen.getAllByText("€24.00")).toHaveLength(2);
+    expect(screen.queryByText(/is recorded as paid, which is more/)).not.toBeInTheDocument();
+  });
+
   it("saves at the version its own payment change left", async () => {
     const user = userEvent.setup();
     await openOrder();

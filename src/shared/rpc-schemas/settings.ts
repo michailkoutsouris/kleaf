@@ -47,6 +47,7 @@ export const settingsSchemas = {
     .object({
       ...mutationBase,
       poApprovalThreshold: amount.nullable().optional(),
+      costsIncludeTax: z.boolean().optional(),
     }),
   "settings.updateTimeZone": z
     .object({

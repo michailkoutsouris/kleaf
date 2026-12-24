@@ -23,6 +23,9 @@ export async function findSettingsRow(db: Db): Promise<Settings> {
   return row;
 }
 
+/** The same row where nothing may wait: a stock movement, a History undo. */
+export const settingsRow = (db: Db): Settings => db.select().from(settings).get()!;
+
 /** The business time zone: written with the business file, and checked on every change. */
 export const readTimeZone = (row: Settings): string => (row.data as { timeZone: string }).timeZone;
 /** The date and number format chosen for documents; null follows the business country (businessFormatLocale). */
@@ -33,10 +36,18 @@ export const readCountrySettings = (row: Row): CountrySettings => {
   return Object.fromEntries(COUNTRY_SETTINGS.map((key) => [key, data[key]])) as CountrySettings;
 };
 
-export const readProcurementSettings = (row: Row): { poApprovalThreshold: number | null } => {
-  const raw = (row.data as { procurement?: { poApprovalThreshold?: unknown } } | null)?.procurement?.poApprovalThreshold;
-  const value = Number(raw);
-  return { poApprovalThreshold: raw != null && Number.isFinite(value) && value >= 0 ? value : null };
+type ProcurementSettings = {
+  poApprovalThreshold: number | null;
+  /** Whether the costs typed on items and vehicles include tax; null until the business has said. */
+  costsIncludeTax: boolean | null;
+};
+export const readProcurementSettings = (row: Row): ProcurementSettings => {
+  const saved = dataOf(row).procurement as Partial<Record<keyof ProcurementSettings, unknown>> | undefined;
+  const threshold = Number(saved?.poApprovalThreshold);
+  return {
+    poApprovalThreshold: saved?.poApprovalThreshold != null && Number.isFinite(threshold) && threshold >= 0 ? threshold : null,
+    costsIncludeTax: typeof saved?.costsIncludeTax === "boolean" ? saved.costsIncludeTax : null,
+  };
 };
 
 // Payment identifiers (IRIS/SEPA QR on documents) live in settings.data.payment.
@@ -137,6 +148,8 @@ export async function readSettings(db: Db) {
     ...view,
     countryCode: normalizeCountryToAlpha3(view.country) ?? null,
     tax: { taxCodes: view.taxCodes, taxGroups: view.taxGroups, defaultTaxGroup: view.defaultTaxGroup } as TaxSettings,
+    /** Whether what the business pays includes tax as it is typed: item costs, suppliers' prices and order lines, which pre-fill each other. As catalog prices until it has said. */
+    costsIncludeTax: view.procurement.costsIncludeTax ?? view.pricesIncludeTax,
     /** The language documents take when none is asked for (the window's dialogs start from the same). */
     documentLanguage: businessDocumentLanguage(view.country),
     /** The format documents print dates and numbers in, whatever their language. */
@@ -170,6 +183,16 @@ export function taxLine(
   return { taxGroupId, netAmount: net, taxAmount: tax, gross, taxes };
 }
 export type TaxedLine = ReturnType<typeof taxLine>;
+
+/** More places than any currency's: a unit's cost is rounded only once it is added up. */
+export const UNIT_COST_DECIMALS = 6;
+
+/**
+ * The tax there is in a cost as it was typed if typed costs include tax (`costsIncludeTax`), at the rates `settings`
+ * have. It is kept with the cost, so that a rate or a group changed later leaves what was already sold alone.
+ */
+export const taxInCost = (settings: TaxSettings, cost: number | null | undefined, taxGroupId: string | null | undefined): number | null =>
+  cost ? computeLineTaxes(settings, { amount: cost, pricesIncludeTax: true, taxGroupId: lineTaxGroupId(settings, taxGroupId), currency: UNIT_COST_DECIMALS }).tax : null;
 
 /** A record's tax group as saved: null for none (blank), else a group the business file has (400 otherwise). */
 export async function requireTaxGroup(db: Db, id: unknown): Promise<string | null> {

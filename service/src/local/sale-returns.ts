@@ -8,7 +8,7 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import { HttpError } from "../lib/rpc-error";
-import { roundMoney, roundQuantity } from "../../../src/shared/rounding";
+import { QUANTITY, roundMoney, roundQuantity } from "../../../src/shared/rounding";
 import { stockComingBack } from "../../../src/shared/sale-returns";
 import type { StockMovementType } from "../../../src/shared/vocabularies";
 import { normalizePublicId } from "../lib/publicIds";
@@ -43,9 +43,10 @@ export function assertNothingBack(db: LocalDb, salePublicId: string) {
 
 /**
  * What each line of a sale took out of stock, one entry per stock item: by its own stock impacts,
- * or, on a repair order's sale, the part the order's line took.
+ * or, on a repair order's sale, the part the order's line took. A part whose item was deleted since
+ * took nothing that could come back; `deletedItems` counts it too, for what the sale cost.
  */
-export function takenByLines(db: LocalDb, sale: CustomerSale, lines: readonly CustomerSaleItem[]): Map<string, ReturnedStock[]> {
+export function takenByLines(db: LocalDb, sale: CustomerSale, lines: readonly CustomerSaleItem[], { deletedItems = false } = {}): Map<string, ReturnedStock[]> {
   const taken = new Map<string, ReturnedStock[]>();
   const impacts = db.select().from(customerSaleItemStockImpacts)
     .where(and(eq(customerSaleItemStockImpacts.customerSaleId, sale.publicId), isNull(customerSaleItemStockImpacts.deletedAt))).orderBy(asEntered).all();
@@ -55,7 +56,7 @@ export function takenByLines(db: LocalDb, sale: CustomerSale, lines: readonly Cu
     const more = { inventoryItemId, quantity: roundQuantity((same?.quantity ?? 0) + quantityConsumed), trackingDetail: mergeTrackingDetails([same?.trackingDetail, trackingDetail]) };
     taken.set(customerSaleItemId, same ? items.map((one) => (one === same ? more : one)) : [...items, more]);
   }
-  for (const [line, part] of partsOfRepair(db, sale, lines)) if (!taken.has(line.publicId)) taken.set(line.publicId, [part]);
+  for (const [line, part] of partsOfRepair(db, sale, lines, deletedItems)) if (!taken.has(line.publicId)) taken.set(line.publicId, [part]);
   return taken;
 }
 
@@ -63,7 +64,7 @@ export function takenByLines(db: LocalDb, sale: CustomerSale, lines: readonly Cu
  * The parts a repair order's sale lines came from: the stock item, how many the order took of it for
  * that line, and the serials or lots it took of the item, which its lines share.
  */
-function partsOfRepair(db: LocalDb, sale: CustomerSale, lines: readonly CustomerSaleItem[]): Array<[CustomerSaleItem, ReturnedStock]> {
+function partsOfRepair(db: LocalDb, sale: CustomerSale, lines: readonly CustomerSaleItem[], deletedItems: boolean): Array<[CustomerSaleItem, ReturnedStock]> {
   if (sale.sourceType !== "repair_order") return [];
   const order = db.select().from(repairOrders).where(and(eq(repairOrders.customerSaleId, sale.publicId), isNull(repairOrders.deletedAt))).get();
   if (!order) return [];
@@ -84,7 +85,7 @@ function partsOfRepair(db: LocalDb, sale: CustomerSale, lines: readonly Customer
   }
   const movements = db.select().from(inventoryStockMovements).where(and(
     eq(inventoryStockMovements.referenceType, "repair_order"), eq(inventoryStockMovements.referenceId, order.publicId),
-    eq(inventoryStockMovements.movementType, "out"), isNull(inventoryStockMovements.deletedAt),
+    eq(inventoryStockMovements.movementType, "out"), deletedItems ? undefined : isNull(inventoryStockMovements.deletedAt),
   )).all();
   const givenOut = new Map<string, number>();
   return lines.flatMap((line) => {
@@ -101,12 +102,16 @@ function partsOfRepair(db: LocalDb, sale: CustomerSale, lines: readonly Customer
   });
 }
 
-/** The serials or lots of `taken` that are not back yet. A repair order's lines share the units it took of one item. */
-export function unitsLeft(taken: ReturnedStock, lineId: string, earlier: readonly BroughtBack[]): Required<TrackingDetail> {
-  const back = mergeTrackingDetails(
+/** The serials or lots of `taken` that `earlier` returns brought back. A repair order's lines share the units it took of one item. */
+const unitsBack = (taken: ReturnedStock, lineId: string, earlier: readonly BroughtBack[]) =>
+  mergeTrackingDetails(
     earlier.filter((one) => taken.repairOrderId || one.customerSaleItemId === lineId)
       .flatMap((one) => one.stock.filter((stock) => stock.inventoryItemId === taken.inventoryItemId).map((stock) => stock.trackingDetail)),
   );
+
+/** The serials or lots of `taken` that are not back yet. */
+export function unitsLeft(taken: ReturnedStock, lineId: string, earlier: readonly BroughtBack[]): Required<TrackingDetail> {
+  const back = unitsBack(taken, lineId, earlier);
   return {
     serials: (taken.trackingDetail?.serials ?? []).filter((serial) => !back.serials?.includes(serial)),
     lots: (taken.trackingDetail?.lots ?? [])
@@ -194,8 +199,11 @@ export function stockOfReturn(
   return stock;
 }
 
+const liveItem = (db: LocalDb, publicId: string) =>
+  db.select().from(inventoryItems).where(and(eq(inventoryItems.publicId, publicId), isNull(inventoryItems.deletedAt))).get();
+
 function stockItem(db: LocalDb, publicId: string): InventoryItem {
-  const item = db.select().from(inventoryItems).where(and(eq(inventoryItems.publicId, publicId), isNull(inventoryItems.deletedAt))).get();
+  const item = liveItem(db, publicId);
   if (!item) throw new HttpError(409, "A required inventory item is missing: {{item}}", { item: publicId });
   return item;
 }
@@ -206,25 +214,24 @@ function stockItem(db: LocalDb, publicId: string): InventoryItem {
  */
 function moveReturnedStock(db: LocalDb, sale: CustomerSale, lines: readonly SaleReturnItem[], away: boolean) {
   for (const { publicId, stock, damaged } of lines) {
-    const moved: ReturnedStock[] = [];
-    for (const one of stock) {
+    const moved = stock.map((one): ReturnedStock => {
       const { inventoryItemId, quantity, trackingDetail, repairOrderId } = one;
       const item = stockItem(db, inventoryItemId);
       const from = { referenceType: repairOrderId ? ("repair_order" as const) : ("customer_sale" as const), referenceId: repairOrderId ?? sale.publicId };
       const detail = itemTrackingMode(item) ? (trackingDetail ?? {}) : undefined;
+      const movementIds = [...(one.movementIds ?? [])];
       const move = (movementType: StockMovementType, delta: number) =>
-        moveStock(db, stockItem(db, inventoryItemId), { movementType, delta, unitCost: item.costPrice ?? null, ...from, trackingDetail: detail ?? null, evenIfShort: damaged });
+        movementIds.push(moveStock(db, stockItem(db, inventoryItemId), { movementType, delta, unitCost: item.costPrice ?? null, ...from, trackingDetail: detail ?? null, evenIfShort: damaged }).movement.publicId);
       const unitsIn = () => detail && applyTrackedIncrease(db, { item, quantity, detail, sourceType: from.referenceType, sourceId: from.referenceId, comingBack: true });
       const unitsOut = (consumeStatus: "sold" | "consumed" | "removed") =>
         detail && applyTrackedDecrease(db, { item, quantity, detail, autoPick: false, consumeStatus, refType: from.referenceType, refId: from.referenceId, today: sale.saleDate ?? undefined });
       if (!away) {
         unitsIn();
-        const movementIds = [move("return", quantity).movement.publicId];
+        move("return", quantity);
         if (damaged) {
           unitsOut("removed");
-          movementIds.push(move("damaged", -quantity).movement.publicId);
+          move("damaged", -quantity);
         }
-        moved.push({ ...one, movementIds });
       } else {
         if (damaged) {
           unitsIn();
@@ -234,8 +241,9 @@ function moveReturnedStock(db: LocalDb, sale: CustomerSale, lines: readonly Sale
         // As a sale's, also for a repair part: the order's own `out` movements say what it took (partsOfRepair).
         move("sale", -quantity);
       }
-    }
-    // Those movements say what these units had cost.
+      return { ...one, movementIds };
+    });
+    // They say which units these were, and so what they had cost.
     if (moved.length > 0) db.update(saleReturnItems).set({ stock: moved }).where(eq(saleReturnItems.publicId, publicId)).run();
   }
 }
@@ -268,15 +276,33 @@ export function assertSoldBeforeReturns(db: LocalDb, sale: Pick<CustomerSale, "p
   if (first && sale.saleDate && sale.saleDate > first.returnDate) throw new HttpError(409, "Goods of this sale came back on {{date}}, so it cannot be dated later", { date: first.returnDate });
 }
 
-/** Refuses returns that no longer fit their sale: more back than a line sold, or a line that is gone (the sale changed after a return was removed). */
+/**
+ * Refuses returns that no longer fit their sale: more back than a line sold, or more of a lot, or a serial twice (another
+ * return brought it back after this one was removed), or a line that is gone or took other goods (the sale changed after that).
+ */
 function assertStillSold(db: LocalDb, sale: CustomerSale) {
   const sold = db.select().from(customerSaleItems).where(and(eq(customerSaleItems.customerSaleId, sale.publicId), isNull(customerSaleItems.deletedAt))).all();
   const back = returnLines(db, liveReturns(db, sale.publicId));
+  const taken = takenByLines(db, sale, sold);
+  /** Whether what is back of a line is what so much of it took, as far as the rounding of each return goes; an item deleted since is out of it. */
+  const sameGoods = (line: CustomerSaleItem, mine: readonly SaleReturnItem[], quantity: number) => {
+    const took = taken.get(line.publicId) ?? [];
+    return [...took, ...mine.flatMap((one) => one.stock)].every(({ inventoryItemId }) => {
+      const of = took.find((one) => one.inventoryItemId === inventoryItemId);
+      const due = of ? stockComingBack({ quantity: of.quantity, returned: 0, part: Boolean(of.repairOrderId) }, line.quantity ?? 1, quantity) : 0;
+      return roundQuantity(Math.abs(returnedStock(inventoryItemId, line.publicId, mine) - due)) <= roundQuantity(QUANTITY.min * mine.length) || !liveItem(db, inventoryItemId);
+    });
+  };
+  const tooMany = (took: ReturnedStock, id: string) => {
+    const { serials = [], lots = [] } = unitsBack(took, id, back);
+    return new Set(serials).size < serials.length || (took.trackingDetail?.lots && lots.some((lot) => lot.quantity > (took.trackingDetail!.lots!.find((one) => one.lotNumber === lot.lotNumber)?.quantity ?? 0)));
+  };
   for (const id of new Set(back.map((one) => one.customerSaleItemId))) {
     const line = sold.find((one) => one.publicId === id);
     const mine = back.filter((one) => one.customerSaleItemId === id);
     const total = (of: (one: SaleReturnItem) => number) => mine.reduce((sum, one) => sum + of(one), 0);
-    if (!line || roundQuantity(total((one) => one.quantity)) > (line.quantity ?? 0) || roundMoney(total((one) => one.lineTotal), sale.currency) > line.lineTotal) {
+    const quantity = roundQuantity(total((one) => one.quantity));
+    if (!line || quantity > (line.quantity ?? 0) || roundMoney(total((one) => one.lineTotal), sale.currency) > line.lineTotal || taken.get(id)?.some((took) => tooMany(took, id)) || !sameGoods(line, mine, quantity)) {
       throw new HttpError(409, "The sale changed since. Record the return again");
     }
   }

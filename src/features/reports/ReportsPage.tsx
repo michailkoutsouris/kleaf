@@ -37,9 +37,9 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { MetricTile } from "@/components/ui/metric-tile";
+import { PeriodPicker } from "@/components/ui/period-picker";
 import { CalculatorIcon, ChartBarIcon, ChartLineIcon, ChartLineUpIcon, ChartPieIcon, CoinsIcon, ExportIcon, FloppyDiskIcon, HashIcon, PlusIcon, ArrowClockwiseIcon, type PhosphorIcon, TableIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
 import {
@@ -64,9 +64,8 @@ import { Toggle } from "@/components/ui/toggle";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { businessToday, formatNumber, hiddenAmount, useDiscreet, useDisplayMemo, weekStartsOn } from "@/lib/formats";
-import { DATE_PERIODS } from "@/lib/date-periods";
-import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
+import { formatNumber, hiddenAmount, useDiscreet, useDisplayMemo } from "@/lib/formats";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { RECORD_WORDING } from "@/lib/record-wording";
 import { api } from "@/lib/rpc-api";
@@ -103,9 +102,6 @@ const CHART_ICONS: Record<ReportChartType, PhosphorIcon> = {
 // from full strength down, largest first, so no second hue is needed.
 const sliceOpacity = (index: number, count: number) =>
   count <= 1 ? 1 : 1 - (0.75 * index) / (count - 1);
-
-// Counted from the business day, so "Today" is the business's today whatever the computer's zone.
-const DATE_PRESETS = (["today", "week", "month", "lastMonth", "year"] as const).map((key) => ({ key, ...DATE_PERIODS[key] }));
 
 interface BuilderState {
   source: string;
@@ -307,7 +303,6 @@ function ReportChart({
 
 export default function ReportsPage() {
   const { currencyCode } = useBusinessCurrency();
-  const { timeZone } = useBusiness();
 
   const catalogRead = useRpcQuery(api.reports.getReportSchema, {});
   const { data: catalog } = catalogRead;
@@ -472,7 +467,6 @@ export default function ReportsPage() {
   const hasRows = (result?.rows.length ?? 0) > 0;
   // The first answer for a selection is on its way: the figures and the chart hold their place.
   const resultLoading = !result && isFetching;
-  const activePreset = DATE_PRESETS.find((p) => { const r = p.range(businessToday(timeZone), weekStartsOn()); return r.from === state?.from && r.to === state?.to; })?.key;
 
   // The page's actions, in the page head: exporting, then the one primary (saving what is shown).
   useSetPageActions(
@@ -559,25 +553,10 @@ export default function ReportsPage() {
             </div>
 
             {/* The period: a range, or one of the usual ones in a click. */}
-            <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-              <DateRangePicker
-                label={t("Date range")}
-                className="w-64"
-                value={{ from: state?.from || undefined, to: state?.to || undefined }}
-                onChange={(v) => patch({ from: v.from ?? "", to: v.to ?? "" })}
-              />
-              <div role="group" aria-label={t("Date range")} className="flex flex-wrap items-center gap-1">
-                {DATE_PRESETS.map((p) => (
-                  <Toggle
-                    key={p.key}
-                    size="sm"
-                    pressed={activePreset === p.key}
-                    onClick={() => { const r = p.range(businessToday(timeZone), weekStartsOn()); patch({ from: r.from, to: r.to }); }}
-                  >
-                    {t(p.label)}
-                  </Toggle>
-                ))}
-              </div>
+            <PeriodPicker
+              value={{ from: state?.from || undefined, to: state?.to || undefined }}
+              onChange={(v) => patch({ from: v.from ?? "", to: v.to ?? "" })}
+            >
               <div className="ml-auto flex items-center gap-1">
                 {source && source.filters.length > 0 ? (
                   <Button
@@ -595,7 +574,7 @@ export default function ReportsPage() {
                   {t("Reset")}
                 </Button>
               </div>
-            </div>
+            </PeriodPicker>
 
             {source && state && state.filters.length > 0 ? (
               <div className="space-y-2 border-t border-border pt-4">

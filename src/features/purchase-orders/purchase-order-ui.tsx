@@ -45,4 +45,5 @@ export const PURCHASE_ORDER_FILTERS = {
 
 export const BILL_FILTERS = {
   owing: [{ id: "status", value: [...OWING_PAYMENT_STATUSES] }],
+  expenses: [{ id: "type", value: ["expense"] }],
 } satisfies Record<string, TileFilters>;

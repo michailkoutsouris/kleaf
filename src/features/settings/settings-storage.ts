@@ -67,6 +67,10 @@ export const saveDocumentFormat = (documentFormat: string, version?: number) =>
 export const saveProcurementSettings = (settings: { poApprovalThreshold: number | null }, version?: number) =>
   saveSettingsChange(api.settings.updateProcurementSettings, settings, version);
 
+/** Whether what the business pays includes tax as it is typed: item costs, suppliers' prices, order lines. */
+export const saveCostsIncludeTax = (costsIncludeTax: boolean, version?: number) =>
+  saveSettingsChange(api.settings.updateProcurementSettings, { costsIncludeTax }, version);
+
 /** The internal schedule's rules: only the fields given change. */
 export const saveScheduleSettings = (changes: RpcArgs<"settings.updateScheduleSettings">, version?: number) =>
   saveSettingsChange(api.settings.updateScheduleSettings, changes, version);

@@ -17,12 +17,13 @@ import { assertEditable, assertStatusChange } from "../lib/status-change";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
+import { otherGoodsIn } from "../local/sale-costs";
 import { assertStockAvailable, moveStock } from "../local/stock";
-import { customers, inventoryItems, personnel, productsServices, repairOrderItems, repairOrders, vehicles, createStamp } from "../local/schema";
+import { customers, inventoryItems, inventoryStockMovements, personnel, productsServices, repairOrderItems, repairOrders, vehicles, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { followCheckIn } from "./checkInLog";
 import { optionalLocation, resolveLocation } from "./locations";
-import { readSettings, taxLine } from "../local/business-settings";
+import { readSettings, taxInCost, taxLine } from "../local/business-settings";
 import { resolveCustomerPrices } from "./priceLists";
 import { applyTrackedDecrease, itemTrackingMode } from "../local/stock";
 import { recordSale } from "./customerSales";
@@ -226,7 +227,19 @@ export const repairLineUnit = (item: Pick<RepairOrderItem, "lineType">): UnitCod
 async function insertRepairOrderSale(ctx: HistoryCtx, a: {
   ro: RepairOrder; customerId: string; saleDate: string; paymentMethod: PaymentMethod; items: RepairOrderItem[];
 }) {
+  const { db } = ctx;
+  const { tax } = await readSettings(db);
   const discounts = orderLineDiscounts(a.items, a.ro.discountAmount, a.ro.currency);
+  const took = new Set((await db.select().from(inventoryStockMovements)
+    .where(and(eq(inventoryStockMovements.referenceType, "repair_order"), eq(inventoryStockMovements.referenceId, a.ro.publicId)))).map((movement) => movement.inventoryItemId));
+  const otherGoods = await Promise.all(a.items.map(async (item) => {
+    if (took.has(item.inventoryItemId ?? "")) return { cost: 0 };
+    const product = item.productServiceId ? await findByPublicId(db, productsServices, item.productServiceId) : null;
+    if (product || item.lineType === "labor") return product ? otherGoodsIn([product], new Set()) : { cost: 0 };
+    // A part whose stock is not counted moved none, but its cost may be typed on it.
+    const part = item.inventoryItemId ? await findLive(db, inventoryItems, item.inventoryItemId) : null;
+    return part?.trackStock === false ? { cost: part.costPrice || null, tax: taxInCost(tax, part.costPrice, part.taxGroupId) } : { cost: null };
+  }));
   return recordSale(ctx, {
     customerId: a.customerId, saleDate: a.saleDate, amount: a.ro.totalAmount ?? 0, currency: a.ro.currency,
     paymentMethod: a.paymentMethod, source: { type: "repair_order", id: a.ro.publicId },
@@ -244,6 +257,7 @@ async function insertRepairOrderSale(ctx: HistoryCtx, a: {
       notes: item.notes,
       name: item.description,
       unitLabel: repairLineUnit(item),
+      otherGoods: otherGoods[index]!,
     })),
   });
 }

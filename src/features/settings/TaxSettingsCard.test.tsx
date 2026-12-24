@@ -28,6 +28,7 @@ beforeEach(() => {
   service = serveRpc({
     "settings.getSettings": settings,
     "settings.updateCountrySettings": saved,
+    "settings.updateProcurementSettings": saved,
     "settings.saveTaxCode": saved,
     "settings.saveTaxGroup": saved,
   });
@@ -50,6 +51,27 @@ describe("Whether catalog prices include tax", () => {
     await user.click(prices);
 
     expect(await service.firstSent("settings.updateCountrySettings")).toEqual(expect.objectContaining({ pricesIncludeTax: false, expectedVersion: 1 }));
+  });
+});
+
+describe("Whether costs include tax", () => {
+  it("follows the catalog prices until the business has said, and saves its answer alone", async () => {
+    const user = userEvent.setup();
+    await renderCard();
+
+    const costs = screen.getByRole("switch", { name: "Costs include tax" });
+    expect(costs).toBeChecked();
+    await user.click(costs);
+
+    expect(await service.firstSent("settings.updateProcurementSettings")).toEqual({ costsIncludeTax: false, expectedVersion: 1, clientMutationId: expect.any(String) });
+    expect(service.sent("settings.updateCountrySettings")).toEqual([]);
+  });
+
+  it("shows the business's own answer, whatever its catalog prices are", async () => {
+    service = serveRpc({ "settings.getSettings": { ...settings, procurement: { costsIncludeTax: false } } });
+    await renderCard();
+    expect(screen.getByRole("switch", { name: "Costs include tax" })).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: "Catalog prices include tax" })).toBeChecked();
   });
 });
 

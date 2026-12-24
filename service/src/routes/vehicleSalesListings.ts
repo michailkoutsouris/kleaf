@@ -15,7 +15,7 @@ import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
 import { customers, vehicles, vehicleSalesListings, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
-import { readSettings, requireTaxGroup, taxLine } from "../local/business-settings";
+import { readSettings, requireTaxGroup, taxInCost, taxLine } from "../local/business-settings";
 import { roundMoney } from "../../../src/shared/rounding";
 import { recordSale } from "./customerSales";
 import { updateVehicleFrom } from "./vehicles";
@@ -53,7 +53,10 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
   const salePublicId = await recordSale({ db, session, args }, {
     customerId: customer.publicId, saleDate: a.soldAt, amount: gross, currency: settings.currency,
     paymentMethod: a.paymentMethod, source: { type: "vehicle_sales_listing", id: existing.publicId },
-    lines: [{ quantity: 1, unitPrice: soldPrice, discountAmount: 0, lineTotal: gross, ...line, name: vehicleHeadline(vehicle) || null, notes: vehicle.vin ?? undefined }],
+    lines: [{
+      quantity: 1, unitPrice: soldPrice, discountAmount: 0, lineTotal: gross, ...line, name: vehicleHeadline(vehicle) || null, notes: vehicle.vin ?? undefined,
+      otherGoods: { cost: existing.acquisitionCost || null, tax: taxInCost(settings.tax, existing.acquisitionCost, taxGroupId) },
+    }],
   });
   const listing = await updateVersioned(db, vehicleSalesListings, existing, a.expectedVersion, {
     listingStatus: "sold", soldAt: a.soldAt, soldPrice, taxGroupId,

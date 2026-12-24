@@ -260,7 +260,7 @@ to the start of the content.
 | Page | Main surface | Supporting content |
 | --- | --- | --- |
 | Dashboard | nothing | everything: no single component needs more than the column |
-| Sales | the sales ledger table (ten columns, notes) | tiles, tabs, toolbar; Receivables and Tax summary (six columns or fewer) |
+| Sales | the sales ledger table (ten columns, notes) | tiles, tabs, toolbar; Receivables, Tax summary and Profit (seven short columns or fewer) |
 | Invoicing, Quotes | nothing | the seven-column tables fit the column |
 | Customers | nothing | the table fits the column |
 | CRM | the board (five stage columns) | tiles, search and filters |
@@ -770,7 +770,9 @@ of one card. Pick per metric; never pick a variant for variety alone.
   whatever its size, so figures share a baseline. A narrow standard tile
   stacks figure, line and chart; once it has 18rem (a row of two or three)
   the chart moves beside the figure. A row of two or three tiles shares the
-  width. A hero takes a row of its own under 60rem of content (a 1024px
+  width. Four tiles whose figures carry a second one beside them (Profit's
+  margin and total) stay two across under 60rem: `data-figures="long"` on
+  the grid. A hero takes a row of its own under 60rem of content (a 1024px
   window), the others sharing the row under it; from 60rem it is two
   columns of one row (2 + 1 + 1 + 1). `loading` holds the figure, the line
   and the chart with skeletons.
@@ -778,7 +780,7 @@ of one card. Pick per metric; never pick a variant for variety alone.
 | Page | Tiles (variant) |
 | --- | --- |
 | Dashboard | Sales (hero), This month (compare), Outstanding payments (breakdown: unpaid, paid bills), All time income (standard) |
-| Sales | Total revenue (hero), Total transactions (standard), Average transaction (compare), Customers with sales (progress); Tax summary: VAT collected (progress of gross), Net sales, Gross (standard) |
+| Sales | Total revenue (hero), Total transactions (standard), Average transaction (compare), Customers with sales (progress); Tax summary: VAT collected (progress of gross), Net sales, Gross (standard); Profit: Net sales, Gross profit (standard), Cost not known (progress of net sales), Expenses (standard) |
 | Invoicing | Invoiced this month (hero), Generated invoices (standard), Total invoiced (standard), Drafts to issue (attention) |
 | Quotes | Quotes (breakdown by status), Open (progress), Accepted (progress), Open value (standard) |
 | Customers | Total customers, New this month (standard), VIP Customers (progress), Avg purchase value (status) |

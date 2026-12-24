@@ -851,6 +851,9 @@ export const inventoryStockMovements = sqliteTable(
     // line; null: the item's typed cost at that moment, whichever way the business types it. No cost or 0: not known.
     unitCost: unitCost(),
     costBasis: text().$type<"net">(),
+    // The tax in a typed cost if typed costs include it, at the rates of that moment (taxInCost, local/business-settings.ts).
+    // No value: a delivery's real price, no cost, or written before kleaf kept it.
+    unitTax: unitCost(),
     referenceType: text().$type<StockReferenceType>(),
     referenceId: text(),
     batchNumber: text(),
@@ -898,6 +901,10 @@ export const customerSaleItems = sqliteTable(
     unitLabel: text(),
     categoryCode: text(),
     categoryLabel: text(),
+    // The goods in it that took no stock, as they were when it was saved: what a unit's had cost, as typed (a sold vehicle, a
+    // repair's part whose stock is not counted), with the tax in it as a movement's `unitTax`; 0 for none (a service, or all
+    // of it came from stock), null when nobody knows. No value: saved before kleaf kept it.
+    otherGoods: text({ mode: "json" }).$type<{ cost: number | null; tax?: number | null }>(),
   },
   (t) => [
     uniqueIndex("csi_public").on(t.publicId),
@@ -1441,7 +1448,10 @@ export interface ReturnedStock {
   trackingDetail?: { serials?: string[]; lots?: Array<{ lotNumber: string; quantity: number; expiryDate?: string | null }> } | null;
   /** The repair order (ROR-) that took it, where the sale is one's; else the sale's own line did. */
   repairOrderId?: string;
-  /** The movement (MOV-) that brought it back and, for damaged goods, the one that took it out at once. */
+  /**
+   * The movements (MOV-) of these very units, in order: back in and, for damaged goods, out at once; then, each time the
+   * return goes away, out with the sale again (damaged ones in first), and back in when that is undone.
+   */
   movementIds?: string[];
 }
 

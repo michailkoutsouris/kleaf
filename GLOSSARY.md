@@ -76,6 +76,14 @@ _Avoid_: automatic bill, scheduled payment
 Money received for a sale, or paid for an order or an expense, with the day it changed hands and how. One sale or bill may have several; what they add up to says whether it is unpaid, partly paid or paid.  
 _Avoid_: deposit (a rental's is kept on the rental), transaction
 
+**Gross profit**  
+Net sales less what the goods in them cost, without tax. Services have no goods in them, so all of their net sales count. Expenses are shown beside it and are not taken off.  
+_Avoid_: net profit, earnings
+
+**Cost not known**  
+Net sales whose goods have no known cost, because the product takes nothing from stock, or its stock came in without a price and no cost was typed on it. They are never counted as profit.  
+_Avoid_: zero cost, free
+
 **Register closure**  
 A location's end-of-day record of its cash and card takings and the cash counted in the drawer, reconciled against the payments customers made that day, whichever day their sale was. One per location per day.  
 _Avoid_: Z report, daily sales (when meaning the record); closure alone (staff time off is something else)

@@ -756,6 +756,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
         unit_label: i.unitLabel ?? null,
         category_code: i.categoryCode ?? null,
         category_label: i.categoryLabel ?? null,
+        other_goods: i.otherGoods ?? null,
       }),
     },
   },

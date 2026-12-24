@@ -50,8 +50,20 @@ price the customer's list sets (a quantity tier or the list's adjustment)
 follows the list, and the plain catalog price follows the business default.
 The price oracle (`priceLists.getResolvedPrices`) says this for each price,
 and the sale dialog and the save both use it. Quotes take their basis the same
-way. Repair orders, purchase orders, rental agreements and vehicle sales
-listings take the business default.
+way. Repair orders, rental agreements and vehicle sales listings take the
+business default.
+
+What the business pays has an answer of its own, "Costs include tax" in
+Settings: a stock item's cost, a supplier's price, the prices on a purchase
+order and what a vehicle cost. The Profit tab of the Sales page asks it once;
+until then costs follow "Catalog prices include tax". Profit and margins are
+worked out without tax. Changing the answer changes the total of an open order
+the next time it is saved. The first answer also goes for goods received before
+it was given; a later change leaves what they cost as it is, and a received order
+keeps its total either way. A typed cost (opening stock, a stock-in by hand, a
+vehicle) follows the answer of today, less the tax there was in it when it was
+typed: a rate or a tax group changed later changes no past sale's profit. An
+expense keeps no tax of its own, so it counts as it was typed.
 
 An invoice copies each line's taxes from the document it is raised from, so
 invoicing a quote, a repair order, a rental agreement or a vehicle sale gives

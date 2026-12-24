@@ -630,7 +630,7 @@ later browser view are thin adapters over it. Its interface is
 - Settings: the service reads the settings row only through `readSettings(db)`
   (`src/local/business-settings.ts`), typed, once per use: currency, time
   zone, business country (`countryCode`, alpha-3), tax setup (`tax`,
-  `pricesIncludeTax`), approval threshold, schedule, document settings. The
+  `pricesIncludeTax`, `costsIncludeTax`), approval threshold, schedule, document settings. The
   settings handlers in `routes/settings.ts` are the only writers. A document
   line's tax goes through `taxLine` and a record's tax group through
   `requireTaxGroup`, both in the same module.
@@ -979,6 +979,9 @@ what was paid back.
 - Everything that follows from a return, or from it going away, is
   `followReturn`: stock, serials and lots, the customer's totals, the sale's sums.
   Recording, deleting and undoing either all run it; no other code may.
+  A deleted return is not brought back where the sale changed since (its line sells
+  other goods, or fewer) or where its goods are back another way: with another return
+  of the line, or of the same lot's or serial's units (`assertStillSold`).
 - Damaged goods come back and leave at once as `damaged`, so stock does not rise.
 - While a return stands, the sale's items cannot change, the sale cannot be
   deleted and its creation or a line edit cannot be undone. A return whose credit
@@ -1010,17 +1013,76 @@ validity notice.
 **What stock costs.** `inventory_stock_movements` is the ledger: signed
 quantity, reference, units, and `unit_cost`. A delivery's is its order line's
 price after its discount and its share of the order's, without tax
-(`cost_basis` "net", `deliveredCost` in `purchaseOrders.ts`; shipping is not in
-it); a line with no price or in another currency, and every other movement,
-carries the item's typed cost at that moment. A "net" 0 was free; any other 0,
-or none, is not known. What a sale cost is worked out from this ledger, oldest
-delivery first: nothing else keeps it, so no writer may skip a movement, and
-only a correction of a partly received order changes one's cost
-(`recostDeliveries`). A delivery also renews the supplier's own price on their
-link (`inventory_item_suppliers.cost_price`, `supplierPrices` in
-`local/stock.ts`), which an order line to them takes when it is sent without
-one. Tests:
-`service/tests/local/delivery-prices.test.ts`.
+(`cost_basis` "net", `deliveredCost` in `src/local/delivery-costs.ts`; shipping
+is not in it); a line with no price or in another currency, and every other
+movement, carries the item's typed cost at that moment. A "net" 0 was free; any
+other 0, or none, is not known. Beside a typed cost, `unit_tax` keeps the tax in it
+if typed costs include tax, at the rates of that moment (`keptCost` in
+`local/stock.ts`, `taxInCost`), so a rate or a tax group changed later leaves past
+sales alone; only a movement from before the column was there is read by today's.
+What a sale cost is worked out from this ledger, oldest delivery first: nothing
+else keeps it, so no writer may skip a movement, and a movement's cost changes only in `recostDeliveries`: when a partly received
+order is corrected, and when the business first says whether its costs include tax
+(`followFirstAnswer`: every delivery received before it is read by that answer; a
+later change of the answer leaves them as they are). No order's own figures change
+with it. A delivery also renews the supplier's own price on their link
+(`inventory_item_suppliers.cost_price`, `supplierPrices` in `local/stock.ts`),
+which an order line to them takes when it is sent without one. Tests:
+`service/tests/local/delivery-prices.test.ts`, `profit-costs.test.ts`.
+
+**Profit** (`reports.getProfit({ from, to })`, `routes/profit.ts`, a read) is
+net sales less what their goods cost, all from one call: totals, by item,
+customer and month. `costedLines` (`src/local/sale-costs.ts`) gives each sale
+line, and each part that came back, on its own day with its cost, from the
+ledger (`stockCosts`, `src/shared/stock-costs.ts`) or a sold vehicle's own. It
+rounds each of them, once, so every table adds up to its tile.
+- `stockCosts` is a pure replay: units out of stock are in the hands of the
+  record that took them, and what comes back comes out of those hands. A movement
+  says whose units it moves (`record`), which movement's very units (`of`: a
+  damaged return on its way out, a transfer) and what it undoes (`undoes`, `undo`).
+  Goods that left before they were entered are `short`: the next arrival is them,
+  also where they went to another location or came back meanwhile.
+  `costedMovements` reads that from what is stored: the movement's reference, the
+  History entry a `reversal` names (its `movement_id`, or the sale's stock impacts
+  before and after), and the `movementIds` a return keeps. So a writer that moves
+  stock by hand logs `movementId`, and nothing guesses from what left last.
+- An undone change of a sale leaves its cost as it was before; an arrival undone
+  never counted: the replay leaves it out, and whoever got some of it, also at
+  another location, has other goods instead. Goods sold beyond the stock there was
+  count at the last cost known, else the typed one, and come back at what the
+  delivery that filled them cost; goods moved before their delivery cost what it does.
+- A repair's part counts no more goods than its sale line sells: what the order took
+  beyond that stays with the order and is not in the profit.
+- The parts of a line that came back add up to the line to the last cent: the one
+  that brings the last of it back takes what the rounding of the others left.
+- `customer_sale_items.other_goods` says, as the line is saved, what goods in it
+  took no stock: a cost of 0 for none (a service, or all of it came from stock),
+  null for one nobody knows, or the typed cost of a sold vehicle or of a repair's
+  part whose stock is not counted, with the `tax` in it as `unit_tax` has it. A
+  recipe, a kind of item or a cost changed later never changes a past sale; only a
+  line saved before the column was there is read by today's catalog. A new writer of
+  sale lines sets it.
+- A cost nobody knows is never taken for nothing: those sales are `unknownNet`,
+  outside `profit` and the margin. A service has no goods in it (`serviceNet`).
+  A cost typed later does not repair a past sale.
+- Only business-currency records are in the figures; the others are
+  `otherCurrencies`. Expenses are the live ones of kind `expense` as typed, never
+  orders (those are the goods), and are not taken off the profit.
+- `procurement.costsIncludeTax` is the business's one answer on whether what it
+  pays is typed with tax: item costs, suppliers' prices, order lines, vehicles.
+  `settings.getSettings` returns the answer (null: not asked yet);
+  `readSettings(db).costsIncludeTax` and the window's `useTaxSettings()` give the
+  one in use, the catalog prices' until there is one. Never mix the two up: the
+  first asks, the second counts.
+- Window: `ProfitSection.tsx`, the Sales page's Profit tab, which shows the
+  question in place of the figures until it is answered, and Settings > Costs.
+  The stock item dialog and a made-in-house product's cost summary work out their
+  margin without tax the same way. A closed purchase order shows the figures it
+  was saved with.
+Tests: `service/tests/local/profit.test.ts`, `profit-costs.test.ts` (undo,
+returns, later changes, the tax answer), `profit-random.test.ts` (random histories
+against a model that follows every unit; `SEEDS=1-300` tries more),
+`src/shared/stock-costs.test.ts`, `ProfitSection.test.tsx`.
 
 **Quotes** (`routes/quotes.ts`; quotes/pro-formas QUO-, lines QUI-) run on the
 business file: draft, sent, then accepted or declined. A quote takes its
@@ -2051,7 +2113,7 @@ it.** Canonical homes:
 | A form's closing Notes group | `NotesSection` (`ui/field.tsx`) | `<NotesSection value onChange />`: the "Notes" section, a screen-reader label and a two-row textarea with the "Optional" placeholder, 2000 characters unless the field's own limit differs (`maxLength`); `error` under the box, children (a notice about the whole form) under that. Every record's notes box is one, at the end of its form, small dialogs too; a form with two (a purchase order's internal notes) gives the second its own `title`. Never rebuild it from `FieldSection` + `sr-only` label + `Textarea`, nor a labelled `Textarea` inside another section |
 | A record's notes, read-only | `NotesDisplay` (`ui/field.tsx`) in a detail dialog; `NotesPageSection` (`ui/section-header.tsx`) on a detail page | Both render nothing without notes and keep line breaks. `title` on `NotesDisplay` names other free text shown the same way (a calendar event's description). Never a hand-made `FieldSection` + `whitespace-pre-wrap` paragraph, and never notes as a one-line fact in a page head |
 | A switch or checkbox setting in a form | `FieldToggle` (`ui/field.tsx`) | its label and one line of help at the leading edge, the control (the child) at the trailing edge; `htmlFor` is the control's id. Reference: `features/inventory/InventoryItemDialog.tsx` |
-| Metric-tile grid | `kleaf-metric-grid` (`ui/metric-tile.css`) | replaces `grid gap-4 md:grid-cols-2 xl:grid-cols-4`; 1, 2 then 4 across, a row of two or three shares the width, and each tile is a subgrid so a row's labels and figures line up |
+| Metric-tile grid | `kleaf-metric-grid` (`ui/metric-tile.css`) | replaces `grid gap-4 md:grid-cols-2 xl:grid-cols-4`; 1, 2 then 4 across, a row of two or three shares the width, `data-figures="long"` keeps tiles with long figures two across until 60rem (Profit), and each tile is a subgrid so a row's labels and figures line up |
 | Uppercase micro-heading | `kleaf-eyebrow` (index.css) | replaces `text-xs uppercase tracking-[0.08em] text-muted-foreground` |
 | A label over a group of rows | `kleaf-group-label` (index.css) | a sidebar group, a command palette group, a day of notifications, a filter popover's title: caption type in sentence case. Replaces `text-xs font-medium text-muted-foreground`; the uppercase eyebrow is for a table group label only |
 | A key beside what it triggers | `Kbd` (`ui/kbd.tsx`) | `<Kbd>/</Kbd>` (the `.kleaf-key-hint` look: a search's "/", the palette's footer) or `<Kbd macro>` (the master-key shortcut while the key is held, on the accent). Hidden from assistive tech; the control carries `aria-keyshortcuts`. Never hand-roll a `<kbd>` look. Event chips (the calendar's and the schedule's) share `--kleaf-event-color` and the `--event-tint`, `--event-tint-hover` and `--event-edge` tokens |
@@ -2125,6 +2187,7 @@ it.** Canonical homes:
 | Edges | `border-hairline` for a surface (card, panel, frame, sunken box, list, avatar), `border` for a control (input, outline button, a checkbox row) | `--hairline-w` is 1px, 0.5px on a 2x screen; a control's edge stays a full pixel. A red box is `TONE_TINT.danger` or `Alert tone="danger"`, never a hand-picked `bg-destructive/N` + `border-destructive/N` |
 | Class merging | `cn` (`lib/utils.ts`) | `extendTailwindMerge` knows the theme's own utilities (`text-control`, `border-hairline`, `shadow-action`, the `tracking-*` tokens); a new custom utility of an existing kind goes there too, or tailwind-merge will drop it beside a colour (`lib/utils.test.ts`) |
 | Picker triggers and option rows | `FieldTrigger` / `FIELD_TRIGGER_CLASS` (`ui/field-trigger.tsx`); `.kleaf-option` (+ `-inset`, `-check`; index.css) and `CommandCheck` (`ui/command.tsx`) | `DESIGN.md`, "Pickers". Anything that opens a list or a calendar (select, date/date-time/range pickers, entity, country, currency) has the select's look: value left, one icon right. Every option row (SelectItem, CommandItem, menu items and sub-menu triggers, faceted filter options, the command palette's and Needs attention's rows) is `.kleaf-option`, `--control-h` tall, 4px, ticked on the left, highlighted with the hover wash (Radix/cmdk highlight, `aria-selected`, or the pointer on a plain button). Never build a trigger from `Button variant="outline"` or give a list's rows their own padding |
+| A period (a report's, a statement's) | `PeriodPicker` (`ui/period-picker.tsx`) | the date range and the usual periods in a click (`DATE_PERIODS`, `lib/date-periods.ts`, where each is declared once); `until` is the last day a period reaches, `allTime` offers All time, and `children` sit at the end of the row. Used by Reports, the statement and Profit: never a list of periods in a page |
 | Calendar pickers | `Calendar`, `CalendarFooter`, `CalendarPopoverContent`, `canPickToday` (`ui/calendar.tsx`); `.kleaf-cal*` (`ui/calendar.css`) | `DatePickerField`, `DateTimePickerField`, `DateRangePicker` and `TimePickerField` (time of day, "HH:mm", in `ui/datetime-picker-field.tsx`) are the pickers; every date, date-time, time and range in `src/` goes through one of them, never `<Input type="date|time|datetime-local|month|week">` or a hand-built date popover. Build a new one from these. A date without a visible label takes `aria-label` (the pickers join the chosen value to it), an optional one `clearable`, an outside label `id` (the value then becomes the trigger's description); a time column is a listbox (`getByRole("listbox", { name: "Hour" })`, options by their two digits); e2e picks a date with `pickDate` (`desktop/e2e/app.ts`). Every picker ends on `CalendarFooter` (Today, always; Clear where it clears); Today respects the field's `disabled` matcher. `CalendarPopoverContent` opens with focus on the chosen day or today (the grid's one tabbable day), never the month arrows; rdp `autoFocus` cannot do it inside a dialog. Restyle in index.css, never per picker |
 | Address fields | `AddressFields` (`ui/address-fields.tsx`) | plain hand-typed address, city, postal code, region and (outside the business profile) country, matching the one `Address` shape across customers, suppliers, locations and the business profile; never an online lookup, autocomplete or map |
 | Tax ID and tax office | `TaxIdField`, `TaxIdFields` (`ui/tax-id-fields.tsx`) | `TaxIdField` is every editable tax ID (staff included): the country preset's label (`taxIdLabel`), the one limit (`TAX_IDENTITY_MAX`, which the business profile and staff limits reuse) and the country check (`lib/tax-id-warning.ts`), which only warns: the tax ID saves as typed. `TaxIdFields` is the customer's and supplier's pair with the tax office. A read-only view labels a tax ID with `taxIdLabel` too, never a bare "Tax ID" |
@@ -2525,6 +2588,8 @@ and Settings > Tax codes / Tax groups (`TaxSettingsCard`) edits them through
 Settings > Catalog prices (the same card) changes the business default
 `pricesIncludeTax` through `settings.updateCountrySettings`
 (`savePricesIncludeTax`); the price-list dialog has the per-list switch.
+Settings > Costs changes whether costs do (`saveCostsIncludeTax`, see "Profit"
+above): purchase order lines take that, never `pricesIncludeTax`.
 Catalog items carry a default `taxGroupId`, customers an overriding one (an
 exempt group marks a customer exempt), and a sale line may name its own; a
 line's group is the first of line, customer, item, business default

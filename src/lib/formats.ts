@@ -216,6 +216,9 @@ export const TIME: Intl.DateTimeFormatOptions = { timeStyle: "short" };
 /** A day as a heading, in full: "Wednesday 25 November 2026". */
 export const DAY_HEADING: Intl.DateTimeFormatOptions = { dateStyle: "full" };
 
+/** A month as a row's name: "November 2026". */
+export const MONTH: Intl.DateTimeFormatOptions = { month: "long", year: "numeric" };
+
 /** A day and month in a list's detail or a range's start: "25 Nov". */
 export const DAY_MONTH: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" };
 

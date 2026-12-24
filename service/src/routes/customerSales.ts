@@ -22,6 +22,7 @@ import {
   deleteCustomerSaleStockImpacts,
   loadCustomerSaleStockImpacts,
   persistCustomerSaleStockImpacts,
+  persistOtherGoods,
   resolveCustomerSaleStockImpacts,
 } from "./customerSaleStock";
 import type { LocalDb as Db } from "../local/database";
@@ -412,6 +413,7 @@ const snapshotItem = (i: SaleItem) => ({
   unitLabel: i.unitLabel,
   categoryCode: i.categoryCode,
   categoryLabel: i.categoryLabel,
+  otherGoods: i.otherGoods,
 });
 const snapshotImpact = (i: CustomerSaleItemStockImpact) => ({
   publicId: i.publicId,
@@ -430,14 +432,13 @@ const snapshot = async (db: Db, sale: Sale) => ({
   stockImpacts: (await loadCustomerSaleStockImpacts(db, sale.publicId)).map(snapshotImpact),
 });
 
-/** Resolves, checks and applies the stock the lines take, and records each impact. */
+/** Resolves, checks and applies the stock the lines take, and records each impact, and on each line what goods in it took none. */
 async function takeStock(db: Db, salePublicId: string, lines: Array<SaleItem & { prepared: PreparedItem }>, saleDate: string) {
-  const impacts = await resolveCustomerSaleStockImpacts(
-    db,
-    lines.flatMap(({ publicId, quantity, notes, prepared }) =>
-      prepared.takes ? [{ customerSaleItemId: publicId, quantity: quantity ?? 0, product: prepared.takes, notes: notes ?? undefined, detail: prepared.detail }] : []),
-  );
+  const inputs = lines.flatMap(({ publicId, quantity, notes, prepared }) =>
+    prepared.takes ? [{ customerSaleItemId: publicId, quantity: quantity ?? 0, product: prepared.takes, notes: notes ?? undefined, detail: prepared.detail }] : []);
+  const impacts = await resolveCustomerSaleStockImpacts(db, inputs);
   await assertCustomerSaleStockAvailability(db, impacts);
+  await persistOtherGoods(db, inputs, impacts);
   if (impacts.length === 0) return;
   await applyCustomerSaleStockImpacts(db, { salePublicId, impacts, today: saleDate });
   await persistCustomerSaleStockImpacts(db, { customerSaleId: salePublicId, impacts });

@@ -8,51 +8,33 @@ import { keepPreviousData } from "@tanstack/react-query";
 import { DocumentActions } from "@/components/documents/DocumentActions";
 import { DocumentLanguageSelect } from "@/components/documents/DocumentLanguageSelect";
 import { DocumentSheet } from "@/components/documents/DocumentSheet";
-import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Field, FieldLabel, FieldRow } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { PeriodPicker } from "@/components/ui/period-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyLine, ErrorState } from "@/components/ui/state";
 import { useBusiness, useSettings } from "@/context/BusinessContext";
+import { DATE_PERIODS } from "@/lib/date-periods";
 import { businessToday } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { addDays, addMonths } from "@/shared/business-dates";
 import type { Language } from "@/shared/i18n-core";
 import { statementDocument } from "./statement-document";
-
-/** The periods offered, each worked out from the business's today; "custom" is picked in the calendar. */
-const PERIODS = {
-  this_year: { label: "This year", of: (today: string) => ({ from: `${today.slice(0, 4)}-01-01`, to: today }) },
-  this_month: { label: "This month", of: (today: string) => ({ from: `${today.slice(0, 7)}-01`, to: today }) },
-  last_month: {
-    label: "Last month",
-    of: (today: string) => {
-      const first = `${today.slice(0, 7)}-01`;
-      return { from: addMonths(first, -1), to: addDays(first, -1) };
-    },
-  },
-  last_year: { label: "Last year", of: (today: string) => ({ from: `${Number(today.slice(0, 4)) - 1}-01-01`, to: `${Number(today.slice(0, 4)) - 1}-12-31` }) },
-  // With neither day, the service takes the whole account, what is dated ahead of today included.
-  all: { label: "All time", of: () => ({ from: undefined, to: undefined }) },
-} as const;
-type Period = keyof typeof PERIODS | "custom";
 
 export function StatementDialog({ customer, currency: first = null, onClose }: { customer: { id: string; name: string }; /** The account to open with. */ currency?: string | null; onClose: () => void }) {
   const uid = useId();
   const { documentLanguage, documentLocale, timeZone } = useBusiness();
   const today = businessToday(timeZone);
-  const [period, setPeriod] = useState<Period>("this_year");
-  const [range, setRange] = useState<{ from?: string; to?: string }>(PERIODS.this_year.of(today));
+  const [range, setRange] = useState<{ from?: string; to?: string }>({ from: DATE_PERIODS.year.range(today).from, to: today });
   const [language, setLanguage] = useState<Language>(documentLanguage);
   const [currency, setCurrency] = useState(first);
   const { data: settings } = useSettings();
   const { data: profile } = useRpcQuery(api.businessProfile.getBusinessProfile);
   const { from, to } = range;
-  const picked = period === "all" || Boolean(from && to);
-  const read = useRpcQuery(api.receivables.getStatement, { customerId: customer.id, from, to }, { enabled: picked, placeholderData: keepPreviousData });
+  // Neither day is All time; a range with one of them is half picked.
+  const read = useRpcQuery(api.receivables.getStatement, { customerId: customer.id, from, to }, { enabled: Boolean(from) === Boolean(to), placeholderData: keepPreviousData });
   const statement = read.data;
   const accounts = statement?.accounts ?? [];
   const account = accounts.find((one) => one.currency === currency) ?? accounts.find((one) => one.closing !== 0) ?? accounts[0];
@@ -64,52 +46,30 @@ export function StatementDialog({ customer, currency: first = null, onClose }: {
   return (
     <FormDialogShell open onClose={onClose} showsMoney title={t("Statement")} description={customer.name} size="3xl" allowDismiss>
       <div className="space-y-4">
+        <PeriodPicker value={range} onChange={setRange} until={today} allTime />
         <FieldRow>
-          <Field>
-            <FieldLabel htmlFor={`${uid}-statement-period`}>{t("Period")}</FieldLabel>
-            <Select
-              value={period}
-              onValueChange={(value) => {
-                setPeriod(value as Period);
-                if (value !== "custom") setRange(PERIODS[value as keyof typeof PERIODS].of(today));
-              }}
-            >
-              <SelectTrigger id={`${uid}-statement-period`}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(PERIODS).map(([value, { label }]) => (
-                  <SelectItem key={value} value={value}>
-                    {t(label)}
-                  </SelectItem>
-                ))}
-                <SelectItem value="custom">{t("Custom")}</SelectItem>
-              </SelectContent>
-            </Select>
-          </Field>
           <Field>
             <FieldLabel>{t("Document language")}</FieldLabel>
             <DocumentLanguageSelect value={language} onChange={setLanguage} />
           </Field>
+          {accounts.length > 1 && account ? (
+            <Field>
+              <FieldLabel htmlFor={`${uid}-statement-currency`}>{t("Currency")}</FieldLabel>
+              <Select value={account.currency ?? ""} onValueChange={setCurrency}>
+                <SelectTrigger id={`${uid}-statement-currency`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {accounts.map((one) => (
+                    <SelectItem key={one.currency} value={one.currency ?? ""}>
+                      {one.currency}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          ) : null}
         </FieldRow>
-        {period === "custom" ? <DateRangePicker id={`${uid}-statement-range`} label={t("Date range")} required value={range} onChange={setRange} /> : null}
-        {accounts.length > 1 && account ? (
-          <Field>
-            <FieldLabel htmlFor={`${uid}-statement-currency`}>{t("Currency")}</FieldLabel>
-            <Select value={account.currency ?? ""} onValueChange={setCurrency}>
-              <SelectTrigger id={`${uid}-statement-currency`}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {accounts.map((one) => (
-                  <SelectItem key={one.currency} value={one.currency ?? ""}>
-                    {one.currency}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-        ) : null}
         {/* The statement as it will be saved or printed; its shape holds the place while it is read. */}
         {read.isError && !statement ? (
           <ErrorState onRetry={() => void read.refetch()} />
@@ -117,7 +77,7 @@ export function StatementDialog({ customer, currency: first = null, onClose }: {
           <DocumentSheet document={document} className="kleaf-frame shrink-0" />
         ) : statement ? (
           <EmptyLine>{t("Nothing was sold, paid or owed in this period.")}</EmptyLine>
-        ) : picked ? (
+        ) : read.isFetching ? (
           <LinesSkeleton count={4} />
         ) : null}
         {document ? <DocumentActions label={t("Statement")} document={document} /> : null}

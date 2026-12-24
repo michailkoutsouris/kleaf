@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import ProductComponentsManager from "./ProductComponentsManager";
 import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import type { StoreCatalogItem } from "./catalog-storage";
+import { queryClient } from "@/lib/query-client";
 import { renderInApp } from "@/test/render";
 import { serveRpc, type RpcFixture } from "@/test/service";
 import { holdToConfirm } from "@/test/hold-to-confirm";
@@ -122,6 +123,34 @@ describe("ProductComponentsManager costs", () => {
     expect(saves()).toEqual([]);
     await user.tab();
     await waitFor(() => expect(saves()).toEqual([expect.objectContaining({ id: "PIC-1", productId: "CAT-1", quantityRequired: 20 })]));
+  });
+
+  it("works out the profit without tax, on the basis the price and each cost are typed on", async () => {
+    components = [
+      { id: "PIC-1", inventoryItemId: "ITM-A", itemName: "Kettle", quantityRequired: 1, unitCost: 2.5, wastePercent: 0, totalCost: 2.5 },
+      { id: "PIC-2", inventoryItemId: "ITM-B", itemName: "Capsules", quantityRequired: 1, unitCost: 2.5, wastePercent: 0, totalCost: 2.5 },
+    ];
+    const vat = { id: "vat", label: { en: "VAT 24%" }, rate: 24, kind: "standard", note: {}, applyOnTop: false } as const;
+    const serve = (costsIncludeTax: boolean) => (service = serveRpc({
+      "settings.getSettings": { currency: "GBP", pricesIncludeTax: true, procurement: { costsIncludeTax }, taxCodes: [vat], taxGroups: [{ id: "vat", label: vat.label, codes: ["vat"] }, { id: "none", label: { en: "None" }, codes: [] }], defaultTaxGroup: "vat" },
+      "productComponents.listProductComponents": () => ({ components, totalComponentCost: 5 }),
+      "inventory.listInventoryItems": [inventoryItemsFixture[0]!, { ...inventoryItemsFixture[1]!, taxGroupId: "none" }],
+    }));
+    const profit = () => screen.getByText("Profit per unit, without tax").parentElement;
+    const manager = <ProductComponentsManager product={{ ...product, defaultPrice: 12.4 }} />;
+
+    // 12.40 with tax is 10 without, and 5 of it is the cost.
+    serve(false);
+    const { unmount } = renderInApp(manager, { business: { currency: "GBP" } });
+    await waitFor(() => expect(profit()).toHaveTextContent("£5.00"));
+    expect(screen.getByText("50.0%")).toBeInTheDocument();
+    unmount();
+    queryClient.clear();
+
+    // Typed with tax, the kettle's 2.50 is 2.02; the capsules have none in them.
+    serve(true);
+    renderInApp(manager, { business: { currency: "GBP" } });
+    await waitFor(() => expect(profit()).toHaveTextContent("£5.48"));
   });
 
   it("removes a component by holding its button, as a bundle's items are removed", async () => {

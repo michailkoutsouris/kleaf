@@ -31,6 +31,7 @@ import { STOCK_MOVEMENT_DIRECTION, STOCK_MOVEMENT_TYPES, type StockMovementType,
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { allocatePublicId } from "../lib/publicIds";
 import { HttpError } from "../lib/rpc-error";
+import { readCountrySettings, settingsRow, taxInCost } from "./business-settings";
 import type { LocalDb } from "./database";
 import { asEntered, versionConflict } from "./entity-store";
 import { NEXT_VERSION } from "./mutations";
@@ -95,17 +96,21 @@ type Movement = {
   expiryDate?: string | null;
 };
 
-function insertMovement(tx: LocalDb, itemPublicId: string, stockBefore: number, stockAfter: number, m: Movement) {
+/** A movement's cost as it is kept: a typed one with the tax in it. */
+export const keptCost = (db: LocalDb, item: Pick<InventoryItem, "taxGroupId">, { unitCost = null, costBasis = null }: Pick<Movement, "unitCost" | "costBasis">) =>
+  ({ unitCost, costBasis, unitTax: costBasis === "net" ? null : taxInCost(readCountrySettings(settingsRow(db)), unitCost, item.taxGroupId) });
+
+/** Records a movement of stock the caller saved on the item itself. */
+export function insertMovement(tx: LocalDb, item: Pick<InventoryItem, "publicId" | "taxGroupId">, stockBefore: number, stockAfter: number, m: Movement) {
   const now = Date.now();
   return tx.insert(inventoryStockMovements).values({
     publicId: m.movementId ?? allocatePublicId(tx, "inventoryStockMovements"),
-    inventoryItemId: itemPublicId,
+    inventoryItemId: item.publicId,
     movementType: m.movementType,
     quantity: roundQuantity(stockAfter - stockBefore),
     stockBefore,
     stockAfter,
-    unitCost: m.unitCost ?? null,
-    costBasis: m.costBasis ?? null,
+    ...keptCost(tx, item, m),
     referenceType: m.referenceType,
     referenceId: m.referenceId,
     batchNumber: m.batchNumber ?? null,
@@ -132,7 +137,7 @@ export function moveStock(tx: LocalDb, item: InventoryItem, m: Movement & { delt
   const stored = and(eq(inventoryItems.publicId, item.publicId), isNull(inventoryItems.deletedAt));
   const saved = tx.update(inventoryItems).set({ currentStock: stockAfter, version: NEXT_VERSION, updatedAt: Date.now() }).where(and(stored, eq(inventoryItems.version, version))).returning().get();
   if (!saved) throw versionConflict(tx.select().from(inventoryItems).where(eq(inventoryItems.publicId, item.publicId)).get() ?? null, version);
-  return { item: saved, movement: insertMovement(tx, item.publicId, stockBefore, stockAfter, m) };
+  return { item: saved, movement: insertMovement(tx, item, stockBefore, stockAfter, m) };
 }
 
 /**
@@ -140,8 +145,8 @@ export function moveStock(tx: LocalDb, item: InventoryItem, m: Movement & { delt
  * the item itself is not saved again): the movement from no stock to its
  * current stock.
  */
-export const recordOpeningStock = (tx: LocalDb, item: Pick<InventoryItem, "publicId" | "currentStock">, m: Movement) =>
-  insertMovement(tx, item.publicId, 0, item.currentStock ?? 0, m);
+export const recordOpeningStock = (tx: LocalDb, item: Pick<InventoryItem, "publicId" | "taxGroupId" | "currentStock">, m: Movement) =>
+  insertMovement(tx, item, 0, item.currentStock ?? 0, m);
 
 /** A supplier's live links to items, or to one, as they were entered. */
 const supplierLinks = (db: LocalDb, supplierId: string, itemId?: string) =>
