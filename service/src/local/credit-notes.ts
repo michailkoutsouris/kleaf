@@ -10,8 +10,8 @@ import { invoices, saleReturns, type Invoice } from "./schema";
 
 /**
  * The credit notes that stand against a document, or against one of the same sale that was cancelled
- * or removed: what is issued in its place is credited by what credited it. Another live document of
- * the sale (a repair invoiced a second time) has credit notes of its own.
+ * or removed: what is issued in its place is credited by what credited it. A second live document of
+ * the sale, which only a file from 1.0.4 holds, has credit notes of its own.
  */
 function creditNotesOf(db: LocalDb, document: Pick<Invoice, "publicId" | "sourceSaleId">): Invoice[] {
   const replaced = document.sourceSaleId

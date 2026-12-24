@@ -46,6 +46,7 @@ import type { LocalDb } from "./database";
 import { activityLog } from "./schema";
 import { HttpError } from "../lib/rpc-error";
 import { assertStillCredits } from "./credit-notes";
+import { handOverRecords, saleDocuments } from "./sale-documents";
 import { assertStaffSlotFree } from "./staffSlots";
 import { holdsVehicle, settleCheckIn } from "./checkIns";
 
@@ -148,8 +149,8 @@ export interface EntityDescriptor {
   recurring?: true;
   /** What an undone edit puts back besides the columns it changed, from its `before` and the row as it is now. */
   alongside?: (before: Record<string, any>, after: Record<string, any> | null, row: Record<string, any>) => Record<string, unknown>;
-  /** Its handler's own check or follow-up, run on the record an undo leaves live (throwing rolls the undo back). */
-  recheck?: (db: LocalDb, row: Record<string, any>) => void;
+  /** Its handler's own check or follow-up, run on the record an undo leaves live (throwing rolls the undo back); `undone` is what its entry did. */
+  recheck?: (db: LocalDb, row: Record<string, any>, undone?: string) => void;
   /** A unique index an undo can break (its "table.column"), refused as its handler refuses a second one. */
   unique?: { index: string; refusal: () => Error };
 }
@@ -187,6 +188,9 @@ const toSnakeRow = (
   for (const [k, v] of Object.entries(row)) out[toSnakeCase(k)] = v;
   return out;
 };
+
+/** A second live document of a source, or a second invoice or receipt of a sale. */
+const hasOtherDocument = () => new HttpError(409, "It has another document now. Remove that one first");
 
 /** A second live register closure for one date and location, refused by the save and by History undo alike. */
 export const closureDateTaken = () => new HttpError(409, "A register closure already exists for this date and location");
@@ -839,10 +843,17 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     label: (r) => firstOf(r.documentNumber, r.publicId),
     blockRefs: [],
     cascadeRefs: [],
-    // One document stands for a source: an undo that brings one back must not make a second.
+    // One document stands for a source, and one invoice or receipt for a sale: an undo that brings one
+    // back must not make a second. A file from 1.0.4 may hold two, and other undos leave those alone.
     // A credit note brought back must still fit what was invoiced, and its return must still be there.
-    recheck: (db, row) => assertStillCredits(db, String(row.public_id)),
-    unique: { index: "invoices.source_type", refusal: () => new HttpError(409, "It has another document now. Remove that one first") },
+    recheck: (db, row, undone) => {
+      assertStillCredits(db, String(row.public_id));
+      if (undone !== "delete") return;
+      const live = saleDocuments(db, String(row.source_sale_id));
+      if (live.length > 1 && live.some((one) => one.publicId === row.public_id)) throw hasOtherDocument();
+      handOverRecords(db, String(row.source_sale_id));
+    },
+    unique: { index: "invoices.source_type", refusal: hasOtherDocument },
   },
   purchase_order: {
     type: "purchase_order",

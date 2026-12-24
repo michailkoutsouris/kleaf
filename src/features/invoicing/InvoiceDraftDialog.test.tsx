@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -7,6 +7,7 @@ import InvoiceDraftDialog from "./InvoiceDraftDialog";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 import { RpcError } from "@/lib/rpc-client";
 import { renderInApp } from "@/test/render";
+import { serveRpc } from "@/test/service";
 import { queryClient, rpcQueryKey } from "@/lib/query-client";
 import { documentWording } from "@/shared/document-wording";
 import type { InvoiceRecord } from "./invoices-storage";
@@ -55,6 +56,12 @@ function open(props: Partial<Parameters<typeof InvoiceDraftDialog>[0]> = {}) {
 }
 
 describe("the invoicing dialog", () => {
+  it("starts from the type its source gives, for a customer deleted since", () => {
+    queryClient.setQueryData(rpcQueryKey("customers.getCustomer", { id: "CUS-GONE0001" }), null);
+    open({ customerId: "CUS-GONE0001", customerType: "business" });
+    expect(screen.getByRole("combobox", { name: "Document" })).toHaveTextContent("Invoice");
+  });
+
   it("pre-selects the document the customer's type calls for, and the owner can switch it before issuing", async () => {
     const user = userEvent.setup();
     queryClient.setQueryData(rpcQueryKey("customers.getCustomer", { id: "CUS-PRIVATE1" }), { id: "CUS-PRIVATE1", customerType: "individual" });
@@ -78,6 +85,25 @@ describe("the invoicing dialog", () => {
     await user.click(screen.getByRole("button", { name: "Save draft" }));
 
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ kind: "receipt", draft: true }));
+  });
+
+  // Regression: the document the sale had already came back as "Invoice created", or "Draft saved".
+  it.each(["Save draft", "Hold to issue"])("says that the sale has a document already, with its number: %s", async (button) => {
+    const service = serveRpc({ "invoices.updateInvoiceLanguage": { ...document, language: "de" } });
+    const onConfirm = open();
+    onConfirm.mockResolvedValue({ ...document, existed: true });
+
+    if (button === "Save draft") await userEvent.click(screen.getByRole("button", { name: button }));
+    else await holdToConfirm(screen.getByRole("button", { name: button }));
+
+    const told = await screen.findByRole("dialog", { name: "The sale already has INV-00001" });
+    expect(toastMock).toHaveBeenLastCalledWith(expect.objectContaining({ title: "The sale already has INV-00001", description: "No new document was made." }));
+    // It still does once its language is changed there.
+    await userEvent.click(within(told).getByRole("combobox", { name: "Invoice language" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Deutsch" }));
+    await service.firstSent("invoices.updateInvoiceLanguage");
+    await waitFor(() => expect(within(told).getByRole("combobox", { name: "Invoice language" })).toHaveTextContent("Deutsch"));
+    expect(told).toHaveAccessibleName("The sale already has INV-00001");
   });
 
   it("dates the document on the source's day (a sale, a return) when given one", async () => {

@@ -8,6 +8,7 @@ export const RECORD_LINK_TARGETS = ["customer", "supplier", "vehicle", "invoice"
 
 export const LINK_TARGETS = [
   ...RECORD_LINK_TARGETS,
+  "invoiceDrafts",
   "inventory",
   "catalog",
   "orders",

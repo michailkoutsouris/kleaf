@@ -308,7 +308,7 @@ export const WAYS_OUT: Record<string, { reason: string; next: string; retry?: Ag
   },
   "A vehicle's sale cannot be returned here": {
     reason: "A sold vehicle belongs to its buyer, with its papers.",
-    next: "Tell the person: they take it back by changing the vehicle's ownership, and issue the credit note under Documents.",
+    next: "Tell the person: they take it back by changing the vehicle's ownership, and issue the credit note under Invoicing.",
     retry: "after_person",
   },
   "Nothing is owed on this record any more": { reason: "Everything on it is recorded as paid.", next: "Read the record for its payments, and tell the person. To correct one, send its paymentId.", retry: "after_person" },
@@ -343,6 +343,14 @@ export const WAYS_OUT: Record<string, { reason: string; next: string; retry?: Ag
   "Only an open repair order can be completed": {
     reason: CLOSED_STAYS,
     next: "Read its status. A cancelled one is reopened first, with repairOrders.updateRepairOrderStatus, if the person wants that.",
+  },
+  "Only an open or completed repair order can be invoiced": {
+    reason: CLOSED_STAYS,
+    next: "Read its status. A cancelled one is reopened first, with repairOrders.updateRepairOrderStatus, if the person wants that.",
+  },
+  "Repair order must have a customer to invoice": {
+    reason: "The invoice or receipt of a repair names who it is for, and this order has no customer, or one that was deleted.",
+    next: "Ask the person whose vehicle it is, set customerId on the order with update_record (repairOrders.upsertRepairOrder), and send this again with the version that gives.",
   },
   "Appointment vehicle missing": {
     reason: "A repair order is for a vehicle, and this appointment names none.",
@@ -474,9 +482,7 @@ function guide(error: RpcError, call: FailedCall): Guide {
           ? `Reaching ${to} does more than set the status, so it has its own operation.`
           : "A record's status only moves along the steps the business works by.",
         next: action
-          ? action.operation
-            ? `Run ${action.operation} with change_records instead.`
-            : `${action.person} Tell the person.`
+          ? `Run ${action.operation} with change_records instead.`
           : allowed.length
             ? details?.from == null
               ? `A new one may be: ${allowed.join(", ")}. Save it so first, and take it further afterwards.`
@@ -484,7 +490,7 @@ function guide(error: RpcError, call: FailedCall): Guide {
             : !details
               ? "Read its status: from the one it has it does not become this."
               : "This status is final. Tell the person if they expected something else.",
-        retry: action?.operation || (!action && allowed.length) ? "after_fixing" : "never",
+        retry: action || allowed.length ? "after_fixing" : "never",
       };
     }
     case "BUSINESS_PROFILE_INCOMPLETE":

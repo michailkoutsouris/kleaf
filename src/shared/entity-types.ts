@@ -108,4 +108,5 @@ export const SNAPSHOT_HIDDEN_FIELDS: ReadonlySet<string> = new Set([
   "issuer_snapshot", // a frozen copy of the business profile
   "changed", // how many records a bulk change changed: its row says so
   "public_ids", // the records an import or a bulk change wrote
+  "drafted_from", // what a draft document copied of its sale, for its issue
 ]);

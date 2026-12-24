@@ -12,6 +12,7 @@ export const saleFixture = ({
   customerId: null,
   customerName: "",
   customerOtherName: "",
+  customerType: null,
   date: "2026-01-01",
   amount: fields.amount ?? 0,
   currency: null,

@@ -218,10 +218,11 @@ export const RPC_CATALOGUE = {
     area: "sales",
     rpcs: {
       createCreditNote: { kind: "write", agent: false },
-      createCustomerSaleInvoice: { kind: "write", agent: false },
+      // An agent leaves a sale's, a repair's, a rental's or a sold vehicle's document as a draft: only the person issues it.
+      createCustomerSaleInvoice: { kind: "write", action: true, agentSends: { draft: true } },
       createDeliveryNote: { kind: "write", agent: false },
-      createRepairOrderInvoice: { kind: "write", agent: false },
-      // An agent closes a rental or sells a listing the one way the window does: with its document.
+      // An agent invoices a repair, closes a rental or sells a listing the one way the window does: with its document.
+      createRepairOrderInvoice: { kind: "write", area: "workshop", action: true, agentSends: { draft: true } },
       createVehicleRentalInvoice: { kind: "write", area: "workshop", action: true, agentSends: { draft: true } },
       createVehicleSaleInvoice: { kind: "write", area: "workshop", action: true, agentSends: { draft: true } },
       deleteInvoice: { kind: "write", agent: false },

@@ -19,6 +19,7 @@ const SaleInvoiceDialog = ({ open, onClose, sale }: SaleInvoiceDialogProps) => (
     onClose={onClose}
     title={t("Send for invoicing")}
     customerId={sale?.customerId}
+    customerType={sale?.customerType}
     sourceDetails={
       sale
         ? [

@@ -33,7 +33,8 @@ describe("the attention sync", () => {
 });
 
 describe("agent activity", () => {
-  it("turns what an agent changed into a toast that History keeps once", () => {
+  /** The window hearing of what an agent did. */
+  const hear = (activity: AgentActivity) => {
     let deliver: (activity: AgentActivity) => void = () => {};
     const bridge = {
       onAgentActivity: (callback: typeof deliver) => {
@@ -42,10 +43,34 @@ describe("agent activity", () => {
       },
     } as unknown as KleafDesktop;
     renderHook(() => useAgentActivityToasts(bridge));
-    deliver({ agent: "Codex", changes: [{ id: "ACT-1", action: "create", entityType: "customer", entityLabel: "Maria" }] });
-    expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Codex made a change", history: { source: "toast", dedupeKey: "agent:ACT-1" } }),
-    );
+    deliver(activity);
+    return toast.mock.lastCall![0];
+  };
+
+  it("turns what an agent changed into a toast that History keeps once", () => {
+    expect(hear({ agent: "Codex", changes: [{ id: "ACT-1", action: "create", entityType: "customer", entityLabel: "Maria" }] })).toMatchObject({
+      title: "Codex made a change", history: { source: "toast", dedupeKey: "agent:ACT-1" }, actions: [{ link: { to: "history" } }],
+    });
+  });
+
+  it("leads to the draft document the agent made", () => {
+    const { actions } = hear({
+      agent: "Codex",
+      changes: [
+        { id: "ACT-2", action: "update", entityType: "repair_order", entityLabel: "ROR-1" },
+        { id: "ACT-3", action: "create", entityType: "invoice", entityLabel: "INV-DRAFT001" },
+      ],
+    });
+    expect(actions).toMatchObject([{ label: "View invoice", link: { to: "invoice", id: "INV-DRAFT001" } }, { link: { to: "history" } }]);
+  });
+
+  // Regression: the notice of several drafts led to the first and said nothing of the others.
+  it("leads to all the drafts when the agent made several", () => {
+    const { actions } = hear({
+      agent: "Codex",
+      changes: ["INV-DRAFT001", "INV-DRAFT002"].map((entityLabel) => ({ id: entityLabel, action: "create", entityType: "invoice", entityLabel })),
+    });
+    expect(actions).toMatchObject([{ label: "Drafts to issue", link: { to: "invoiceDrafts" } }, { link: { to: "history" } }]);
   });
 
   it("listens to nothing in a browser window", () => {

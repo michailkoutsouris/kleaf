@@ -1130,6 +1130,9 @@ export const invoices = sqliteTable(
     notes: text(),
     // The validity notice it was issued with (DocumentNotice, src/shared/business-documents.ts); null for none.
     notice: text({ mode: "json" }).$type<DocumentNotice>(),
+    // What a draft of a sale copied of it, field by field, to see at issue whether any of that changed since
+    // (takenFrom, ../routes/invoices.ts); null for any other document and a draft from before.
+    draftedFrom: text({ mode: "json" }).$type<{ language: Language } & Record<string, unknown>>(),
   },
   (t) => [
     uniqueIndex("invoices_public").on(t.publicId),

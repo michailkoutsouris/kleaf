@@ -660,6 +660,8 @@ async function saleViews(db: Db, { customerId, id }: { customerId?: string | nul
         customerId: sale.customerId ?? null,
         customerName: customer ? customerDisplayName(customer) : "",
         customerOtherName: customer ? customerOtherName(customer) : "",
+        // Of a customer deleted since too, who is still who bought it: their invoice starts from it.
+        customerType: customer?.customerType ?? null,
         date: sale.saleDate ?? "",
         amount: sale.amount ?? 0,
         // The currency the sale was made in: its amounts are never shown in another.

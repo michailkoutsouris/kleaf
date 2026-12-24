@@ -2,7 +2,7 @@
 // paid back, what is refused meanwhile, their undo and their credit note (src/local/sale-returns.ts).
 import { describe, expect, it } from "vitest";
 
-import { documentsFile, VAT_24_ON_TOP } from "./document-fixture";
+import { documentsFile, seedSecondDocument, VAT_24_ON_TOP } from "./document-fixture";
 import { addLocation, call, changeSettings, freshBusinessFile, invoiceSource, mutate, refused, saveCustomer, stockOf } from "./helpers";
 
 type Service = Awaited<ReturnType<typeof freshBusinessFile>>["service"];
@@ -401,13 +401,13 @@ describe("the credit note of a return", () => {
     expect(note.lineItems).toMatchObject([{ description: line.description, unit: line.unit, unitPrice: line.unitPrice, quantity: line.quantity / 2, grossAmount: line.grossAmount / 2 }]);
   });
 
-  it("credits one of two live invoices of a sale by itself, and none that was cancelled", async () => {
-    const { service, individual } = await documentsFile();
+  it("credits one of two live invoices of a sale (a file from 1.0.4) by itself, and none that was cancelled", async () => {
+    const { service, path, individual } = await documentsFile();
     const vehicle = await mutate(service, "vehicles.upsertVehicle", { ownership: "rental_fleet", make: "VW", model: "Golf" });
     const rental = await mutate(service, "rentalAgreements.upsertRentalAgreement", { vehicleId: vehicle.id, customerId: individual.publicId, pickupAt: "2026-06-01", expectedReturnAt: "2026-06-05", dailyRate: 50 } as never);
     const first = await invoiceSource(service, "invoices.createVehicleRentalInvoice", { id: rental.id, actualReturnAt: "2026-06-05" });
     const [sale] = (await call(service, "customerSales.listCustomerSales")) as any[];
-    const second = (await mutate(service, "invoices.createCustomerSaleInvoice", { id: sale.id } as never)) as any;
+    const second = await seedSecondDocument(path, first.id, "RCT-00099");
     await mutate(service, "invoices.createCreditNote", { id: second.id } as never);
     expect(await call(service, "customerSales.getReturnOptions", { id: sale.id })).toMatchObject({ document: { id: first.publicId } });
     // A draft credit note is not issued for an invoice cancelled since.

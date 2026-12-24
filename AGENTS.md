@@ -667,7 +667,7 @@ later browser view are thin adapters over it. Its interface is
   `compensateStock`), `alongside` (columns an undone edit puts back though it
   did not change them: what was accepted goes with a repair order's status),
   `recheck` (its handler's own check on the record an undo
-  brings back: an appointment's staff slot) and `unique` (an index an undo can
+  brings back: an appointment's staff slot, a sale's one document), `unique` (an index an undo can
   break, refused with the handler's own error: a register closure's date) and
   `recurring` (it falls due again and again: its dates are undone newest first).
   A reference inside a JSON list is declared with `list` (the ids themselves, or the
@@ -1349,7 +1349,28 @@ there too, never with the window's `t()`: the appointment confirmation takes a
 `numberWords` (`src/shared/number-words.ts`, every document language) and each
 language's `amountWords` (its "and" and minor-unit names by currency). Each create takes `draft: true` to save the document
 unnumbered with no issuer details, whatever the business profile holds;
-`invoices.issueInvoice` issues a draft. Issuing (a create without `draft`, or
+`invoices.issueInvoice` issues a draft.
+
+**A sale has one live invoice or receipt**, whether it is made from the sale or
+from the repair, rental or listing that recorded it (`src/local/sale-documents.ts`,
+`sourceInvoice` in `routes/invoices.ts`). Both make the same document
+(`saleDocument`): the sale as it stands now, in the words and with the details of
+that record, and what the person chose over it. Once it has a number, making
+another gives it back with `existed`, and the window says that the sale already
+has it. A draft that waits gives way to what the person makes, issued or a draft
+again; an agent is given it back. `issueInvoice` refuses a draft whose sale has a
+numbered document, and undoing a removal is refused while the sale has another.
+Files from 1.0.4 may hold two of one sale: they keep both, and a test that needs
+two seeds them (`seedSecondDocument`). A draft is a copy, so `issueInvoice` also
+refuses one whose sale was deleted, or that copied what has changed since. What it
+copied is in its `draftedFrom` (`takenFrom`: date, payment method, kind, notes,
+the customer but the phone, every line, the record's details; not what the person
+chose instead), which no invoice call returns and History never shows; a return since does not count, and a payment
+only by its method. Tax documents recorded against a draft that is gone go to the
+document the sale has (`handOverRecords`). Tests:
+`service/tests/local/invoice-drafts.test.ts`.
+
+Issuing (a create without `draft`, or
 `issueInvoice`) needs the business profile's company name, address, city,
 postal code and, where the business country has a tax-ID format, tax ID, and
 is refused otherwise with `BUSINESS_PROFILE_INCOMPLETE` (`details.missing`,
@@ -1691,7 +1712,7 @@ order's sale and takes nothing out again. The order side is
 `invoiceRepairOrder` in `routes/repairOrders.ts`: an open order is completed on
 the way (its parts leave stock, the vehicle leaves the check-in log), a
 cancelled one is refused until it is reopened. A repeated client mutation id, or a second request,
-issues no second sale, invoice or movement. **The estimate is the order
+issues no second sale, invoice or movement. Its document shows the sale as it stands now, like a rental's. **The estimate is the order
 itself**, never a quote: `RepairOrderPrintDialog` prints an open order through
 `quoteDocument` under its own name and code, with the vehicle, the validity
 notice and a line to sign, as it is saved now. Moving it to approved is the
@@ -1766,7 +1787,7 @@ a sale is closed or sold once: a repeated client mutation id, or a second
 request, records no second sale, invoice or document number. Their invoices are
 an invoice or a receipt by the customer's type, taxed by the tax engine like
 every document, and show the recorded sale as it stands: a corrected sale's
-customer, date, payment, price and added lines (`recordedSale` in
+customer, date, payment, price and added lines (`saleDocument` in
 `routes/invoices.ts`). Listing and rental CRUD
 creates no repair order, appointment or stock movement. A vehicle with a
 reserved, active or overdue rental or an unsold listing refuses deletion
@@ -1911,11 +1932,15 @@ anything in the product itself:
   (`src/shared/rpc-catalogue.ts`: its area, `agent: false`, `money`,
   `getter`, the read an edit's record comes back from), never in a tool. No
   agent deletes, imports, changes records in bulk, undoes History, touches
-  settings or grants, or issues a document. Closing a rental
-  (`invoices.createVehicleRentalInvoice`) and selling a listing
-  (`invoices.createVehicleSaleInvoice`) record the sale with its document, so
-  an agent's call always carries `draft: true` (the catalogue's `agentSends`)
-  and the person issues it.
+  settings or grants, or issues, replaces or removes a document. It may leave one as a draft: a
+  sale's (`invoices.createCustomerSaleInvoice`), and a repair's, a rental's or
+  a listing's, whose operation also closes the record and records its sale, as
+  the person's own Save draft does. An agent's call always carries
+  `draft: true` (the catalogue's `agentSends`), which never replaces anything,
+  and only the person issues it: its notice leads to the draft's preview (that of
+  several to the list of drafts), and the Invoicing page's Drafts to issue tile
+  lists them all. Keep every other
+  document operation `agent: false` (`invoice-drafts.test.ts` tries them all).
 - *The local connector* (`src/local/connector.ts`) is off until the person
   turns it on in Settings > Agents (`localConnector` in
   `desktop-settings.json`). On macOS and Linux it listens on
