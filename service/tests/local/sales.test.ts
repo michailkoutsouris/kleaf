@@ -51,7 +51,7 @@ const widgetSale = (widget: { id: string }, customerId: string | undefined, quan
 describe("saving a sale", () => {
   it("takes the made-in-house components out of stock and adds to the customer's purchases", async () => {
     const { service, customer, widget, stock, purchases } = await salesFile();
-    expect(await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 3))).toEqual({ success: true });
+    expect(await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 3))).toEqual((await call(service, "customerSales.listCustomerSales"))[0]);
 
     expect(await stock()).toBe(94);
     expect(await purchases()).toBe(30);

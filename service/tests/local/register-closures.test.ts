@@ -39,7 +39,7 @@ describe("saving a closure", () => {
     const { service, storeA } = await closuresFile();
     expect(
       await saveClosure(service, { id: "RCL-AAAA1111", date: "2026-02-03", openingCash: 100, cashSales: 0, cardSales: 50, totalSales: 50, closingCash: 100 }),
-    ).toEqual({ success: true });
+    ).toMatchObject({ id: "RCL-AAAA1111", totalSales: 50, version: 1 });
 
     expect(await listed(service)).toEqual([
       expect.objectContaining({

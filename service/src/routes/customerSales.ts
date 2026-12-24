@@ -449,7 +449,7 @@ async function readSaleFields(tx: Db, args: Record<string, any>, currency?: stri
 /**
  * Saves a new sale of catalog items inside the caller's write transaction
  * (quotes.convertToSale runs it in its own, with the quote as its source and
- * the quote's currency).
+ * the quote's currency), and answers its id.
  */
 export async function createSale(tx: Db, session: LocalSession, args: Record<string, any>, from?: { source: SaleSource; currency: string | null }) {
   const { customer, fields } = await readSaleFields(tx, args, from?.currency);
@@ -463,7 +463,7 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
     if (!isEquivalent(existing, await loadActiveSaleItems(tx, publicId), fields) || !(await samePicks(tx, publicId, fields.items))) {
       throw new HttpError(409, "Sale ID already exists with different details");
     }
-    return { result: { success: true } };
+    return publicId;
   }
 
   await insertSale(
@@ -475,7 +475,7 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
     },
     async (salePublicId) => takeStock(tx, salePublicId, await createSaleItems(tx, salePublicId, fields.items), session.today),
   );
-  return { result: { success: true } };
+  return publicId;
 }
 
 async function updateSale(tx: Db, session: LocalSession, args: Record<string, any>, current: Sale, expectedVersion?: number) {
@@ -483,7 +483,7 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
   const { customer, fields } = await readSaleFields(tx, args, current.currency, current.customerId);
   const currentItems = await loadActiveSaleItems(tx, current.publicId);
   if (isEquivalent(current, currentItems, fields) && (await samePicks(tx, current.publicId, fields.items))) {
-    return { result: { success: true, id: current.publicId } };
+    return current.publicId;
   }
   const before = await snapshot(tx, current);
 
@@ -516,16 +516,16 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
     { db: tx, session, args },
     { action: "update", entityType: "customer_sale", before, after: await snapshot(tx, updated) },
   );
-  return { result: { success: true } };
+  return current.publicId;
 }
 
-export const listCustomerSales = defineHandler("customerSales.listCustomerSales", async ({ db, args }) => {
-  const customerId = args.customerId ? normalizePublicId(args.customerId) : null;
+/** The live sales as the window and agents read them, newest first: all, a customer's, or the one with `id`. */
+async function saleViews(db: Db, { customerId, id }: { customerId?: string | null; id?: string } = {}) {
   const [sales, allItems, allCustomers, allImpacts] = await Promise.all([
-    db.select().from(customerSales),
-    db.select().from(customerSaleItems).orderBy(asEntered),
+    db.select().from(customerSales).where(id ? eq(customerSales.publicId, id) : undefined),
+    db.select().from(customerSaleItems).where(id ? eq(customerSaleItems.customerSaleId, id) : undefined).orderBy(asEntered),
     db.select().from(customers),
-    db.select().from(customerSaleItemStockImpacts),
+    db.select().from(customerSaleItemStockImpacts).where(id ? eq(customerSaleItemStockImpacts.customerSaleId, id) : undefined),
   ]);
   const customersByPublicId = new Map(allCustomers.map((c) => [c.publicId, c]));
   // The serials or lots each line took, for the sale dialog to show and keep on an edit.
@@ -590,13 +590,17 @@ export const listCustomerSales = defineHandler("customerSales.listCustomerSales"
           })),
       };
     });
-});
+}
+
+export const listCustomerSales = defineHandler("customerSales.listCustomerSales", async ({ db, args }) =>
+  saleViews(db, { customerId: args.customerId ? normalizePublicId(args.customerId) : null }));
 
 const upsertCustomerSale = defineHandler("customerSales.upsertCustomerSale", async ({ pool, session, args }) =>
-  runMutation<{ success: boolean; id?: string }>({ pool, args },
+  runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = args.id ? await findForUpsert(tx, customerSales, args.id, expectedVersion) : null;
-      return existing ? updateSale(tx, session, args, existing, expectedVersion) : createSale(tx, session, args);
+      const id = existing ? await updateSale(tx, session, args, existing, expectedVersion) : await createSale(tx, session, args);
+      return { result: (await saleViews(tx, { id }))[0]! };
     },
   ));
 
