@@ -22,7 +22,7 @@ ${config}
 
 ## 2. Check the connection
 
-kleaf must be open, with its business file unlocked and the local connector on (Settings > Agents). Call list_operations, then search_catalog with an empty query. Tell me in one or two sentences what the grant allows and how many catalog items you found.
+kleaf must be open, with its business file unlocked and the local connector on (Settings > Agents). Call business_overview. Tell me in one or two sentences what you may do in kleaf and what needs attention. If the call is refused, do what "next" in the answer says.
 
 ## 3. Work with kleaf
 

@@ -7,7 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { agentSchema, describeArguments, isHidden, moneyArguments, operationPolicy } from "../../src/local/agent-policy";
+import { agentSchema, describeArguments, moneyArguments } from "../../src/local/agent-arguments";
+import { isHidden, operationPolicy } from "../../src/local/agent-policy";
 import { runAgentTool } from "../../src/local/agent-tools";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { generateSampleBusiness } from "../../src/local/sample-business";
@@ -58,8 +59,8 @@ describe("See prices", () => {
     const schema = rpcSchemas["inventory.upsertInventoryItem"]!;
     expect(Object.keys(describeArguments(schema) as object)).toEqual(expect.arrayContaining(["costPrice?", "sellingPrice?", "name"]));
     expect(JSON.stringify(describeArguments(schema, 0, false))).not.toMatch(/price|cost/i);
-    expect(moneyArguments(schema)).toEqual({ own: ["costPrice", "sellingPrice", "wholesalePrice"], inner: true });
-    expect(moneyArguments(rpcSchemas["calendar.upsertCalendarEvent"]!)).toEqual({ own: [], inner: false });
+    expect(moneyArguments(schema)).toEqual({ own: ["costPrice", "sellingPrice", "wholesalePrice"], inside: ["suppliers"] });
+    expect(moneyArguments(rpcSchemas["calendar.upsertCalendarEvent"]!)).toEqual({ own: [], inside: [] });
   });
 
   it("never offers an agent the arguments only the window sends", () => {
@@ -70,7 +71,7 @@ describe("See prices", () => {
     ] as const) {
       expect(Object.keys(describeArguments(rpcSchemas[op]!) as object)).toContain(`${arg}?`);
       expect(Object.keys(describeArguments(agentSchema(op)) as object)).not.toContain(`${arg}?`);
-      expect(moneyArguments(agentSchema(op)).inner).toBe(false);
+      expect(moneyArguments(agentSchema(op)).inside).toEqual([]);
     }
   });
 });
@@ -143,7 +144,10 @@ describe("over the sample business", () => {
       // Money as text would pass the number check: there is none.
       else if (typeof value === "string") expect([name, value]).not.toEqual([name, expect.stringMatching(/^-?\d+\.\d{2}$/)]);
     };
-    const reads = allowed("read").filter((name) => !operationPolicy(name)!.moneyOnly);
+    // The lists first: a record is read by the id its list gave.
+    const reads = allowed("read")
+      .filter((name) => !operationPolicy(name)!.moneyOnly)
+      .sort((l, r) => Number(r.includes(".list")) - Number(l.includes(".list")));
     for (const operation of reads) {
       const module = operation.split(".")[0]!;
       const attempts = [ARGS[operation] ?? {}, { id: ids[module] }];
@@ -162,7 +166,7 @@ describe("over the sample business", () => {
     }
 
     // Reads this sweep has no arguments for. Their rows come from the same handlers' mappers.
-    expect(unread).toEqual(UNREAD);
+    expect(unread.sort()).toEqual(UNREAD);
     // Reviewed one by one: none is money. A new one fails here until it is.
     expect([...numbers].sort()).toEqual(NUMBERS);
     // The money-only reads are refused outright.
@@ -186,9 +190,9 @@ describe("over the sample business", () => {
   const getterOf = (operation: string) => `${operation.split(".")[0]}.${rpcEntry(operation)?.entry.getter}`;
   const priced = allowed("change").filter((name) => {
     const money = moneyArguments(agentSchema(name));
-    return !operationPolicy(name)!.moneyOnly && !rpcEntry(name)?.entry.action && (money.own.length > 0 || money.inner);
+    return !operationPolicy(name)!.moneyOnly && !rpcEntry(name)?.entry.action && money.own.length + money.inside.length > 0;
   });
-  const keepable = (name: string) => !moneyArguments(agentSchema(name)).inner && Boolean(rpcEntry(name)?.entry.getter);
+  const keepable = (name: string) => !moneyArguments(agentSchema(name)).inside.length && Boolean(rpcEntry(name)?.entry.getter);
 
   it("has a kept save for exactly the ones listed", () => {
     expect(priced.filter(keepable)).toEqual(Object.keys(KEPT));
@@ -256,14 +260,8 @@ describe("over the sample business", () => {
     }
     expect(linked?.suppliers?.length).toBeGreaterThan(0);
     const blindItem = await tool(tokens.blind, "read_records", "inventory.getInventoryItem", { id: linked.id });
-    await tool(tokens.blind, "change_records", "inventory.upsertInventoryItem", {
-      id: linked.id,
-      sku: blindItem.sku,
-      name: blindItem.name,
-      categoryId: blindItem.categoryId ?? undefined,
-      description: "Edited by blind agent",
-      version: blindItem.version,
-    });
+    const edit = { operation: "inventory.upsertInventoryItem", id: linked.id, version: blindItem.version, set: { description: "Edited by blind agent" } };
+    await runAgentTool(service, { token: tokens.blind, tool: "update_record", input: edit });
     const afterItem = await tool(tokens.seeing, "read_records", "inventory.getInventoryItem", { id: linked.id });
     expect(afterItem.suppliers).toEqual(linked.suppliers);
     expect(afterItem.version).toBeGreaterThan(linked.version);
@@ -285,11 +283,10 @@ describe("over the sample business", () => {
 const UNREAD = ["reports.getFilterOptions", "serviceAppointments.getAvailableSlots", "tracking.lookupSerial"];
 // prettier-ignore
 const NUMBERS = [
-  "appointmentDurationMinutes", "breakMinutes", "bufferMinutes", "checkedInAt", "checkedOutAt", "checked_in_at", "checked_out_at", "completedAt",
-  "componentCount", "countedQuantity", "createdAt", "created_at", "currentStock", "customEvents", "durationMinutes", "duration_minutes",
-  "expectedQuantity", "happenedAt", "hours", "interval", "itemCount", "mileage", "mileage_at_service", "min", "minimumStock", "modulus",
-  "numGuests", "numNights", "num_guests", "num_nights", "openOrderCount", "operationEvents", "postedCount", "productCount", "quantity",
-  "rate", "reorderQuantity", "returnMileage", "return_mileage", "sequenceNumber", "sequence_number",
-  "slotMinutes", "sortOrder", "stock", "stockAfter", "stockBefore", "supplierCount", "upcomingEvents", "updatedAt", "updated_at",
-  "varianceQuantity", "vatRate", "version", "warning", "weights", "wonAt", "year",
+  "appointmentDurationMinutes", "breakMinutes", "bufferMinutes", "componentCount", "countedQuantity", "currentStock", "customEvents",
+  "discountPercent", "durationMinutes", "duration_minutes", "expectedQuantity", "hours", "interval", "itemCount", "mileage",
+  "mileage_at_service", "min", "minimumStock", "modulus", "numGuests", "numNights", "num_guests", "num_nights", "openOrderCount",
+  "operationEvents", "postedCount", "productCount", "quantity", "quantityOrdered", "quantityReceived", "rate", "reorderQuantity",
+  "returnMileage", "return_mileage", "sequenceNumber", "sequence_number", "slotMinutes", "sortOrder", "stock", "stockAfter",
+  "stockBefore", "supplierCount", "upcomingEvents", "varianceQuantity", "vatRate", "version", "warning", "weights", "year",
 ];

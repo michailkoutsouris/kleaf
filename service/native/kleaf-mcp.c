@@ -34,15 +34,16 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* TOOLS_LIST, SERVER_INFO, LOCKED_MESSAGE and OTHER_SESSION_MESSAGE, as JSON, from the app's tool registry; the connector's names. */
+/* What the app would say of itself (TOOLS_LIST, PROMPTS_LIST, SERVER_INFO, INSTRUCTIONS) and the failures it answers with, as JSON; the connector's names. */
 #include "kleaf-mcp-generated.h"
 
 #define MAX_LINE (8 * 1024 * 1024)
 #define READY_TIMEOUT_MS 5000
+#define MAX_GREETING 4096 /* the app's first line: ready, or why it refuses */
 
 static char hello[512];
 static char last_out = '\n';   /* the last byte written to stdout */
-static char refusal[1024];     /* the app's refusal, as a JSON string, or empty */
+static char refusal[MAX_GREETING]; /* the app's refusal, as a JSON string, or empty */
 
 /* The requests relayed to the app and not yet answered, each a copy of its line. */
 static struct pending { char *line; long length; } *pending;
@@ -156,8 +157,8 @@ static void answer_offline(const char *line, long n) {
   if (!member(line, n, "id", &id, &id_length)) return; /* a notification: nothing to answer */
   if (!(id[0] == '"' || id[0] == '-' || (id[0] >= '0' && id[0] <= '9'))) return;
   if (!member(line, n, "method", &method, &method_length)) return;
-  const char *message = refusal[0] ? refusal : LOCKED_MESSAGE;
-  char body[4096];
+  const char *failure = refusal[0] ? refusal : LOCKED_FAILURE;
+  static char body[4 * MAX_GREETING];
 
   if (is(method, method_length, "\"initialize\"")) {
     /* The version the client asked for: it is served once the app is reached. */
@@ -167,18 +168,21 @@ static void answer_offline(const char *line, long n) {
       version = "\"2025-06-18\"";
       version_length = (long)strlen(version);
     }
-    snprintf(body, sizeof body, "{\"protocolVersion\":%.*s,\"capabilities\":{\"tools\":{}},\"serverInfo\":%s}",
-             (int)version_length, version, SERVER_INFO);
+    snprintf(body, sizeof body, "{\"protocolVersion\":%.*s,\"capabilities\":{\"tools\":{},\"prompts\":{}},\"serverInfo\":%s,\"instructions\":%s}",
+             (int)version_length, version, SERVER_INFO, INSTRUCTIONS);
     reply(id, id_length, "result", body);
   } else if (is(method, method_length, "\"tools/list\"")) {
     reply(id, id_length, "result", TOOLS_LIST);
+  } else if (is(method, method_length, "\"prompts/list\"")) {
+    reply(id, id_length, "result", PROMPTS_LIST);
   } else if (is(method, method_length, "\"tools/call\"")) {
-    snprintf(body, sizeof body, "{\"content\":[{\"type\":\"text\",\"text\":%s}],\"isError\":true}", message);
+    snprintf(body, sizeof body, "{\"content\":[{\"type\":\"text\",\"text\":%s}],\"isError\":true}", failure);
     reply(id, id_length, "result", body);
   } else if (is(method, method_length, "\"ping\"")) {
     reply(id, id_length, "result", "{}");
   } else {
-    snprintf(body, sizeof body, "{\"code\":-32000,\"message\":%s}", message);
+    /* A prompt the person picked, most often: their agent's app shows them these words. */
+    snprintf(body, sizeof body, "{\"code\":-32000,\"message\":%s}", refusal[0] ? refusal : LOCKED_SENTENCE);
     reply(id, id_length, "error", body);
   }
 }
@@ -352,7 +356,7 @@ static void connect_app(void) {
     close(fd);
     return;
   }
-  char answer[1024];
+  char answer[MAX_GREETING];
   size_t length = 0;
   while (length < sizeof answer - 1) {
     struct pollfd wait = {fd, POLLIN, 0};
@@ -471,12 +475,12 @@ static void connect_app(void) {
     DWORD error = GetLastError();
     if (error == ERROR_PIPE_BUSY && WaitNamedPipeW(pipe_path, 2000)) continue;
     /* There, and closed to this process: the app keeps its pipe to the sign-in it runs in. */
-    if (error == ERROR_ACCESS_DENIED) strcpy(refusal, OTHER_SESSION_MESSAGE);
-    else if (!strcmp(refusal, OTHER_SESSION_MESSAGE)) refusal[0] = '\0';
+    if (error == ERROR_ACCESS_DENIED) strcpy(refusal, OTHER_SESSION_FAILURE);
+    else if (!strcmp(refusal, OTHER_SESSION_FAILURE)) refusal[0] = '\0';
     return;
   }
   if (pipe == INVALID_HANDLE_VALUE) return;
-  char answer[1024];
+  char answer[MAX_GREETING];
   size_t length = 0;
   /* A pipe another account made under the name gets no token. */
   if (owned_by(pipe, self.user.User.Sid) && pipe_write(pipe, app_event, hello, strlen(hello), READY_TIMEOUT_MS)) {

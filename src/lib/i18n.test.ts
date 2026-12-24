@@ -268,15 +268,16 @@ describe("translation keys", () => {
 
   // The window shows a service refusal by translating its message (src/lib/errors.ts), so
   // every message is a fixed English key whose values go in `params`: an inline value would
-  // make a sentence no key can match. Codes only an agent or a programming error meets are
-  // worded for that reader and never reach the window.
+  // make a sentence no key can match. Codes only an agent or a programming error meets, and
+  // the agent tools' own refusals (service/src/local/agent-*.ts), are worded for that reader
+  // and never reach the window.
   it("cover every message the service refuses with, as a fixed template", () => {
     const NOT_FOR_THE_WINDOW = new Set([
       "RPC_NOT_FOUND", "MUTATION_IDENTITY_REQUIRED", "MUTATION_WITHOUT_RECEIPT", "INVALID_CHANGE_SOURCE", "READ_CANNOT_WRITE",
       "AGENT_NOT_ALLOWED", "AGENT_GRANT_REFUSED", "RATE_LIMITED", "TOOL_NOT_FOUND",
     ]);
     const problems: string[] = [];
-    for (const path of sources.filter((source) => source.startsWith("service/src/"))) {
+    for (const path of sources.filter((source) => source.startsWith("service/src/") && !source.startsWith("service/src/local/agent-"))) {
       const file = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true);
       const where = (node: ts.Node) => `${path}:${file.getLineAndCharacterOfPosition(node.getStart()).line + 1}`;
       const constants = new Map<string, ts.Expression>();

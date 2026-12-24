@@ -200,7 +200,7 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
           <SettingsRow
             title={t("See prices")}
             description={t(
-              "Selling prices, costs and money totals. When off, those fields are left out and the agent cannot set them. Some records, such as orders, quotes and stock items, can then be added but not edited.",
+              "Selling prices, costs and money totals. When off, the agent neither sees nor sets them. It can still change a record's other fields, and the prices stay as they are.",
             )}
           >
             {toggle(t("{{name}} may see prices", named), grant.canSeePrices, (canSeePrices) => ({ canSeePrices }))}

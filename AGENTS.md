@@ -493,7 +493,8 @@ later browser view are thin adapters over it. Its interface is
   `BUSINESS_FILE_DAMAGED`, `BUSINESS_FILE_TOO_NEW`, `BUSINESS_FILE_TOO_OLD`,
   `BUSINESS_FILE_UPGRADE_FAILED`, `WRONG_PASSPHRASE`,
   `WRONG_RECOVERY_KEY`, `WRONG_KEYRING_SECRET`, `RECOVERY_KEY_NOT_ISSUED`, `AGENT_GRANT_REFUSED`, `AGENT_NOT_ALLOWED` (an agent tool asked for something its grant does not allow), `CONNECTOR_PIPE_REFUSED` (the local connector could not open its private socket, so it stays off), `RPC_NOT_FOUND`, `VALIDATION_ERROR`, `MUTATION_IDENTITY_REQUIRED`, `MUTATION_WITHOUT_RECEIPT` (a write handler returned without going through `runMutation`, so it kept no receipt),
-  `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `DELETE_BLOCKED` (a delete
+  `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `STATUS_CHANGE_REFUSED` (a status
+  its machine does not reach by a plain change, with the ones it does in `details.allowed`), `DELETE_BLOCKED` (a delete
   refused by dependents; `details` is the `DeleteAnalysis` the delete dialog
   renders), `RECORD_NOT_FOUND` (a record a call names is not there:
   `recordNotFound(kind, id?)` in `service/src/local/entity-store.ts`, 404
@@ -1437,36 +1438,55 @@ anything in the product itself:
   with nobody attached), or "MCP:" and the names of the agents attached
   (green). It is absent until the connector is
   on or a grant exists, and opens Settings > Agents.
-- *An agent may save what it read.* `asSaved` (`agent-tools.ts`) fits a
-  `change_records` argument to the operation's schema before it runs: a
-  field the read gave as `null` that the schema does not take as `null` is
-  left out, and the record's `version` goes out as `expectedVersion`
-  when the call names a record by `id`. Keep it there, not in each handler.
-- *Tools* (`src/local/agent-tools.ts`) are declared one way: `name`,
+- *Tools* (`src/local/agent-tools.ts`) are declared one way: `name`, `title`,
   `description`, `input_schema`, `annotations` and their own `run`.
-  `runAgentTool` checks the token on every call and hands the grant to the
-  tool's `run`, which reaches records only through `dispatch` with the grant's
-  change source, so validation, the read/mutation classification and History
-  attribution apply. Every list is cut by `capRows`. The two read-only list
-  tools come from `listTool`: each reads the window's own list RPC
-  (`search_catalog` over `catalog.listCatalogItems`, `stock_summary` over
-  `inventory.listInventoryItems` plus the location names) and returns an
-  allow-list projection of its rows (catalog: id, name, type, unit,
-  classification, active; stock: item id, SKU, name, unit, location, quantity
-  on hand). There are no agent-only list RPCs. Neither ever returns a price. Each returns `{ items, truncated }` with
-  at most `AGENT_ROW_CAP` (50) rows: a larger `limit` is clamped, and
-  `truncated` says more matched. Each grant may make `AGENT_CALLS_PER_MINUTE`
-  (60) calls in any minute; `authorizeAgent` keeps that in memory and refuses
-  the rest at once with `RATE_LIMITED`, so a grant at its limit slows no other
-  caller. Agent access (the token check and its hash, the rate limit, the last
-  call saved at most once a minute, the attached bridges) is
-  `src/local/agents.ts`, not the business-file lifecycle in `service.ts`; what
-  it knows about each grant this run reaches the grants list as
-  `session.agents`. Add a list tool with `listTool` over a read RPC.
+  `runAgentTool` checks the token on every call, reads the input against the
+  tool's schema (`readInput`) and hands the grant to the tool's `run`, which
+  reaches records only through `dispatch` with the grant's change source, so
+  validation, the read/mutation classification and History attribution apply.
+  There are eight: `business_overview` (the day, the money, what the grant
+  allows, what waits), `find_records` (any kind of record by name, number,
+  phone or id, over the window's own lists in `SEARCHABLE`), `search_catalog`
+  and `stock_summary` (`listTool`: an allow-list projection of a list RPC that
+  never holds a price), `list_operations`, `read_records`, `change_records`
+  and `update_record` (some fields of one record; the rest is kept). There are
+  no agent-only list RPCs.
+- *Answers* are cut to what an agent can use by `src/local/agent-records.ts`:
+  `pageOf` searches, narrows, sorts and pages every list of an answer, at most
+  `AGENT_ROW_CAP` (50) rows and about `ANSWER_MAX` characters a call, with
+  `total`, `truncated` and `nextOffset`; a record read by its id comes whole.
+  Whatever is left out is said in `notes`. A save answers with the record it
+  saved (`saved`, `changed`, `result`), so every save's handler returns its
+  record as its module reads it.
+- *An edit never loses a field quietly.* `asSaved` fits what an agent read to
+  the operation's schema (a `null` the schema does not take is left out, the
+  `version` goes out as `expectedVersion`), `keepHiddenFields` puts back the
+  prices the agent cannot see, and `refuseSurprises` tries the edit first
+  (`dispatch` with `check`, rolled back) and refuses one that would empty a
+  field the agent did not send, or keep one it sent as `null`. An argument the
+  operation does not have is refused by name (`unknownArguments`): zod would
+  drop it without a word. Keep these there, not in each handler.
+- *What an agent is told* is written in three files. `agent-operations.ts` has
+  one line for every operation, with a note and a working example where agents
+  go wrong: a new RPC with an area needs its line, and the tests fail without
+  it. `agent-guide.ts` has the server's instructions and the prompts a person
+  picks in their agent's app. `agent-errors.ts` turns every failure into
+  `{ error: { code, message, reason, next, retry, details } }`: a service error
+  an agent can act on needs a code or `details` of its own there, never a
+  sentence for the agent to read apart. `skills/kleaf/SKILL.md` says the same
+  at length and ships in the setup prompt.
+- *Limits.* Each grant may make `AGENT_CALLS_PER_MINUTE` (60) calls in any
+  minute; `authorizeAgent` keeps that in memory and refuses the rest at once
+  with `RATE_LIMITED`, so a grant at its limit slows no other caller. Agent
+  access (the token check and its hash, the rate limit, the last call saved at
+  most once a minute, the attached bridges) is `src/local/agents.ts`, not the
+  business-file lifecycle in `service.ts`; what it knows about each grant this
+  run reaches the grants list as `session.agents`.
 - *What an agent's operations reach* is declared per RPC in the catalogue
   (`src/shared/rpc-catalogue.ts`: its area, `agent: false`, `money`,
-  `getter`), never in a tool. No agent deletes, imports, undoes History,
-  touches settings or grants, or issues a document, except closing a rental
+  `getter`, the read an edit's record comes back from), never in a tool. No
+  agent deletes, imports, undoes History, touches settings or grants, or
+  issues a document, except closing a rental
   (`invoices.createVehicleRentalInvoice`) and selling a listing
   (`invoices.createVehicleSaleInvoice`), workshop-area changes that, as in the
   window, record the sale with its document (a draft when the agent says so).
@@ -1489,17 +1509,21 @@ anything in the product itself:
   and the tests spell none of them.
 - *The bridge* `kleaf-mcp` (`service/native/kleaf-mcp.c`) is what an agent's
   client starts, with the token as `KLEAF_GRANT`. It relays to the connector and
-  never starts the app. With no app to reach, it lists the tools and answers
-  every call with the locked error itself, and when the app goes away it
-  answers the requests it had relayed and not yet seen answered the same way. `service/native/build.ts` builds it
-  and the addon with `cc`, and on Windows `kleaf-mcp.exe` and `agent-pipe.exe`
+  never starts the app. With no app to reach, it gives the tools, the prompts and
+  the instructions and answers every call with the locked error itself, and when
+  the app goes away it answers the requests it had relayed and not yet seen
+  answered the same way. `service/native/build.ts` builds it and the addon with `cc`, and on Windows `kleaf-mcp.exe` and `agent-pipe.exe`
   with Visual Studio's compiler (the test setup and `desktop/build.mjs` run
   it), and the packages ship the bridge as a resource, a second binary to sign
   (#66). The Store's package gives it the command `kleaf-mcp.exe`
   (`docs/microsoft-store.md`).
 - Tests: `service/tests/local/agent-grants.test.ts` and `agent-tools.test.ts`
-  (Seam 1: both tools, no prices, row caps, the rate limit, and a revoke, a
-  lock and a window's save beside an agent's read), `mcp-bridge.test.ts`
+  (Seam 1: the grant's switches, no prices, row caps, the rate limit, and a
+  revoke, a lock and a window's save beside an agent's read),
+  `agent-records.test.ts` (reading, finding, editing and every refusal, on the
+  sample business: each save there keeps every field it was not asked to
+  change), `agent-operations.test.ts` and `agent-policy.test.ts` (every
+  operation has its words and its policy), `mcp-bridge.test.ts`
   (Seam 2: an SDK v2 client with no model starts the built bridge, in both
   protocol eras), `mcp-second-account.test.ts` (another OS account, with
   `KLEAF_SECOND_ACCOUNT`; CI's `mcp-second-account` job) and
@@ -1967,7 +1991,7 @@ it.** Canonical homes:
 | A vehicle's name | `vehicleHeadline` (`src/shared/vehicle-label.ts`, the window and the service alike) | year, make and model, or "" when none is recorded. Each surface adds its own fallback (the plate, the id, a word in the document's language); the service stores no English fallback such as 'Vehicle' |
 | Country and currency pickers | `CountryPicker` (`ui/country-picker.tsx`), `CurrencyPicker` (`ui/currency-picker.tsx`) | on `EntityPicker`; values are ISO alpha-3 and the currency code |
 | An enum's words (status, type, segment) | the definition in `src/shared/vocabularies.ts` (`defineEnum`), wrapped for the window by `defineVocabulary(X.entries, icons)` (`lib/vocabulary.ts`) | values, label key, badge tone and order are defined once in `src/shared/vocabularies.ts`, which the service's zod schemas (`z.enum(X.values)`), the window's form schemas and its types (`EnumValue<typeof X>`) all read; the window adds only icons. Then: `X.label(v)` for text, `X.tone(v)` for a badge, `X.icon(v)` for a cell's icon, `X.options(disabled?)` for a `StatusSelect`, a faceted filter's `options` and a Select's items (`<SelectOptions options={X.options()} />`, `ui/select.tsx`). Never a second label map, tone map or hand-typed `SelectItem` list for the same enum. Each window vocabulary lives in its feature's ui module (`vehicle-ui`, `quote-status`, `supplier-ui`, `customer-ui`, `inventory-ui`, `personnel-ui`, `location-ui`, `booking-ui`, `invoice-format`, `naceSectors`, …); one that several features word is in a neutral `src/lib` module instead (`lib/payment-vocabularies.ts`: `PAYMENT_METHOD`, `PAYMENT_STATUS`), so no feature imports another to word a value; a rule that groups values (an open repair order, an upcoming appointment, an order that can be received, the aging buckets) is a named list in `src/shared/vocabularies.ts` that both sides use, never retyped as `a === "x" \|\| a === "y"` or a SQL literal. An unknown value reads as itself. Payment status is one enum everywhere: `unpaid`, `partial`, `paid`. Payment method is one enum (`PAYMENT_METHODS`: `cash`, `card`, `transfer`, `other`) for sales, invoices, quotes and purchase orders alike; a supplier's preferred method is its own `SUPPLIER_PAYMENT_METHODS`. Stored values are always enum values: no read-time aliases. Every set a select offers is defined here (or beside its domain module, as `TAX_KINDS` in the tax engine), so the service refuses what the window would never send: no feature-local list and no literal `z.enum([...])`. A list of choices stores a code, never its English word: a vehicle's colour is a `VEHICLE_COLORS` code (`pearl_white`) worded by `VEHICLE_COLOR.label` (a colour an agent or import typed shows as typed), and a vehicle whose make is not listed stores the `OTHER_MAKE` code (`src/shared/vehicle-label.ts`), which `vehicleMakeLabel` words and `vehicleHeadline` leaves out |
-| Status changes | a `StatusMachine` in `src/shared/vocabularies.ts` (`starts`, `moves`, `actions`); `assertStatusChange` (`service/src/lib/status-change.ts`) | repair orders, purchase orders, rentals, listings, quotes, leads, appointments and delivery notes. The service checks every status a handler sets, in its upsert and its status endpoint alike, and refuses (409) a status only a dedicated action reaches (completing or invoicing a repair order, receiving an order, returning a rental, selling a listing, accepting a quote, converting a lead to won) or a move out of a final status. The window asks the same machine what its menus offer (`statusMove`, `statusesOutOfReach`); never a second transition table. A record the window and the service no longer edit is in its machine's `closed` list (invoiced or cancelled repair order, completed or cancelled rental, sold or withdrawn listing, accepted or declined quote), checked by `assertEditable` in the upsert; a plain status change may still reopen it. A status that locks the record against delete is a named `LOCKED_*` set beside its machine, tested with `hasStatus`; never a literal in a handler |
+| Status changes | a `StatusMachine` in `src/shared/vocabularies.ts` (`starts`, `moves`, `actions`); `assertStatusChange` (`service/src/lib/status-change.ts`) | repair orders, purchase orders, rentals, listings, quotes, leads, appointments and delivery notes. The service checks every status a handler sets, in its upsert and its status endpoint alike, and refuses (409, `STATUS_CHANGE_REFUSED`) a status only a dedicated action reaches (completing or invoicing a repair order, receiving an order, returning a rental, selling a listing, accepting a quote, converting a lead to won) or a move out of a final status. The window asks the same machine what its menus offer (`statusMove`, `statusesOutOfReach`); never a second transition table. A record the window and the service no longer edit is in its machine's `closed` list (invoiced or cancelled repair order, completed or cancelled rental, sold or withdrawn listing, accepted or declined quote), checked by `assertEditable` in the upsert; a plain status change may still reopen it. A status that locks the record against delete is a named `LOCKED_*` set beside its machine, tested with `hasStatus`; never a literal in a handler |
 | A select that can pick nothing | `Select none={label}` (`ui/select.tsx`) | "" is the none value both ways and the list opens on that row; never a `"__none__"`/`"none"` item mapped by hand (a real enum value named "none" stays an item) |
 | How something repeats | `RecurrenceFields` + `recurrenceError` (`ui/recurrence-fields.tsx`); `normalizeRecurrence`, `recurrenceOccursOn`, `nthRecurrenceDate`, `RECURRENCE_LIMITS` (`src/shared/recurrence.ts`) | THE repeat editor of a calendar event and a staff availability entry (frequency, every N, weekdays with `weekdays`, ends never / on a date / after N), and the one rule both the window and the service read: staff entries ask `recurrenceOccursOn` of a date, calendar events step through `nthRecurrenceDate`; both keep a month-end start at month end and take `until` as the last date a repeat may start on. Never a second repeat vocabulary or hand-kept limits |
 | Phone numbers | `PhoneInput` (`ui/phone-input.tsx`) | `onChange(value)` gets the number, E.164 once it resolves; pass the record's `country` as it is stored (the input resolves it, never the caller); the flag shows the default country and nothing is written until the person types |

@@ -1,13 +1,14 @@
 // Seam 1: the tools an agent grant allows, run through the local service's
 // dispatch with the grant's change source (spec stories 131 and 136, #81).
 // Catalog search and the stock summary are written by hand and never carry a
-// price; the three general tools reach what the grant's switches allow. Each
-// is capped in rows. The concurrency cases put an agent's read beside a revoke,
+// price; the general tools reach what the grant's switches allow (how they
+// read and change records: agent-records.test.ts). Each is capped in rows. The concurrency cases put an agent's read beside a revoke,
 // a lock and a window's save.
 import { describe, expect, it } from "vitest";
 
 import { AGENT_CALLS_PER_MINUTE } from "../../src/local/agents";
-import { AGENT_ROW_CAP, AGENT_TOOLS, runAgentTool } from "../../src/local/agent-tools";
+import { AGENT_ROW_CAP } from "../../src/local/agent-records";
+import { AGENT_TOOLS, runAgentTool } from "../../src/local/agent-tools";
 import type { LocalService } from "../../src/local/service";
 import { isWriteRpc } from "../../../src/shared/rpc-catalogue";
 import { mutate, freshBusinessFile, inspect, type ServiceOptions, addLocation } from "./helpers";
@@ -40,14 +41,18 @@ async function catalogFile() {
 }
 
 describe("the agent's tools", () => {
-  it("are four that only read and one that changes records, marked so for the agent's client", () => {
+  it("are six that only read and two that change records, marked so for the agent's client", () => {
     const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+    const changes = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false };
     expect(AGENT_TOOLS.map((tool) => [tool.name, tool.annotations])).toEqual([
+      ["business_overview", readOnly],
+      ["find_records", readOnly],
       ["search_catalog", readOnly],
       ["stock_summary", readOnly],
       ["list_operations", readOnly],
       ["read_records", readOnly],
-      ["change_records", { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false }],
+      ["change_records", changes],
+      ["update_record", changes],
     ]);
     expect(AGENT_TOOLS.filter((tool) => tool.rpc && isWriteRpc(tool.rpc))).toEqual([]);
   });
@@ -69,7 +74,7 @@ describe("a grant's switches", () => {
     expect((await run(service, token, "read_records", "inventory.getInventoryItem", { id: bolt.id })).result).toMatchObject({ name: "Bolt M8" });
     await expect(run(service, token, "read_records", "customers.listCustomers")).rejects.toMatchObject({
       code: "AGENT_NOT_ALLOWED",
-      message: "This agent's grant does not include the sales area. The person who runs kleaf can change it in Settings > Agents.",
+      message: expect.stringContaining("does not include the sales area"),
     });
     await expect(run(service, token, "change_records", "inventory.upsertInventoryCategory", { name: "Bolts" })).rejects.toMatchObject({
       message: expect.stringContaining("does not allow adding or changing records"),
@@ -176,11 +181,10 @@ describe("a grant's switches", () => {
       ["change_records", "agentGrants.createGrant", { agentName: "Another" }],
       ["read_records", "agentGrants.listGrants", {}],
       ["change_records", "activity.reverse", { id: "1" }],
-      ["read_records", "inventory.dropEverything", {}],
-      ["read_records", "", {}],
     ] as const) {
       await expect(run(service, token, tool, operation, args)).rejects.toMatchObject({ code: "AGENT_NOT_ALLOWED", message: expect.stringContaining("No agent may use") });
     }
+    await expect(run(service, token, "read_records", "inventory.dropEverything", {})).rejects.toMatchObject({ code: "RPC_NOT_FOUND" });
     // A change cannot be slipped through the reading tool, which the agent's client treats as harmless.
     await expect(run(service, token, "read_records", "inventory.upsertInventoryCategory", { name: "Bolts" })).rejects.toMatchObject({
       message: expect.stringContaining("use change_records"),
@@ -308,11 +312,13 @@ describe("the agent's stock summary", () => {
       {},
       { query: "bolt" },
       { query: "BLT-8", limit: 50 },
-      { query: "1.37" },
       { limit: 10_000 },
-      { fields: ["costPrice", "sellingPrice"], includePrices: true, select: "*" },
-      { query: "", limit: 1, costPrice: true },
     ];
+    // A price finds nothing, and asking for one is refused.
+    expect((await stock(service, token, { query: "1.37" })).items).toEqual([]);
+    for (const asked of [{ fields: ["costPrice", "sellingPrice"], includePrices: true, select: "*" }, { query: "", limit: 1, costPrice: true }]) {
+      await expect(stock(service, token, asked)).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    }
     for (const input of inputs) {
       const result = await stock(service, token, input);
       expect(JSON.stringify(result)).not.toMatch(prices);

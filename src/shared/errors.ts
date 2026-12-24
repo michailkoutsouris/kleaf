@@ -2,6 +2,7 @@
 // window's transport: a code from ERROR_CODES, the English message (what an
 // agent reads), and for a message with slots its template `key` and `params`.
 // The window words a failure from these in one place (src/lib/errors.ts).
+import type { AgentArea } from "./agent-access";
 import type { IssuerDetail } from "./business-documents";
 import type { Translate, TranslationParams } from "./i18n-core";
 
@@ -44,6 +45,7 @@ export const ERROR_CODES = [
   "VERSION_CONFLICT",
   "RECORD_NOT_FOUND",
   "DELETE_BLOCKED",
+  "STATUS_CHANGE_REFUSED",
   "HTTP_ERROR",
   "INTERNAL_ERROR",
   // Records
@@ -117,11 +119,34 @@ export type VersionConflictDetails = {
   current: { publicId: string | null; version: number; deletedAt: number | null } | null;
 };
 
+/** One argument a call got wrong (VALIDATION_ERROR). */
+export interface FieldProblem {
+  /** Where it is, as a path: items[0].quantity. */
+  field: string;
+  problem: string;
+  /** What it may be, when that is a short list. */
+  allowed?: readonly unknown[];
+}
+
+/** Why a grant does not allow its agent's call (AGENT_NOT_ALLOWED). */
+export type NotAllowedDetails =
+  | { why: "area_off"; area: AgentArea }
+  | { why: "wrong_tool"; tool: string }
+  | { why: "reading_off" | "changing_off" | "prices_off" | "never_for_agents" };
+
 /** Details each error code may carry across the service, desktop shell and window boundary. */
 interface ErrorDetailsMap {
   DELETE_BLOCKED: DeleteBlockedDetails;
   VERSION_CONFLICT: VersionConflictDetails;
   RECORD_NOT_FOUND: { id: string };
+  /** `arguments`: what the operation takes, described for an agent (service/src/local/agent-arguments.ts). */
+  VALIDATION_ERROR: { fields: FieldProblem[]; arguments?: unknown };
+  /** `allowed`: the statuses a plain change may move the record to from where it is. */
+  STATUS_CHANGE_REFUSED: { record: string; from: string | null; to: string; allowed: readonly string[] };
+  RATE_LIMITED: { retryAfterSeconds: number };
+  RPC_NOT_FOUND: { didYouMean: string[] };
+  AGENT_GRANT_REFUSED: { why: "no_token" | "unknown" | "paused" };
+  AGENT_NOT_ALLOWED: NotAllowedDetails;
   BUSINESS_PROFILE_INCOMPLETE: { missing: IssuerDetail[] };
   IMPORT_ROWS_INVALID: { errors: ImportRowError[] };
   IMPORT_FAILED: { errors: ImportRowError[] };

@@ -16,7 +16,7 @@ import { promisify } from "node:util";
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import { createConnector } from "../../src/local/connector";
-import { LOCKED_MESSAGE, OTHER_SESSION_MESSAGE } from "../../src/local/agent-tools";
+import { failureText, LOCKED_FAILURE, OTHER_SESSION_FAILURE } from "../../src/local/agent-errors";
 import { BRIDGE, nativeTarget } from "../../native/build";
 import { CONNECTOR, peerCheckFile } from "../../../desktop/layout.mjs";
 import { CONNECTOR_ENV } from "../../../src/shared/connector";
@@ -154,7 +154,7 @@ describe.runIf(process.platform === "win32")("the local connector's named pipe",
     const dir = await connectorFolder();
     await squat(dir, "self, closed to everyone");
 
-    expect(await bridgeCall(dir, "kleaf_any")).toBe(OTHER_SESSION_MESSAGE);
+    expect(await bridgeCall(dir, "kleaf_any")).toBe(failureText(OTHER_SESSION_FAILURE));
   }, 300_000);
 
   it("refuses to start without its pipe program", async () => {
@@ -173,7 +173,7 @@ describe.runIf(process.platform === "win32" && SECOND_ACCOUNT)("the bridge, when
     const dir = await connectorFolder();
     const sent = await squat(dir, "second account");
 
-    expect(await bridgeCall(dir, TOKEN)).toBe(LOCKED_MESSAGE);
+    expect(await bridgeCall(dir, TOKEN)).toBe(failureText(LOCKED_FAILURE));
     expect(await sent()).toMatch(new RegExp(`\\\\${ACCOUNT} was sent 0 bytes: $`, "i"));
   }, 300_000);
 
@@ -182,7 +182,7 @@ describe.runIf(process.platform === "win32" && SECOND_ACCOUNT)("the bridge, when
     const dir = await connectorFolder();
     const sent = await squat(dir, "self");
 
-    expect(await bridgeCall(dir, TOKEN)).toBe(LOCKED_MESSAGE);
+    expect(await bridgeCall(dir, TOKEN)).toBe(failureText(LOCKED_FAILURE));
     expect(await sent()).toContain(TOKEN);
   }, 300_000);
 });
@@ -198,7 +198,7 @@ describe.runIf(process.platform === "win32" && SECOND_ACCOUNT)("a client running
   it("is refused by the check of its user when the pipe itself would let it in", async () => {
     const { pipe } = await listening("agent-pipe-open.exe");
 
-    expect(await open(pipe, "second account")).toMatch(new RegExp(`\\\\${ACCOUNT} connected: \\{"refused":"kleaf refused this connection: it comes from another user account on this computer\\."\\}$`, "i"));
+    expect(await open(pipe, "second account")).toMatch(new RegExp(`\\\\${ACCOUNT} connected: \\{"refused":".*OTHER_USER.*it comes from another user account on this computer.*"\\}$`, "i"));
     expect(await open(pipe, "self")).toMatch(/ connected: \{"ready":true\}$/);
   }, 300_000);
 });

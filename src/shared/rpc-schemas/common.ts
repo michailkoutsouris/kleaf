@@ -113,7 +113,8 @@ export const calendarDate = z
   .refine((value) => {
     const at = new Date(`${value}T00:00:00Z`);
     return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(value);
-  }, "Invalid date format");
+  }, "Invalid date format")
+  .describe("YYYY-MM-DD");
 
 /**
  * A moment: an ISO date-time ("2026-03-15T09:30", seconds and a zone
@@ -123,7 +124,8 @@ export const calendarDate = z
 export const dateTime = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})?)?$/, "Invalid date/time")
-  .refine((value) => !Number.isNaN(new Date(value).getTime()) && calendarDate.safeParse(value.slice(0, 10)).success, "Invalid date/time");
+  .refine((value) => !Number.isNaN(new Date(value).getTime()) && calendarDate.safeParse(value.slice(0, 10)).success, "Invalid date/time")
+  .describe("YYYY-MM-DDTHH:MM or YYYY-MM-DD");
 
 /**
  * A refinement refusing `later` before `earlier` (dates or moments), or at
@@ -162,7 +164,7 @@ export const discountWithinLine: [
 export const taxGroupId = z.string().max(64).optional().nullable();
 
 /** A time of day on the 24-hour clock, HH:MM. */
-export const clockTime = z.string().regex(TIME_RE, "Expected an HH:MM time");
+export const clockTime = z.string().regex(TIME_RE, "Expected an HH:MM time").describe("HH:MM");
 
 /** One day's hours (DayHours in src/shared/schedule.ts). */
 export const dayHours = z.object({

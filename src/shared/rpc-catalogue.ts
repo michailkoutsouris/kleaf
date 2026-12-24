@@ -21,7 +21,10 @@ export interface RpcEntry {
   area?: AgentArea;
   /** About money and nothing else: an agent needs See prices. */
   money?: true;
-  /** The read (same module) an agent's edit uses to put back the prices it cannot see. */
+  /**
+   * The read (same module) that gives back the record an agent's edit replaces: by its id, or among
+   * the rows of a list. An edit of some fields keeps the rest from it, prices an agent cannot see included.
+   */
   getter?: string;
   /**
    * Arguments only the window sends; left out, the save keeps what they set. An agent is never
@@ -137,7 +140,7 @@ export const RPC_CATALOGUE = {
     rpcs: {
       deleteCustomerSale: { kind: "write", agent: false },
       listCustomerSales: READ,
-      upsertCustomerSale: WRITE,
+      upsertCustomerSale: { kind: "write", getter: "listCustomerSales" },
     },
   },
   customers: {
@@ -190,7 +193,7 @@ export const RPC_CATALOGUE = {
       listStockMovements: READ,
       reconcileStockCount: WRITE,
       transferStock: WRITE,
-      upsertInventoryCategory: WRITE,
+      upsertInventoryCategory: { kind: "write", getter: "listInventoryCategories" },
       upsertInventoryItem: { kind: "write", getter: "getInventoryItem", windowOnly: ["suppliers"] },
     },
   },
@@ -265,7 +268,7 @@ export const RPC_CATALOGUE = {
       deletePriceList: { kind: "write", agent: false },
       getResolvedPrices: { kind: "read", money: true },
       listPriceLists: { kind: "read", money: true },
-      upsertPriceList: { kind: "write", money: true },
+      upsertPriceList: { kind: "write", money: true, getter: "listPriceLists" },
     },
   },
   productBundles: {
@@ -338,7 +341,7 @@ export const RPC_CATALOGUE = {
     rpcs: {
       deleteRegisterClosure: { kind: "write", agent: false },
       listRegisterClosures: { kind: "read", money: true },
-      upsertRegisterClosure: { kind: "write", money: true },
+      upsertRegisterClosure: { kind: "write", money: true, getter: "listRegisterClosures" },
     },
   },
   reminders: {
@@ -377,7 +380,7 @@ export const RPC_CATALOGUE = {
       getReportData: { kind: "read", money: true },
       getReportSchema: READ,
       listReports: READ,
-      saveReport: WRITE,
+      saveReport: { kind: "write", getter: "getReport" },
     },
   },
   serviceAppointments: {

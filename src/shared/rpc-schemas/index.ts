@@ -1,6 +1,7 @@
 // Every RPC's argument schema, keyed by its catalogue name like
 // routes/registry.ts: a name without a schema does not compile, so no handler
 // runs on unvalidated input. The service parses args against these first.
+import type { FieldProblem } from "../errors";
 import type { z } from "zod";
 import type { RpcName } from "../rpc-catalogue";
 import { activitySchemas } from "./activity";
@@ -89,6 +90,20 @@ export const rpcSchemas = {
 export type RpcArgsOf<Name extends RpcName> = z.input<(typeof rpcSchemas)[Name]>;
 /** What the RPC `name`'s handler receives: its schema's parsed output. */
 export type RpcParsedArgs<Name extends RpcName> = z.infer<(typeof rpcSchemas)[Name]>;
+
+/** Every argument a call got wrong, by its path: what an agent fixes (VALIDATION_ERROR's details). */
+export function argsProblems(error: z.ZodError): FieldProblem[] {
+  return error.issues.map((issue) => ({
+    field: issue.path.reduce<string>((path, key) => (typeof key === "number" ? `${path}[${key}]` : path ? `${path}.${key}` : key), "") || "arguments",
+    problem:
+      issue.code === "invalid_type" && issue.received === "undefined" && issue.message === "Required"
+        ? "is required, and is missing"
+        : issue.code === "invalid_enum_value"
+          ? `cannot be ${JSON.stringify(issue.received)}`
+          : issue.message,
+    ...(issue.code === "invalid_enum_value" ? { allowed: issue.options } : {}),
+  }));
+}
 
 /** Compact, user-safe summary of the first few validation issues. */
 export function formatArgsError(error: z.ZodError): string {

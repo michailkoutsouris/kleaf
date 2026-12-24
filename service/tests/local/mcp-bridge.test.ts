@@ -4,8 +4,8 @@
 // against a real local service with a fresh business file and its local
 // connector on a Unix socket in a temporary 0700 folder (on Windows, on a named
 // pipe named after that folder; tests/local/mcp-windows-pipe.test.ts has what
-// only Windows does). It covers both protocol eras, both read-only tools,
-// their row cap and the per-grant rate limit (spec stories 131 and 136).
+// only Windows does). It covers both protocol eras, the tools, the instructions
+// and prompts, the row cap and the per-grant rate limit (spec stories 131 and 136).
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
@@ -23,7 +23,8 @@ import { mutate, freshBusinessFile, PASSPHRASE, SETUP, type ServiceOptions, addL
 const NATIVE = nativeTarget();
 const BRIDGE = join(NATIVE, BRIDGE_NAME);
 const WINDOWS = process.platform === "win32";
-const LOCKED = /^kleaf is locked\./;
+/** The refusal of a call to an app that is locked, closed or has its connector off. */
+const LOCKED = { error: expect.objectContaining({ code: "LOCKED", retry: "after_person", next: expect.stringContaining("unlock the business file") }) };
 type Era = "legacy" | "modern" | "auto";
 
 /** A socket folder with a short path: a Unix socket path has a length limit (104 bytes on macOS). */
@@ -93,22 +94,24 @@ async function agent(dir: string, token: string | undefined, era: Era = "legacy"
   );
   await client.connect(transport);
   onTestFinished(() => client.close());
-  type Reply = { items?: Array<{ id: string; name: string } & Record<string, unknown>>; truncated?: boolean; error?: string };
+  type Reply = { items?: Array<{ id: string; name: string } & Record<string, unknown>>; truncated?: boolean; error?: Record<string, unknown> } & Record<string, any>;
   const run = async (name: string, args: Record<string, unknown> = {}): Promise<Reply> => {
     const result = (await client.callTool({ name, arguments: args })) as {
       isError?: boolean;
       content: Array<{ type: string; text: string }>;
     };
-    const text = result.content.map((block) => block.text).join("");
-    return result.isError ? { error: text } : (JSON.parse(text) as Reply);
+    // A refusal is JSON of one shape too: { error: { code, message, reason, next, retry } }.
+    const reply = JSON.parse(result.content.map((block) => block.text).join("")) as Reply;
+    expect(Boolean(result.isError)).toBe("error" in reply);
+    return reply;
   };
   const search = (args: Record<string, unknown> = {}) => run("search_catalog", args);
   const stock = (args: Record<string, unknown> = {}) => run("stock_summary", args);
-  return { client, search, stock, transport };
+  return { client, run, search, stock, transport };
 }
 
 describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol era", (era) => {
-  it("lists the five tools, and marks only change_records as one that changes records", async () => {
+  it("lists the tools, and marks only change_records and update_record as ones that change records", async () => {
     const { dir, grant } = await runningApp();
     const { client } = await agent(dir, (await grant()).token, era);
     expect(client.getNegotiatedProtocolVersion()).toMatch(era === "modern" ? /^2026-07-28$/ : /^2025-/);
@@ -116,27 +119,43 @@ describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol e
     const { tools } = await client.listTools();
 
     const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+    const changes = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false };
     expect(tools.map((tool) => [tool.name, tool.annotations])).toEqual([
+      ["business_overview", readOnly],
+      ["find_records", readOnly],
       ["search_catalog", readOnly],
       ["stock_summary", readOnly],
       ["list_operations", readOnly],
       ["read_records", readOnly],
-      ["change_records", { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false }],
+      ["change_records", changes],
+      ["update_record", changes],
     ]);
+  });
+
+  it("tells the agent's client how to work with kleaf, and offers its prompts", async () => {
+    const { dir, grant } = await runningApp();
+    const { client, run } = await agent(dir, (await grant()).token, era);
+
+    expect(client.getInstructions()).toContain("business_overview");
+    const { prompts } = await client.listPrompts();
+    expect(prompts.length).toBeGreaterThan(3);
+    for (const { name, arguments: takes = [] } of prompts) {
+      const given = Object.fromEntries(takes.map((argument) => [argument.name, "Anna"]));
+      const { messages } = await client.getPrompt({ name, arguments: given });
+      expect(messages[0]).toMatchObject({ role: "user", content: { type: "text", text: expect.any(String) } });
+    }
+    expect(await run("business_overview")).toMatchObject({ business: { currency: expect.any(String) }, youMay: { change: false, areas: ["stock"] } });
   });
 
   it("adds a record and reads it back through the general tools, as far as the grant's switches go", async () => {
     const { dir, grant, service } = await runningApp();
     const { id, token } = await grant();
-    const { client } = await agent(dir, token, era);
-    const run = async (name: string, args: Record<string, unknown> = {}) => {
-      const result = (await client.callTool({ name, arguments: args })) as { isError?: boolean; content: Array<{ text: string }> };
-      const text = result.content.map((block) => block.text).join("");
-      return result.isError ? { error: text } : (JSON.parse(text) as Record<string, any>);
-    };
+    const { run } = await agent(dir, token, era);
     const add = () => run("change_records", { operation: "customers.upsertCustomer", arguments: { fullName: "Bridge Made Co", country: "GR" } });
 
-    expect(await add()).toEqual({ error: expect.stringContaining("does not include the sales area") });
+    expect(await add()).toMatchObject({
+      error: { code: "AGENT_NOT_ALLOWED", message: expect.stringContaining("does not include the sales area"), next: expect.stringContaining("switch sales on"), retry: "after_person" },
+    });
     await mutate(service, "agentGrants.updateGrant", { id, areas: ["sales", "stock"], canChange: true });
 
     const { operations } = await run("list_operations", { area: "sales" });
@@ -145,11 +164,11 @@ describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol e
       arguments: { fullName: "string", "email?": "string" },
     });
     const added = await add();
-    expect(added).toMatchObject({ result: { fullName: "Bridge Made Co" }, truncated: false });
+    expect(added).toMatchObject({ saved: true, result: { fullName: "Bridge Made Co" } });
     const listed = await run("read_records", { operation: "customers.listCustomers" });
     expect(listed.result.map((customer: { id: string }) => customer.id)).toEqual([added.result.id]);
-    expect(await run("change_records", { operation: "customers.deleteCustomer", arguments: { id: added.result.id } })).toEqual({
-      error: expect.stringContaining("No agent may use customers.deleteCustomer"),
+    expect(await run("change_records", { operation: "customers.deleteCustomer", arguments: { id: added.result.id } })).toMatchObject({
+      error: { code: "AGENT_NOT_ALLOWED", message: "No agent may use customers.deleteCustomer.", retry: "never" },
     });
     const { entries } = await mutate(service, "activity.list");
     expect(entries[0]).toMatchObject({ changeSource: "mcp:Claude Desktop", entityId: added.result.id });
@@ -159,17 +178,18 @@ describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol e
     const { dir, grant, stock: seeded } = await runningApp();
     const { stock } = await agent(dir, (await grant()).token, era);
 
-    expect(await stock()).toEqual({ items: seeded, truncated: false });
-    expect(await stock({ query: "cup-1", limit: 1 })).toEqual({ items: [seeded[1]], truncated: false });
+    expect(await stock()).toEqual({ items: seeded, total: 2, truncated: false });
+    expect(await stock({ query: "cup-1", limit: 1 })).toEqual({ items: [seeded[1]], total: 1, truncated: false });
     const answers = [
       await stock({ query: "beans" }),
       await stock({ limit: 10_000 }),
-      await stock({ query: "7.63" }),
-      // Arguments the tool doesn't take are refused before anything is read.
-      await stock({ includePrices: true, fields: ["costPrice", "sellingPrice"] }),
     ];
-    expect(answers.at(-1)).toEqual({ error: expect.any(String) });
     for (const answer of answers) expect(JSON.stringify(answer)).not.toMatch(SEEDED_PRICES);
+    expect((await stock({ query: "7.63" })).items).toEqual([]);
+    // Arguments the tool doesn't take are refused before anything is read.
+    expect(await stock({ includePrices: true, fields: ["costPrice", "sellingPrice"] })).toMatchObject({
+      error: { code: "VALIDATION_ERROR", details: { fields: [{ field: "includePrices" }, { field: "fields" }] } },
+    });
   });
 
   it("returns at most 50 rows from either tool, clamping a larger limit and saying the result was truncated", async () => {
@@ -198,9 +218,16 @@ describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol e
     expect((await claude.stock()).items).toHaveLength(2);
     clock += 20_000;
     expect((await claude.search()).items).toHaveLength(3);
-    const limited = /^kleaf allows an agent 3 requests a minute, and this agent has made them\. Try again in 40 seconds\.$/;
-    expect(await claude.stock()).toEqual({ error: expect.stringMatching(limited) });
-    expect(await claude.search()).toEqual({ error: expect.stringMatching(limited) });
+    const limited = {
+      error: {
+        code: "RATE_LIMITED",
+        message: "kleaf allows an agent 3 requests a minute, and this agent has made them. Try again in 40 seconds.",
+        retry: "after_waiting",
+        retryAfterSeconds: 40,
+      },
+    };
+    expect(await claude.stock()).toMatchObject(limited);
+    expect(await claude.search()).toMatchObject(limited);
     // Another grant reads as usual meanwhile.
     expect((await cursor.stock()).items).toHaveLength(2);
 
@@ -224,15 +251,15 @@ describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol e
     const { dir, grant, service } = await runningApp();
     const claude = await grant();
 
-    expect(await (await agent(dir, undefined, era)).search()).toEqual({ error: expect.stringMatching(/no grant token/) });
-    expect(await (await agent(dir, `kleaf_${"x".repeat(43)}`, era)).search()).toEqual({
-      error: expect.stringMatching(/refused this agent/),
+    expect(await (await agent(dir, undefined, era)).search()).toMatchObject({ error: { message: expect.stringMatching(/no grant token/) } });
+    expect(await (await agent(dir, `kleaf_${"x".repeat(43)}`, era)).search()).toMatchObject({
+      error: { code: "AGENT_GRANT_REFUSED", message: expect.stringMatching(/refused this agent/), retry: "after_person" },
     });
 
     const { search } = await agent(dir, claude.token, era);
     expect((await search()).items).toHaveLength(3);
     await mutate(service, "agentGrants.revokeGrant", { id: claude.id });
-    expect(await search()).toEqual({ error: expect.stringMatching(/its grant was revoked/) });
+    expect(await search()).toMatchObject({ error: { message: expect.stringMatching(/its grant was revoked/) } });
   });
 
   it("gets the locked error from a locked app, and works again after unlock", async () => {
@@ -240,7 +267,7 @@ describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol e
     const { search } = await agent(dir, (await grant()).token, era);
 
     await service.lock();
-    expect(await search()).toEqual({ error: expect.stringMatching(LOCKED) });
+    expect(await search()).toEqual(LOCKED);
     await service.unlock({ recoveryKey });
     expect((await search()).items).toHaveLength(3);
   });
@@ -250,22 +277,28 @@ describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol e
     const { search } = await agent(dir, (await grant()).token, era);
 
     await service.create(join(path, "..", "Second business.kleaf"), PASSPHRASE, SETUP);
-    expect(await search()).toEqual({ error: expect.stringMatching(/refused this agent/) });
+    expect(await search()).toMatchObject({ error: { message: expect.stringMatching(/refused this agent/) } });
   });
 });
 
 describe("the bridge with no app to reach", () => {
   it.each<Era>(["legacy", "auto"])("still lists the tool and gets the locked error from every call, without starting the app (%s client)", async (era) => {
     const open = await runningApp();
-    const listed = await (await agent(open.dir, (await open.grant()).token)).client.listTools();
+    const online = (await agent(open.dir, (await open.grant()).token)).client;
+    const listed = await online.listTools();
     const dir = await socketFolder(); // no app listens here: closed, or its connector is off
 
     // A client that probes for the 2026 era first falls back to the 2025 handshake.
     const { client, search } = await agent(dir, `kleaf_${"x".repeat(43)}`, era);
 
     expect(await client.listTools()).toEqual(listed);
-    expect(await search({ query: "coffee" })).toEqual({ error: expect.stringMatching(LOCKED) });
-    expect(await search()).toEqual({ error: expect.stringMatching(LOCKED) });
+    expect(client.getInstructions()).toBe(online.getInstructions());
+    const { prompts } = await client.listPrompts();
+    expect(prompts).toEqual((await online.listPrompts()).prompts);
+    // A prompt the person picks says it in words for them.
+    await expect(client.getPrompt({ name: prompts[0]!.name })).rejects.toThrow(/kleaf is locked\. Open kleaf, unlock your business file/);
+    expect(await search({ query: "coffee" })).toEqual(LOCKED);
+    expect(await search()).toEqual(LOCKED);
     // Nothing was started: no socket appeared where the app would listen.
     if (!WINDOWS) await expect(stat(join(dir, CONNECTOR.socket))).rejects.toMatchObject({ code: "ENOENT" });
     expect(await readFile(join(__dirname, "../../native/kleaf-mcp.c"), "utf8")).not.toMatch(
@@ -278,12 +311,12 @@ describe("the bridge with no app to reach", () => {
     const { token } = await grant();
     await connector.stop();
     const { search } = await agent(dir, token);
-    expect(await search()).toEqual({ error: expect.stringMatching(LOCKED) });
+    expect(await search()).toEqual(LOCKED);
 
     await connector.start();
     expect((await search()).items).toHaveLength(3);
     await connector.stop(); // the app quits
-    expect(await search()).toEqual({ error: expect.stringMatching(LOCKED) });
+    expect(await search()).toEqual(LOCKED);
     expect(service.status().locked).toBe(false);
   });
 });
@@ -308,10 +341,10 @@ describe("the bridge when the app goes away mid-call", () => {
     await inside;
     await connector.stop();
 
-    for (const answer of await Promise.all(held)) expect(answer).toEqual({ error: expect.stringMatching(LOCKED) });
+    for (const answer of await Promise.all(held)) expect(answer).toEqual(LOCKED);
     // The bridge keeps serving: the next call is answered too.
-    expect(await search()).toEqual({ error: expect.stringMatching(LOCKED) });
-    expect((await client.listTools()).tools).toHaveLength(5);
+    expect(await search()).toEqual(LOCKED);
+    expect((await client.listTools()).tools).toHaveLength(8);
   }, 20_000);
 });
 
@@ -328,7 +361,7 @@ describe("the local connector", () => {
     const { dir, grant } = await runningApp({ peerUid: () => process.getuid!() + 1 });
     const { search } = await agent(dir, (await grant()).token);
 
-    expect(await search()).toEqual({ error: expect.stringMatching(/another user account/) });
+    expect(await search()).toMatchObject({ error: { code: "OTHER_USER", message: expect.stringMatching(/another user account/) } });
   });
 
   it.skipIf(WINDOWS)("checks the peer's OS user through its native code", async () => {

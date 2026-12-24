@@ -9,7 +9,7 @@ describe("the setup prompt", () => {
     const prompt = agentSetupPrompt({ config, skill });
     expect(prompt).toContain(config);
     expect(prompt).toContain("kleaf_secret");
-    expect(prompt).toContain("list_operations, then search_catalog");
+    expect(prompt).toContain("Call business_overview.");
     expect(prompt).toContain(skill.trim());
     // The skill sits in its own fence, which none of its lines can close.
     expect(skill).not.toContain("````");
