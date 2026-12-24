@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { queryClient } from "@/lib/query-client";
 import { appWrapper } from "@/test/render";
-import { serveRpc } from "@/test/service";
+import { serveRpc, type RpcFixture } from "@/test/service";
 import InventoryItemDialog from "./InventoryItemDialog";
 import type { InventoryItemDetail } from "./inventory-storage";
 import type { InventorySupplier } from "@/features/suppliers/suppliers-storage";
@@ -52,7 +53,7 @@ const itemFixture = {
  * The local service: the business's tax groups, its suppliers, the item's full
  * record, and a save that echoes what it was sent. Returns what the dialog saved.
  */
-function serve(item: InventoryItemDetail | null, suppliers: InventorySupplier[] = [supplierFixture]) {
+function serve(item: InventoryItemDetail | null, suppliers: InventorySupplier[] = [supplierFixture], settings: RpcFixture<"settings.getSettings"> = {}) {
   const service = serveRpc({
     "settings.getSettings": {
       currency: "EUR",
@@ -62,6 +63,7 @@ function serve(item: InventoryItemDetail | null, suppliers: InventorySupplier[] 
         { id: "vat-13", label: { en: "VAT 13%" }, codes: [] },
       ],
       defaultTaxGroup: "vat-24",
+      ...settings,
     },
     "suppliers.listSuppliers": suppliers,
     "inventory.listInventoryCategories": [{ id: "CTG-AAAA1111", name: "Pantry", sortOrder: 0 }],
@@ -173,6 +175,26 @@ describe("InventoryItemDialog", () => {
     expect(screen.getByLabelText("Reorder quantity")).toHaveValue(2);
     // Options that load after the dialog opens still show the saved choice.
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Supplier" })).toHaveTextContent("Acme Supplies"));
+  });
+
+  it("works out the margin without tax, on the basis each price is typed on", async () => {
+    const vat = { id: "vat", label: { en: "VAT 24%" }, rate: 24, kind: "standard", note: {}, applyOnTop: false } as const;
+    const setup = { taxCodes: [vat], taxGroups: [{ id: "vat", label: vat.label, codes: ["vat"] }], defaultTaxGroup: "vat", pricesIncludeTax: true };
+    const priced = { ...itemFixture, costPrice: 5, sellingPrice: 12.4 };
+    const margin = () => screen.getByText(/Profit per unit, without tax/);
+
+    // 12.40 with tax is 10 without: 5 of it is the cost.
+    serve(priced, [supplierFixture], { ...setup, procurement: { costsIncludeTax: false } });
+    const { unmount } = render(<InventoryItemDialog open onClose={vi.fn()} item={priced} onSaved={vi.fn()} />, { wrapper: appWrapper({ currency: "EUR" }) });
+    await waitFor(() => expect(margin()).toHaveTextContent("Profit margin: 50.0% · Profit per unit, without tax: €5.00"));
+    unmount();
+    queryClient.clear();
+
+    // A cost of cents keeps its places: 0.03 with tax is 0.0242, not 0.02.
+    const washer = { ...itemFixture, costPrice: 0.03, sellingPrice: 0.06 };
+    serve(washer, [supplierFixture], { ...setup, procurement: { costsIncludeTax: true } });
+    render(<InventoryItemDialog open onClose={vi.fn()} item={washer} onSaved={vi.fn()} />, { wrapper: appWrapper({ currency: "EUR" }) });
+    await waitFor(() => expect(margin()).toHaveTextContent("Profit margin: 50.0%"));
   });
 
   it("says under each field what a new item still needs, and saves nothing", async () => {

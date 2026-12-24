@@ -97,6 +97,7 @@ export const MODULES = {
       { id: "ledger", label: "Sales ledger" },
       { id: "receivables", label: "Receivables" },
       { id: "tax", label: "Tax summary" },
+      { id: "profit", label: "Profit", palette: { description: "Sales less what the goods cost, by item, customer and month", keywords: ["profit", "margin", "cost", "earnings"] } },
     ],
     palette: { description: "Track and analyze customer sales transactions", keywords: ["sales", "operations", "revenue", "pos"] },
   },

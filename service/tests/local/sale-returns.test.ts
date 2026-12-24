@@ -158,6 +158,30 @@ describe("a return that goes away", () => {
   });
 });
 
+describe("a deleted return whose line sells other goods by now", () => {
+  it("does not come back, at the same number and price: its goods are not out with the sale any more", async () => {
+    const { service, customer, product, filter, sell, giveBack, remove, undo, stock } = await shop();
+    const other = await mutate(service, "inventory.upsertInventoryItem", { sku: "OTHER", name: "Other", currentStock: 5 } as never) as any;
+    const save = (sale: any, catalogItemId: string) =>
+      mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: sale.version, customerId: customer.publicId, date: sale.date, paymentMethod: "cash", paymentStatus: "paid", items: [{ id: sale.items[0].id, catalogItemId, quantity: 2, unitPrice: sale.items[0].unitPrice }] } as never) as Promise<any>;
+    const catalog = (customName: string, more: Record<string, unknown>) => mutate(service, "catalog.upsertCatalogItem", { customName, defaultPrice: 12, itemType: "product", manualTemplate: { templateName: customName }, ...more } as never) as Promise<any>;
+    const [swapped, pair, same] = [await catalog("Swapped", { inventoryItemId: other.id }), await catalog("Pair", { itemType: "bundle" }), await catalog("Same", { inventoryItemId: filter.id })];
+    // Twice as many of the same item.
+    await mutate(service, "productBundles.upsertBundleComponent", { productId: pair.id, childProductId: product.id, quantityRequired: 2 } as never);
+    let sale = await remove(await giveBack(await sell(2), 2));
+    for (const { id } of [swapped, pair]) {
+      sale = await save(sale, id);
+      const before = await stock();
+      expect(await refused(undo("sale_return", "delete"))).toMatchObject({ status: 409, message: "The sale changed since. Record the return again" });
+      expect(await stock()).toBe(before);
+    }
+    // Sold under another name, they are the same goods.
+    await save(sale, same.id);
+    expect(await undo("sale_return", "delete")).toMatchObject({ reversed: true });
+    expect(await stock()).toBe(10);
+  });
+});
+
 describe("serials and lots that come back", () => {
   it("are the ones named, are sold again with the sale, and are out of the register when damaged", async () => {
     const { service, filter, sell, giveBack, remove } = await shop({ trackingMode: "serial", currentStock: 0, warrantyMonths: 12 });
@@ -191,6 +215,23 @@ describe("serials and lots that come back", () => {
     expect(await register()).toEqual([["L1", 4, 2], ["L2", 6, 5]]);
     await giveBack(sale, 3);
     expect(await register()).toEqual([["L1", 4, 4], ["L2", 6, 6]]);
+  });
+
+  it("do not come back a second time when a deleted return is undone after another brought them back", async () => {
+    const lots = (quantity: number) => ({ lots: [{ lotNumber: "L1", quantity }] });
+    const ofLots = await shop({ trackingMode: "lot", currentStock: 0 });
+    await mutate(ofLots.service, "inventory.createStockMovement", { itemId: ofLots.filter.id, movementType: "in", quantity: 10, lots: [{ lotNumber: "L1", quantity: 4 }, { lotNumber: "L2", quantity: 6 }] });
+    await ofLots.giveBack(await ofLots.remove(await ofLots.giveBack(await ofLots.sell(8), 3, lots(3))), 3, lots(3));
+    const fits = { status: 409, message: "The sale changed since. Record the return again" };
+    expect(await refused(ofLots.undo("sale_return", "delete"))).toMatchObject(fits);
+
+    const ofSerials = await shop({ trackingMode: "serial", currentStock: 0 });
+    await mutate(ofSerials.service, "inventory.createStockMovement", { itemId: ofSerials.filter.id, movementType: "in", quantity: 3, serials: ["A", "B", "C"] });
+    const sale = await ofSerials.giveBack(await ofSerials.remove(await ofSerials.giveBack(await ofSerials.sell(3), 1, { serials: ["A"] })), 1, { serials: ["A"] });
+    // Sold on, A is out again, but not with this sale.
+    await ofSerials.sell(1);
+    expect(sale.returns).toHaveLength(1);
+    expect(await refused(ofSerials.undo("sale_return", "delete"))).toMatchObject(fits);
   });
 });
 

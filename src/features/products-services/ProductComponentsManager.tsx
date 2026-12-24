@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/state";
 import { SubListEditor } from "@/components/ui/sub-list-editor";
 import { ArrowClockwiseIcon } from "@/components/ui/phosphor-icons";
 import { useSubList } from "@/hooks/use-sub-list";
+import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { labelValue, t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -54,7 +55,12 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
   }, [inventoryItems, list.rows]);
 
   const totalComponentCost = useMemo(() => list.rows.reduce((sum, component) => sum + (component.totalCost ?? 0), 0), [list.rows]);
-  const grossProfit = product.defaultPrice - totalComponentCost;
+  // Without tax, as the Profit tab counts it, and to more places than a currency's, as the stock item's dialog does.
+  const { pricesIncludeTax, costsIncludeTax, lineTaxes } = useTaxSettings();
+  const netPrice = lineTaxes(product.defaultPrice, pricesIncludeTax, [product.taxGroupId], 6).net;
+  const netCost = list.rows.reduce(
+    (sum, component) => sum + lineTaxes(component.totalCost ?? 0, costsIncludeTax, [inventoryItems.find((item) => item.id === component.inventoryItemId)?.taxGroupId], 6).net, 0);
+  const grossProfit = netPrice - netCost;
 
   return (
     <>
@@ -158,8 +164,8 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
             items={[
               { label: t("Component cost"), value: <Figure>{formatCurrency(totalComponentCost)}</Figure> },
               { label: t(FIELD_LABELS.sellingPrice), value: <Figure>{formatCurrency(product.defaultPrice)}</Figure> },
-              { label: t("Gross profit"), value: <Figure negative={grossProfit < 0}>{formatCurrency(grossProfit)}</Figure> },
-              { label: t("Profit margin"), value: <MarginFigure price={product.defaultPrice} cost={totalComponentCost} /> },
+              { label: t("Profit per unit, without tax"), value: <Figure negative={grossProfit < 0}>{formatCurrency(grossProfit)}</Figure> },
+              { label: t("Profit margin"), value: <MarginFigure price={netPrice} cost={netCost} /> },
             ]}
           />
         </div>

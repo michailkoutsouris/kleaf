@@ -98,11 +98,11 @@ export const AGENT_PROMPTS: readonly AgentPrompt[] = [
   {
     name: "month-report",
     title: "How the month went",
-    description: "Sales, expenses and best sellers of a month, next to the month before.",
+    description: "Sales, profit, expenses and best sellers of a month, next to the month before.",
     arguments: [{ name: "month", description: "The month, as YYYY-MM. This month if left out", required: false }],
     text: ({ month }) =>
-      `Tell me how ${month ? `the month ${month}` : "this month"} went, next to the month before. Use reports.getReportSchema and reports.getReportData: ` +
-      `sales, expenses, what sold best (sold_items by item) and the best customers. Give the figures in a small table, then what stands out in two or three sentences. ${CLOSING}`,
+      `Tell me how ${month ? `the month ${month}` : "this month"} went, next to the month before. Use reports.getReportSchema and reports.getReportData, and reports.getProfit for what it made: ` +
+      `sales, profit, expenses, what sold best (sold_items by item) and the best customers. Give the figures in a small table, then what stands out in two or three sentences. ${CLOSING}`,
   },
   {
     name: "tidy-records",

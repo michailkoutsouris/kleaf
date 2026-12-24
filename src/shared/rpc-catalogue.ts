@@ -390,6 +390,7 @@ export const RPC_CATALOGUE = {
       deleteReport: { kind: "write", agent: false },
       getFilterOptions: READ,
       getReport: READ,
+      getProfit: { kind: "read", money: true },
       getReportData: { kind: "read", money: true },
       getReportSchema: READ,
       listReports: READ,

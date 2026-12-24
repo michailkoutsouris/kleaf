@@ -47,6 +47,7 @@ export const reportsSchemas = {
   "reports.getFilterOptions": z
     .object({ source: keyText, field: keyText }),
   "reports.getReportData": reportQuery,
+  "reports.getProfit": z.object({ from: calendarDate, to: calendarDate }),
   "reports.listReports": noArgs,
   "reports.getReport": z.object({ id: idArg }),
   "reports.saveReport": z

@@ -773,6 +773,7 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
           notes: toOptionalString(input.notes),
           ...createStamp(now),
         });
+        let movementId: string | undefined;
         if (varianceQuantity !== 0) {
           const { movement } = await moveStock(tx, item, {
             movementType: "adjustment",
@@ -784,6 +785,7 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
             notes: toOptionalString(input.notes) ?? toOptionalString(args.notes),
           });
           mappedMovements.push(mapMovement(movement, item.publicId));
+          movementId = movement.publicId;
         } else {
           assertVersion(item, input.expectedVersion);
         }
@@ -793,7 +795,8 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
         }
         await logEntityActivity(
           { db: tx, session, args },
-          { action: "update", entityType: "inventory_item", before: item, after: patched },
+          // As a movement by hand: its undo moves the very units it did.
+          { action: "update", entityType: "inventory_item", before: item, after: { ...patched, movementId } },
         );
       }
 

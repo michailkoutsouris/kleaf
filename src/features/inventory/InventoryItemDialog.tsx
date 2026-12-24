@@ -131,7 +131,7 @@ const InventoryItemDialog = ({
   const [trackingMode, setTrackingMode] = useState<"" | TrackingMode>("");
   const [warrantyMonths, setWarrantyMonths] = useState("");
   const [taxGroupId, setTaxGroupId] = useState("");
-  const { settings: taxSettings, groupLabel } = useTaxSettings();
+  const { settings: taxSettings, pricesIncludeTax, costsIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
 
   useFormFill(open, [item], () => {
     form.reset();
@@ -285,7 +285,11 @@ const InventoryItemDialog = ({
     locationPicker.quickAdd,
   ];
 
-  const margin = profitMargin(parseFloat(sellingPrice), parseFloat(costPrice));
+  // Both without tax, as the Profit tab counts them, and to more places than a currency's: a cost of cents would be off by a lot.
+  const withoutTax = (typed: string, includesTax: boolean) => lineTaxes(Number(typed) || 0, includesTax, [taxGroupId], 6).net;
+  const netPrice = withoutTax(sellingPrice, pricesIncludeTax);
+  const netCost = withoutTax(costPrice, costsIncludeTax);
+  const margin = profitMargin(netPrice, netCost);
 
   return (
     <>
@@ -409,11 +413,11 @@ const InventoryItemDialog = ({
               {margin !== null ? (
                 <FieldHint id={`${uid}-sellingPrice-margin`}>
                   <LabelValue label={t("Profit margin")}>
-                    <MarginFigure price={parseFloat(sellingPrice)} cost={parseFloat(costPrice)} />
+                    <MarginFigure price={netPrice} cost={netCost} />
                   </LabelValue>
                   {" · "}
-                  <LabelValue label={t("Profit per unit")}>
-                    <Figure>{formatMoney(parseFloat(sellingPrice) - parseFloat(costPrice), businessCurrency)}</Figure>
+                  <LabelValue label={t("Profit per unit, without tax")}>
+                    <Figure>{formatMoney(netPrice - netCost, businessCurrency)}</Figure>
                   </LabelValue>
                 </FieldHint>
               ) : null}

@@ -54,11 +54,13 @@ describe("the statement dialog", () => {
     expect(sheet).toHaveTextContent(/Invoice|Sale INV-00007/);
     expect(sheet).toHaveTextContent("Amount due€50.00");
 
-    await user.click(screen.getByRole("combobox", { name: "Period" }));
-    await user.click(screen.getByRole("option", { name: "Last month" }));
+    // A period ends today, not at the end of the year or the month.
+    expect(screen.getByRole("button", { name: "This year" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "This month" }));
+    await waitFor(() => expect(asked()).toEqual({ customerId: "CUS-1", from: "2026-12-01", to: "2026-12-24" }));
+    await user.click(screen.getByRole("button", { name: "Last month" }));
     await waitFor(() => expect(asked()).toEqual({ customerId: "CUS-1", from: "2026-11-01", to: "2026-11-30" }));
-    await user.click(screen.getByRole("combobox", { name: "Period" }));
-    await user.click(screen.getByRole("option", { name: "All time" }));
+    await user.click(screen.getByRole("button", { name: "All time" }));
     await waitFor(() => expect(asked()).toEqual({ customerId: "CUS-1" }));
 
     await user.click(screen.getByRole("combobox", { name: "Currency" }));

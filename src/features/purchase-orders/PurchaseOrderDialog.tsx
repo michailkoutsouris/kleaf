@@ -85,7 +85,7 @@ type OrderLineItem = Omit<PurchaseOrderLineDraft, "unitPrice"> & {
   /** As typed while it is edited, or the order's; null follows the chosen supplier's price until one is typed. */
   unitPrice: number | string | null;
 } &
-  Partial<Pick<PurchaseOrderItem, "itemName" | "sku" | "quantityReceived">> & {
+  Partial<Pick<PurchaseOrderItem, "itemName" | "sku" | "quantityReceived" | "netAmount" | "taxAmount" | "lineTotal">> & {
     /** The line's tax group is shown (it opens on a line that has its own). */
     showMore?: boolean;
   };
@@ -107,7 +107,7 @@ const PurchaseOrderDialog = ({
   const form = useFormErrors<"supplierId" | "items">();
   const { fields, errors } = form;
   const { currencyCode: businessCurrency } = useBusinessCurrency();
-  const { settings: taxSettings, pricesIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
+  const { settings: taxSettings, costsIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
   const { saving: isLoading, save, conflictDialog } = useSave();
   // An order being edited shows its skeleton until its saved values are in the
   // form, so the fields never mount on the previous record's (or empty) state.
@@ -193,22 +193,24 @@ const PurchaseOrderDialog = ({
 
 
   // Each line through the tax engine as the local service saves it: its own
-  // group, else the stock item's, else the business default; its price follows the business default basis.
+  // group, else the stock item's, else the business default; its price includes tax or not as every cost the business types does.
   const orderCurrency = (currency ?? "").trim() || businessCurrency;
   const itemTaxGroup = (itemId: string | undefined) => allInventoryItems.find((i) => i.id === itemId)?.taxGroupId ?? null;
-  const taxedLines = items.map((item) =>
-    lineTaxes(
+  const taxedLines = items.map((item) => {
+    // A closed order's figures stay as they were saved, however the business types its costs by now.
+    if (isReadOnly) return { net: item.netAmount ?? 0, tax: item.taxAmount ?? 0, gross: item.lineTotal ?? 0 };
+    return lineTaxes(
       percentLineAmount(item.quantityOrdered || 0, Number(item.unitPrice) || 0, Number(item.discountPercent) || 0, orderCurrency),
-      pricesIncludeTax,
+      costsIncludeTax,
       [item.taxGroupId, itemTaxGroup(item.itemId)],
       orderCurrency,
-    ),
-  );
+    );
+  });
   // Totals are the sums of the rounded lines.
   const subtotal = roundMoney(taxedLines.reduce((sum, line) => sum + line.net, 0), orderCurrency);
   const taxAmount = roundMoney(taxedLines.reduce((sum, line) => sum + line.tax, 0), orderCurrency);
   const linesGross = roundMoney(taxedLines.reduce((sum, line) => sum + line.gross, 0), orderCurrency);
-  const total = roundMoney(linesGross + (Number(shippingCost) || 0) - (Number(discountAmount) || 0), orderCurrency);
+  const total = isReadOnly ? (fullOrder ?? order).total : roundMoney(linesGross + (Number(shippingCost) || 0) - (Number(discountAmount) || 0), orderCurrency);
 
   const handleSubmit = async () => {
     const header = {
@@ -482,7 +484,7 @@ const PurchaseOrderDialog = ({
               total={total}
               currency={currency || businessCurrency}
             />
-            <LoweredPaymentsWarning record={paid.record} total={total} currency={currency || businessCurrency} />
+            {isReadOnly ? null : <LoweredPaymentsWarning record={paid.record} total={total} currency={currency || businessCurrency} />}
           </FieldSection>
 
           <FieldSection title={t("Costs")}>

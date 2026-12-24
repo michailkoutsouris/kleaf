@@ -11,7 +11,7 @@ import { RECORD_DATE, businessTodayDate, formatDate, parseDateValue, toDateValue
 import { t } from "@/lib/i18n";
 
 /** Two date values ("YYYY-MM-DD"), either missing while the range is half picked. */
-interface DateRangeValue {
+export interface DateRangeValue {
   from?: string;
   to?: string;
 }

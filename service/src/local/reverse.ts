@@ -14,19 +14,19 @@ import { eq, sql, type SQL, type SQLChunk } from "drizzle-orm";
 import { ENTITY_TYPES, isEntityType, SNAPSHOT_META_FIELDS, type EntityType, type ImportEntityType } from "../../../src/shared/entity-types";
 import { descriptorFor, ENTITY_REGISTRY, ownedBy, refersTo, type EntityDescriptor, type EntityRef } from "./activity";
 import { guardWhereSql, relink } from "./deleteGuard";
-import { allocatePublicId } from "../lib/publicIds";
 import { applyCustomerDelta } from "./customer-totals";
 import { invertTrackedDetail, itemTrackingMode, mergeTrackingDetails, type TrackingDetail } from "./stock";
 import type { ChangeSource } from "../routes/types";
 import { HttpError } from "../lib/rpc-error";
 import type { LocalDb } from "./database";
 import { NEXT_VERSION } from "./mutations";
-import { changedSections, restoredSections } from "./business-settings";
+import { changedSections, readProcurementSettings, restoredSections } from "./business-settings";
+import { followFirstAnswer } from "./delivery-costs";
 import { deleteOwnedChildren } from "./entity-store";
 import { settleAfterPaymentUndo, undoRecordPayments } from "./payments";
 import { assertSoldBeforeReturns, followReturn, liveReturns, returnLines } from "./sale-returns";
 import { customers, saleReturns } from "./schema";
-import { assertStockAvailable } from "./stock";
+import { assertStockAvailable, insertMovement } from "./stock";
 
 type Row = Record<string, any>;
 
@@ -341,6 +341,7 @@ function restoreSettingsSections(db: LocalDb, table: string, entity: Row, before
   const restored = restoredSections(entity, before, sections, Number(entity.version) + 1);
   const sets = Object.entries(restored).map(([column, value]) => sql`${sql.identifier(column)} = ${bindable(value)}`);
   db.run(sql`UPDATE ${sql.identifier(table)} SET ${list([...sets, ...touched(columnsOf(db, table), now)])} WHERE "id" = ${entity.id}`);
+  if (sections.includes("procurement")) followFirstAnswer(db, readProcurementSettings(entity).costsIncludeTax);
 }
 
 /** Puts back the children listed before an edit, unless the edit left their content as it was. */
@@ -469,7 +470,7 @@ const trackedItem = (item: Row) => ({
  * stays append-only. Refuses taking out stock the item no longer has. On a
  * serial- or lot-tracked item it inverts exactly the units `detail` names, and
  * refuses without one. The one stock writer besides moveStock: this engine
- * writes raw rows synchronously.
+ * reads and writes the item as a raw row.
  */
 function adjustStock(
   tx: LocalDb,
@@ -505,14 +506,9 @@ function adjustStock(
   tx.run(sql`
     UPDATE inventory_items SET current_stock = ${stockAfter}, ${list(touched(columnsOf(tx, "inventory_items"), now))}
     WHERE id = ${item.id}`);
-  const publicId = allocatePublicId(tx, "inventoryStockMovements");
-  tx.run(sql`
-    INSERT INTO inventory_stock_movements
-      (id, public_id, created_at, updated_at, inventory_item_id, movement_type, quantity,
-       stock_before, stock_after, unit_cost, reference_type, reference_id, tracking_detail)
-    VALUES (${crypto.randomUUID()}, ${publicId}, ${now}, ${now}, ${item.public_id}, 'adjustment',
-      ${roundQuantity(delta)}, ${stockBefore}, ${stockAfter}, ${item.cost_price ?? null}, 'reversal', ${entryId},
-      ${detail ? JSON.stringify(detail) : null})`);
+  insertMovement(tx, { publicId: item.public_id, taxGroupId: item.tax_group_id }, stockBefore, stockAfter, {
+    movementType: "adjustment", unitCost: item.cost_price, referenceType: "reversal", referenceId: entryId, trackingDetail: detail,
+  });
 }
 
 const inventoryItem = (tx: LocalDb, publicId: string) =>

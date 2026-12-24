@@ -30,11 +30,12 @@ export const DATE_PERIODS = {
   month: { label: "This month", range: (today) => ({ from: monthStart(today), to: addDays(addMonths(monthStart(today), 1), -1) }) },
   lastMonth: { label: "Last month", range: (today) => ({ from: addMonths(monthStart(today), -1), to: addDays(monthStart(today), -1) }) },
   year: { label: "This year", range: (today) => ({ from: `${today.slice(0, 4)}-01-01`, to: `${today.slice(0, 4)}-12-31` }) },
+  lastYear: { label: "Last year", range: (today) => ({ from: `${Number(today.slice(0, 4)) - 1}-01-01`, to: `${Number(today.slice(0, 4)) - 1}-12-31` }) },
   "7d": lastDays("Last 7 days", 7),
   "30d": lastDays("Last 30 days", 30),
   "3m": lastMonths("Last 3 months", 3),
   "6m": lastMonths("Last 6 months", 6),
-  "1y": lastMonths("Last year", 12),
+  "1y": lastMonths("Last 12 months", 12),
 } satisfies Record<string, DatePeriod>;
 
 /** A list's heading for a business day (YYYY-MM-DD): "Today", "Yesterday", else the day in full. */

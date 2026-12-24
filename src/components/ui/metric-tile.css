@@ -26,6 +26,20 @@
     }
   }
 
+  /* Tiles with long figures (data-figures="long": an amount with its margin
+     or its total beside it) stay two across until 60rem; a quarter of a
+     narrower row would cut them off. */
+  @container shell (min-width: 44rem) {
+    .kleaf-metric-grid[data-figures="long"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @container shell (min-width: 60rem) {
+    .kleaf-metric-grid[data-figures="long"] {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
   /* A hero tile (MetricTile variant="hero", first in its grid) takes a row
      of its own while a row is narrow (a 1024px window), the others sharing
      the row under it; from 60rem it is two columns of one row (2 + 1 + 1 + 1). */

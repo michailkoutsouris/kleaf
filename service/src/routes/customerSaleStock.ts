@@ -7,7 +7,7 @@
 // movement keep which.
 import { roundQuantity } from "../../../src/shared/rounding";
 import { withWaste } from "../../../src/shared/margin";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId } from "../lib/publicIds";
@@ -21,8 +21,9 @@ import {
 } from "../local/stock";
 import { HttpError } from "../lib/rpc-error";
 import type { LocalDb as Db } from "../local/database";
-import { customerSaleItemStockImpacts, inventoryItems, productInventoryComponents, productServiceBundleComponents, productsServices, type CustomerSaleItemStockImpact, createStamp } from "../local/schema";
+import { customerSaleItems, customerSaleItemStockImpacts, inventoryItems, productInventoryComponents, productServiceBundleComponents, productsServices, type CustomerSaleItemStockImpact, createStamp } from "../local/schema";
 import { findLive } from "../local/entity-store";
+import { otherGoodsIn } from "../local/sale-costs";
 import { assertStockAvailable, mayGoNegative, moveStock } from "../local/stock";
 
 type Product = typeof productsServices.$inferSelect;
@@ -161,6 +162,17 @@ export async function resolveCustomerSaleStockImpacts(db: Db, inputs: SaleStockI
     impacts.push(...productImpacts.map((impact) => ({ ...impact, customerSaleItemId: input.customerSaleItemId })));
   }
   return impacts;
+}
+
+/** Says on each line what goods in it take no stock, so that its cost never follows a recipe or an item changed later. */
+export async function persistOtherGoods(db: Db, inputs: readonly SaleStockInput[], impacts: readonly ResolvedStockImpact[]) {
+  for (const { customerSaleItemId, product } of inputs) {
+    const parts = product.itemType !== "bundle" ? [product] : await db.select({ publicId: productsServices.publicId, itemType: productsServices.itemType }).from(productServiceBundleComponents)
+      .innerJoin(productsServices, eq(productsServices.publicId, productServiceBundleComponents.childProductServiceId))
+      .where(and(eq(productServiceBundleComponents.parentProductServiceId, product.publicId), isNull(productServiceBundleComponents.deletedAt)));
+    const otherGoods = otherGoodsIn(parts, new Set(impacts.filter((impact) => impact.customerSaleItemId === customerSaleItemId).map((impact) => impact.sourceProductServiceId)));
+    await db.update(customerSaleItems).set({ otherGoods }).where(eq(customerSaleItems.publicId, customerSaleItemId));
+  }
 }
 
 export async function assertCustomerSaleStockAvailability(db: Db, impacts: ResolvedStockImpact[]) {

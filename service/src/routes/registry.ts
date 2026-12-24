@@ -10,6 +10,7 @@ import { calendarHandlers } from "./calendar";
 import { catalogHandlers } from "./catalog";
 import { customerHandlers } from "./customers";
 import { customerSaleHandlers } from "./customerSales";
+import { profitHandlers } from "./profit";
 import { saleReturnHandlers } from "./saleReturns";
 import { fileHandlers } from "./files";
 import { inventoryHandlers } from "./inventory";
@@ -86,6 +87,7 @@ export const localRpcHandlers = {
   ...notificationHandlers,
   ...accountantHandlers,
   ...reportHandlers,
+  ...profitHandlers,
 } satisfies Record<RpcName, LocalRpcHandler>;
 
 /** What the RPC `name` answers: its handler's result, as the window reads it. */

@@ -80,7 +80,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
   const salePublicId = await recordSale({ db, session, args }, {
     customerId: customer.publicId, saleDate: returnDate, amount: gross, currency: existing.currency,
     paymentMethod: a.paymentMethod, source: { type: "rental_agreement", id: existing.publicId },
-    lines: [{ quantity: 1, unitPrice: roundMoney(amount, existing.currency), discountAmount: 0, lineTotal: gross, ...line, name: vehicleHeadline(vehicle) || null, notes: existing.publicId }],
+    lines: [{ quantity: 1, unitPrice: roundMoney(amount, existing.currency), discountAmount: 0, lineTotal: gross, ...line, name: vehicleHeadline(vehicle) || null, notes: existing.publicId, otherGoods: { cost: 0 } }],
   });
   if (typeof a.returnMileage === "number") {
     await updateVehicleFrom({ db, session, args }, vehicle, { mileage: a.returnMileage });

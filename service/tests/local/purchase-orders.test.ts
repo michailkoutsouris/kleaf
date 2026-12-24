@@ -297,7 +297,7 @@ describe("approval", () => {
   it("holds an order at or over the threshold until it is approved, with no role check", async () => {
     const { service, path, location, supplier, item } = await procurementFile();
     await changeSettings(service, "settings.updateProcurementSettings", { poApprovalThreshold: 500 });
-    expect((await call(service, "settings.getSettings")).procurement).toEqual({ poApprovalThreshold: 500 });
+    expect((await call(service, "settings.getSettings")).procurement).toEqual({ poApprovalThreshold: 500, costsIncludeTax: null });
 
     // 2 x 300 = 600 before tax: over the threshold.
     const po = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {

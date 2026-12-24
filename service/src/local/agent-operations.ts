@@ -43,6 +43,14 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   },
   "reports.getFilterOptions": { summary: "The values a report's filter can take.", note: "source and field come from reports.getReportSchema." },
   "reports.getReport": { summary: "One saved report's settings, not its figures." },
+  "reports.getProfit": {
+    summary: "What the business made between two days: net sales less what the goods cost, by item, customer and month, with the expenses.",
+    note:
+      "All without tax, in the business currency. profit covers knownNet and serviceNet only: unknownNet is sales whose goods have no known cost, so never call it profit. " +
+      "margin is a share (0.25 is 25%), null where no goods with a known cost are in it. Expenses are not taken off profit.",
+    also: "margin earnings cost of goods gross made money",
+    example: { from: "2026-01-01", to: "2026-12-24" },
+  },
   "reports.getReportData": {
     summary: "Totals, averages and counts over sales, expenses, stock and more, grouped as you ask.",
     note:
