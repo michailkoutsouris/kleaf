@@ -163,11 +163,11 @@ export async function chooseBusinessCountry(page: Page, country: string, currenc
     await page.getByRole("button", { name: "Invoices first, source code later" }).click();
   }
   const combobox = page.getByRole("combobox", { name: "Business country" });
-  // Opened from the keyboard: a list opened by a pointer press ignores the next pointer release near
-  // that spot, and when its own release reached a throttled hidden window late, that next release
-  // was the click on the country, which then chose nothing (seen once on the macOS arm64 runner).
+  // Opened and answered from the keyboard: a list opened by a pointer press ignores the next pointer
+  // release near that spot, and a throttled hidden window can miss the click on the country itself.
+  // Either chose nothing (seen once each on the macOS and Windows arm64 runners).
   await combobox.press("Enter");
-  await page.getByRole("option", { name: country, exact: true }).click();
+  await page.getByRole("option", { name: country, exact: true }).press("Enter");
   await expect(combobox).toContainText(country);
   if (currency) {
     await page.getByRole("combobox", { name: "Business currency" }).click();
