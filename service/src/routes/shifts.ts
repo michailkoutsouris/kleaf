@@ -79,7 +79,7 @@ const listShifts = defineHandler("shifts.listShifts", async ({ db, args }) => {
 
 const upsertShift = defineHandler("shifts.upsertShift", async ({ pool, session, args }) => {
   const personnelId = safeNormalizePublicId(args.personnelId);
-  if (!personnelId) throw new HttpError(400, "A person is required");
+  if (!personnelId) throw args.personnelId.trim() ? recordNotFound("personnel", args.personnelId) : new HttpError(400, "A person is required");
   const date = (args.date ?? "").slice(0, 10);
   if (!DATE_RE.test(date)) throw new HttpError(400, "A valid date is required");
   const startTime: string = args.startTime;

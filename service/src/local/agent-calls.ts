@@ -1,0 +1,122 @@
+// One call of an agent on its way to the local service's dispatch and back: what its grant allows,
+// its arguments checked and worded for an agent, and the answer in the form its grant may see.
+// The tools (agent-tools.ts) and the changes (agent-changes.ts) reach records only through here.
+import { isRpcError, RpcError } from "../lib/rpc-error";
+import type { ChangeSource } from "../routes/types";
+import type { NotAllowedDetails } from "../../../src/shared/errors";
+import { rpcEntry, RPC_NAMES } from "../../../src/shared/rpc-catalogue";
+import { agentSchema, argumentProblems, badArguments, describeArguments, fieldPaths, moneyArguments, similar, unknownArguments, unknownField } from "./agent-arguments";
+import { hasHidden, isHidden, operationPolicy, refusal, withoutMoney, type AgentPermissions } from "./agent-policy";
+import { idsOnly, readable } from "./agent-records";
+
+/** A grant as its agent's call carries it, with the time zone the call's moments are told in. */
+export type AgentGrant = AgentPermissions & { grantId: string; changeSource: ChangeSource; timeZone: string };
+export type Row = Record<string, unknown>;
+
+/** What the agent tools need of the local service. */
+export type AgentDispatch = {
+  authorizeAgent(token: string, clientLabel?: string | null): Promise<Omit<AgentGrant, "timeZone">>;
+  dispatch(name: string, args: unknown, changeSource: ChangeSource, options?: { check?: boolean }): Promise<unknown>;
+  /** The change of `operation` an earlier call saved under an identity that starts with `start`, with its answer. */
+  changeSavedAs(operation: string, start: string): Promise<{ clientMutationId: string; result: unknown } | null>;
+  noteAgentChange(grantId: string): Promise<void>;
+  businessNow(): Promise<{ now: string; today: string; timeZone: string; currency: string | null; country: string | null }>;
+};
+
+export const isRow = (value: unknown): value is Row => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+
+const refuse = (message: string, details: NotAllowedDetails) => new RpcError({ status: 403, code: "AGENT_NOT_ALLOWED", message, details });
+
+/** The refusal of a money field this grant cannot see. */
+export const pricesOff = (message: string) => refuse(message, { why: "prices_off" });
+
+/** Every operation this grant allows, by name. */
+export const operationsOf = (grant: AgentGrant) =>
+  [...RPC_NAMES].sort().flatMap((operation) => {
+    const policy = operationPolicy(operation);
+    return policy && !refusal(grant, policy) ? [{ operation, ...policy }] : [];
+  });
+
+/** The policy of `operation` for this grant; throws with the reason when the grant does not allow it. */
+export function allowed(grant: AgentGrant, operation: string, kind?: "read" | "change") {
+  const policy = operationPolicy(operation);
+  if (!policy) {
+    if (rpcEntry(operation)) throw refuse(`No agent may use ${operation}.`, { why: "never_for_agents" });
+    throw new RpcError({
+      status: 404,
+      code: "RPC_NOT_FOUND",
+      message: `There is no operation named ${JSON.stringify(operation)}.`,
+      details: { didYouMean: similar(operation, operationsOf(grant).map((one) => one.operation)) },
+    });
+  }
+  if (kind && policy.kind !== kind) {
+    const tool = policy.kind === "read" ? "read_records" : "change_records";
+    throw refuse(`${operation} ${policy.kind === "read" ? "reads" : "changes"} records: use ${tool}.`, { why: "wrong_tool", tool });
+  }
+  const refused = refusal(grant, policy);
+  if (refused) throw refuse(`${operation} is off for you: ${refused.message.replace(/^T/, "t")}`, refused.details);
+  return policy;
+}
+
+/** An argument problem of `operation`, with what the operation takes, so that the agent need not look it up. */
+export function explained(error: RpcError, operation: string, grant: AgentGrant) {
+  const { fields = [] } = (error.details ?? {}) as { fields?: [] };
+  return new RpcError({
+    status: 400,
+    code: "VALIDATION_ERROR",
+    message: error.message,
+    details: { fields, arguments: describeArguments(agentSchema(operation), 0, grant.canSeePrices) },
+  });
+}
+
+/** One dispatch in the grant's name. Its arguments are checked here first, so that a problem is worded for an agent. */
+export async function send(service: AgentDispatch, grant: AgentGrant, operation: string, args: Row, options?: { check?: boolean }) {
+  const schema = agentSchema(operation);
+  const problems = argumentProblems(schema, args);
+  if (problems.length) {
+    // An amount the agent may not send is no mistake of its own: naming it as missing would only send it round in a circle.
+    const money = grant.canSeePrices ? undefined : problems.find(({ field }) => moneyArguments(schema).own.includes(field) || isHidden(field.slice(field.lastIndexOf(".") + 1), null));
+    throw money
+      ? refuse(`${operation} needs ${money.field}, which is a price or an amount: this agent's grant does not allow seeing or setting prices.`, { why: "prices_off", whole: true })
+      : explained(badArguments(problems), operation, grant);
+  }
+  try {
+    return await service.dispatch(operation, args, grant.changeSource, options);
+  } catch (error) {
+    throw isRpcError(error) && error.is("VALIDATION_ERROR") ? explained(error, operation, grant) : error;
+  }
+}
+
+/** Refuses arguments the operation does not have: its schema would drop them without a word. */
+export function refuseUnknown(operation: string, grant: AgentGrant, args: Row, stored?: Row | null) {
+  const schema = agentSchema(operation);
+  const { windowOnly = [], agentSends = {} } = rpcEntry(operation)?.entry ?? {};
+  // A record sent back as it was read carries fields the save does not take (a customer's name on a quote).
+  const known = stored ? fieldPaths(stored) : new Set<string>();
+  const unknown = unknownArguments(schema, args).filter((path) => !known.has(path.replace(/\[\d+\]/g, "[]")) && !(path in agentSends && args[path] === agentSends[path]));
+  if (!unknown.length) return;
+  const names = [...fieldPaths(describeArguments(schema, 0, grant.canSeePrices))].map((path) => path.slice(path.lastIndexOf(".") + 1).replace(/\?$/, ""));
+  throw explained(
+    badArguments(
+      unknown.map((field) => {
+        if (windowOnly.includes(field)) return { field, problem: "is set only in kleaf's own window" };
+        if (field in agentSends) return { field, problem: `is always ${JSON.stringify(agentSends[field])} for an agent: the person does the rest in kleaf` };
+        return unknownField(field, [...new Set(names)]);
+      }),
+    ),
+    operation,
+    grant,
+  );
+}
+
+/** What an agent is shown of a record: no money unless the grant sees prices, in the form agents read. */
+export const shownTo = (grant: AgentGrant, value: unknown) => readable(grant.canSeePrices ? value : withoutMoney(value), grant.timeZone);
+
+/** An operation's answer as this grant may see it, and a note for what was left out of it. */
+export function shownAnswer(grant: AgentGrant, answer: unknown): { result: unknown; notes: string[] } {
+  if (!grant.canRead) return { result: idsOnly(answer), notes: ["Only ids and versions are shown: reading records is off for you."] };
+  return { result: shownTo(grant, answer), notes: !grant.canSeePrices && hasHidden(answer) ? ["Money fields are left out: this grant does not see prices."] : [] };
+}
+
+export const missingRecord = (operation: string, id: unknown) =>
+  new RpcError({ status: 404, code: "RECORD_NOT_FOUND", message: `${operation} found no record with the id ${JSON.stringify(id)}.`, details: { id: String(id) } });

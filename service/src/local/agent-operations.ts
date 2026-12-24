@@ -47,7 +47,8 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
     summary: "Totals, averages and counts over sales, expenses, stock and more, grouped as you ask.",
     note:
       "The way to answer questions about totals: do not add up rows yourself. Sources, metrics and groupings come from reports.getReportSchema. " +
-      "For best sellers, count sold_items by item. A group or month with nothing in it is left out.",
+      "For best sellers, count sold_items by item. A group or month with nothing in it is left out, and a row named — holds the records with nothing in that field. " +
+      "expenses holds purchase orders too, drafts among them: filter it by kind or status for the bills alone. With avg, a total is the average over all the records, and average is the mean of the groups.",
     also: "best seller top statistics how much",
     example: { source: "expenses", metric: { field: "total_amount", agg: "sum" }, groupBy: "month", dateRange: { from: "2026-01-01", to: "2026-12-31" } },
   },
@@ -64,13 +65,15 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   "shifts.listShifts": { summary: "Staff shifts in a period.", example: { from: "2026-12-21", to: "2026-12-27" } },
   "shifts.upsertShift": {
     summary: "Add or replace one shift of a staff member.",
+    note: "An endTime before startTime is on the next day. kleaf does not refuse two shifts at once: read the answer's notes.",
     example: { personnelId: "PER-00000001", date: "2026-12-28", startTime: "09:00", endTime: "17:00", breakMinutes: 30 },
   },
 
   // Sales
   "crm.addActivity": {
     summary: "Add a note, call, email or meeting to a lead.",
-    example: { leadId: "LED-00000001", kind: "call", body: "Asked for a price on 40 units." },
+    note: "It counts as a change of the lead: send the lead's version as expectedVersion, and take the new one from `record` in the answer.",
+    example: { leadId: "LED-00000001", kind: "call", body: "Asked for a price on 40 units.", expectedVersion: 1 },
   },
   "crm.convertLead": {
     summary: "Mark a lead as won, and make it a customer if it is not one yet.",
@@ -118,6 +121,7 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   "invoices.listInvoices": { summary: "Invoices, receipts, credit notes and delivery notes, drafts included." },
   "priceLists.getResolvedPrices": {
     summary: "What a customer pays for catalog items, by their price list and the quantity.",
+    note: "source says where a price comes from. An item with no price of its own, or an id the catalog does not have, comes with unitPrice null.",
     example: { customerId: "CUS-00000001", lines: [{ catalogItemId: "PSV-00000001", quantity: 10 }] },
   },
   "priceLists.listPriceLists": { summary: "Price lists, with their overall adjustment and per-item prices." },
@@ -134,7 +138,7 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   "quotes.getQuote": { summary: "One quote with its lines." },
   "quotes.listQuotes": { summary: "Quotes with their status and totals, without their lines." },
   "quotes.updateQuoteStatus": {
-    summary: "Mark a quote as sent, declined or a draft again.",
+    summary: "Mark a quote as sent or declined.",
     note: "It sends nothing: it records that the person sent it. accepted is reached with quotes.convertToSale.",
     example: { id: "QUO-00000001", status: "sent", expectedVersion: 1 },
   },
@@ -196,6 +200,7 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   },
   "inventory.transferStock": {
     summary: "Move stock of an item to another location.",
+    note: "An item with stock at two locations is two records with one SKU. A location that does not keep the item yet gets its record with the transfer.",
     example: { itemId: "ITM-00000001", toLocationId: "LOC-00000002", quantity: 5 },
   },
   "inventory.upsertInventoryCategory": { summary: "Add or replace an inventory category.", example: { name: "Filters" } },
@@ -232,7 +237,7 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   },
   "purchaseOrders.createReplenishmentDraft": {
     summary: "Make draft purchase orders for low stock, one per supplier.",
-    note: "Leave itemIds out for every low-stock item. Items with no primary supplier, or with enough on its way already, are left out and named in the answer.",
+    note: "Leave itemIds out for every low-stock item. Items with no primary supplier, or with enough on an order already (drafts count), are left out and named in the answer.",
     also: "reorder restock",
     example: { itemIds: ["ITM-00000001", "ITM-00000002"] },
   },
@@ -326,13 +331,13 @@ export const OPERATION_WORDS: Partial<Record<RpcName, OperationWords>> = {
   "checkInLog.listEntries": { summary: "The register of vehicles that came in and left." },
   "invoices.createVehicleRentalInvoice": {
     summary: "Close a rental: records the return, the sale and its document.",
-    note: "Its document is always left as a draft: the person issues it.",
+    note: "It charges the days to actualReturnAt, unless finalAmount says otherwise, and records the sale as paid. Its document is always left as a draft: the person issues it.",
     also: "return complete rental",
     example: { id: "RNT-00000001", expectedVersion: 2, actualReturnAt: "2026-12-24", returnMileage: 45210, paymentMethod: "card" },
   },
   "invoices.createVehicleSaleInvoice": {
     summary: "Sell a listed vehicle: records the buyer, the sale and its document.",
-    note: "Its document is always left as a draft: the person issues it.",
+    note: "The sale is recorded as paid. Its document is always left as a draft: the person issues it.",
     also: "car",
     example: { id: "VSL-00000001", expectedVersion: 1, soldToCustomerId: "CUS-00000001", soldPrice: 9800, soldAt: "2026-12-24" },
   },

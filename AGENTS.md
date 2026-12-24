@@ -1450,14 +1450,20 @@ anything in the product itself:
   and `stock_summary` (`listTool`: an allow-list projection of a list RPC that
   never holds a price), `list_operations`, `read_records`, `change_records`
   and `update_record` (some fields of one record; the rest is kept). There are
-  no agent-only list RPCs.
+  no agent-only list RPCs. The tools' calls go out and their answers come back
+  through `agent-calls.ts` (what the grant allows, the arguments worded for an
+  agent, what the grant may see of the answer); the two that change records are
+  in `agent-changes.ts`.
 - *Answers* are cut to what an agent can use by `src/local/agent-records.ts`:
   `pageOf` searches, narrows, sorts and pages every list of an answer, at most
   `AGENT_ROW_CAP` (50) rows and about `ANSWER_MAX` characters a call, with
   `total`, `truncated` and `nextOffset`; a record read by its id comes whole.
   Whatever is left out is said in `notes`. A save answers with the record it
   saved (`saved`, `changed`, `result`), so every save's handler returns its
-  record as its module reads it.
+  record as its module reads it. A moment, stored in UTC, is read and written on
+  the business's own clock (`2026-12-24T09:30`, no zone). A grant with reading
+  off gets ids and versions only, from a change too, and no note that would tell
+  it what a record holds.
 - *An edit never loses a field quietly.* `asSaved` fits what an agent read to
   the operation's schema (a `null` the schema does not take is left out, the
   `version` goes out as `expectedVersion`), `keepHiddenFields` puts back the
@@ -1469,6 +1475,12 @@ anything in the product itself:
   fields it leaves out (`keepLines`), a line without one is new, and a stored
   line that is not sent is removed, which a note says. A `paidAmount` sent
   without a `paymentStatus` sets it. Keep these there, not in each handler.
+- *A call sent again is saved once.* With a `retryKey` the change's
+  `clientMutationId` is made from the key and from what the call asks for, and
+  `savedBefore` looks for its receipt before anything is read: the same call
+  gets the first one's answer, and another call under the same key is refused
+  with `IDEMPOTENCY_KEY_REUSED`. An action that finds its work done already
+  answers `saved: false` and says so.
 - *What an agent is told* is written in four files. `agent-operations.ts` has
   one line for every operation, with a note and a working example where agents
   go wrong: a new RPC with an area needs its line, and the tests fail without

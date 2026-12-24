@@ -132,7 +132,9 @@ export interface FieldProblem {
 export type NotAllowedDetails =
   | { why: "area_off"; area: AgentArea }
   | { why: "wrong_tool"; tool: string }
-  | { why: "reading_off" | "changing_off" | "prices_off" | "never_for_agents" };
+  /** `whole`: the operation is about money and nothing else, or needs an amount, so leaving fields out does not help. */
+  | { why: "prices_off"; whole?: true }
+  | { why: "reading_off" | "changing_off" | "never_for_agents" };
 
 /** Details each error code may carry across the service, desktop shell and window boundary. */
 interface ErrorDetailsMap {

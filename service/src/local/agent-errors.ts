@@ -4,9 +4,9 @@
 // is worth sending again (`retry`), so an agent never has to guess from a sentence. The window
 // words its own failures (src/lib/errors.ts); this is only for agents, in English.
 import type { ErrorCode, NotAllowedDetails } from "../../../src/shared/errors";
-import { rpcEntry } from "../../../src/shared/rpc-catalogue";
+import { rpcEntry, RPC_NAMES, type RpcName } from "../../../src/shared/rpc-catalogue";
 import { isRpcError, RpcError } from "../lib/rpc-error";
-import { STATUS_OPERATIONS } from "./agent-operations";
+import { SEARCHABLE, STATUS_OPERATIONS } from "./agent-operations";
 
 /**
  * Whether the call is worth sending again: once what `next` names is fixed, after a wait, only
@@ -45,6 +45,8 @@ export interface FailedCall {
 
 type Guide = {
   code?: AgentErrorCode;
+  /** In place of the service's own words, where they fit another case. */
+  message?: string;
   reason: string;
   next: string;
   retry: AgentRetry;
@@ -58,6 +60,41 @@ function readAgain({ operation, id }: FailedCall) {
   const getter = operation ? rpcEntry(operation)?.entry.getter : undefined;
   const which = id ? ` ${id}` : " the record";
   return getter ? `Read${which} again with read_records (${module}.${getter})` : `Read${which} again with read_records`;
+}
+
+/** Where the records of a kind find_records does not search are listed, by the name a refusal gives the kind. */
+export const LISTED_IN: Record<string, RpcName> = {
+  Sale: "customerSales.listCustomerSales",
+  Location: "locations.listLocations",
+  Category: "inventory.listInventoryCategories",
+  "Price list": "priceLists.listPriceLists",
+  "Recurring expense": "recurringExpenses.listRecurringExpenses",
+  Rental: "rentalAgreements.listRentalAgreements",
+  "Vehicle listing": "vehicleSalesListings.listVehicleSalesListings",
+  "Register closure": "registerClosures.listRegisterClosures",
+  "Check-in entry": "checkInLog.listEntries",
+  Shift: "shifts.listShifts",
+  Calendar: "calendar.listCalendarPageData",
+  "Calendar event": "calendar.listCalendarPageData",
+  Report: "reports.listReports",
+  Template: "catalog.listTemplates",
+  "Serial number": "tracking.listSerials",
+  "Order line": "purchaseOrders.getPurchaseOrder",
+};
+
+/** The list beside the operation a call named, when find_records does not search its kind of record. */
+function listBeside(operation: string | undefined): RpcName | undefined {
+  const [module, own] = (operation ?? "").split(".");
+  const reads = `${module}.${(operation && rpcEntry(operation)?.entry.getter) ?? own}`;
+  if (SEARCHABLE.some(({ list, open }) => reads === list || reads === open)) return undefined;
+  return RPC_NAMES.find((name) => name === reads && name.includes(".list")) ?? RPC_NAMES.find((name) => name.startsWith(`${module}.list`));
+}
+
+/** How to find the record a call named and kleaf does not have. */
+function whereFound(error: RpcError, call: FailedCall) {
+  const kind = error.params?.record;
+  const list = kind ? LISTED_IN[String(kind)] : listBeside(call.operation);
+  return list ? ` in ${list} (read_records)` : " with find_records, by its name, number or phone";
 }
 
 const NOT_ALLOWED: { [Why in NotAllowedDetails["why"]]: (details: Extract<NotAllowedDetails, { why: Why }>) => Guide } = {
@@ -76,13 +113,20 @@ const NOT_ALLOWED: { [Why in NotAllowedDetails["why"]]: (details: Extract<NotAll
     next: 'Tell the person what you would add or change, so they can do it, or switch on "Add and change records" for you in Settings > Agents.',
     retry: "after_person",
   }),
-  prices_off: () => ({
-    reason: "You cannot see prices, costs or money totals, so you cannot set them or replace a record that holds them.",
-    next:
-      "Leave money fields out. To change the other fields of a record that has prices, use update_record, which keeps its prices as they are. " +
-      'If the task needs prices, tell the person that "See prices" is off for you in Settings > Agents.',
-    retry: "after_fixing",
-  }),
+  prices_off: ({ whole }) =>
+    whole
+      ? {
+          reason: "This is about money and needs an amount, and you cannot see or set prices, costs or money totals.",
+          next: 'Do what you can without it, and tell the person: "See prices" is off for you in Settings > Agents.',
+          retry: "after_person",
+        }
+      : {
+          reason: "You cannot see prices, costs or money totals, so you cannot set them or replace a record that holds them.",
+          next:
+            "Leave money fields out. To change the other fields of a record that has prices, use update_record, which keeps its prices as they are. " +
+            'If the task needs prices, tell the person that "See prices" is off for you in Settings > Agents.',
+          retry: "after_fixing",
+        },
   never_for_agents: () => ({
     reason:
       "No agent may do this, whatever its grant: deleting, importing, undoing History, changing settings or grants, and issuing documents stay with the person.",
@@ -105,7 +149,7 @@ const CLOSED_STAYS = "A record that was completed, invoiced, sold or cancelled s
  * The way out of the service's own refusals that an agent can do something about, by the refusal's
  * words as the service writes them (tests/agent-errors.test.ts checks that it still does).
  */
-export const WAYS_OUT: Record<string, { reason: string; next: string; retry?: AgentRetry }> = {
+export const WAYS_OUT: Record<string, { reason: string; next: string; retry?: AgentRetry; code?: AgentErrorCode }> = {
   "This record is closed and cannot be edited": {
     reason: CLOSED_STAYS,
     next: "Read its status, and tell the person what you would change. If they want it, the operation that changes its status can often reopen it first.",
@@ -162,7 +206,9 @@ export const WAYS_OUT: Record<string, { reason: string; next: string; retry?: Ag
   },
   "This purchase order requires approval first": {
     reason: "The order is over the amount the business wants approved.",
-    next: "Ask the person whether they approve this order. Only if they say yes, run purchaseOrders.approvePurchaseOrder, and then send this again with the version it gives.",
+    next:
+      "Ask the person whether they approve this order. Only if they say yes, run purchaseOrders.approvePurchaseOrder, and then send this again with the version it gives. " +
+      "An order that is not saved yet cannot be approved: save it first with no status, as a draft.",
     retry: "after_person",
   },
   "Catalog item {{item}} is not available": {
@@ -202,6 +248,20 @@ export const WAYS_OUT: Record<string, { reason: string; next: string; retry?: Ag
     next: "Set vehicleId on the appointment with update_record (serviceAppointments.upsertServiceAppointment), then convert it with the version that gives.",
   },
   "Only an upcoming appointment can be converted to a repair order": { reason: "The appointment was completed, cancelled or missed.", next: "Read the appointment, and tell the person. A repair order can also be added by itself with repairOrders.upsertRepairOrder." },
+  "Actual return date is required to invoice this rental": {
+    code: "VALIDATION_ERROR",
+    reason: "Closing a rental charges the days up to the vehicle's return, so it takes the day it came back.",
+    next: "Ask the person when the vehicle came back, and send that as actualReturnAt.",
+  },
+  "Customer and sold price are required to invoice this listing": {
+    code: "VALIDATION_ERROR",
+    reason: "Selling a listed vehicle records who bought it and for how much.",
+    next: "Ask the person for both, and send soldToCustomerId and soldPrice. If you may not set prices, the person sells it in kleaf themselves.",
+  },
+  '"{{item}}" is kept at another location than the one counted': {
+    reason: "A count is of one location, and the same product at two locations is two items.",
+    next: "Take the item out of this count, or count the one kept there: inventory.listInventoryItems, where locationId is the one you count.",
+  },
   "Location is required": {
     reason: "Every such record belongs to a location, and the business has no default one to fall back on.",
     next: "Give a locationId from locations.listLocations, or ask the person to add their first location.",
@@ -262,6 +322,22 @@ function guide(error: RpcError, call: FailedCall): Guide {
         retry: "after_fixing",
       };
     case "VERSION_CONFLICT":
+      if (details?.current?.deletedAt != null) {
+        return {
+          reason: "The record was deleted, by the person or by a change they undid, so it can no longer be changed.",
+          next: "Do not add it again by yourself. Tell the person: they can bring it back in kleaf's History.",
+          retry: "after_person",
+        };
+      }
+      if (details && !details.current) {
+        return {
+          code: "RECORD_NOT_FOUND",
+          message: "There is no record with this id.",
+          reason: "A version was sent, which only a record that is there has, and no record has this id.",
+          next: `To add a new record, leave the id and expectedVersion out. To change one, find its id${whereFound(error, call)}.`,
+          retry: "after_fixing",
+        };
+      }
       return details?.expectedVersion == null
         ? {
             reason: "A change says which version of the record it was made from, so that you never overwrite what you have not seen.",
@@ -274,9 +350,16 @@ function guide(error: RpcError, call: FailedCall): Guide {
             retry: "after_fixing",
           };
     case "RECORD_NOT_FOUND":
+      if (/^[a-z][\w-]*:/.test(String(details?.id ?? call.id ?? ""))) {
+        return {
+          reason: "That is only the row's place on the calendar, not the id of a record.",
+          next: "Send the row's recordId instead.",
+          retry: "after_fixing",
+        };
+      }
       return {
         reason: "No record has this id: it was mistyped, belongs to another kind of record, or was deleted.",
-        next: "Find the record with find_records, by its name, number or phone, and use the id it gives.",
+        next: `Find the record${whereFound(error, call)}, and use the id it gives.`,
         retry: "after_fixing",
       };
     case "STATUS_CHANGE_REFUSED": {
@@ -312,7 +395,7 @@ function guide(error: RpcError, call: FailedCall): Guide {
       };
     case "IDEMPOTENCY_KEY_REUSED":
       return {
-        reason: "This retryKey already saved a different change. A retryKey is for sending one same change again.",
+        reason: "A retryKey is for sending one same change again, and this one already saved a change with other arguments.",
         next: "Use a new retryKey for a new change.",
         retry: "after_fixing",
       };
@@ -356,13 +439,13 @@ function guide(error: RpcError, call: FailedCall): Guide {
 /** Any failure of an agent's call, as the agent is told it. A fault of kleaf's own is logged and kept vague. */
 export function agentFailure(error: unknown, call: FailedCall = {}): AgentFailure {
   const known = isRpcError(error) ? error : new RpcError({ status: 500, code: "INTERNAL_ERROR", message: "Something went wrong in kleaf." });
-  const { code = known.code, details = known.details, retryAfterSeconds, reason, next, retry } = guide(known, call);
+  const { code = known.code, message = known.message, details = known.details, retryAfterSeconds, reason, next, retry } = guide(known, call);
   const internal = code === "INTERNAL_ERROR";
   if (internal) console.error("[connector] an agent's call failed:", error);
   return {
     error: {
       code,
-      message: internal ? "Something went wrong in kleaf." : known.message,
+      message: internal ? "Something went wrong in kleaf." : message,
       reason,
       next,
       retry,

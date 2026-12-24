@@ -4,40 +4,20 @@
 // (agent-policy.ts, #81), and every operation goes through the general tools; catalog search and
 // the stock summary are list tools of their own (listTool). Every answer of rows is found, paged
 // and kept short by agent-records.ts, with a note for whatever was left out, and every refusal
-// leaves here as an RpcError that agent-errors.ts turns into what the agent is told.
-import { toSnakeCase } from "drizzle-orm/casing";
-import { createHash, randomUUID } from "node:crypto";
-
+// leaves here as an RpcError that agent-errors.ts turns into what the agent is told. The tools
+// that change records are in agent-changes.ts.
 import { isRpcError, RpcError } from "../lib/rpc-error";
 import type { RpcResult } from "../routes/registry";
-import type { ChangeSource } from "../routes/types";
 import { AGENT_AREAS } from "../../../src/shared/agent-access";
-import { zonedDateTimeToUtc } from "../../../src/shared/business-dates";
-import type { NotAllowedDetails } from "../../../src/shared/errors";
 import { SEARCH_FIELDS, searchKey } from "../../../src/shared/search";
-import { rpcEntry, RPC_NAMES, type RpcName } from "../../../src/shared/rpc-catalogue";
-import {
-  agentSchema,
-  argumentProblems,
-  badArguments,
-  describeArguments,
-  fieldPaths,
-  isMoment,
-  lineArguments,
-  moneyArguments,
-  readInput,
-  shapeOf,
-  similar,
-  unknownArguments,
-  unknownField,
-  zonedTimes,
-  type ToolInput,
-} from "./agent-arguments";
+import type { RpcName } from "../../../src/shared/rpc-catalogue";
+import { agentSchema, badArguments, describeArguments, readInput, shapeOf, type ToolInput } from "./agent-arguments";
+import { allowed, missingRecord, operationsOf, pricesOff, refuseUnknown, send, shownAnswer, type AgentDispatch, type AgentGrant, type Row } from "./agent-calls";
+import { changeRecords, updateRecord } from "./agent-changes";
 import { AGENT_GUIDE, AGENT_READING_GUIDE } from "./agent-guide";
-import { changeNotes } from "./agent-notes";
 import { OPERATION_WORDS, SEARCHABLE } from "./agent-operations";
-import { hasHidden, isHidden, moneyFieldIn, operationPolicy, refusal, withoutMoney, type AgentPermissions } from "./agent-policy";
-import { AGENT_ROW_CAP, changesBetween, isEmpty, listsIn, matchesQuery, pageOf, readable } from "./agent-records";
+import { isHidden, moneyFieldIn, operationPolicy, refusal, withoutMoney } from "./agent-policy";
+import { AGENT_ROW_CAP, fieldsOf, isEmpty, matchesQuery, pageOf } from "./agent-records";
 
 export interface AgentToolDef {
   name: string;
@@ -61,106 +41,12 @@ const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: 
 // A change may overwrite what a record held: the agent's client is told so, and may ask its person first.
 const CHANGES = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false };
 
-type AgentGrant = AgentPermissions & { grantId: string; changeSource: ChangeSource };
-type Row = Record<string, unknown>;
-
-export type AgentDispatch = {
-  authorizeAgent(token: string, clientLabel?: string | null): Promise<AgentGrant>;
-  dispatch(name: string, args: unknown, changeSource: ChangeSource, options?: { check?: boolean }): Promise<unknown>;
-  noteAgentChange(grantId: string): Promise<void>;
-  businessNow(): Promise<{ now: string; today: string; timeZone: string; currency: string | null; country: string | null }>;
-};
-
-const refuse = (message: string, details: NotAllowedDetails) => new RpcError({ status: 403, code: "AGENT_NOT_ALLOWED", message, details });
-const isRow = (value: unknown): value is Row => Boolean(value) && typeof value === "object" && !Array.isArray(value);
-
-/** Every operation this grant allows, by name. */
-const operationsOf = (grant: AgentGrant) =>
-  [...RPC_NAMES].sort().flatMap((operation) => {
-    const policy = operationPolicy(operation);
-    return policy && !refusal(grant, policy) ? [{ operation, ...policy }] : [];
-  });
-
-/** The policy of `operation` for this grant; throws with the reason when the grant does not allow it. */
-function allowed(grant: AgentGrant, operation: string, kind?: "read" | "change") {
-  const policy = operationPolicy(operation);
-  if (!policy) {
-    if (rpcEntry(operation)) throw refuse(`No agent may use ${operation}.`, { why: "never_for_agents" });
-    throw new RpcError({
-      status: 404,
-      code: "RPC_NOT_FOUND",
-      message: `There is no operation named ${JSON.stringify(operation)}.`,
-      details: { didYouMean: similar(operation, operationsOf(grant).map((one) => one.operation)) },
-    });
-  }
-  if (kind && policy.kind !== kind) {
-    const tool = policy.kind === "read" ? "read_records" : "change_records";
-    throw refuse(`${operation} ${policy.kind === "read" ? "reads" : "changes"} records: use ${tool}.`, { why: "wrong_tool", tool });
-  }
-  const refused = refusal(grant, policy);
-  if (refused) throw refuse(`${operation} is off for you: ${refused.message.replace(/^T/, "t")}`, refused.details);
-  return policy;
-}
-
-/** The refusal of a money field this grant cannot see. */
-const pricesOff = (message: string) => refuse(message, { why: "prices_off" });
-
-/** An argument problem of `operation`, with what the operation takes, so that the agent need not look it up. */
-function explained(error: RpcError, operation: string, grant: AgentGrant) {
-  const { fields = [] } = (error.details ?? {}) as { fields?: [] };
-  return new RpcError({
-    status: 400,
-    code: "VALIDATION_ERROR",
-    message: error.message,
-    details: { fields, arguments: describeArguments(agentSchema(operation), 0, grant.canSeePrices) },
-  });
-}
-
-/** One dispatch in the grant's name. Its arguments are checked here first, so that a problem is worded for an agent. */
-async function send(service: AgentDispatch, grant: AgentGrant, operation: string, args: Row, options?: { check?: boolean }) {
-  const problems = argumentProblems(agentSchema(operation), args);
-  if (problems.length) throw explained(badArguments(problems), operation, grant);
-  try {
-    return await service.dispatch(operation, args, grant.changeSource, options);
-  } catch (error) {
-    throw isRpcError(error) && error.is("VALIDATION_ERROR") ? explained(error, operation, grant) : error;
-  }
-}
-
-/** Refuses arguments the operation does not have: its schema would drop them without a word. */
-function refuseUnknown(operation: string, grant: AgentGrant, args: Row, stored?: Row | null) {
-  const schema = agentSchema(operation);
-  const { windowOnly = [], agentSends = {} } = rpcEntry(operation)?.entry ?? {};
-  // A record sent back as it was read carries fields the save does not take (a customer's name on a quote).
-  const known = stored ? fieldPaths(stored) : new Set<string>();
-  const unknown = unknownArguments(schema, args).filter((path) => !known.has(path.replace(/\[\d+\]/g, "[]")) && !(path in agentSends && args[path] === agentSends[path]));
-  if (!unknown.length) return;
-  const names = [...fieldPaths(describeArguments(schema, 0, grant.canSeePrices))].map((path) => path.slice(path.lastIndexOf(".") + 1).replace(/\?$/, ""));
-  throw explained(
-    badArguments(
-      unknown.map((field) => {
-        if (windowOnly.includes(field)) return { field, problem: "is set only in kleaf's own window" };
-        if (field in agentSends) return { field, problem: `is always ${JSON.stringify(agentSends[field])} for an agent: the person does the rest in kleaf` };
-        return unknownField(field, [...new Set(names)]);
-      }),
-    ),
-    operation,
-    grant,
-  );
-}
-
-/** What an agent is shown of an answer: no money unless the grant sees prices, in the form agents read. */
-const shownTo = (grant: AgentGrant, value: unknown) => readable(grant.canSeePrices ? value : withoutMoney(value));
-
 /** The most rows the service gives a read that has a `limit` of its own; read_records does the paging. */
 function mostRows(operation: string): number | undefined {
   const limit = shapeOf(agentSchema(operation))?.limit as { _def?: any } | undefined;
   const checks = limit?._def?.innerType?._def?.checks as Array<{ kind: string; value: number }> | undefined;
   return checks?.find((check) => check.kind === "max")?.value;
 }
-
-const missingRecord = (operation: string, id: unknown) =>
-  new RpcError({ status: 404, code: "RECORD_NOT_FOUND", message: `${operation} found no record with the id ${JSON.stringify(id)}.`, details: { id: String(id) } });
 
 async function readRecords(service: AgentDispatch, grant: AgentGrant, input: Record<string, any>) {
   const operation: string = input.operation;
@@ -180,272 +66,10 @@ async function readRecords(service: AgentDispatch, grant: AgentGrant, input: Rec
   const answer = await send(service, grant, operation, most ? { ...args, limit: most } : args);
   if (answer == null && byId) throw missingRecord(operation, args.id);
   const limit = input.limit ?? (Number.isInteger(argumentLimit) ? argumentLimit : undefined);
-  const { result, notes, ...page } = pageOf(shownTo(grant, answer), { ...input, limit }, { max: most, one: byId });
-  if (!grant.canSeePrices && hasHidden(answer)) notes.push("Money fields are left out: this grant does not see prices.");
+  const shown = shownAnswer(grant, answer);
+  const { result, notes, ...page } = pageOf(shown.result, { ...input, limit }, { max: most, one: byId, names: fieldsOf(grant.canSeePrices ? answer : withoutMoney(answer)) });
+  notes.push(...shown.notes);
   return { ...page, ...(notes.length ? { notes } : {}), result };
-}
-
-/** The record an edit replaces, as its module's read gives it (by its id, or among the rows of a list), or null when there is none. */
-async function storedRecord(service: AgentDispatch, grant: AgentGrant, operation: string, id: unknown): Promise<Row | null> {
-  const entry = rpcEntry(operation)?.entry;
-  // An action's id names another record (the rental it closes) or a new row, never one it replaces.
-  if (!entry?.getter || entry.action || typeof id !== "string") return null;
-  const getter = `${operation.split(".")[0]}.${entry.getter}`;
-  const byId = "id" in (shapeOf(agentSchema(getter)) ?? {});
-  const read = await service.dispatch(getter, byId ? { id } : {}, grant.changeSource).catch((error) => {
-    // A record the agent names itself and that is not there yet is being added; any other failure stops the edit.
-    if (isRpcError(error) && error.status === 404) return null;
-    throw error;
-  });
-  const record = (byId ? read : Object.values(listsIn(read)).flat().find((row) => isRow(row) && (row.publicId ?? row.id) === id)) as Row | null | undefined;
-  // A copy, for its fields go back into a save; a field with nothing in it stays there, as null.
-  return record ? (JSON.parse(JSON.stringify(record, (_name, value) => (value === undefined ? null : value))) as Row) : null;
-}
-
-/** A field of a stored record, in either of the forms a read gives it. */
-const storedField = (stored: Row, name: string) => stored[name] ?? stored[toSnakeCase(name)];
-
-/**
- * An agent that cannot see prices edits a record without them, and a save replaces the record: so
- * the stored record's hidden fields are put back into `args`. Where the hidden fields are inside
- * lines, or the record cannot be read back, the edit is refused: update_record can make it.
- */
-function keepHiddenFields(operation: string, args: Row, stored: Row | null) {
-  const entry = rpcEntry(operation)?.entry;
-  if (entry?.action) return;
-  const money = moneyArguments(agentSchema(operation));
-  if (args.id == null || (!money.own.length && !money.inside.length)) return; // adding, or nothing hidden to lose
-  if (money.inside.length || !entry?.getter) {
-    throw pricesOff(`Sending the whole record back with ${operation} would lose its prices, which you cannot see.${entry?.getter ? " Use update_record: it keeps them." : ""}`);
-  }
-  for (const name of money.own) {
-    const kept = stored && storedField(stored, name);
-    if (kept != null) args[name] = kept;
-  }
-}
-
-/**
- * Makes a record an agent read fit the operation that saves it, so it can be sent back as it is.
- * A read gives its `version` where a change takes `expectedVersion`, and gives an empty field as
- * null where most saves take an empty field only as left out: the version is carried over, and
- * the nulls the save's arguments refuse are left out.
- */
-function asSaved(operation: string, args: Row) {
-  if (args.id != null && args.expectedVersion == null && typeof args.version === "number") args.expectedVersion = args.version;
-  const parsed = agentSchema(operation).safeParse(args);
-  if (parsed.success) return;
-  for (const { path } of parsed.error.issues) {
-    let holder: unknown = args;
-    for (const key of path.slice(0, -1)) holder = (holder as Record<string | number, unknown> | null)?.[key];
-    const last = path.at(-1);
-    if (holder && !Array.isArray(holder) && typeof last === "string" && (holder as Row)[last] === null) delete (holder as Row)[last];
-  }
-}
-
-/** The moments the operation takes as numbers, from the ISO date-times an agent writes, in the business's time zone. */
-async function readMoments(service: AgentDispatch, operation: string, args: Row) {
-  for (const [name, field] of Object.entries(shapeOf(agentSchema(operation)) ?? {})) {
-    if (typeof args[name] !== "string" || !isMoment(name, field)) continue;
-    const { timeZone } = await service.businessNow();
-    const at = zonedDateTimeToUtc(args[name] as string, timeZone);
-    if (!at) throw badArguments([{ field: name, problem: "must be a date and time, such as 2026-12-24T09:30" }]);
-    args[name] = at.getTime();
-  }
-}
-
-/** What a line is for: a line that names another item, or is of another type, is priced anew. */
-const LINE_IS = ["lineType", "catalogItemId", "itemId", "productServiceId", "inventoryItemId"] as const;
-
-/**
- * The lists of `set` with what their lines leave out: a line sent with its id keeps its stored
- * fields, its price among them, unless it is now for something else. A line without an id is a new
- * one, and a stored line that is not sent is removed, which `notes` tells.
- */
-function keepLines(operation: string, set: Row, stored: Row, notes: string[]): Row {
-  const lists = Object.entries(lineArguments(agentSchema(operation))).filter(([name]) => Array.isArray(set[name]) && Array.isArray(stored[name]));
-  const merged = lists.map(([name, fields]) => {
-    const before = (stored[name] as unknown[]).filter(isRow);
-    const sent = set[name] as unknown[];
-    const left = before.filter((line) => !sent.some((one) => isRow(one) && one.id === line.id));
-    const problems = sent.flatMap((one, index) => {
-      if (!isRow(one)) return [];
-      const field = `${name}[${index}].id`;
-      if (one.id != null) return before.some((line) => line.id === one.id) ? [] : [{ field, problem: "is not a line of this record: leave the id out to add a line", allowed: before.map((line) => line.id) }];
-      const twin = left.find((line) => LINE_IS.some((what) => what !== "lineType" && line[what] && line[what] === one[what]));
-      return twin ? [{ field, problem: `is missing, and this item is already line ${String(twin.id)}: send that id to change the line and keep what you leave out` }] : [];
-    });
-    if (problems.length) throw badArguments(problems);
-    if (left.length) notes.push(`${name}: ${left.length} of the ${before.length} lines there were not sent, so they are removed.`);
-    const lines = sent.map((one) => {
-      const line = isRow(one) ? before.find((other) => other.id === one.id) : undefined;
-      if (!line || LINE_IS.some((what) => (one as Row)[what] !== undefined && (one as Row)[what] !== line[what])) return one;
-      return { ...Object.fromEntries(fields.filter((field) => field in line).map((field) => [field, line[field]])), ...(one as Row) };
-    });
-    return [name, lines] as const;
-  });
-  return { ...set, ...Object.fromEntries(merged) };
-}
-
-/** A change's identity: with a retryKey the same call sent again is the same change, and without one a repeat is a new one. */
-const identity = (grant: AgentGrant, retryKey?: string) =>
-  retryKey ? createHash("sha256").update(`${grant.grantId} ${retryKey}`).digest("hex") : randomUUID();
-
-/**
- * Tries an edit without saving it and refuses what the agent would not see coming: a field it left
- * out that the save would empty, and a null for a field that cannot be empty (the save keeps what
- * was there, or puts a usual value of its own in).
- */
-async function refuseSurprises(service: AgentDispatch, grant: AgentGrant, operation: string, args: Row, asked: Row, stored: Row) {
-  if (args.expectedVersion !== stored.version) return; // the save itself refuses it, and says which version is current
-  const after = await send(service, grant, operation, args, { check: true });
-  if (!isRow(after)) return;
-  const problems = Object.keys(shapeOf(agentSchema(operation)) ?? {}).flatMap((field) => {
-    if (!(field in after) || isEmpty(storedField(stored, field))) return [];
-    if (!(field in args) && !(field in asked) && isEmpty(after[field])) {
-      return [{ field, problem: "holds a value, and leaving it out would clear it. Send it as it is, send null to clear it, or change only some fields with update_record" }];
-    }
-    return asked[field] === null && !isEmpty(after[field]) ? [{ field, problem: "cannot be empty: give it the value it should have, or leave it out of the change" }] : [];
-  });
-  if (problems.length) throw badArguments(problems);
-}
-
-/** What kleaf saved in another form than it was sent: a phone with its country code, a country's code. */
-function savedOtherwise(operation: string, asked: Row, after: Row): string[] {
-  const shape = shapeOf(agentSchema(operation)) ?? {};
-  return Object.entries(asked).flatMap(([name, sent]) => {
-    const kept = after[name];
-    if (!(name in shape) || isMoment(name, shape[name]!) || name === "id" || isEmpty(sent) || isEmpty(kept)) return [];
-    // Spaces and dashes alone are no other value: "+30 210 000 1111".
-    const bare = (value: unknown) => String(value).replace(/[\s().-]/g, "");
-    if (typeof sent === "object" || typeof kept === "object" || bare(sent) === bare(kept)) return [];
-    return [`${name} is ${JSON.stringify(kept)} (you sent ${JSON.stringify(sent)})`];
-  });
-}
-
-/** The record an action was about, as it is after it: what the next change of it needs. */
-async function recordNow(service: AgentDispatch, grant: AgentGrant, operation: string, id: unknown) {
-  const module = operation.split(".")[0]!;
-  const getter = RPC_NAMES.filter((name) => name.startsWith(`${module}.`)).map((name) => rpcEntry(name)!.entry.getter).find(Boolean);
-  if (typeof id !== "string" || !getter || !("id" in (shapeOf(agentSchema(`${module}.${getter}`)) ?? {}))) return null;
-  const record = await service.dispatch(`${module}.${getter}`, { id }, grant.changeSource).catch(() => null);
-  if (!isRow(record) || typeof record.version !== "number") return null;
-  const status = record.status ?? record.agreementStatus ?? record.listingStatus;
-  return { id, version: record.version, ...(status == null ? {} : { status }) };
-}
-
-/** Sends a change (or tries it, with `check`) and says what it did, and what is worth knowing about it. */
-async function save(
-  service: AgentDispatch,
-  grant: AgentGrant,
-  operation: string,
-  args: Row,
-  { asked, stored, notes, check = false }: { asked: Row; stored: Row | null; notes: string[]; check?: boolean },
-) {
-  const result = await send(service, grant, operation, args, { check });
-  if (!check) await service.noteAgentChange(grant.grantId);
-  const after = shownTo(grant, result);
-  // The version sent was already behind, and it was no conflict: this very change was saved by an earlier call.
-  const repeated = !check && stored !== null && typeof args.expectedVersion === "number" && args.expectedVersion < Number(stored.version);
-  const changed = stored && !repeated && isRow(after) ? changesBetween(shownTo(grant, stored) as Row, after) : undefined;
-  const otherwise = isRow(after) ? savedOtherwise(operation, asked, after) : [];
-  const record = check || (isRow(result) && "version" in result) ? null : await recordNow(service, grant, operation, args.id);
-
-  if (check) notes.unshift("This was only a check: nothing was saved, and a new id or number shown here is not kept. Send it again without check to save it.");
-  if (repeated) notes.push("An earlier call with this retryKey already saved this change, and it was not saved twice. Other changes may have come after it: read the record for how it is now.");
-  if (otherwise.length) notes.push(`Kept in kleaf's own form: ${otherwise.join(", ")}.`);
-  else if (changed && !Object.keys(changed).length) notes.push("Nothing you sent differs from what the record already holds.");
-  if (!repeated) {
-    const read = (name: string, input: Row = {}) => service.dispatch(name, input, grant.changeSource) as Promise<never>;
-    notes.push(...(await changeNotes(operation, { saved: result, asked, stored, read, now: (await service.businessNow()).now, seesPrices: grant.canSeePrices, check })));
-  }
-  if (!grant.canSeePrices && hasHidden(result)) notes.push("Money fields are left out: this grant does not see prices.");
-  return { saved: !check, ...(record ? { record } : {}), ...(changed ? { changed } : {}), ...(notes.length ? { notes } : {}), result: after };
-}
-
-async function changeRecords(service: AgentDispatch, grant: AgentGrant, input: Record<string, any>) {
-  const operation: string = input.operation;
-  allowed(grant, operation, "change");
-  // A copy in the form the bridge sends: it is changed below, and JSON holds no undefined.
-  const args = JSON.parse(JSON.stringify(input.arguments ?? {})) as Row;
-  const stored = await storedRecord(service, grant, operation, args.id);
-  if (typeof args.id === "string") delete args.publicId;
-  const { version, ...fields } = args;
-  refuseUnknown(operation, grant, fields, stored);
-  const { windowOnly = [], agentSends = {} } = rpcEntry(operation)?.entry ?? {};
-  for (const name of windowOnly) delete args[name];
-  Object.assign(args, agentSends);
-  if (version !== undefined) args.version = version;
-  if (!grant.canSeePrices) {
-    const field = moneyFieldIn(args);
-    if (field) throw pricesOff(`This agent's grant does not allow seeing or setting prices, and ${field} is one. Leave it out.`);
-  }
-
-  const notes: string[] = [];
-  const shape = shapeOf(agentSchema(operation)) ?? {};
-  if (stored) {
-    const before = shownTo(grant, stored) as Row;
-    const ignored = Object.keys(fields).filter((name) => !(name in shape) && JSON.stringify(fields[name]) !== JSON.stringify(before[name]));
-    if (ignored.length) notes.push(`Not saved: ${ignored.join(", ")}. kleaf works these out itself, or they have an operation of their own.`);
-  }
-  const zoned = zonedTimes(agentSchema(operation), args);
-  if (zoned.length) throw badArguments(zoned);
-  const asked = { ...args };
-  if (!grant.canSeePrices) keepHiddenFields(operation, args, stored);
-  asSaved(operation, args);
-  await readMoments(service, operation, args);
-  args.clientMutationId = identity(grant, input.retryKey);
-
-  if (stored) await refuseSurprises(service, grant, operation, args, asked, stored);
-  return save(service, grant, operation, args, { asked, stored, notes, check: input.check });
-}
-
-const updates = (grant: AgentGrant) =>
-  operationsOf(grant).flatMap(({ operation, kind }): string[] => {
-    const entry = rpcEntry(operation)!.entry;
-    return kind === "change" && entry.getter && !entry.action ? [operation] : [];
-  });
-
-async function updateRecord(service: AgentDispatch, grant: AgentGrant, input: Record<string, any>) {
-  const { operation, id, version, set } = input as { operation: string; id: string; version: number; set: Row };
-  allowed(grant, operation, "change");
-  if (!updates(grant).includes(operation)) {
-    throw badArguments([{ field: "operation", problem: `cannot be ${operation}, which does not save a whole record: run it with change_records`, allowed: updates(grant) }]);
-  }
-  const stored = await storedRecord(service, grant, operation, id);
-  if (!stored) throw missingRecord(operation, id);
-
-  const schema = agentSchema(operation);
-  const shape = shapeOf(schema) ?? {};
-  const beside = ["id", "version", "expectedVersion"].filter((name) => name in set);
-  if (beside.length) throw badArguments(beside.map((name) => ({ field: `set.${name}`, problem: "goes beside set, not in it" })));
-  if (!Object.keys(set).length) throw explained(badArguments([{ field: "set", problem: "names no field to change" }]), operation, grant);
-  // At the top every field named must be one the save takes; inside a list sent back whole, what a read adds may stay.
-  const readOnly = Object.keys(set).filter((name) => !(name in shape) && name in stored);
-  if (readOnly.length) {
-    throw explained(badArguments(readOnly.map((field) => ({ field, problem: "cannot be set here: kleaf works it out, or it has an operation of its own" }))), operation, grant);
-  }
-  refuseUnknown(operation, grant, set, stored);
-  if (!grant.canSeePrices) {
-    // Lines with an id keep the prices that are not sent (keepLines); any other list would lose them.
-    const field = moneyFieldIn(set) ?? moneyArguments(schema).inside.find((name) => name in set && !(name in lineArguments(schema)));
-    if (field) throw pricesOff(`This agent's grant does not allow seeing or setting prices, and ${field} holds them. Leave it out.`);
-  }
-  const zoned = zonedTimes(schema, set);
-  if (zoned.length) throw badArguments(zoned);
-
-  const kept = Object.keys(shape).flatMap((name) => {
-    const value = storedField(stored, name);
-    return value === undefined ? [] : [[name, value] as const];
-  });
-  const notes: string[] = [];
-  const args: Row = { ...Object.fromEntries(kept), ...(JSON.parse(JSON.stringify(keepLines(operation, set, stored, notes))) as Row), id, expectedVersion: version };
-  // A paid amount says by itself whether that is all of it: the old status would overrule it.
-  if ("paidAmount" in set && !("paymentStatus" in set)) delete args.paymentStatus;
-  asSaved(operation, args);
-  await readMoments(service, operation, args);
-  args.clientMutationId = identity(grant, input.retryKey);
-  await refuseSurprises(service, grant, operation, args, set, stored);
-  return save(service, grant, operation, args, { asked: set, stored, notes, check: input.check });
 }
 
 /** The records of any kind that hold what the agent looks for, the closest first. */
@@ -792,6 +416,7 @@ export async function runAgentTool(
 ): Promise<Record<string, unknown>> {
   const tool = AGENT_TOOLS.find((def) => def.name === call.tool);
   if (!tool) throw new RpcError({ status: 404, code: "TOOL_NOT_FOUND", message: `Unknown tool: ${call.tool}` });
-  const grant = await service.authorizeAgent(call.token, call.clientLabel);
+  const { timeZone } = await service.businessNow();
+  const grant = { ...(await service.authorizeAgent(call.token, call.clientLabel)), timeZone };
   return tool.run(service, grant, readInput(tool.input_schema, call.input ?? {}));
 }

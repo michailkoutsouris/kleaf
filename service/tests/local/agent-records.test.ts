@@ -9,6 +9,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { agentSchema, shapeOf } from "../../src/local/agent-arguments";
 import { agentFailure } from "../../src/local/agent-errors";
+import { OPERATION_WORDS } from "../../src/local/agent-operations";
 import { ANSWER_MAX } from "../../src/local/agent-records";
 import { runAgentTool } from "../../src/local/agent-tools";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
@@ -103,7 +104,7 @@ describe("changing some fields of a record", () => {
           const { code, message } = agentFailure(answer).error;
           // Closed records (an invoiced repair, a sold vehicle) refuse every edit, and price lists need See prices.
           if (code === "AGENT_NOT_ALLOWED" && rpcEntry(operation)!.entry.money) continue;
-          expect([operation, id, code, message]).toEqual([operation, id, expect.stringMatching(/^(BUSINESS_RULE|VALIDATION_ERROR)$/), expect.any(String)]);
+          expect([operation, id, code, message]).toEqual([operation, id, "BUSINESS_RULE", expect.stringMatching(/^(This record is closed|Only dealer-stock vehicles)/)]);
           refused.push(message);
           continue;
         }
@@ -117,6 +118,11 @@ describe("changing some fields of a record", () => {
     }
     // Most of a kind's records can be edited, or the check above checked nothing.
     if (rows.length) expect([operation, refused.length < rows.length * 2, [...new Set(refused)]]).toEqual([operation, true, [...new Set(refused)]]);
+  });
+
+  it.each(saves)("adds nothing with %s under a version of a record that is not there", async (operation) => {
+    const args = { ...OPERATION_WORDS[operation]!.example, id: "XXX-NOTTHERE", expectedVersion: 3, readOnly: "only a read has this" };
+    expect(["RECORD_NOT_FOUND", "BUSINESS_RULE"]).toContain((await refusal("change_records", { operation, arguments: args })).code);
   });
 
   // A null either empties its field or is refused with the field's name: never quietly kept, and never a value nobody gave.
@@ -234,6 +240,11 @@ describe("changing records", () => {
     expect(await refusal("change_records", { operation: "bookings.upsertBooking", arguments: { guestName: "Anna", checkInDate: "28/12/2026", checkOutDate: "2026-12-31", numGuests: "2" } })).toMatchObject({
       details: { fields: [{ field: "checkInDate", problem: "must be a real date written YYYY-MM-DD" }, { field: "numGuests", problem: "must be a number, not a string" }] },
     });
+    // A date that is well written and wrong beside another one keeps the reason it is wrong for.
+    const [vehicle] = (await read("vehicles.listVehicles", {}, { where: { ownership: "rental_fleet" }, limit: 1 })).result;
+    expect(await refusal("change_records", { operation: "rentalAgreements.upsertRentalAgreement", arguments: { vehicleId: vehicle.id, customerId: customer.id, pickupAt: "2027-01-05", expectedReturnAt: "2027-01-02", dailyRate: 40 } })).toMatchObject({
+      code: "VALIDATION_ERROR", details: { fields: [{ field: "expectedReturnAt", problem: expect.not.stringContaining("must be a real date") }] },
+    });
     expect(await refusal("change_records", { operation: "crm.upsertLead", arguments: {} })).toMatchObject({ details: { fields: [{ field: "title", problem: expect.stringMatching(/required/i) }] } });
   });
 
@@ -250,7 +261,14 @@ describe("changing records", () => {
 
   it("takes a moment as a date and time in the business's time zone", async () => {
     const { result } = await change("checkInLog.addEntry", { vehiclePlate: "ABC-1234", entryType: "wash", checkedInAt: "2026-12-24T09:30" });
-    expect(result.checkedInAt).toBe("2026-12-24T07:30:00.000Z"); // Athens is two hours ahead in winter
+    expect(result.checkedInAt).toBe("2026-12-24T09:30:00"); // read back as it was written
+    const { result: visit } = await change("calendar.upsertCalendarEvent", { title: "Accountant", startAt: "2026-12-29T10:00", endAt: "2026-12-29T11:00" });
+    expect(visit).toMatchObject({ startAt: "2026-12-29T10:00:00", endAt: "2026-12-29T11:00:00" });
+    const shown = await read("calendar.listCalendarPageData", { from: "2026-12-29", to: "2026-12-29" }, { where: { recordId: visit.id } });
+    expect(shown.result.events).toMatchObject([{ start: "2026-12-29T10:00:00" }]);
+    // Sent back as it was read, it stays where it was.
+    const back = await change("calendar.upsertCalendarEvent", { ...visit, title: "Accountant, second visit" });
+    expect(back.changed).toEqual({ title: { from: "Accountant", to: "Accountant, second visit" } });
     expect(await refusal("change_records", { operation: "checkInLog.addEntry", arguments: { vehiclePlate: "ABC-1234", entryType: "wash", checkedInAt: "this morning" } })).toMatchObject({
       details: { fields: [{ field: "checkedInAt", problem: expect.stringContaining("date and time") }] },
     });
@@ -301,9 +319,9 @@ describe("reading records", () => {
     expect(Object.keys(changed)).toEqual(["notes"]);
   });
 
-  it("gives moments as ISO date-times, one id, and no empty field in a list", async () => {
+  it("gives moments on the business's clock, one id, and no empty field in a list", async () => {
     const [row] = (await read("invoices.listInvoices", {}, { limit: 1 })).result;
-    expect(row.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/);
+    expect(row.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/);
     expect(row.id).toMatch(/^INV-/);
     expect(row).not.toHaveProperty("publicId");
     expect(JSON.stringify(row)).not.toContain(":null");
@@ -325,6 +343,16 @@ describe("reading records", () => {
     expect(await of({ date: { from: "2026-12-01" } })).toMatchObject({ details: { fields: [{ field: "where.date", problem: expect.stringContaining("not from"), allowed: ["min", "max"] }] } });
     expect(await of({ date: { min: "December" } })).toMatchObject({ details: { fields: [{ field: "where.date.min", problem: expect.stringContaining("YYYY-MM-DD") }] } });
     expect(await of({ amount: { min: "100" } })).toMatchObject({ details: { fields: [{ field: "where.amount.min", problem: expect.stringContaining("a number") }] } });
+  });
+
+  it("knows a field nobody filled in from one that does not exist", async () => {
+    const { result: added } = await change("locations.upsertLocation", { name: "Depot", type: "warehouse" });
+    const places = (list: Record<string, unknown>) => read("locations.listLocations", {}, { query: added.id, ...list });
+    expect((await places({ where: { notes: null } })).total).toBe(1);
+    expect(await places({ where: { notes: "Behind the shop" }, fields: ["name", "notes"] })).toMatchObject({ total: 0, notes: expect.arrayContaining([expect.stringContaining("notes is empty in every one of them")]) });
+    expect(await refusal("read_records", { operation: "locations.listLocations", where: { note: "x" } })).toMatchObject({ details: { fields: [{ field: "where.note", problem: expect.stringContaining("Did you mean notes?") }] } });
+    // Of one record too, a field that is not there is refused rather than left out.
+    expect(await refusal("read_records", { operation: "locations.getLocation", arguments: { id: added.id }, fields: ["nme"] })).toMatchObject({ details: { fields: [{ field: "fields.nme", problem: expect.stringContaining("Did you mean name?") }] } });
   });
 
   it("leaves what is long and the same on every row out of a list, and says so", async () => {

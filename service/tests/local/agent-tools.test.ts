@@ -86,7 +86,10 @@ describe("a grant's switches", () => {
     });
     // The two hand-written tools read the stock area, which is off now.
     await expect(stock(service, token)).rejects.toMatchObject({ code: "AGENT_NOT_ALLOWED" });
-    expect((await run(service, token, "change_records", "customers.upsertCustomer", customer)).result).toMatchObject({ fullName: "Agent Made Co" });
+    // What it adds it is told only the id of: an answer with the record would be reading it.
+    const added = await run(service, token, "change_records", "customers.upsertCustomer", customer);
+    expect(added.result).toEqual({ id: expect.stringMatching(/^CUS-/), version: 1 });
+    expect(added.notes).toEqual(["Only ids and versions are shown: reading records is off for you."]);
   });
 
   it("apply a change at once under the agent's name and count it by the day", async () => {

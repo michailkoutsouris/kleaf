@@ -48,6 +48,7 @@ import {
 } from "./envelope";
 import { createAgentAccess } from "./agents";
 import { markBusinessFileFolder } from "./folder-look";
+import { findReceipt } from "./mutations";
 import { checkBusinessFile, readMigrations, schemaVersion, upgrade } from "./upgrade";
 
 /** Runs `work` in a write transaction and rolls it back: its answer, with nothing saved. */
@@ -507,6 +508,13 @@ export function createLocalService(
       const { hour, minute } = wallClockInTimeZone(timeZone, at.getTime());
       const today = dateInTimeZone(timeZone, at);
       return { now: `${today}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`, today, timeZone, currency, country };
+    },
+
+    /** The change of `operation` an agent's earlier call saved under an identity that starts with `start`, with its answer. */
+    async changeSavedAs(operation: string, start: string) {
+      const current = open;
+      if (!current) throw lockedError();
+      return findReceipt(current.reader.db, operation, start);
     },
 
     /** Counts a change the agent of `grantId` just made, for the day and in all. */

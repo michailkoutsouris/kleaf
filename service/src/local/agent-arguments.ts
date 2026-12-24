@@ -112,15 +112,20 @@ export function describeArguments(schema: z.ZodTypeAny, depth = 0, seesPrices = 
 const fieldAt = (schema: z.ZodTypeAny, path: ReadonlyArray<string | number>): z.ZodTypeAny | undefined =>
   path.reduce<z.ZodTypeAny | undefined>((at, key) => at && (typeof key === "number" ? defOf(inside(at)).type : shapeOf(at)?.[key]), schema);
 
-/** What the schema itself finds wrong with `args`, a field once, and a date or time in the words of its format. */
+/**
+ * What the schema itself finds wrong with `args`, a field once, and a badly written date or time in
+ * the words of its format. One that is well written and wrong beside another field keeps its reason.
+ */
 export function argumentProblems(schema: z.ZodTypeAny, args: Record<string, unknown>): FieldProblem[] {
   const parsed = schema.safeParse(args);
   if (parsed.success) return [];
   const { issues } = parsed.error;
   const worded = argsProblems(parsed.error).map((problem, index) => {
-    const field = fieldAt(schema, issues[index]!.path);
+    const { path } = issues[index]!;
+    const field = fieldAt(schema, path);
     const format = field && describeArguments(field);
-    return typeof format === "string" && /^(YYYY|HH)/.test(format) && !/missing/.test(problem.problem)
+    const given = path.reduce<unknown>((at, key) => (at as Record<string | number, unknown> | null | undefined)?.[key], args);
+    return typeof format === "string" && /^(YYYY|HH)/.test(format) && given !== undefined && !field!.safeParse(given).success
       ? { ...problem, problem: `must be a real ${format.startsWith("HH") ? "time" : "date"} written ${format}` }
       : problem;
   });

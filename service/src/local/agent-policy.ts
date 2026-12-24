@@ -39,7 +39,7 @@ export function refusal(grant: AgentPermissions, policy: OperationPolicy): { mes
   if (!grant.areas.includes(policy.area)) return no(`include the ${policy.area} area`, { why: "area_off", area: policy.area });
   if (policy.kind === "read" && !grant.canRead) return no("allow reading records", { why: "reading_off" });
   if (policy.kind === "change" && !grant.canChange) return no("allow adding or changing records", { why: "changing_off" });
-  if (policy.moneyOnly && !grant.canSeePrices) return no("allow seeing prices", { why: "prices_off" });
+  if (policy.moneyOnly && !grant.canSeePrices) return no("allow seeing prices", { why: "prices_off", whole: true });
   return null;
 }
 

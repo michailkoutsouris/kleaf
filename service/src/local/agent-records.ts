@@ -1,6 +1,8 @@
 // What an agent is handed of the records it reads: rows found, sorted and paged as it asked, in a
 // form it can work with (one id, moments as ISO date-times, no empty fields in a list), and never
 // so long that it fills the agent's own memory. Whatever is left out is said in the answer.
+import { wallClockInTimeZone } from "../../../src/shared/business-dates";
+import { safeNormalizePublicId } from "../../../src/shared/public-ids";
 import { matchesFields, searchKey } from "../../../src/shared/search";
 import { badArguments, similar } from "./agent-arguments";
 
@@ -12,13 +14,24 @@ export const ANSWER_MAX = 40_000;
 type Row = Record<string, unknown>;
 const isRow = (value: unknown): value is Row => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 
+/** A moment stored in UTC, as a read gives it. */
+const UTC_MOMENT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+
+/** A moment as the business's clock shows it, YYYY-MM-DDTHH:MM:SS: the form an agent writes one in, too. */
+function onTheClock(at: number, timeZone: string) {
+  const { year, month, day, hour, minute, second } = wallClockInTimeZone(timeZone, at);
+  const two = (part: number) => String(part).padStart(2, "0");
+  return `${String(year).padStart(4, "0")}-${two(month)}-${two(day)}T${two(hour)}:${two(minute)}:${two(second)}`;
+}
+
 /**
  * `value` as an agent reads it: a record's `id` is its public id, the one every operation takes
- * (some reads return the row's internal key there); a moment is an ISO date-time; and in a list a
- * field with nothing in it is left out.
+ * (some reads return the row's internal key there); a moment is a date-time on the business's own
+ * clock, as every other date and time in kleaf is; and in a list a field with nothing in it is left out.
  */
-export function readable(value: unknown, inList = false): unknown {
-  if (Array.isArray(value)) return value.map((inner) => readable(inner, true));
+export function readable(value: unknown, timeZone: string, inList = false): unknown {
+  if (typeof value === "string" && UTC_MOMENT.test(value)) return onTheClock(Date.parse(value), timeZone);
+  if (Array.isArray(value)) return value.map((inner) => readable(inner, timeZone, true));
   if (!isRow(value)) return value;
   const { publicId, deletedAt, ...rest } = value;
   if (deletedAt != null) rest.deletedAt = deletedAt;
@@ -27,11 +40,22 @@ export function readable(value: unknown, inList = false): unknown {
   return Object.fromEntries(
     Object.entries(record)
       .filter(([, inner]) => !(inList && inner === null))
-      .map(([name, inner]) => [
-        name,
-        /(At|_at)$/.test(name) && typeof inner === "number" ? new Date(inner).toISOString() : readable(inner, inList),
-      ]),
+      .map(([name, inner]) => [name, /(At|_at)$/.test(name) && typeof inner === "number" ? onTheClock(inner, timeZone) : readable(inner, timeZone, inList)]),
   );
+}
+
+/** Of an answer only what a next change needs, for a grant that may not read: ids, versions and document numbers. */
+export function idsOnly(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(idsOnly).filter((inner) => !isEmpty(inner));
+  if (!isRow(value)) return undefined;
+  const { publicId, ...rest } = value;
+  const shown = Object.entries(typeof publicId === "string" ? { ...rest, id: publicId } : rest).flatMap(([name, inner]) => {
+    const kept = name === "version" || name === "documentNumber" || (/^id$|Id$/.test(name) && safeNormalizePublicId(inner) === inner);
+    if (kept) return inner == null ? [] : [[name, inner] as const];
+    const deeper = idsOnly(inner);
+    return isEmpty(deeper) ? [] : [[name, deeper] as const];
+  });
+  return shown.length ? Object.fromEntries(shown) : undefined;
 }
 
 /** The texts anywhere in a row, its lines' included. */
@@ -133,11 +157,11 @@ export interface Page {
   notes: string[];
 }
 
-/** Refuses a field no row of the lists has, naming the ones there are. */
-function knownField(field: string, argument: string, lists: Row[][]) {
+/** Refuses a field no list has, naming the ones there are. Of a list with no rows the fields are not known. */
+function knownField(field: string, argument: string, lists: Record<string, readonly string[]>) {
   const top = field.split(".")[0]!;
-  const names = [...new Set(lists.flatMap((rows) => rows.flatMap((row) => Object.keys(row))))];
-  if (!names.length || names.includes(top)) return;
+  const names = [...new Set(Object.values(lists).flat())];
+  if (names.includes(top) || Object.values(lists).some((its) => !its.length)) return;
   const meant = similar(top, names, 1);
   throw badArguments([{ field: `${argument}.${field}`, problem: `is not a field of these records${meant.length ? `. Did you mean ${meant[0]}?` : ""}`, allowed: names.sort() }]);
 }
@@ -148,12 +172,23 @@ export function listsIn(answer: unknown): Record<string, unknown[]> {
   return Object.fromEntries(Object.entries(isRow(answer) ? answer : {}).filter((entry): entry is [string, unknown[]] => Array.isArray(entry[1])));
 }
 
+const namesOf = (row: Row) => Object.keys(row).map((name) => (name === "publicId" ? "id" : name));
+
+/** The fields the rows of each list in an answer have, before `readable` leaves the empty ones out: a field nobody filled in is still one. */
+export const fieldsOf = (answer: unknown): Record<string, string[]> =>
+  Object.fromEntries(Object.entries(listsIn(answer)).map(([name, rows]) => [name, [...new Set(rows.filter(isRow).flatMap(namesOf))]]));
+
 /**
  * The part of a read's answer the agent asked for: each of its lists is searched, sorted and paged
  * alike. `max` is the most rows the service gives this read, when it has one; `one` says the
- * answer is a single record, which comes with all of its lines.
+ * answer is a single record, which comes with all of its lines; `names` are the fields its rows
+ * have (fieldsOf), when some were left out of `answer`.
  */
-export function pageOf(answer: unknown, { query, where = {}, sort, fields, limit, offset = 0 }: ListOptions, { max, one }: { max?: number; one?: boolean } = {}): Page {
+export function pageOf(
+  answer: unknown,
+  { query, where = {}, sort, fields, limit, offset = 0 }: ListOptions,
+  { max, one, names = fieldsOf(answer) }: { max?: number; one?: boolean; names?: Record<string, string[]> } = {},
+): Page {
   const alone = Array.isArray(answer);
   const lists = one ? {} : listsIn(answer);
   const asked = { query, where: Object.keys(where).length ? where : undefined, sort, limit, offset: offset || undefined };
@@ -161,6 +196,7 @@ export function pageOf(answer: unknown, { query, where = {}, sort, fields, limit
   if (!Object.keys(lists).length) {
     const wrong = Object.entries(asked).filter(([, value]) => value !== undefined);
     if (wrong.length) throw badArguments(wrong.map(([field]) => ({ field, problem: "works on a list, and this operation gives one record" })));
+    if (isRow(answer)) for (const field of fields ?? []) knownField(field, "fields", { "": namesOf(answer) });
     return { result: fields && isRow(answer) ? pick(answer, fields) : answer, truncated: false, notes };
   }
 
@@ -168,19 +204,19 @@ export function pageOf(answer: unknown, { query, where = {}, sort, fields, limit
   /** Every value a field of the rows holds. */
   const heldBy = (rows: readonly unknown[], field: string) => rows.flatMap((row) => [at(row, field)].flat()).filter((value) => !isEmpty(value) && typeof value !== "object");
   for (const [field, wanted] of Object.entries(where)) {
-    knownField(field, "where", all);
+    knownField(field, "where", names);
     checkRange(field, wanted, heldBy(all.flat(), field));
   }
-  if (sort) knownField(sort.replace(/^-/, ""), "sort", all);
-  for (const field of fields ?? []) knownField(field, "fields", all);
+  if (sort) knownField(sort.replace(/^-/, ""), "sort", names);
+  for (const field of fields ?? []) knownField(field, "fields", names);
 
   const size = Math.min(limit ?? AGENT_ROW_CAP, AGENT_ROW_CAP);
   const left = new Set<string>();
   const totals: Record<string, number> = {};
   const pages: Record<string, unknown[]> = {};
   for (const [name, rows] of Object.entries(lists)) {
-    const has = (field: string) => rows.some((row) => isRow(row) && field.split(".")[0]! in row);
-    const conditions = Object.entries(where).filter(([field]) => has(field) || alone);
+    const has = (field: string) => names[name]!.includes(field.split(".")[0]!);
+    const conditions = Object.entries(where).filter(([field]) => has(field));
     let found = rows.filter(
       (row) => (!query || matchesQuery(textsOf(row), query)) && conditions.every(([field, wanted]) => matches(at(row, field), wanted)),
     );
@@ -225,6 +261,8 @@ export function pageOf(answer: unknown, { query, where = {}, sort, fields, limit
         .join(" ") + ` Send offset ${nextOffset} for the next ones, or narrow with query or where.`,
     );
   }
+  const unused = Object.keys(where).filter((field) => Object.values(names).some((its) => its.length) && !Object.values(names).some((its) => its.includes(field.split(".")[0]!)));
+  if (unused.length) notes.push(`Not used, because no record here has it: ${unused.map((field) => `where.${field}`).join(", ")}.`);
   const matched = Object.values(totals).some(Boolean);
   if (!matched) {
     const before = Object.values(lists).reduce((count, rows) => count + rows.length, 0);
