@@ -136,7 +136,7 @@ export const inventorySchemas = {
     }),
   "inventory.deleteInventoryCategory": deleteArgs,
   "inventory.listInventoryItems": listItems,
-  "inventory.getInventoryItem": z.object({ id: optionalIdArg }),
+  "inventory.getInventoryItem": z.object({ id: idArg }),
   "inventory.upsertInventoryItem": upsertInventoryItem,
   "inventory.getOpeningStockImportPreview": openingStockImport.preview,
   "inventory.importOpeningStock": openingStockImport.import,

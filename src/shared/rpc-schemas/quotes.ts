@@ -18,7 +18,7 @@ export const quoteLine = z
 
 export const quotesSchemas = {
   "quotes.listQuotes": noArgs,
-  "quotes.getQuote": z.object({ id: optionalIdArg }),
+  "quotes.getQuote": z.object({ id: idArg }),
   "quotes.upsertQuote": z
     .object({
       ...mutationBase,

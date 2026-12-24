@@ -115,6 +115,9 @@ const getServiceAppointment = defineHandler("serviceAppointments.getServiceAppoi
   return buildResponse(r);
 });
 
+/** The longest period one search for free times covers: a quarter. */
+const SLOT_DAYS_MAX = 92;
+
 /**
  * A staff member's free slots on the internal schedule, day by day from
  * `from` (today by default) through `to`: their working hours (on the
@@ -131,18 +134,17 @@ const getAvailableSlots = defineHandler("serviceAppointments.getAvailableSlots",
   if (args.serviceId) {
     const topic = await getService(db, args.serviceId);
     if (!topic) throw recordNotFound("product_service");
-    if (
-      !staffOffersTopic(staff, topic.publicId) ||
-      (topic.locationId && staff.locationId && topic.locationId !== staff.locationId)
-    ) {
-      return { durationMinutes: null, days: [] };
+    if (!staffOffersTopic(staff, topic.publicId)) throw new HttpError(409, "This staff member cannot perform the appointment topic.");
+    if (topic.locationId && staff.locationId && topic.locationId !== staff.locationId) {
+      throw new HttpError(409, "This staff member works at another location than this service");
     }
     duration ??= topicForStaff({ id: topic.publicId, appointmentDurationMinutes: topic.appointmentDurationMinutes }, staff).durationMinutes;
   }
   const durationMinutes = roundedServiceDuration(duration ?? schedule.slotMinutes, schedule);
   const from = typeof args.from === "string" ? args.from : session.today;
-  const to = typeof args.to === "string" && args.to >= from ? args.to : addDays(from, 13);
-  const last = to < addDays(from, 92) ? to : addDays(from, 92); // at most a quarter at once
+  const last = typeof args.to === "string" ? args.to : addDays(from, 13);
+  if (last < from) throw new HttpError(400, "End date must be on or after the start date");
+  if (last > addDays(from, SLOT_DAYS_MAX)) throw new HttpError(400, "Free times are given for at most {{days}} days at once", { days: SLOT_DAYS_MAX });
   const existing = (await staffAppointments(db, staff.publicId)).filter(
     (appointment) =>
       appointment.publicId !== args.excludeAppointmentId &&

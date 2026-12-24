@@ -61,7 +61,7 @@ const createVehicleRentalInvoice = z
 
 export const invoicesSchemas = {
   "invoices.listInvoices": noArgs,
-  "invoices.getInvoice": z.object({ id: optionalIdArg }),
+  "invoices.getInvoice": z.object({ id: idArg }),
   "invoices.deleteInvoice": deleteArgs,
   "invoices.updateInvoiceLanguage": z
     .object({ ...mutationBase, id: idArg, language: z.enum(LANGUAGE_CODES) }),

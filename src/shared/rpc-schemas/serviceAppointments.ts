@@ -1,7 +1,7 @@
 // The scheduled start is required here; the handler keeps its own errors
 // (vehicle/customer lookup, RO conversion linking) and status/appointment-type
 // semantics.
-import { amount, calendarDate, dateTime, deleteArgs, emailArg, idArg, inOrder, mutationBase, notesText, optionalIdArg, phoneArg, z, keyText } from "./common";
+import { amount, calendarDate, dateAndTime, deleteArgs, emailArg, idArg, inOrder, mutationBase, notesText, optionalIdArg, phoneArg, z, keyText } from "./common";
 import { APPOINTMENT_STATUSES, APPOINTMENT_TYPES } from "../vocabularies";
 import { APPOINTMENT_MINUTES } from "../schedule";
 import type { RpcTable } from "../rpc-catalogue";
@@ -25,8 +25,8 @@ const upsertServiceAppointment = z
     durationMinutes: z.number().int().min(APPOINTMENT_MINUTES.min).max(APPOINTMENT_MINUTES.max).optional().nullable(),
     totalPrice: amount.optional().nullable(),
     source: keyText.optional().nullable(),
-    scheduledStart: dateTime,
-    scheduledEnd: dateTime.optional().nullable(),
+    scheduledStart: dateAndTime,
+    scheduledEnd: dateAndTime.optional().nullable(),
     bayLabel: z.string().trim().max(APPOINTMENT_MAX.bayLabel).optional().nullable(),
     status: z.enum(APPOINTMENT_STATUSES.values).optional().nullable(),
     appointmentType: z.enum(APPOINTMENT_TYPES.values).optional().nullable(),
@@ -38,7 +38,7 @@ export const serviceAppointmentsSchemas = {
   "serviceAppointments.listServiceAppointments": z
     .object({ status: z.enum(APPOINTMENT_STATUSES.values).optional().nullable() }),
   "serviceAppointments.getServiceAppointment": z
-    .object({ id: optionalIdArg }),
+    .object({ id: idArg }),
   // A staff member's free slots on the internal schedule, from..to (business dates).
   "serviceAppointments.getAvailableSlots": z
     .object({

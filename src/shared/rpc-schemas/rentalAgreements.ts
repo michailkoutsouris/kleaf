@@ -44,7 +44,7 @@ export const rentalAgreementsSchemas = {
   "rentalAgreements.listRentalAgreements": z
     .object({ agreementStatus: z.enum(RENTAL_STATUSES.values).optional().nullable() }),
   "rentalAgreements.getRentalAgreement": z
-    .object({ id: optionalIdArg }),
+    .object({ id: idArg }),
   "rentalAgreements.upsertRentalAgreement": upsertRentalAgreement,
   "rentalAgreements.deleteRentalAgreement": deleteArgs,
   "rentalAgreements.updateRentalAgreementStatus": z

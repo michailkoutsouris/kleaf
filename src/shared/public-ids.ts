@@ -73,10 +73,18 @@ export function publicIdWith(
   return `${prefix}-${Array.from(bytes, (byte) => PUBLIC_ID_ALPHABET[byte % PUBLIC_ID_ALPHABET.length]).join("")}`;
 }
 
-/** The id in its stored form (trimmed, upper case); throws for one that isn't an id. */
+/** A text where an id belongs: the caller's mistake, which the service answers as one (service/src/lib/rpc-error.ts). */
+export class InvalidPublicId extends Error {
+  constructor(readonly value: string) {
+    super("Invalid public ID");
+    this.name = "InvalidPublicId";
+  }
+}
+
+/** The id in its stored form (trimmed, upper case); throws InvalidPublicId for one that isn't an id. */
 export function normalizePublicId(value: string): string {
   const normalized = value.trim().toUpperCase();
-  if (!PUBLIC_ID_PATTERN.test(normalized)) throw new Error("Invalid public ID");
+  if (!PUBLIC_ID_PATTERN.test(normalized)) throw new InvalidPublicId(value);
   return normalized;
 }
 

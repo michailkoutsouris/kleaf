@@ -1,13 +1,13 @@
-import { calendarDate, mediumText, mutationBase, optionalIdArg, z } from "./common";
+import { calendarDate, idArg, mediumText, mutationBase, optionalIdArg, z } from "./common";
 import type { RpcTable } from "../rpc-catalogue";
 import { SERIAL_STATUSES } from "../vocabularies";
 import { TRACKING_CODE_MAX, WARRANTY_MONTHS_MAX } from "../field-limits";
 
 export const trackingSchemas = {
   "tracking.listSerials": z
-    .object({ itemId: optionalIdArg, status: z.enum(SERIAL_STATUSES.values).optional().nullable() }),
+    .object({ itemId: idArg, status: z.enum(SERIAL_STATUSES.values).optional().nullable() }),
   "tracking.listLots": z
-    .object({ itemId: optionalIdArg, includeEmpty: z.boolean().optional() }),
+    .object({ itemId: idArg, includeEmpty: z.boolean().optional() }),
   "tracking.lookupSerial": z
     .object({ serialNumber: z.string().min(1).max(TRACKING_CODE_MAX) }),
   "tracking.updateSerial": z

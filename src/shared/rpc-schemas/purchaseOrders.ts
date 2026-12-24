@@ -85,7 +85,7 @@ const receivePurchaseOrder = z
 
 export const purchaseOrdersSchemas = {
   "purchaseOrders.listPurchaseOrders": listPurchaseOrders,
-  "purchaseOrders.getPurchaseOrder": z.object({ id: optionalIdArg }),
+  "purchaseOrders.getPurchaseOrder": z.object({ id: idArg }),
   "purchaseOrders.upsertPurchaseOrder": upsertPurchaseOrder,
   "purchaseOrders.updatePurchaseOrderStatus": z
     .object({

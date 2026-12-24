@@ -1,6 +1,6 @@
 // The handler keeps customer resolution and status-value semantics; it takes
 // the fields that pass as given.
-import { calendarDate, deleteArgs, mutationBase, notesText, optionalIdArg, z } from "./common";
+import { calendarDate, deleteArgs, idArg, mutationBase, notesText, optionalIdArg, z } from "./common";
 import { MILEAGE_MAX, MODEL_YEAR, VEHICLE_MAX } from "../field-limits";
 import { VEHICLE_BODY_TYPES, VEHICLE_DRIVE_TYPES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
@@ -51,7 +51,7 @@ const upsertVehicle = z
 export const vehiclesSchemas = {
   "vehicles.listVehicles": z
     .object({ ownership: z.enum(VEHICLE_OWNERSHIPS.values).optional().nullable() }),
-  "vehicles.getVehicle": z.object({ id: optionalIdArg }),
+  "vehicles.getVehicle": z.object({ id: idArg }),
   "vehicles.upsertVehicle": upsertVehicle,
   "vehicles.deleteVehicle": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

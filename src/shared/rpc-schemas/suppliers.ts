@@ -11,7 +11,7 @@ import { ibanField } from "../iban";
 
 export const supplierContact = z
   .object({
-    // Handler skips contacts with an empty name; nothing is required here.
+    // The handler skips a contact with nothing in it.
     name: z.string().trim().max(SUPPLIER_MAX.contactName).optional().nullable(),
     role: z.string().trim().max(SUPPLIER_MAX.contactRole).optional().nullable(),
     email: emailArg,
@@ -19,7 +19,8 @@ export const supplierContact = z
     mobile: phoneArg,
     isPrimary: z.boolean().optional(),
     notes: z.string().trim().max(LINE_MAX.notes).optional().nullable(),
-  });
+  })
+  .refine(({ name, isPrimary: _flag, ...details }) => Boolean(name) || !Object.values(details).some(Boolean), { message: "Name is required", path: ["name"] });
 
 export const upsertSupplier = z
   .object({
@@ -58,7 +59,7 @@ const listSuppliers = z
 
 export const suppliersSchemas = {
   "suppliers.listSuppliers": listSuppliers,
-  "suppliers.getSupplier": z.object({ id: optionalIdArg }),
+  "suppliers.getSupplier": z.object({ id: idArg }),
   "suppliers.upsertSupplier": upsertSupplier,
   "suppliers.updateSupplierAvatar": z
     .object({

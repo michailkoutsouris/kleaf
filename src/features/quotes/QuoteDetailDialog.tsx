@@ -56,7 +56,7 @@ export function QuoteDetailDialog({
   // open, for its items and email; status and totals come from the list row.
   const { data: full } = useRpcQuery(
     api.quotes.getQuote,
-    { id: quote?.id },
+    { id: quote?.id ?? "" },
     { enabled: open && Boolean(quote?.id) },
   );
 

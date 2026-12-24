@@ -1,7 +1,7 @@
 // Types and bounds only; the handler keeps its own template lookup/inactive
 // errors, duplicate-template guard, and manual-template dedup. The item type is
 // the owner's choice; the classification code is optional.
-import { deleteArgs, importSchemas, supplierLinkFields, mutationBase, noArgs, notesText, optionalIdArg, pageSize, shortText, taxGroupId, z } from "./common";
+import { deleteArgs, idArg, importSchemas, supplierLinkFields, mutationBase, noArgs, notesText, optionalIdArg, pageSize, shortText, taxGroupId, z } from "./common";
 import { MONEY_MAX } from "../currency";
 import { APPOINTMENT_MINUTES } from "../schedule";
 import { CATALOG_ITEM_TYPES } from "../vocabularies";
@@ -80,7 +80,7 @@ export const catalogImportCells = z
 export const catalogSchemas = {
   "catalog.listTemplates": z.object(templateSearch),
   "catalog.listCatalogItems": noArgs,
-  "catalog.getCatalogItem": z.object({ id: optionalIdArg }),
+  "catalog.getCatalogItem": z.object({ id: idArg }),
   "catalog.upsertCatalogItem": upsertCatalogItem,
   "catalog.getImportPreview": catalogImport.preview,
   "catalog.importCatalogItems": catalogImport.import,

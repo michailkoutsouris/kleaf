@@ -66,7 +66,7 @@ const upsertRepairOrder = z
 export const repairOrdersSchemas = {
   "repairOrders.listRepairOrders": z
     .object({ status: z.enum(REPAIR_ORDER_STATUSES.values).optional().nullable() }),
-  "repairOrders.getRepairOrder": z.object({ id: optionalIdArg }),
+  "repairOrders.getRepairOrder": z.object({ id: idArg }),
   "repairOrders.upsertRepairOrder": upsertRepairOrder,
   "repairOrders.deleteRepairOrder": deleteArgs,
   "repairOrders.updateRepairOrderStatus": z

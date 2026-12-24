@@ -27,6 +27,7 @@ const upsertPersonnel = z
     startDate: calendarDate.optional().nullable(),
     endDate: calendarDate.optional().nullable(),
     workingHours: weekHours(dayHours)
+      .describe('{"1": {open, from: "HH:MM", to: "HH:MM", breakFrom?, breakTo?}, …}: a day by its number, 1 Monday to 7 Sunday; one left out follows the business\'s hours')
       .optional()
       .nullable(),
     bookableServiceIds: z.array(idArg).max(500).optional().nullable(),

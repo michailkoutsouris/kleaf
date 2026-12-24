@@ -1,7 +1,7 @@
 // Argument schemas for service/src/routes/reports.ts. Types/bounds only — the
 // handler enforces registry membership (which source/metric/dimension names are
 // real) since zod can't know the server-side whitelist.
-import { calendarDate, deleteArgs, inOrder, mutationBase, noArgs, optionalIdArg, pageSize, z, keyText, referenceText } from "./common";
+import { calendarDate, deleteArgs, idArg, inOrder, mutationBase, noArgs, optionalIdArg, pageSize, z, keyText, referenceText } from "./common";
 import type { RpcTable } from "../rpc-catalogue";
 import { REPORT_NAME_MAX, LIST_MAX } from "../field-limits";
 import { REPORT_AGGREGATIONS, REPORT_CHART_TYPES } from "../vocabularies";
@@ -48,7 +48,7 @@ export const reportsSchemas = {
     .object({ source: keyText, field: keyText }),
   "reports.getReportData": reportQuery,
   "reports.listReports": noArgs,
-  "reports.getReport": z.object({ id: optionalIdArg }),
+  "reports.getReport": z.object({ id: idArg }),
   "reports.saveReport": z
     .object({
       ...mutationBase,

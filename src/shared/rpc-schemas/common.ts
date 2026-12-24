@@ -106,13 +106,13 @@ export const lineQuantity = z
 /** A percentage: a tax rate or a discount, 0 to 100. */
 export const percent = z.number().finite().min(PERCENT.min).max(PERCENT.max);
 
-/** A calendar date, YYYY-MM-DD, that exists (no 30 February). */
+/** A calendar date, YYYY-MM-DD, that exists (no 30 February, and no year 0 to 99, which JavaScript takes for 1900 to 1999). */
 export const calendarDate = z
   .string()
   .regex(DATE_RE, "Invalid date format")
   .refine((value) => {
     const at = new Date(`${value}T00:00:00Z`);
-    return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(value);
+    return !value.startsWith("00") && !Number.isNaN(at.getTime()) && at.toISOString().startsWith(value);
   }, "Invalid date format")
   .describe("YYYY-MM-DD");
 
@@ -126,6 +126,10 @@ export const dateTime = z
   .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})?)?$/, "Invalid date/time")
   .refine((value) => !Number.isNaN(new Date(value).getTime()) && calendarDate.safeParse(value.slice(0, 10)).success, "Invalid date/time")
   .describe("YYYY-MM-DDTHH:MM or YYYY-MM-DD");
+/** A moment that needs its hour: an appointment's start. */
+export const dateAndTime = dateTime.refine((value) => value.includes("T"), "Invalid date/time").describe("YYYY-MM-DDTHH:MM");
+/** A moment as epoch milliseconds, up to the last one a Date holds. */
+export const epochMs = z.number().int().positive().max(8.64e15);
 
 /**
  * A refinement refusing `later` before `earlier` (dates or moments), or at

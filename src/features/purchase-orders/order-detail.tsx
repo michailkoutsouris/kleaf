@@ -32,7 +32,7 @@ export function useOrderDetail<T extends { id: string }>(row: T | null, open: bo
   if (row) shown.current = row;
   const view = row ?? shown.current;
   const enabled = open && Boolean(view?.id);
-  const { data: full } = useRpcQuery(api.purchaseOrders.getPurchaseOrder, { id: view?.id }, { enabled });
+  const { data: full } = useRpcQuery(api.purchaseOrders.getPurchaseOrder, { id: view?.id ?? "" }, { enabled });
   const { data: activity } = useRpcQuery(
     api.activity.list,
     { entityId: view ? view.id : "", limit: LIST_MAX.activity },

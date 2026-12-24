@@ -37,7 +37,7 @@ export const customersSchemas = {
   "customers.getImportPreview": customerImport.preview,
   "customers.importCustomers": customerImport.import,
   "customers.listCustomers": noArgs,
-  "customers.getCustomer": z.object({ id: optionalIdArg }),
+  "customers.getCustomer": z.object({ id: idArg }),
   "customers.getCreditStatus": z.object({
     customerId: idArg,
     excludeSaleId: optionalIdArg,

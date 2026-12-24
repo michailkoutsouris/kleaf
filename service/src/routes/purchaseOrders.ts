@@ -841,16 +841,13 @@ const deletePurchaseOrder = defineHandler("purchaseOrders.deletePurchaseOrder", 
 const createReplenishmentDraft = defineHandler("purchaseOrders.createReplenishmentDraft", async ({ pool, session, args }) => {
   return await runMutation({ pool, args },
     async ({ tx }) => {
-      const candidates = (
-        await tx.select().from(inventoryItems)
-      ).filter((item) => item.deletedAt == null && isLowStock(item));
-      const scoped = Array.isArray(args.itemIds) && args.itemIds.length > 0
-        ? new Set(args.itemIds.map((value: unknown) =>
-            normalizePublicId(String(value))))
-        : null;
-      const lowStock = scoped
-        ? candidates.filter((item) => scoped.has(item.publicId))
-        : candidates;
+      const live = (await tx.select().from(inventoryItems)).filter((item) => item.deletedAt == null);
+      const named = new Set<string>((args.itemIds ?? []).map((value: string) => normalizePublicId(value)));
+      for (const id of named) if (!live.some((item) => item.publicId === id)) throw recordNotFound("inventory_item", id);
+      const wanted = named.size ? live.filter((item) => named.has(item.publicId)) : live;
+      const lowStock = wanted.filter(isLowStock);
+      /** The items the caller named that need no order. */
+      const notLow = named.size ? wanted.filter((item) => !isLowStock(item)).map((item) => ({ itemId: item.publicId, itemName: item.name })) : [];
 
       const incoming = await quantitiesOnOrder(tx);
       /** What the item is short of its minimum once its open orders arrive. */
@@ -925,6 +922,7 @@ const createReplenishmentDraft = defineHandler("purchaseOrders.createReplenishme
         ordersCreated: createdOrders.length,
         skipped,
         alreadyOrdered,
+        notLow,
       };
       return {
         result,
