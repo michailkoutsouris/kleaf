@@ -194,11 +194,11 @@ export async function generateSampleBusiness(service: LocalService, path: string
   const item = (sku: string, name: string, extra: Record<string, unknown>) =>
     write("inventory.upsertInventoryItem", { sku, name, unit: "pcs", locationId: warehouse.publicId, ...extra });
   const pads = await item("BRK-PAD", "Τακάκια φρένων", {
-    categoryId: parts.id, primarySupplierId: partsSupplier.id, costPrice: 18, sellingPrice: 35, currentStock: 40, minimumStock: 10,
+    barcode: "200000000017", categoryId: parts.id, primarySupplierId: partsSupplier.id, costPrice: 18, sellingPrice: 35, currentStock: 40, minimumStock: 10,
     suppliers: [{ supplierId: partsSupplier.id, costPrice: 18, isPrimary: true }],
   });
-  const filter = await item("OIL-FLT", "Φίλτρο λαδιού", { categoryId: parts.id, primarySupplierId: partsSupplier.id, costPrice: 6, sellingPrice: 14, currentStock: 4, minimumStock: 8 });
-  const bulbs = await item("LMP-H7", "Λάμπα H7", { categoryId: parts.id, costPrice: 3, sellingPrice: 8, currentStock: 25, minimumStock: 5 });
+  const filter = await item("OIL-FLT", "Φίλτρο λαδιού", { barcode: "200000000024", categoryId: parts.id, primarySupplierId: partsSupplier.id, costPrice: 6, sellingPrice: 14, currentStock: 4, minimumStock: 8 });
+  const bulbs = await item("LMP-H7", "Λάμπα H7", { barcode: "200000000031", categoryId: parts.id, costPrice: 3, sellingPrice: 8, currentStock: 25, minimumStock: 5 });
   const wipers = await item("WPR-55", "Υαλοκαθαριστήρας 55cm", { categoryId: parts.id, costPrice: 7, sellingPrice: 16, currentStock: 12, minimumStock: 4 });
   const oil = await item("OIL-5W30", "Λάδι κινητήρα 5W30 (1L)", {
     categoryId: fluids.id, primarySupplierId: oilSupplier.id, costPrice: 6.5, sellingPrice: 12, currentStock: 0, minimumStock: 10, trackingMode: "lot", unit: "l",
@@ -428,8 +428,10 @@ export async function generateSampleBusiness(service: LocalService, path: string
   await write("rentalAgreements.upsertRentalAgreement", {
     vehicleId: fleet[2].id, customerId: customers[7].publicId, pickupAt: day(6), expectedReturnAt: day(9), dailyRate: 40, agreementStatus: "reserved",
   });
-  await write("vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: forSale[0].id, listingStatus: "available", askingPrice: rng.int(80, 160) * 100 });
-  const sold = await write("vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: forSale[1].id, listingStatus: "available", askingPrice: rng.int(80, 160) * 100 });
+  const forSaleAt = (vehicleId: string, askingPrice: number) =>
+    write("vehicleSalesListings.upsertVehicleSalesListing", { vehicleId, listingStatus: "available", askingPrice, acquisitionCost: askingPrice * 0.8 });
+  await forSaleAt(forSale[0].id, rng.int(80, 160) * 100);
+  const sold = await forSaleAt(forSale[1].id, rng.int(80, 160) * 100);
   await write("invoices.createVehicleSaleInvoice", { id: sold.id, expectedVersion: sold.version, soldToCustomerId: customers[8].publicId, soldPrice: sold.askingPrice! - 500, soldAt: day(-5), paymentMethod: "transfer" });
 
   for (let i = 0; i < 5; i++) {
