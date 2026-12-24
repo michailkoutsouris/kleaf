@@ -1413,7 +1413,9 @@ sale and makes the vehicle the buyer's. A rental with a sale or a listing with
 a sale is closed or sold once: a repeated client mutation id, or a second
 request, records no second sale, invoice or document number. Their invoices are
 an invoice or a receipt by the customer's type, taxed by the tax engine like
-every document. Listing and rental CRUD
+every document, and show the recorded sale as it stands: a corrected sale's
+customer, date, payment, price and added lines (`recordedSale` in
+`routes/invoices.ts`). Listing and rental CRUD
 creates no repair order, appointment or stock movement. A vehicle with a
 reserved, active or overdue rental or an unsold listing refuses deletion
 (manual blockers); a completed rental or sold listing can't be deleted, so it

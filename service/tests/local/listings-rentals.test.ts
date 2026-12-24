@@ -430,6 +430,29 @@ describe("vehicle sale and rental invoices", () => {
     expect(metadata(greek)).toMatchObject({ rentalPeriod: "2026-06-01/2026-06-05", vehicle: expect.any(String) });
   });
 
+  // Regression: the document took the first line of the sale and the record's own price, customer and date.
+  it("a corrected sale is what the document of its rental or vehicle shows, its added lines too", async () => {
+    const { service, customerId, acmeId, dealerId, fleetId } = await invoicing();
+    const wash = await mutate(service, "catalog.upsertCatalogItem", { customName: "Wash", defaultPrice: 12, itemType: "service", manualTemplate: { templateName: "Wash" } });
+    const rental = await mutate(service, "rentalAgreements.upsertRentalAgreement", { vehicleId: fleetId, customerId, pickupAt: "2026-06-01", expectedReturnAt: "2026-06-04", dailyRate: 50 });
+    const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: dealerId, listingStatus: "available" });
+    for (const [create, first, corrected] of [
+      ["invoices.createVehicleRentalInvoice", { id: rental.id, actualReturnAt: "2026-06-04" }, { quantity: 3, unit: "day", unitPrice: 40, description: expect.stringMatching(/ · Fiat 500/) }],
+      ["invoices.createVehicleSaleInvoice", { id: listing.id, soldToCustomerId: customerId, soldPrice: 9000, soldAt: "2026-06-04" }, { quantity: 1, unit: "vehicle", unitPrice: 120, notes: "VIN: WAU123" }],
+    ] as const) {
+      const draft = await invoiceSource(service, create, { ...first, paymentMethod: "card", draft: true });
+      expect(draft).toMatchObject({ documentKind: "receipt", issueDate: "2026-06-04", paymentMethod: "card" });
+      await mutate(service, "invoices.deleteInvoice", { id: draft.id });
+
+      const sale = (await sales(service)).find(({ sourceId }) => sourceId === first.id);
+      const items = [{ id: sale.items[0].id, quantity: 1, unitPrice: 120 }, { catalogItemId: wash.id, quantity: 1, unitPrice: 12 }];
+      await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: sale.version, customerId: acmeId, date: "2026-06-05", paymentMethod: "transfer", items });
+      const again = await invoiceSource(service, create, { id: first.id, language: "en" });
+      expect(again).toMatchObject({ documentKind: "invoice", issueDate: "2026-06-05", paymentMethod: "transfer", customerSnapshot: { name: "Acme Ltd" }, totals: { grossAmount: 132 } });
+      expect(again.lineItems).toMatchObject([{ ...corrected, grossAmount: 120 }, { description: "Wash", grossAmount: 12 }]);
+    }
+  });
+
   it("an individual's rental or vehicle purchase gets a receipt, and a draft waits unnumbered", async () => {
     const { service, customerId, dealerId, fleetId, numbers } = await invoicing();
     const rental = await mutate(service, "rentalAgreements.upsertRentalAgreement", {
