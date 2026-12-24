@@ -7,6 +7,7 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { RadioOptionCard } from "@/components/ui/radio-option-card";
 import { EmptyState } from "@/components/ui/state";
 import { downloadCsv } from "@/lib/csv-export";
+import { LIST_MAX } from "@/shared/field-limits";
 import { fileName } from "@/shared/file-name";
 import { useBusiness } from "@/context/BusinessContext";
 import { RECORD_DATE_TIME, businessToday, csvAmount, formatDate } from "@/lib/formats";
@@ -14,8 +15,10 @@ import { t } from "@/lib/i18n";
 import { rpcQuery } from "@/lib/rpc-client";
 import {
   type ReportCatalog,
+  type ReportResult,
   type SavedReportRecord,
   formatReportValue,
+  reportRows,
   reportSummary,
   resolveReportLabels,
 } from "./reports-storage";
@@ -69,8 +72,8 @@ export function ExportReportsDialog({
   const chosen = useMemo(() => saved.filter((r) => selected.has(r.publicId)), [saved, selected]);
   const { timeZone } = useBusiness();
 
-  const describe = (report: SavedReportRecord) => {
-    const l = resolveReportLabels(catalog, report.config);
+  const describe = (report: SavedReportRecord, result: ReportResult) => {
+    const l = resolveReportLabels(catalog, report.config, result);
     const fmt = (v: number, currency: string | null) => formatReportValue(v, currency, l.money);
     return { l, valueHeader: l.valueLabel, groupHeader: l.groupLabel, fmt, meta: l.meta };
   };
@@ -80,19 +83,19 @@ export function ExportReportsDialog({
     setBusy(true);
     try {
       const results = await Promise.all(
-        chosen.map((r) => rpcQuery(api.reports.getReportData, r.config)),
+        // A file takes every group, not the page's largest ones.
+        chosen.map((r) => rpcQuery(api.reports.getReportData, { ...r.config, limit: LIST_MAX.reportRows })),
       );
       if (format === "pdf") {
         const sections: ReportPdfSection[] = chosen.map((report, i) => {
-          const d = describe(report);
-          const rows = results[i].rows;
+          const d = describe(report, results[i]);
           return {
             title: report.name,
             generatedAt: formatDate(new Date(), RECORD_DATE_TIME),
             meta: d.meta,
             groupHeader: d.groupHeader,
             valueHeader: d.valueHeader,
-            rows: rows.map((r) => ({ label: r.label, value: r.value, display: d.fmt(r.value, r.currency), count: r.count })),
+            rows: reportRows(results[i]).map((r) => ({ label: r.label, value: r.value, display: d.fmt(r.value, r.currency), count: r.count })),
             totalDisplay: reportSummary(results[i], d.l.money, currencyCode).total,
             recordsLabel: t("Records"),
             totalLabel: t("Total"),
@@ -103,11 +106,11 @@ export function ExportReportsDialog({
         // One CSV per report; the desktop app asks where to save each in turn.
         for (let i = 0; i < chosen.length; i++) {
           const report = chosen[i];
-          const d = describe(report);
+          const d = describe(report, results[i]);
           downloadCsv(
             fileName(`${report.name} ${businessToday(timeZone)}`, "csv"),
             [d.groupHeader, d.valueHeader, t("Records")],
-            results[i].rows.map((r) => [r.label, d.l.money ? csvAmount(r.value, r.currency ?? currencyCode) : r.value, r.count]),
+            reportRows(results[i]).map((r) => [r.label, d.l.money ? csvAmount(r.value, r.currency ?? currencyCode) : r.value, r.count]),
           );
         }
       }

@@ -62,7 +62,7 @@ const createStockMovement = z
     movementType: z.enum(STOCK_MOVEMENT_TYPES.values),
     quantity: quantity.optional().nullable(),
     unitCost: money.optional().nullable(),
-    referenceType: z.enum(STOCK_REFERENCE_TYPES).optional().nullable(),
+    referenceType: z.enum(STOCK_REFERENCE_TYPES.values).optional().nullable(),
     referenceId: z.union([referenceText, z.number()]).optional().nullable(),
     batchNumber: z.string().max(BATCH_NUMBER_MAX).optional().nullable(),
     expiryDate: calendarDate.optional().nullable(),

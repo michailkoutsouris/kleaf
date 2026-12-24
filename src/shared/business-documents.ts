@@ -6,6 +6,7 @@ import type { DocumentIssueKind } from "./vocabularies";
 import { isBusinessCustomer } from "./customer-name";
 import type { DocumentWording } from "./document-wording";
 import { pickWording, type LineTax, type Wording } from "./tax-engine";
+import { defineEnum } from "./vocabulary";
 import { type DeliveryPurpose, type DeliveryStatus, type PaymentMethod } from "./vocabularies";
 
 export const DOCUMENT_KINDS = ["invoice", "receipt", "credit_note", "delivery_note", "quote"] as const;
@@ -215,6 +216,13 @@ export function noticeText(notice: DocumentNotice | undefined, language: string)
 
 /** The business document kinds an invoice record holds (quotes are the fifth, kept apart). */
 export type InvoiceDocumentKind = Exclude<BusinessDocumentKind, "quote">;
+/** Those kinds by their names in the interface. */
+export const INVOICE_DOCUMENT_KINDS = defineEnum<InvoiceDocumentKind>({
+  invoice: { label: "Invoice" },
+  receipt: { label: "Receipt" },
+  credit_note: { label: "Credit note" },
+  delivery_note: { label: "Delivery note" },
+});
 
 /** A party as a document prints it: the issuer (IssuerSnapshot, `{}` on a draft) or the customer. */
 export type PartySnapshot = Partial<IssuerSnapshot> & {
