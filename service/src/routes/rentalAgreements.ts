@@ -66,7 +66,7 @@ const rentalTotals = ({ gross, taxGroupId: _used, ...taxed }: TaxedLine, taxGrou
  */
 export async function returnRental(db: Db, session: LocalSession, args: Record<string, any>, a: {
   rental: Rental; vehicle: Vehicle; customer: Customer; actualReturnAt: string;
-  returnMileage?: number; finalAmount?: number; damageNotes?: string; paymentMethod: PaymentMethod; expectedVersion?: number;
+  returnMileage?: number; finalAmount?: number; damageNotes?: string | null; paymentMethod: PaymentMethod; expectedVersion?: number;
 }): Promise<Rental> {
   const { rental: existing, vehicle, customer } = a;
   if (!hasStatus(OPEN_RENTAL_STATUSES, existing.agreementStatus)) {
@@ -88,7 +88,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
   const rental = await updateVersioned(db, rentalAgreements, existing, a.expectedVersion, {
     agreementStatus: "completed", paymentStatus: "paid", actualReturnAt: a.actualReturnAt,
     returnMileage: a.returnMileage ?? null, ...rentalTotals({ gross, ...line }, existing.taxGroupId),
-    damageNotes: toOptionalString(a.damageNotes) ?? existing.damageNotes,
+    damageNotes: a.damageNotes === undefined ? existing.damageNotes : toOptionalString(a.damageNotes),
     customerSaleId: salePublicId,
   });
   await followRentalCheckIn(db, rental, vehicle);

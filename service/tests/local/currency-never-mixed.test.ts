@@ -86,12 +86,12 @@ describe("totals never mix currencies", () => {
       groupBy: "month",
     });
     expect(invoices.rows).toEqual([
-      { key: "2026-06", label: "2026-06 · EUR", value: 100, count: 1, currency: "EUR" },
-      { key: "2026-06", label: "2026-06 · USD", value: 360.1, count: 2, currency: "USD" },
+      { key: "2026-06", label: "2026-06", value: 100, count: 1, currency: "EUR" },
+      { key: "2026-06", label: "2026-06", value: 360.1, count: 2, currency: "USD" },
     ]);
     expect(invoices.meta.totals).toEqual([
-      { currency: "EUR", total: 100 },
-      { currency: "USD", total: 360.1 },
+      { currency: "EUR", total: 100, average: 100 },
+      { currency: "USD", total: 360.1, average: 360.1 },
     ]);
 
     const orders = await call(service, "reports.getReportData", {
@@ -104,8 +104,8 @@ describe("totals never mix currencies", () => {
       ["received", "EUR", 48],
     ]);
     expect(orders.meta.totals).toEqual([
-      { currency: "EUR", total: 48 },
-      { currency: "USD", total: 84 },
+      { currency: "EUR", total: 48, average: 48 },
+      { currency: "USD", total: 84, average: 84 },
     ]);
 
     // A count adds records, not amounts: one row and one total, in no currency.
@@ -115,7 +115,7 @@ describe("totals never mix currencies", () => {
       groupBy: "month",
     });
     expect(counted.rows).toEqual([{ key: "2026-06", label: "2026-06", value: 3, count: 3, currency: null }]);
-    expect(counted.meta.totals).toEqual([{ currency: null, total: 3 }]);
+    expect(counted.meta.totals).toEqual([{ currency: null, total: 3, average: 3 }]);
   });
 
   it("sales page, dashboard, register closures and Needs attention: one figure per currency", async () => {

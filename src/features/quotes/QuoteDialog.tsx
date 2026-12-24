@@ -58,6 +58,9 @@ type QuoteLine = {
   discountAmount: string;
   /** The line's own tax group; "" takes the automatic one. */
   taxGroupId: string;
+  /** What the saved line is called and says, which the form does not show; another item's line starts without them. */
+  name?: string;
+  notes?: string;
   /** The line's tax group is shown (it is folded away until asked for, or already set). */
   showMore: boolean;
 };
@@ -147,6 +150,8 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
         unitPrice: String(i.unitPrice),
         discountAmount: String(i.discountAmount ?? 0),
         taxGroupId: i.taxGroupId ?? "",
+        name: i.name ?? undefined,
+        notes: i.notes ?? undefined,
         showMore: Boolean(i.taxGroupId),
       })),
     );
@@ -158,6 +163,8 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
     // a customer price list (pricing.customerPrice) then overrides it.
     updateRow(index, {
       catalogItemId: value,
+      name: undefined,
+      notes: undefined,
       unitPrice: cat?.defaultPrice != null ? String(cat.defaultPrice) : "",
     });
     pricing.customerPrice(value, Number(rows[index]?.quantity) || 1, (unitPrice) => updateRow(index, { unitPrice }));
@@ -196,6 +203,8 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
             unitPrice: item.unitPrice,
             discountAmount: Number(rows[index]?.discountAmount) || 0,
             taxGroupId: rows[index]?.taxGroupId || undefined,
+            name: rows[index]?.name,
+            notes: rows[index]?.notes,
           })),
         });
         recordSavedToast("quote", { isNew: !quote, name: saved.id });

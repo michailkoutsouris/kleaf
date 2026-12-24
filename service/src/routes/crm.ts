@@ -145,7 +145,7 @@ const upsertLead = defineHandler("crm.upsertLead", async ({ pool, session, args 
     ...(args.customerId !== undefined ? { customerId } : {}),
     contactName: (args.contactName ?? "").trim() || null,
     companyName: (args.companyName ?? "").trim() || null,
-    phone: toOptionalPhone(args.phone, { businessCountry: session.businessCountry }) ?? null,
+    phone: toOptionalPhone(args.phone, { businessCountry: session.businessCountry }),
     email: (args.email ?? "").trim() || null,
     source: (args.source ?? "").trim() || null,
     valueEstimate: value,

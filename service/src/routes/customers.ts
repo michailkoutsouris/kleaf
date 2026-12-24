@@ -65,7 +65,7 @@ export function customerFields(
     taxId: args.taxId?.trim() || null,
     taxOffice: args.taxOffice?.trim() || null,
     email: args.email?.trim() || null,
-    phone: toOptionalPhone(args.phone, { country: args.country, countryCode: args.countryCode, businessCountry }) ?? null,
+    phone: toOptionalPhone(args.phone, { country: args.country, countryCode: args.countryCode, businessCountry }),
     countryCode: args.countryCode?.trim() || null,
     address: args.address?.trim() || null,
     city: args.city?.trim() || null,

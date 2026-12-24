@@ -472,7 +472,7 @@ const createVehicleRentalInvoice = sourceInvoice(
       rental = await returnRental(tx, session, args, {
         rental, vehicle, customer, paymentMethod,
         actualReturnAt: String(args.actualReturnAt), returnMileage: args.returnMileage ?? undefined,
-        finalAmount: args.finalAmount ?? undefined, damageNotes: args.damageNotes ?? undefined,
+        finalAmount: args.finalAmount ?? undefined, damageNotes: args.damageNotes,
       });
     }
     const rentalDays = chargedDays(rental);

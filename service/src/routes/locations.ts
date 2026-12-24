@@ -140,7 +140,7 @@ const upsertLocation = defineHandler("locations.upsertLocation", async ({ pool, 
         region: args.region?.trim() || null,
         country: args.country?.trim() || null,
         // Read in the location's country, else the business's, as every record's phone is.
-        phone: toOptionalPhone(args.phone, { country: args.country, businessCountry: session.businessCountry }) ?? null,
+        phone: toOptionalPhone(args.phone, { country: args.country, businessCountry: session.businessCountry }),
         email: args.email?.trim() || null,
         notes: args.notes?.trim() || null,
         ...(makeDefault ? { isDefault: true } : {}),

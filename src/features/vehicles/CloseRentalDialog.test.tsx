@@ -17,11 +17,11 @@ const rental = {
   pickupAt: "2026-06-01T10:00", expectedReturnAt: "2026-06-04T10:00", dailyRate: 50, totalAmount: 150, currency: "EUR", agreementStatus: "active",
 } as RentalAgreementRecord;
 
-function open() {
+function open(rented = rental) {
   const service = serveRpc({ "invoices.createVehicleRentalInvoice": { id: "INV-1" } });
   renderInApp(
     <MemoryRouter>
-      <CloseRentalDialog open onClose={() => {}} rental={rental} />
+      <CloseRentalDialog open onClose={() => {}} rental={rented} />
     </MemoryRouter>,
     { business: { currency: "EUR", timeZone: "Europe/Athens" } },
   );
@@ -53,5 +53,14 @@ describe("closing a rental", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
 
     expect(await service.firstSent("invoices.createVehicleRentalInvoice")).toMatchObject({ finalAmount: 180 });
+  });
+
+  it("empties the damage notes it was filled with", async () => {
+    const service = open({ ...rental, damageNotes: "Scratch" });
+
+    await userEvent.clear(await screen.findByLabelText("Damage notes"));
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
+
+    expect(await service.firstSent("invoices.createVehicleRentalInvoice")).toMatchObject({ damageNotes: null });
   });
 });

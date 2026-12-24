@@ -242,13 +242,15 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
     };
 
     const selectedCustomer = customer.records.find((record) => record.id === customerId);
+    // The contact it was booked with (a walk-in's, a deleted customer's) stays while its customer does.
+    const booked = customerId === (appointment?.customerId ?? "") ? appointment : null;
     const data = form.check(serviceAppointmentSchema, {
       vehicleId: vehicleId || null,
       customerId: customerId || null,
       // A customer with no phone or email sends none (the form refuses null).
-      customerName: customerId ? (selectedCustomer ? customerDisplayName(selectedCustomer) : appointment?.customerName ?? undefined) : undefined,
-      customerPhone: customerId ? selectedCustomer?.phone ?? appointment?.customerPhone ?? undefined : undefined,
-      customerEmail: customerId ? selectedCustomer?.email ?? appointment?.customerEmail ?? undefined : undefined,
+      customerName: (selectedCustomer ? customerDisplayName(selectedCustomer) : booked?.customerName) ?? undefined,
+      customerPhone: selectedCustomer?.phone ?? booked?.customerPhone ?? undefined,
+      customerEmail: selectedCustomer?.email ?? booked?.customerEmail ?? undefined,
       personnelId: personnelId || null,
       serviceId: serviceId || null,
       // Without a service the server keeps the appointment's own length.

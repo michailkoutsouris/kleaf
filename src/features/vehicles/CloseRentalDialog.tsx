@@ -65,7 +65,8 @@ const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) =>
           damageNotes: damageNotes.trim() || undefined,
         });
         if (!data) return null;
-        return createVehicleRentalInvoice(rental.publicId, rental.version, { ...values, ...data });
+        // Left out, the rental would keep the notes emptied here.
+        return createVehicleRentalInvoice(rental.publicId, rental.version, { ...values, ...data, damageNotes: data.damageNotes ?? null });
       }}
     >
       <FieldSection title={t("Return")}>

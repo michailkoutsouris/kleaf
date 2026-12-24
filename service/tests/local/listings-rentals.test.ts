@@ -350,6 +350,19 @@ describe("vehicle sale and rental invoices", () => {
     expect(numbers()).toEqual(["INV-00001"]);
   });
 
+  it("empties a rental's damage notes when it is closed with none, and keeps them when they are not sent", async () => {
+    const { service, acmeId, fleetId } = await invoicing();
+    const closed = async (damageNotes: { damageNotes?: null }, day: string) => {
+      const rental = await mutate(service, "rentalAgreements.upsertRentalAgreement", {
+        vehicleId: fleetId, customerId: acmeId, pickupAt: `${day}T10:00`, expectedReturnAt: `${day}T18:00`, dailyRate: 50, damageNotes: "Scratch", agreementStatus: "active",
+      });
+      const invoice = await mutate(service, "invoices.createVehicleRentalInvoice", { id: rental.id, expectedVersion: rental.version, actualReturnAt: `${day}T18:00`, ...damageNotes });
+      return [(await call(service, "rentalAgreements.getRentalAgreement", { id: rental.id }))!.damageNotes, invoice.lineItems![0].notes];
+    };
+    expect(await closed({ damageNotes: null }, "2026-06-01")).toEqual([null, undefined]);
+    expect(await closed({}, "2026-07-01")).toEqual(["Scratch", "Scratch"]);
+  });
+
   it("writes a rental invoice's wording in the document language, its unit as a code and its period as raw dates the document formats", async () => {
     const { service, acmeId, fleetId } = await invoicing();
     const rent = () =>

@@ -189,10 +189,11 @@ const InventoryItemDialog = ({
   // supplier without a link (an agent's, or the sample business's): it shows as one, so a save keeps it.
   useFormFill(open, [details], () => {
     if (!details) return;
-    const links = details.suppliers?.length || !details.primarySupplierId
-      ? details.suppliers ?? []
-      : [{ supplierId: details.primarySupplierId, isPrimary: true }];
-    setSuppliers(supplierLinkRows(links));
+    const { primarySupplierId, suppliers: links = [] } = details;
+    const unlinked = primarySupplierId && !links.some((link) => link.supplierId === primarySupplierId);
+    setSuppliers(supplierLinkRows(
+      unlinked ? [{ supplierId: primarySupplierId, isPrimary: true }, ...links.map((link) => ({ ...link, isPrimary: false }))] : links,
+    ));
   });
 
   const handleSubmit = async () => {

@@ -70,7 +70,8 @@ export async function createVehicleRentalInvoice(
     returnMileage?: number;
     /** Left out, the local service charges the days until the actual return at the daily rate. */
     finalAmount?: number;
-    damageNotes?: string;
+    /** Left out, the rental keeps its own; null empties them. */
+    damageNotes?: string | null;
     paymentMethod?: PaymentMethod;
   },
 ) {

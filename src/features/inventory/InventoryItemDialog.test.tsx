@@ -131,6 +131,23 @@ describe("InventoryItemDialog", () => {
     ]));
   });
 
+  it("keeps a preferred supplier that is not among the item's links, beside the ones that are", async () => {
+    const other = { ...supplierFixture, id: "SUP-BBBB2222", publicId: "SUP-BBBB2222", name: "Bolts & Co" };
+    const named: InventoryItemDetail = { ...itemFixture, suppliers: [{ id: "IAS-BBBB2222", supplierId: other.id, supplierName: other.name, isPrimary: false }] as InventoryItemDetail["suppliers"] };
+    const saved = serve(named, [supplierFixture, other]);
+
+    render(<InventoryItemDialog open onClose={vi.fn()} item={named} onSaved={vi.fn()} />, { wrapper });
+    await waitFor(() => expect(screen.getAllByRole("combobox", { name: "Supplier" })).toHaveLength(2));
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+
+    await waitFor(() => expect(saved()).toEqual([
+      expect.objectContaining({
+        primarySupplierId: "SUP-AAAA1111",
+        suppliers: [expect.objectContaining({ supplierId: "SUP-AAAA1111", isPrimary: true }), expect.objectContaining({ supplierId: other.id, isPrimary: false })],
+      }),
+    ]));
+  });
+
   it("opens an item with the saved values of every section on one page", async () => {
     serve(itemFixture);
 

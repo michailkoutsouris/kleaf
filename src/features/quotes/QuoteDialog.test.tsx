@@ -18,7 +18,7 @@ const quoteAt = (version: number, quantity: number): FullQuote => ({
   currency: "EUR",
   language: "en",
   notes: "Agreed on the phone",
-  items: [{ id: "QUI-1", catalogItemId: "PSV-1", quantity, unitPrice: 33, discountAmount: 0, taxGroupId: null }],
+  items: [{ id: "QUI-1", catalogItemId: "PSV-1", name: "Oil change, van", quantity, unitPrice: 33, discountAmount: 0, taxGroupId: null, notes: "5W-30" }],
 });
 
 let held: FullQuote;
@@ -51,6 +51,13 @@ describe("editing a quote", () => {
     expect(await openQuote()).toHaveValue(7);
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     await expect(service.firstSent("quotes.upsertQuote")).resolves.toMatchObject({ id: "QUO-1", expectedVersion: 2, notes: "Agreed on the phone", items: [{ quantity: 7 }] });
+  });
+
+  it("keeps what a line is called and its note, which the form does not show", async () => {
+    const user = userEvent.setup();
+    await openQuote();
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await expect(service.firstSent("quotes.upsertQuote")).resolves.toMatchObject({ items: [{ name: "Oil change, van", notes: "5W-30" }] });
   });
 
   it("keeps an agreed price while its quantity stays, and asks for the customer's price at a new one", async () => {
