@@ -117,6 +117,30 @@ describe("repair orders on the business file", () => {
     expect((await refused(mutate(service, "repairOrders.deleteRepairOrder", { id: order.id }))).message).toMatch(/cannot be deleted/);
   });
 
+  it("lets the sale of an invoiced order be corrected without taking its parts again, only those of a line added to it", async () => {
+    const { service, stock, customerId, vehicleId, partId, laborId } = await workshop();
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: lines(laborId, partId) });
+    await invoiceSource(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash", draft: true });
+    expect(stock()).toBe(18);
+    const pads = await mutate(service, "catalog.upsertCatalogItem", { customName: "Pads", defaultPrice: 10, itemType: "product", unitLabel: "pcs", isMadeInHouse: true, manualTemplate: { templateName: "Pads" } });
+    await mutate(service, "productComponents.upsertProductComponent", { productId: pads.id, inventoryItemId: partId, quantityRequired: 1 });
+
+    let [sale] = await call(service, "customerSales.listCustomerSales");
+    const own = sale.items.map(({ id, catalogItemId, quantity, unitPrice }: any) => ({ id, ...(catalogItemId ? { catalogItemId } : {}), quantity, unitPrice }));
+    const save = async (args: Record<string, unknown>) =>
+      (sale = await mutate(service, "customerSales.upsertCustomerSale", { id: sale.id, expectedVersion: sale.version, customerId, date: sale.date, paymentMethod: "card", ...args }));
+
+    await save({ items: own, paidAmount: 40 });
+    expect(sale).toMatchObject({ amount: 86.8, netAmount: 70, paymentStatus: "partial", paidAmount: 40 });
+    expect(stock()).toBe(18);
+
+    await save({ items: [...own, { catalogItemId: pads.id, quantity: 3 }] });
+    expect(stock()).toBe(15);
+    const added = sale.items.find((item: any) => item.catalogItemId === pads.id);
+    await save({ items: [...own, { id: added.id, catalogItemId: pads.id, quantity: 3 }], notes: "Paid by phone" });
+    expect(stock()).toBe(15);
+  });
+
   it("refuses an edit of a cancelled order until a status change reopens it", async () => {
     const { service, customerId, vehicleId, partId, laborId } = await workshop();
     const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "draft", items: lines(laborId, partId) });

@@ -186,6 +186,28 @@ describe("the buyer's purchases", () => {
   });
 });
 
+describe("the sale of a closed rental or a sold vehicle", () => {
+  it("is corrected as any sale is, keeping its line and that line's figures", async () => {
+    const { service, customerId, fleetId } = await dealership({ country: "GR" });
+    const rental = await mutate(service, "rentalAgreements.upsertRentalAgreement", { vehicleId: fleetId, customerId, pickupAt: "2026-06-01", expectedReturnAt: "2026-06-04", dailyRate: 50 });
+    await invoiceSource(service, "invoices.createVehicleRentalInvoice", { id: rental.id, actualReturnAt: "2026-06-04", paymentMethod: "card", draft: true });
+    const [sale] = await sales(service);
+    expect(sale).toMatchObject({ amount: 150, paymentStatus: "paid", items: [{ catalogItemId: "" }] });
+
+    const { id, quantity, unitPrice, discountAmount, taxGroupId } = sale.items[0];
+    const line = { id, quantity, unitPrice, discountAmount, taxGroupId };
+    const edit = (args: Record<string, unknown>) => ({ id: sale.id, customerId, date: sale.date, paymentMethod: "transfer", ...args });
+    const owed = await mutate(service, "customerSales.upsertCustomerSale", { ...edit({ expectedVersion: sale.version, paymentStatus: "unpaid" }), items: [line] });
+    expect(owed).toMatchObject({ amount: 150, paymentStatus: "unpaid", paidAmount: 0, netAmount: sale.netAmount, taxAmount: sale.taxAmount, items: [{ id, name: sale.items[0].name, taxes: sale.items[0].taxes }] });
+
+    // A changed price is worked out with the line's own tax group.
+    const cheaper = await mutate(service, "customerSales.upsertCustomerSale", { ...edit({ expectedVersion: owed.version }), items: [{ ...line, unitPrice: unitPrice / 2 }] });
+    expect(cheaper).toMatchObject({ amount: 75, items: [{ id, name: sale.items[0].name, taxGroupId }] });
+    // A line of no catalog item is only ever the sale's own.
+    await expect(mutate(service, "customerSales.upsertCustomerSale", { ...edit({ expectedVersion: cheaper.version }), items: [{ quantity: 1, unitPrice: 5 }] })).rejects.toMatchObject({ status: 400 });
+  });
+});
+
 describe("a rental's vehicle check-in log entry", () => {
   const rent = (service: LocalService, a: { customerId: string; fleetId: string }) =>
     mutate(service, "rentalAgreements.upsertRentalAgreement", {

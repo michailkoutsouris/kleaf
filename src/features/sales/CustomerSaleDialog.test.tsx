@@ -182,6 +182,28 @@ describe("CustomerSaleDialog editing", () => {
   });
 });
 
+describe("CustomerSaleDialog on the sale of a returned rental", () => {
+  it("shows what was rented and saves a correction with the line as it is", async () => {
+    const user = userEvent.setup();
+    setCustomers([]);
+    const sale = saleFixture({
+      id: "SAL-RENT1111", date: "2026-03-03", amount: 124, currency: "EUR", netAmount: 100, taxAmount: 24, sourceType: "rental_agreement", sourceId: "RNT-AAAA1111",
+      items: [{ id: "SLI-RENT1111", catalogItemId: "", name: "Fiat 500, 2 days", quantity: 1, unitPrice: 100, lineTotal: 124, netAmount: 100, taxAmount: 24 }],
+    });
+    render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} sale={sale} />);
+
+    await waitFor(() => expect(screen.getByRole("combobox", { name: /Catalog item/ })).toHaveTextContent("Fiat 500, 2 days"));
+    // The total it was saved with, tax included, not one worked out again from the price.
+    expect(amountBeside("Line total")).toHaveTextContent("€124.00");
+    await user.type(screen.getByRole("textbox", { name: "Notes" }), "Paid by phone");
+    await user.click(screen.getByRole("button", { name: /save|update/i }));
+
+    await waitFor(() => expect(saleWrites()).toHaveLength(1));
+    expect(saleWrites()[0]).toMatchObject({ id: "SAL-RENT1111", notes: "Paid by phone", items: [{ id: "SLI-RENT1111", quantity: 1, unitPrice: 100 }] });
+    expect(saleWrites()[0].items[0].catalogItemId).toBeUndefined();
+  });
+});
+
 describe("CustomerSaleDialog validation", () => {
   it("says what is wrong under the line's field, focuses it and saves nothing", async () => {
     const user = userEvent.setup();

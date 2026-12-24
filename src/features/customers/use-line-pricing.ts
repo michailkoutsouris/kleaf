@@ -19,7 +19,10 @@ export type PricedLine = {
   discountAmount: string;
   /** The line's own tax group; "" takes the automatic one. */
   taxGroupId: string;
+  /** What the line comes to when that is not worked out here: the figures it was saved with. */
+  figures?: LineFigures;
 };
+type LineFigures = { net: number; tax: number; gross: number };
 
 /**
  * The pricing of a sale's or quote's lines, as the local service saves them:
@@ -57,8 +60,8 @@ export function useLinePricing({
     },
     { enabled: open, placeholderData: keepPreviousData },
   );
-  const taxes = lines.map((line, index) =>
-    lineTaxes(
+  const taxes: LineFigures[] = lines.map((line, index) =>
+    line.figures ?? lineTaxes(
       lineAmount(Number(line.quantity) || 0, Number(line.unitPrice) || 0, Number(line.discountAmount) || 0, resolvedCurrency),
       pricing?.prices?.[index]?.pricesIncludeTax ?? pricesIncludeTax,
       [line.taxGroupId, customerTaxGroupId, itemTaxGroupId(line.catalogItemId)],

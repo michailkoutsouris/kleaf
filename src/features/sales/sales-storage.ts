@@ -15,7 +15,8 @@ type CustomerSaleMutationPayload = {
   notes?: string;
   items: Array<{
     id?: string;
-    catalogItemId: string;
+    /** None only on a line another record's sale came with (a rental's). */
+    catalogItemId?: string;
     quantity: number;
     unitPrice: number;
     discountAmount: number;
