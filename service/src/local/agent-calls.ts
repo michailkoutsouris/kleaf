@@ -141,9 +141,9 @@ export function refuseUnknown(operation: string, grant: AgentGrant, args: Row, s
 /** What an agent is shown of a record: no money unless the grant sees prices, in the form agents read. */
 export const shownTo = (grant: AgentGrant, value: unknown) => readable(grant.canSeePrices ? value : withoutMoney(value), grant.timeZone);
 
-/** An operation's answer as this grant may see it, and a note for what was left out of it. */
-export function shownAnswer(grant: AgentGrant, answer: unknown): { result: unknown; notes: string[] } {
-  if (!grant.canRead) return { result: idsOnly(answer), notes: ["Only ids and versions are shown: reading records is off for you."] };
+/** An operation's answer as this grant may see it, and a note for what was left out of it. `check` says nothing was saved. */
+export function shownAnswer(grant: AgentGrant, answer: unknown, check = false): { result: unknown; notes: string[] } {
+  if (!grant.canRead) return { result: idsOnly(answer, check), notes: [`Only ids${check ? "" : " and versions"} are shown: reading records is off for you.`] };
   return { result: shownTo(grant, answer), notes: !grant.canSeePrices && hasHidden(answer) ? ["Money fields are left out: this grant does not see prices."] : [] };
 }
 

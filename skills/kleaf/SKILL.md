@@ -42,6 +42,7 @@ The person decides what you may do in Settings > Agents: read records, add and c
 - Make only the changes the person asked for. Before several changes, say what you will change. Ask for what you do not know: never make up a value, a tax ID or a price.
 - Before you add a customer, a supplier or an item, look for it with find_records, so that it is not added twice.
 - Give a change a `retryKey` of your own. If you lose the answer, send the same call again with the same key: it is never saved twice. Another change needs another key.
+- Without Read records, change a record that is there only with update_record: change_records would replace what you cannot see, and is refused.
 - `saved: false` without `check` means that it was done already and nothing was saved again.
 - Times are on the business's own clock, with no time zone, both when you read them and when you write them: 2026-12-24T09:30.
 - To record a payment, set `paidAmount` on the sale or the order to all that is paid by now. Its payment status follows.

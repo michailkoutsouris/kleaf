@@ -77,6 +77,18 @@ describe("what an edit leaves out", () => {
     expect(noted(await update("calendar.upsertCalendarEvent", event, { startAt: "2026-12-29T11:00" }))).toContain("the event still ends when it did");
   });
 
+  it("is not an appointment's price when it is for another service, and that its length stayed is told", async () => {
+    const { change, update, wash, wax } = await shop();
+    const { result: visit } = await change("serviceAppointments.upsertServiceAppointment", { customerName: "Anna", serviceId: wash.id, scheduledStart: "2026-12-28T10:00", durationMinutes: 45 });
+    expect(visit.totalPrice).toBe(20);
+    const other = await update("serviceAppointments.upsertServiceAppointment", visit, { serviceId: wax.id });
+    expect(other.result).toMatchObject({ serviceId: wax.id, totalPrice: 35, durationMinutes: 45 });
+    expect(noted(other)).toContain("it still takes 45 minutes");
+    // The same service sent again, or a price of its own, keeps what was agreed.
+    const agreed = await update("serviceAppointments.upsertServiceAppointment", other.result, { serviceId: wash.id, totalPrice: 15 });
+    expect((await update("serviceAppointments.upsertServiceAppointment", agreed.result, { serviceId: wash.id, notes: "Van" })).result.totalPrice).toBe(15);
+  });
+
   it("is no line sent twice, and an order's lines are never all of them", async () => {
     const { change, update, refused } = await shop();
     const { result: supplier } = await change("suppliers.upsertSupplier", { name: "Aegean Parts", contacts: [{ name: "Maria" }, { name: "Nikos" }] });
@@ -118,9 +130,27 @@ describe("what kleaf saved otherwise", () => {
     const added = await update("customerSales.upsertCustomerSale", sale, { items: [{ catalogItemId: wax.id, quantity: 2, unitPrice: 30.999 }, { id: sale.items[0].id, quantity: 4 }] });
     expect(added.result.items.map((line: any) => line.quantity)).toEqual([4, 2]);
     expect(noted(added)).toContain("Saved otherwise than sent: items[0].unitPrice is 31 (you sent 30.999).");
-    // Two lines for the same thing cannot be told apart once they are saved anew, so nothing is said of them.
-    const twice = await change("customerSales.upsertCustomerSale", { date: "2026-12-24", paymentMethod: "cash", items: [{ catalogItemId: wax.id, quantity: 1, unitPrice: 9.999 }, { catalogItemId: wax.id, quantity: 5, unitPrice: 30 }] });
-    expect(noted(twice)).not.toContain("Saved otherwise");
+    // Of two lines for the same thing the first sent is the first saved, and a name of its own tells one apart.
+    const twice = [{ catalogItemId: wax.id, quantity: 1, unitPrice: 9.999 }, { catalogItemId: wax.id, quantity: 5, unitPrice: 30 }];
+    const first = "Saved otherwise than sent: items[0].unitPrice is 10 (you sent 9.999).";
+    expect(noted(await change("customerSales.upsertCustomerSale", { date: "2026-12-24", paymentMethod: "cash", items: twice }))).toContain(first);
+    expect(noted(await change("quotes.upsertQuote", { items: [twice[0], { ...twice[1], name: "Big wax" }] }))).toContain(first);
+    // What marks a line may itself be trimmed or rounded by the save, and a price list is saved by quantity.
+    expect(noted(await change("quotes.upsertQuote", { items: [{ catalogItemId: wash.id, name: " Wash  ", quantity: 1.23456, unitPrice: 20 }] }))).toContain("items[0].quantity is 1.235");
+    const listed = await change("priceLists.upsertPriceList", { name: "Fleet", items: [{ catalogItemId: wash.id, minQuantity: 10.00049, unitPrice: 9 }, { catalogItemId: wash.id, unitPrice: 10.005 }] });
+    expect(noted(listed)).toContain("Saved otherwise than sent: items[0].minQuantity is 10 (you sent 10.00049), items[1].unitPrice is 10.01 (you sent 10.005).");
+  });
+
+  it("is told of a text in a line too, one that is gone and one in another form", async () => {
+    const { change, update, tokens } = await shop();
+    const { result: supplier, ...added } = await change("suppliers.upsertSupplier", { name: "Aegean Parts", country: "GR", contacts: [{ name: "Maria", phone: "2101234567" }, { name: "Nikos", phone: "call later" }] });
+    expect(noted(added)).toContain('Not kept, because kleaf could not read it: contacts[1].phone (you sent "call later").');
+    expect(noted(added)).toContain('Kept in kleaf\'s own form: contacts[0].phone is "+302101234567" (you sent "2101234567").');
+    const [maria, nikos] = supplier.contacts;
+    // The number that was there is wiped by one kleaf cannot read, which an agent that may not read hears as well.
+    const blindly = await update("suppliers.upsertSupplier", supplier, { contacts: [{ id: maria.id, phone: "nope" }, { id: nikos.id }] }, {}, tokens.adding);
+    expect(noted(blindly)).toContain('contacts[0].phone (you sent "nope")');
+    expect(noted(blindly)).not.toContain("210");
   });
 });
 
@@ -254,27 +284,46 @@ describe("an agent that may not read", () => {
     expect(blind).toMatchObject({ code: "BUSINESS_RULE", message: 'Insufficient stock for "…"', reason: expect.stringContaining("more out of stock"), retry: "after_person" });
     expect(JSON.stringify(blind)).not.toMatch(/Antifreeze|28|getInventoryItem/);
 
-    const eleni = (await mutate(service, "customers.upsertCustomer", { fullName: "Eleni", country: "GR" })) as { id: string; version: number };
-    const guess = (totalPurchases: number) =>
-      change("customers.upsertCustomer", { id: eleni.id, version: eleni.version, fullName: "Eleni", country: "GR", totalPurchases }, { check: true }, tokens.adding).then(noted);
-    expect(await guess(0)).toBe(await guess(51));
-    expect(await guess(0)).toContain("Not saved: totalPurchases.");
+    // A whole record is refused alike whether there is something to lose or not.
+    const replaced = async (more: Record<string, unknown>) => {
+      const { id, version } = (await mutate(service, "customers.upsertCustomer", { fullName: "Eleni", country: "GR", ...more })) as { id: string; version: number };
+      return failure("change_records", { operation: "customers.upsertCustomer", arguments: { id, expectedVersion: version, fullName: "Eleni", country: "GR" }, check: true }, tokens.adding);
+    };
+    const empty = await replaced({});
+    expect(empty).toMatchObject({ code: "VALIDATION_ERROR", details: { fields: [{ field: "operation", problem: expect.stringContaining("use update_record") }] } });
+    expect(await replaced({ phone: "2101234567", notes: "Pays late" })).toEqual(empty);
+  });
+
+  it("is answered alike whether the value it tries is the one there or not", async () => {
+    const { change, update, failure, tokens, wash, wax } = await shop();
+    const { result: sale } = await change("customerSales.upsertCustomerSale", { date: "2026-12-24", paymentMethod: "cash", notes: "Secret", items: [{ catalogItemId: wash.id, quantity: 2 }] });
+    const tried = (set: Record<string, unknown>) => update("customerSales.upsertCustomerSale", sale, set, { check: true }, tokens.adding);
+    for (const [right, wrong] of [[{ notes: "Secret" }, { notes: "Other" }], [{ paymentMethod: "cash" }, { paymentMethod: "card" }], [{ items: [{ id: sale.items[0].id, quantity: 2 }] }, { items: [{ id: sale.items[0].id, quantity: 3 }] }]]) {
+      expect(await tried(right!)).toEqual(await tried(wrong!));
+    }
+    // A new line beside unsent ones is refused by the ids of those, which it may have, and not by what they are for.
+    const added = (catalogItemId: string) =>
+      failure("update_record", { operation: "customerSales.upsertCustomerSale", id: sale.id, version: sale.version, set: { items: [{ catalogItemId, quantity: 1 }] }, check: true }, tokens.adding);
+    expect(await added(wash.id)).toEqual(await added(wax.id));
+    expect(await added(wax.id)).toMatchObject({ details: { fields: [{ field: "items[0].id", problem: expect.stringContaining("send the id of every line to keep"), allowed: [sale.items[0].id] }] } });
+    const both = await update("customerSales.upsertCustomerSale", sale, { items: [{ id: sale.items[0].id }, { catalogItemId: wax.id, quantity: 1 }] }, {}, tokens.adding);
+    expect(both).toMatchObject({ saved: true, result: { version: 2 } });
   });
 
   it("is told no price, count, status or reason for time off that it did not know", async () => {
     const { service, change, failure, tokens } = await shop();
-    const blindly = async (operation: string, args: Record<string, unknown>) => {
-      const error = await failure("change_records", { operation, arguments: args }, tokens.adding);
-      expect(error.retry, operation).toBe("after_person");
+    const told = (error: { retry: string }) => {
+      expect(error.retry).toBe("after_person");
       return JSON.stringify(error);
     };
+    const blindly = async (operation: string, args: Record<string, unknown>) => told(await failure("change_records", { operation, arguments: args }, tokens.adding));
     // What came in is not confirmed by a guess of it: the price here is the count.
     const { result: supplier } = await change("suppliers.upsertSupplier", { name: "Aegean Parts" });
     const { result: item } = await change("inventory.upsertInventoryItem", { sku: "FLT-1", name: "Cabin filter", unit: "pcs", currentStock: 0 });
     const { result: order } = await change("purchaseOrders.upsertPurchaseOrder", { kind: "order", supplierId: supplier.id, status: "ordered", items: [{ itemId: item.id, quantityOrdered: 5, unitPrice: 3 }] });
     const [line] = order.items;
     const came = await change("purchaseOrders.receivePurchaseOrder", { id: order.id, expectedVersion: order.version, items: [{ orderItemId: line.id, quantityReceived: 3 }] });
-    const less = await blindly("purchaseOrders.upsertPurchaseOrder", { id: order.id, expectedVersion: came.record.version, supplierId: supplier.id, items: [{ id: line.id, itemId: item.id, quantityOrdered: 2, unitPrice: 3 }] });
+    const less = told(await failure("update_record", { operation: "purchaseOrders.upsertPurchaseOrder", id: order.id, version: came.record.version, set: { items: [{ id: line.id, quantityOrdered: 2 }] } }, tokens.adding));
     expect(less).toContain('Already received of \\"…\\": ….');
 
     const status = (to: string) => blindly("purchaseOrders.updatePurchaseOrderStatus", { id: order.id, status: to, expectedVersion: came.record.version });
@@ -297,15 +346,15 @@ describe("an agent that may not read", () => {
   });
 
   it("is given no next step that reads", async () => {
-    const { service, change, run, failure, tokens } = await shop();
+    const { service, update, run, failure, tokens } = await shop();
     const eleni = (await mutate(service, "customers.upsertCustomer", { fullName: "Eleni", country: "GR" })) as { id: string; version: number };
     const next = async (operation: string, args: Record<string, unknown>, token = tokens.adding) => (await failure("change_records", { operation, arguments: args }, token)).next as string;
     expect(await next("quotes.convertToSale", { id: "QUO-NOTTHERE", expectedVersion: 1 })).toContain("ask the person to look in kleaf");
     expect(await next("quotes.convertToSale", { id: "QUO-NOTTHERE", expectedVersion: 1 }, tokens.seeing)).toContain("find_records");
-    const edit = { id: eleni.id, fullName: "Eleni G.", country: "GR" };
-    expect(await next("customers.upsertCustomer", edit)).toBe("Send your change with version 1.");
-    await change("customers.upsertCustomer", { ...edit, expectedVersion: 1 }, {}, tokens.adding);
-    expect(await next("customers.upsertCustomer", { ...edit, expectedVersion: 1 })).toMatch(/ask the person whether your change still fits, then send it with version 2/);
+    await update("customers.upsertCustomer", eleni, { fullName: "Eleni G." }, {}, tokens.adding);
+    const late = { operation: "customers.upsertCustomer", id: eleni.id, version: eleni.version, set: { fullName: "Eleni P." } };
+    expect((await failure("update_record", late, tokens.adding)).next).toMatch(/ask the person whether your change still fits, then send it with version 2/);
+    expect(await next("crm.convertLead", { id: "LED-NOTTHERE", expectedVersion: 1 })).toContain("ask the person to look in kleaf");
 
     const { guide } = await run("business_overview", {}, tokens.adding);
     expect(guide[0]).toContain("You may not read records");
@@ -316,7 +365,7 @@ describe("an agent that may not read", () => {
 
 describe("a narrowed answer of several lists", () => {
   it("says which list has no match and what the search does not touch, and gives one part by its name", async () => {
-    const { change, run, wash } = await shop();
+    const { change, run, failure, wash } = await shop();
     const { result: eleni } = await change("customers.upsertCustomer", { fullName: "Eleni", country: "GR" });
     await change("customerSales.upsertCustomerSale", { date: "2026-12-01", customerId: eleni.id, paymentMethod: "cash", paymentStatus: "unpaid", items: [{ catalogItemId: wash.id, quantity: 5 }] });
     const aging = (more: Record<string, unknown>) => run("read_records", { operation: "receivables.getAging", ...more });
@@ -325,6 +374,17 @@ describe("a narrowed answer of several lists", () => {
     expect(noted(missed)).toMatch(/None of the 1 records in rows matches your where\.[\s\S]*It holds "Eleni"/);
     expect(noted(missed)).toMatch(/Your where does not narrow [^:]*totals/);
     expect(noted(await aging({}))).not.toMatch(/narrow/);
+
+    // Naming the lists and parts to give changes neither: what is of everybody is still said to be.
+    const named = await aging({ fields: ["rows", "totals"], where: { customerName: "Eleni" } });
+    expect(Object.keys(named.result).sort()).toEqual(["rows", "totals"]);
+    expect(noted(named)).toMatch(/Your where does not narrow totals/);
+    const events = (more: Record<string, unknown>) => ({ operation: "calendar.listCalendarPageData", arguments: { from: "2026-12-01", to: "2026-12-31" }, ...more });
+    const { result: calendar } = await run("read_records", events({}));
+    expect(calendar.events.length && calendar.calendars.length).toBeGreaterThan(0);
+    for (const wrong of [{ fields: ["events"], where: { defaultVisible: true } }, { fields: ["events.title"], sort: "defaultVisible" }]) {
+      expect((await failure("read_records", events(wrong))).details.fields[0]).toMatchObject({ field: expect.stringMatching(/^(where|sort)\.defaultVisible$/), problem: expect.stringContaining("is not a field of these records") });
+    }
 
     const settings = await run("read_records", { operation: "settings.getSettings", fields: ["currency", "timeZone"] });
     expect(settings.result).toEqual({ currency: "EUR", timeZone: "Europe/Athens" });

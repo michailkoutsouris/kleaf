@@ -8,6 +8,7 @@ import { isRpcError, RpcError } from "../lib/rpc-error";
 import type { LoggedChange } from "../routes/types";
 import { zonedDateTimeToUtc } from "../../../src/shared/business-dates";
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
+import { roundQuantity } from "../../../src/shared/rounding";
 import { rpcEntry, RPC_NAMES } from "../../../src/shared/rpc-catalogue";
 import { agentSchema, badArguments, isMoment, keyedArguments, lineArguments, moneyArguments, offTheClock, shapeOf } from "./agent-arguments";
 import { allowed, explained, isRow, missingRecord, operationsOf, pricesOff, refuseUnknown, send, shownAnswer, shownTo, type AgentDispatch, type AgentGrant, type Row } from "./agent-calls";
@@ -104,9 +105,10 @@ const overKeys = (kept: Row, sent: Row): Row =>
  * `set` with what it leaves out inside a field: a line sent with its id keeps its stored fields, its
  * price among them (for another item only its quantity and notes), and a weekday that is not sent
  * keeps its hours. A line without an id is a new one, and a stored line that is not sent is removed,
- * which `notes` tells.
+ * which `notes` tells. A line sent without its id would lose the rest of itself, so it is refused; an
+ * agent that may not read (`reads`) hears that of any new line beside unsent ones, not of a right guess.
  */
-function keepInside(operation: string, set: Row, stored: Row, notes: string[]): Row {
+function keepInside(operation: string, set: Row, stored: Row, { reads, notes }: { reads: boolean; notes: string[] }): Row {
   const schema = agentSchema(operation);
   const keyed = keyedArguments(schema).filter((name) => isRow(set[name]));
   const merged = Object.entries(lineArguments(schema)).flatMap(([name, fields]) => {
@@ -118,6 +120,10 @@ function keepInside(operation: string, set: Row, stored: Row, notes: string[]): 
       if (!isRow(one)) return [];
       const field = `${name}[${index}].id`;
       if (one.id != null) return before.some((line) => line.id === one.id) ? [] : [{ field, problem: "is not a line of this record: leave the id out to add a line", allowed: before.map((line) => line.id) }];
+      if (!reads && left.length) {
+        const problem = "is missing, while the record has lines you did not send, which would be removed: send the id of every line to keep, and give a line that takes another's place that one's id";
+        return [{ field, problem, allowed: left.map((line) => line.id) }];
+      }
       const twin = left.find((line) => [...LINE_IS, "name"].some((what) => what !== "lineType" && line[what] && line[what] === one[what]));
       return twin ? [{ field, problem: `is missing, and this one is already line ${String(twin.id)}: send that id to change the line and keep what you leave out` }] : [];
     });
@@ -194,22 +200,6 @@ async function refuseSurprises(service: AgentDispatch, grant: AgentGrant, operat
   if (problems.length) throw badArguments(problems);
 }
 
-/**
- * The saved line of the line sent at `index`: the one with its id, or, where a save writes its lines
- * anew, the only one with the same marks; undefined when more than one could be it. The saved lines
- * need not come in the order they were sent.
- */
-function savedLine(sent: readonly unknown[], saved: readonly unknown[], index: number): Row | undefined {
-  const line = sent[index];
-  if (!isRow(line)) return undefined;
-  const rows = saved.filter(isRow);
-  const byId = line.id == null ? undefined : rows.find((row) => row.id === line.id);
-  if (byId) return byId;
-  const alike = (row: unknown) => isRow(row) && LINE_MARKS.every((mark) => isEmpty(line[mark]) || !(mark in row) || row[mark] === line[mark]);
-  const [found, ...others] = rows.filter((row) => alike(row) && !sent.some((one) => isRow(one) && one.id === row.id));
-  return others.length || sent.filter(alike).length > 1 ? undefined : found;
-}
-
 /** Whether two texts say the same: spaces and dashes alone are no other value (+30 210 000 1111), nor are the seconds of a full minute, or a country in two letters. */
 function saysTheSame(field: string, sent: unknown, kept: unknown) {
   const bare = (value: unknown) => String(value).replace(/[\s().-]/g, "").replace(/(T\d\d:\d\d):00$/, "$1");
@@ -219,39 +209,63 @@ function saysTheSame(field: string, sent: unknown, kept: unknown) {
 }
 
 /**
- * What kleaf saved otherwise than it was sent: a value it could not read and left out, a number that
- * came out another one (in a line too), and one kept in another form, as a phone with its country
- * code. `args` is what was saved of it, its lines with the fields they kept. An agent that may not
- * read the record (`reads`) is told only of what it sent and lost.
+ * Where among the saved lines each sent one is, or -1. A line is known by its id or, where a save
+ * writes its lines anew, by its marks, as the save leaves them (trimmed, rounded). Of lines alike the
+ * one that says most of itself is matched first, then the first sent with the first saved; the saved
+ * ones need not come in the order they were sent.
  */
-function savedOtherwise(operation: string, asked: Row, args: Row, after: Row, reads: boolean): string[] {
+function savedLines(sent: readonly unknown[], saved: readonly unknown[]): number[] {
+  const found = sent.map((line) => (isRow(line) && line.id != null ? saved.findIndex((row) => isRow(row) && row.id === line.id) : -1));
+  const marksOf = (line: unknown) => (isRow(line) ? LINE_MARKS.filter((mark) => !isEmpty(line[mark])) : []);
+  const same = (mark: string, l: unknown, r: unknown) => (typeof l === "number" && typeof r === "number" ? roundQuantity(l) === roundQuantity(r) : saysTheSame(mark, l, r));
+  const left = sent.map((line, index) => ({ line, index, marks: marksOf(line) })).filter(({ line, index }) => isRow(line) && found[index]! < 0);
+  for (const { line, index, marks } of left.sort((l, r) => r.marks.length - l.marks.length)) {
+    found[index] = saved.findIndex((row, at) => isRow(row) && !found.includes(at) && marks.every((mark) => !(mark in row) || same(mark, (line as Row)[mark], row[mark])));
+  }
+  return found;
+}
+
+/**
+ * What kleaf saved otherwise than it was sent: a value it could not read and left out, a number that
+ * came out another one, and one kept in another form, as a phone with its country code; in a line
+ * too. `args` is what was saved of it, its lines with the fields they kept, and `result` the saved
+ * record. An agent that may not read is told only of what it sent and lost.
+ */
+function savedOtherwise(grant: AgentGrant, operation: string, asked: Row, args: Row, result: Row): string[] {
+  const after = shownTo(grant, result) as Row;
   const schema = agentSchema(operation);
   const shape = shapeOf(schema) ?? {};
   const [lost, numbers, forms]: string[][] = [[], [], []];
   const other = (field: string, sent: unknown, kept: unknown) => `${field} is ${JSON.stringify(kept)} (you sent ${JSON.stringify(sent)})`;
+  const compareText = (field: string, name: string, sent: string, kept: unknown) => {
+    if (!sent.trim()) return;
+    if (isEmpty(kept)) lost.push(`${field} (you sent ${JSON.stringify(sent)})`);
+    else if (typeof kept !== "object" && !saysTheSame(name, sent, kept)) forms.push(other(field, sent, kept));
+  };
   for (const [name, sent] of Object.entries(asked)) {
     if (!(name in shape) || !(name in after) || isMoment(name, shape[name]!) || name === "id") continue;
     const kept = after[name];
     if (typeof sent === "number") {
       if (sent !== kept) numbers.push(other(name, sent, kept));
-    } else if (typeof sent === "string" && sent.trim()) {
-      if (isEmpty(kept)) lost.push(`${name} (you sent ${JSON.stringify(sent)})`);
-      else if (typeof kept !== "object" && !saysTheSame(name, sent, kept)) forms.push(other(name, sent, kept));
+    } else if (typeof sent === "string") {
+      compareText(name, name, sent, kept);
     } else if (Array.isArray(sent) && Array.isArray(kept)) {
+      const found = savedLines(args[name] as unknown[], kept);
       sent.forEach((line, index) => {
-        const saved = savedLine(args[name] as unknown[], kept, index);
-        if (!isRow(line) || !saved) return;
+        // A shown line leaves out its empty fields; the saved one says which it has.
+        const [shown, saved] = [kept[found[index]!], (result[name] as unknown[])[found[index]!]];
+        if (!isRow(line) || !isRow(shown) || !isRow(saved)) return;
         for (const field of lineArguments(schema)[name] ?? []) {
-          if (typeof line[field] === "number" && typeof saved[field] === "number" && line[field] !== saved[field]) {
-            numbers.push(other(`${name}[${index}].${field}`, line[field], saved[field]));
-          }
+          const [was, is, path] = [line[field], shown[field], `${name}[${index}].${field}`];
+          if (typeof was === "number" && typeof is === "number" && was !== is) numbers.push(other(path, was, is));
+          if (typeof was === "string" && field in saved && field !== "id") compareText(path, field, was, is);
         }
       });
     }
   }
   const told = (what: string, all: string[]) => (all.length ? [`${what}: ${all.join(", ")}.`] : []);
   const gone = told("Not kept, because kleaf could not read it", lost);
-  return !reads ? gone : [...gone, ...told("Saved otherwise than sent", numbers), ...told("Kept in kleaf's own form", forms)];
+  return !grant.canRead ? gone : [...gone, ...told("Saved otherwise than sent", numbers), ...told("Kept in kleaf's own form", forms)];
 }
 
 /** The record a call is about: the lead a note is added to, the item a movement moves, or the one its id names. */
@@ -291,10 +305,10 @@ async function save(
   const same = sameVersion(args, result);
   const idle = isSave(operation) ? same && (grant.canRead || !stored) : same || !logged.length;
   if (!check && !idle) await service.noteAgentChange(grant.grantId);
-  const { result: after, notes: leftOut } = shownAnswer(grant, result);
+  const { result: after, notes: leftOut } = shownAnswer(grant, result, check);
   const compared = grant.canRead && isRow(after) && (!idle || stored);
   const changed = compared && stored ? changesBetween(shownTo(grant, stored) as Row, after) : undefined;
-  const otherwise = isRow(result) && (stored || !idle) ? savedOtherwise(operation, asked, args, shownTo(grant, result) as Row, grant.canRead) : [];
+  const otherwise = isRow(result) && (stored || !idle) ? savedOtherwise(grant, operation, asked, args, result) : [];
   const record = check ? null : await recordNow(service, grant, operation, subjectOf(args), result);
 
   if (check) notes.unshift("This was only a check: nothing was saved, and a new id or number shown here is not kept. Send it again without check to save it.");
@@ -320,6 +334,10 @@ export async function changeRecords(service: AgentDispatch, grant: AgentGrant, i
   // A copy in the form the bridge sends: it is changed below, and JSON holds no undefined.
   const args = JSON.parse(JSON.stringify(input.arguments)) as Row;
   const stored = await storedRecord(service, grant, operation, args.id);
+  // Refused whatever the record holds: to name what would be lost is to tell what is there.
+  if (stored && !grant.canRead) {
+    throw badArguments([{ field: "operation", problem: `${operation} replaces the whole record, and you may not read what it holds: use update_record, with only the fields to change` }]);
+  }
   if (typeof args.id === "string") delete args.publicId;
   const { version, ...fields } = args;
   const { windowOnly = [], agentSends = {}, getter, action } = rpcEntry(operation)!.entry;
@@ -338,8 +356,7 @@ export async function changeRecords(service: AgentDispatch, grant: AgentGrant, i
   const shape = shapeOf(agentSchema(operation)) ?? {};
   if (stored) {
     const shown = shownTo(grant, stored) as Row;
-    // Where reading is off it is told whatever the record holds: only for a wrong value, it would answer a guess.
-    const ignored = Object.keys(fields).filter((name) => !(name in shape) && (!grant.canRead || JSON.stringify(fields[name]) !== JSON.stringify(shown[name])));
+    const ignored = Object.keys(fields).filter((name) => !(name in shape) && JSON.stringify(fields[name]) !== JSON.stringify(shown[name]));
     if (ignored.length) notes.push(`Not saved: ${ignored.join(", ")}. kleaf works these out itself, or they have an operation of their own.`);
   }
   const wrongTimes = offTheClock(agentSchema(operation), args, grant.timeZone);
@@ -363,6 +380,8 @@ const DECIDES: Record<string, readonly string[]> = {
   scheduledStart: ["scheduledEnd", "durationMinutes"],
   durationMinutes: ["scheduledEnd"],
 };
+/** The same for a field that now names another record: an appointment for another service costs what that one does. */
+const DECIDES_ANEW: Record<string, readonly string[]> = { serviceId: ["totalPrice"] };
 
 const updates = (grant: AgentGrant) =>
   operationsOf(grant).flatMap(({ operation, kind }): string[] => {
@@ -407,11 +426,14 @@ export async function updateRecord(service: AgentDispatch, grant: AgentGrant, in
   });
   const notes: string[] = [];
   // A copy: what is fitted to the save below must not change the stored record it is compared with.
-  const args: Row = { ...(JSON.parse(JSON.stringify({ ...Object.fromEntries(kept), ...keepInside(operation, set, stored, notes) })) as Row), id, expectedVersion: version };
-  for (const [field, decided] of Object.entries(DECIDES)) if (field in set) for (const name of decided) if (!(name in set)) delete args[name];
+  const args: Row = { ...(JSON.parse(JSON.stringify({ ...Object.fromEntries(kept), ...keepInside(operation, set, stored, { reads: grant.canRead, notes }) })) as Row), id, expectedVersion: version };
+  const decided = Object.keys(set)
+    .flatMap((field) => [...(DECIDES[field] ?? []), ...(set[field] != null && set[field] !== storedField(stored, field) ? (DECIDES_ANEW[field] ?? []) : [])])
+    .filter((name) => !(name in set));
+  for (const name of decided) delete args[name];
   asSaved(operation, args);
   await readMoments(service, operation, args);
   args.clientMutationId = clientMutationId;
-  await refuseSurprises(service, grant, operation, args, set, stored);
+  await refuseSurprises(service, grant, operation, args, { ...Object.fromEntries(decided.map((name) => [name, undefined])), ...set }, stored);
   return save(service, grant, operation, args, { asked: set, stored, notes, check: input.check });
 }

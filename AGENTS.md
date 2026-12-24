@@ -1485,8 +1485,13 @@ anything in the product itself:
   off gets ids and versions only, from a change too, and no note or refusal that
   would tell it what a record holds: not a name, a count, the status it is in,
   whether a closure adds up, nor that a value it sent is the one there
-  (`withoutRecords`). Its guide and its next steps name no read (`answerAgent`
-  passes the grant's switch on).
+  (`withoutRecords`; a `check` gives no version, for one that stayed would say
+  it). It changes a stored record with `update_record` only, since a refusal to
+  empty a field would name what is filled. A rule of the business still answers
+  whoever tries values: a movement of more than there is in stock is refused, and
+  so is a slot that is taken. Reading off keeps records from being handed over,
+  and is no wall against guessing. Its guide and its next steps name no read
+  (`answerAgent` passes the grant's switch on).
 - *An edit never loses a field quietly.* `asSaved` fits what an agent read to
   the operation's schema (a `null` the schema does not take is left out, the
   `version` goes out as `expectedVersion`), `keepHiddenFields` puts back the
@@ -1501,8 +1506,10 @@ anything in the product itself:
   not sent is removed, which a note says. A weekday that is not sent keeps its
   hours, one sent in part the rest of them, and a null takes it out. A stored
   field that a sent one decides is not sent back with it (`DECIDES`: a
-  `paidAmount` says the payment status, a moved appointment its end). What was
-  saved otherwise than sent is told (`savedOtherwise`). Keep these there, not in
+  `paidAmount` says the payment status, a moved appointment its end), and
+  neither is one that goes with another record than before (`DECIDES_ANEW`: an
+  appointment for another service takes its price). What was saved otherwise
+  than sent is told, in a line too (`savedOtherwise`). Keep these there, not in
   each handler.
 - *A call sent again is saved once.* With a `retryKey` the change's
   `clientMutationId` is made from the key and from what the call asks for, and

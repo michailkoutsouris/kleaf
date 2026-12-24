@@ -35,7 +35,7 @@ const AGENT_GUIDE = [
 
 /** The rules a grant can follow: the first one says what kleaf is, which an agent that asks for them knows. */
 export const guideFor = ({ canRead, canChange }: { canRead: boolean; canChange: boolean }) => [
-  ...(canRead ? [] : ["You may not read records: ask the person for the id of a record you are to change, and never guess one. The answer to a change gives the id and the version the next one needs."]),
+  ...(canRead ? [] : ["You may not read records: ask the person for the id of a record you are to change, and never guess one. Change it with update_record, for you cannot send a whole record you have not seen. The answer to a change gives the id and the version the next one needs."]),
   ...AGENT_GUIDE.slice(1).filter((rule) => (canRead || !READING.includes(rule)) && (canChange || !CHANGING.includes(rule))),
 ];
 

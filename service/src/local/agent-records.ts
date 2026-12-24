@@ -44,15 +44,19 @@ export function readable(value: unknown, timeZone: string, inList = false): unkn
   );
 }
 
-/** Of an answer only what a next change needs, for a grant that may not read: ids, versions and document numbers. */
-export function idsOnly(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(idsOnly).filter((inner) => !isEmpty(inner));
+/**
+ * Of an answer only what a next change needs, for a grant that may not read: ids, versions and
+ * document numbers. A `check` saved nothing, so its versions are of no use, and one that did not
+ * count up would tell the agent that the value it tried is the one there.
+ */
+export function idsOnly(value: unknown, check = false): unknown {
+  if (Array.isArray(value)) return value.map((inner) => idsOnly(inner, check)).filter((inner) => !isEmpty(inner));
   if (!isRow(value)) return undefined;
   const { publicId, ...rest } = value;
   const shown = Object.entries(typeof publicId === "string" ? { ...rest, id: publicId } : rest).flatMap(([name, inner]) => {
-    const kept = name === "version" || name === "documentNumber" || (/^id$|Id$/.test(name) && safeNormalizePublicId(inner) === inner);
+    const kept = (name === "version" && !check) || name === "documentNumber" || (/^id$|Id$/.test(name) && safeNormalizePublicId(inner) === inner);
     if (kept) return inner == null ? [] : [[name, inner] as const];
-    const deeper = idsOnly(inner);
+    const deeper = idsOnly(inner, check);
     return isEmpty(deeper) ? [] : [[name, deeper] as const];
   });
   return shown.length ? Object.fromEntries(shown) : undefined;
@@ -206,6 +210,7 @@ export function pageOf(
   /** Once a list or a part is named, only what is named comes. */
   const chosen = parts.length > 0 || (fields ?? []).some(ofList);
   const lists = Object.fromEntries(Object.entries(all).filter(([name]) => !chosen || ofRows(name).length));
+  const namesHere = Object.fromEntries(Object.entries(names).filter(([name]) => name in lists));
   const asked = { query, where: Object.keys(where).length ? where : undefined, sort, limit, offset: offset || undefined };
   const notes: string[] = [];
   if (!Object.keys(lists).length) {
@@ -220,10 +225,10 @@ export function pageOf(
   /** Every value a field of the rows holds. */
   const heldBy = (rows: readonly unknown[], field: string) => rows.flatMap((row) => [at(row, field)].flat()).filter((value) => !isEmpty(value) && typeof value !== "object");
   for (const [field, wanted] of Object.entries(where)) {
-    knownField(field, "where", names);
+    knownField(field, "where", namesHere);
     checkRange(field, wanted, heldBy(rowsOfAll, field));
   }
-  if (sort) knownField(sort.replace(/^-/, ""), "sort", names);
+  if (sort) knownField(sort.replace(/^-/, ""), "sort", namesHere);
   for (const field of fields ?? []) {
     if (ofList(field)) {
       const [name, ...path] = field.split(".");
@@ -285,7 +290,7 @@ export function pageOf(
         .join(" ") + ` Send offset ${nextOffset} for the next ones, or narrow the search.`,
     );
   }
-  const unused = Object.keys(where).filter((field) => Object.values(names).some((its) => its.length) && !inRows(field));
+  const unused = Object.keys(where).filter((field) => !Object.values(namesHere).some((its) => its.includes(topOf(field))) && Object.values(namesHere).some((its) => its.length));
   if (unused.length) notes.push(`Not used, because no record here has it: ${unused.map((field) => `where.${field}`).join(", ")}.`);
   const matched = Object.values(totals).some(Boolean);
   const missed = matched ? emptied : Object.keys(lists);
@@ -300,7 +305,8 @@ export function pageOf(
     notes.push(`offset ${offset} is past the last of them.`);
   }
   // What stands beside the lists, or in one the condition does not fit, is still about everything.
-  const whole = Object.entries(alone || chosen ? {} : (answer as Row)).flatMap(([name, value]) => {
+  const given: Row = alone ? {} : chosen ? { ...pick(answer as Row, parts), ...lists } : (answer as Row);
+  const whole = Object.entries(given).flatMap(([name, value]) => {
     const narrowed = name in lists && (query || Object.keys(where).some((field) => names[name]!.includes(topOf(field))));
     return narrowed || isEmpty(value) || (typeof value !== "object" && typeof value !== "number") ? [] : [name];
   });
